@@ -5,6 +5,7 @@ import Form from "volt-rs/form";
 import Link from "volt-rs/link";
 import { usePathname } from "volt-rs/navigation";
 
+import { SidebarCapacity } from "@/components/app/sidebar-capacity";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { Brand } from "@/components/site/brand";
 import {
@@ -23,7 +24,11 @@ import {
 } from "@/components/ui/sidebar";
 import type { NavGroup } from "@/lib/nav";
 
-/** Adapted from @shadcnstore/app-1: grouped domain links over the Sidebar primitive, the user in the footer. */
+/** The active link is a filled pill in the brand colour, as in the console's bento design. */
+const pill =
+  "h-9 rounded-full px-3 data-[active=true]:bg-primary data-[active=true]:font-semibold data-[active=true]:text-primary-foreground";
+
+/** Adapted from @shadcnstore/app-1: grouped domain links over the Sidebar primitive, machine memory and the user in the footer. */
 export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: User }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
@@ -37,12 +42,19 @@ export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: Us
       <SidebarContent>
         {groups.map((group, index) => (
           <SidebarGroup key={group.label ?? index}>
-            {group.label && <SidebarGroupLabel>{t(group.label)}</SidebarGroupLabel>}
+            {group.label && (
+              <SidebarGroupLabel className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t(group.label)}</SidebarGroupLabel>
+            )}
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.links.map(({ href, label, icon: Icon }) => (
                   <SidebarMenuItem key={href}>
-                    <SidebarMenuButton asChild isActive={active(href)} tooltip={t(label)}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={active(href)}
+                      tooltip={t(label)}
+                      className={pill}
+                    >
                       <Link
                         href={href}
                         aria-current={active(href) ? "page" : undefined}
@@ -60,7 +72,8 @@ export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: Us
         ))}
       </SidebarContent>
       {viewer && (
-        <SidebarFooter>
+        <SidebarFooter className="gap-3 p-3">
+          <SidebarCapacity />
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton asChild size="lg">

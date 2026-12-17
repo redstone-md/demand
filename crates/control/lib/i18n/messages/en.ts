@@ -20,6 +20,9 @@ export const en = {
     signOut: "Sign out",
     toggleSidebar: "Toggle navigation",
     language: "Language",
+    capacityTitle: "Machines",
+    capacityAction: "Add",
+    capacityEmpty: "No machine connected yet",
   },
   landing: {
     badge: "Open source · self-hosted or cloud",
@@ -61,6 +64,18 @@ export const en = {
       server: { title: "Create a server", text: "Pick an egg, a machine and the idle timeout." },
     },
     open: "Open",
+    newServer: "New server",
+    addMachine: "Add a machine",
+    credits: { title: "Credits", action: "Connect", empty: "Connect GCP, Azure or Yandex Cloud to spend their free credits on play time." },
+    week: {
+      title: "Played this week",
+      hours: "{hours} h",
+      empty: "No play time yet.",
+      mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun",
+    },
+    backups: { title: "Backups", action: "Choose storage", empty: "Pick where world snapshots go before the first server stops." },
+    servers: { title: "Servers", action: "All servers", empty: "Servers you create show up here with their state and players." },
+    activity: { title: "Activity", empty: "Starts, stops, joins and backups will be listed here." },
   },
   servers: {
     title: "Servers",

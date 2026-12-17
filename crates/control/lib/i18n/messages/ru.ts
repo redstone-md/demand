@@ -22,6 +22,9 @@ export const ru: Messages = {
     signOut: "Выйти",
     toggleSidebar: "Показать или скрыть меню",
     language: "Язык",
+    capacityTitle: "Машины",
+    capacityAction: "Добавить",
+    capacityEmpty: "Пока ни одной машины",
   },
   landing: {
     badge: "Open source · у себя или в облаке",
@@ -63,6 +66,18 @@ export const ru: Messages = {
       server: { title: "Создайте сервер", text: "Выберите egg, машину и таймаут простоя." },
     },
     open: "Открыть",
+    newServer: "Новый сервер",
+    addMachine: "Добавить машину",
+    credits: { title: "Кредиты", action: "Подключить", empty: "Подключите GCP, Azure или Yandex Cloud, чтобы тратить их бесплатные кредиты на игру." },
+    week: {
+      title: "Игра за неделю",
+      hours: "{hours} ч",
+      empty: "Пока ни одного часа.",
+      mon: "Пн", tue: "Вт", wed: "Ср", thu: "Чт", fri: "Пт", sat: "Сб", sun: "Вс",
+    },
+    backups: { title: "Бэкапы", action: "Выбрать хранилище", empty: "Выберите, куда сохранять миры, до первой остановки сервера." },
+    servers: { title: "Серверы", action: "Все серверы", empty: "Здесь появятся ваши серверы, их состояние и игроки." },
+    activity: { title: "События", empty: "Здесь будут запуски, остановки, входы игроков и бэкапы." },
   },
   servers: {
     title: "Серверы",
