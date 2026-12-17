@@ -10,6 +10,8 @@ and [Semantic Versioning](https://semver.org/).
 - `demand-eggs` crate: parses Pterodactyl `PTDL_v2` and Pelican `PLCN_v1` to
   `PLCN_v3` eggs, JSON or YAML, into one model; stable UUIDs for eggs without
   one; Wings-compatible `{{...}}` placeholders.
+- Console overview as a bento grid: set-up steps, credits, play time, backups,
+  servers and activity tiles; pill navigation and machine memory in the sidebar.
 - Console UI: sidebar shell with Servers, Libraries, Machines and Storage
   pages, an onboarding overview and a new landing page, in English and Russian
   (`/ru`), on the tweakcn `supabase` theme.

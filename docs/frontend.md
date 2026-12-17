@@ -7,7 +7,8 @@ Tailwind CSS v4 and shadcn/ui.
 
 - Colours, radius and shadows come from the tweakcn `supabase` preset in
   `app/globals.css`. Components use tokens (`bg-primary`, `text-muted-foreground`),
-  never literal colours.
+  never literal colours. `text-link` (`--link`) is the green used for text links
+  on dark surfaces, where `--primary` is too dark to read.
 - The preset names Outfit, which has no Cyrillic. The root layout loads Onest and
   JetBrains Mono with `latin` and `cyrillic` subsets into `--font-theme-sans` and
   `--font-theme-mono`, and the tokens point at them.
@@ -30,7 +31,8 @@ Not yet translated: sign-in, sign-up, password reset, settings and admin pages.
 
 | Area | Files | Source |
 |---|---|---|
-| App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar` |
+| App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx`, `sidebar-capacity.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar`; the active link is a brand-coloured pill, machine memory sits above the user |
+| Overview | `app/(app)/dashboard/page.tsx`, `components/dashboard/*`, `components/app/bento-tile.tsx` | variant 09 "Bento" of the console design canvas; tiles of domains without a module show their set-up step |
 | Navigation | `lib/nav.ts` | groups by domain; labels are catalogue keys |
 | Domain pages | `app/(app)/{servers,libraries,machines,storage}` | shadcn `empty`; loaders in `server/console` until each domain module lands |
 | Landing | `components/site/landing/*` | hero structure from the upstash.com hero (21st Sites), React Bits `ShinyText` and `SpotlightCard` |

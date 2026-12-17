@@ -24,14 +24,14 @@ export function AppShell({ groups, viewer, children }: AppShellProps) {
       <AppSidebar groups={all} viewer={viewer} />
       {/* min-w-0: the inset is a flex item and would otherwise refuse to shrink below its widest child. */}
       <SidebarInset className="min-w-0">
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-2 bg-background/80 px-4 backdrop-blur sm:px-6">
           <SidebarTrigger aria-label={t("toggleSidebar")} />
           <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-5" />
           <div className="ml-auto">
             <LocaleSwitcher />
           </div>
         </header>
-        <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">{children}</div>
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
