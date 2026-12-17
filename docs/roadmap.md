@@ -1,0 +1,29 @@
+# Roadmap
+
+## 1. Self-hosted MVP
+
+- Control plane on volt.rs with SQLite, English and Russian UI.
+- Agent with the built-in runtime and the Docker runtime.
+- Own machines and one cloud: GCP (Compute Engine, spot VMs).
+- Eggs: Minecraft Java (vanilla, Paper, Fabric), TeamSpeak 3.
+- Snapshots to S3-compatible storage and local disk.
+- Sleep on idle, start from the UI, libraries with swap.
+- Web console and file manager.
+- Docker Compose and the Unraid template.
+- The resource-budget test on a 1 vCPU / 1 GB VM.
+
+## 2. Wake and reach
+
+- Edge with `minecraft`, `bedrock` and `first-contact` wake handlers.
+- Google Drive, Dropbox, OneDrive.
+- Second and third clouds: Hetzner, Yandex Cloud; then Azure, AWS, Oracle.
+- Full egg catalog import with overlays for the most played games.
+- Budgets with credit projection.
+- TrueNAS, CasaOS, Umbrel, Proxmox templates.
+
+## 3. SaaS
+
+- PostgreSQL, the `saas` crate, prepaid balance with Stripe and YooKassa.
+- turtle.ac capacity pool and hosted edge behind TurtleGuard.
+- Partner marketplace and payouts.
+- Hosted Discord bot and share links.

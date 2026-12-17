@@ -1,0 +1,131 @@
+# Architecture
+
+Demand runs multiplayer game servers only while people play. A server sleeps
+as a backup in the owner's storage, wakes when a player connects or someone
+presses Start, and goes back to sleep when nobody has played for a while. The
+machine it runs on can be a cloud VM paid with the owner's credits, a machine
+the owner already has, or capacity rented by the hour through Demand.
+
+Status: design. No code exists yet; this page is the target.
+
+## Components
+
+```mermaid
+flowchart LR
+    player([Player]) -->|game TCP/UDP| edge
+    user([Owner]) -->|HTTPS| control
+    subgraph host[Control host: self-hosted box or SaaS]
+        control[Control plane<br/>volt.rs: UI, API, scheduler]
+        edge[Edge<br/>stable address, wake, relay]
+        gateway[Agent gateway<br/>gRPC over TLS]
+        db[(SQLite or PostgreSQL)]
+        control --- db
+        control --- gateway
+        control --- edge
+    end
+    subgraph node[Game machine: cloud VM, VPS, home PC, NAS]
+        agent[demand-agent]
+        game[Game container<br/>from an egg]
+        agent --> game
+    end
+    agent -->|outbound connection| gateway
+    edge -->|relay| game
+    agent -->|snapshots| storage[(Owner's storage<br/>S3, Drive, Dropbox, ...)]
+    control -->|create / delete VM| cloud[(Cloud APIs)]
+```
+
+| Component | Runs on | Job |
+|---|---|---|
+| Control plane | the control host | UI, API, accounts, game catalog, scheduler, provider adapters |
+| Agent gateway | the control host, same binary | long-lived connections from agents; console and file streams |
+| Edge | the control host by default, or its own machine | stable game address, wake on connect, TCP/UDP relay |
+| `demand-agent` | every game machine | runs eggs, reports players, saves, snapshots, restores |
+
+The control plane, the gateway and the edge ship as one binary. `demand edge`
+and `demand agent` start a single role, so the same binary covers every
+machine.
+
+## Repository layout
+
+```
+crates/
+├── control/      # volt.rs app: app/ (React UI) and server/ (Rust domains)
+├── agent/        # demand-agent: container runtimes, players, snapshots
+├── edge/         # TCP/UDP relay and protocol-aware wake
+├── protocol/     # messages shared by control, agent and edge
+├── providers/    # compute and storage adapters behind shared traits
+└── saas/         # billing, marketplace, partner payouts (not in self-hosted)
+```
+
+Inside `crates/control/server/` code is grouped by domain, each with
+`domain/`, `application/`, `infrastructure/` and `presentation/` layers:
+
+| Domain | Page |
+|---|---|
+| `identity`, `organizations` | [domains/identity.md](domains/identity.md) |
+| `games` | [domains/games.md](domains/games.md) |
+| `servers` | [domains/servers.md](domains/servers.md) |
+| `lifecycle` | [domains/lifecycle.md](domains/lifecycle.md) |
+| `compute` | [domains/compute.md](domains/compute.md) |
+| `storage` | [domains/storage.md](domains/storage.md) |
+| `networking` | [domains/networking.md](domains/networking.md) |
+| `billing`, `partners` (SaaS) | [domains/billing.md](domains/billing.md) |
+
+Domains talk to each other only through their public module API. Provider
+adapters implement traits from `compute` and `storage`; the domains never
+import a cloud SDK directly.
+
+## Framework
+
+The control plane is a [volt.rs](https://github.com/redstone-md/volt.rs) app:
+React pages in `app/`, Rust loaders, actions and API routes in `server/`, a
+generated TypeScript client, i18n routing for English and Russian. The
+scheduler and the reconciler run as `App::task` background tasks.
+
+volt.rs has no WebSocket support. Agents and the browser console need
+long-lived two-way streams, so the agent gateway listens on its own port as a
+task inside the same process. See [ADR 0001](adr/0001-use-volt-rs.md).
+
+## Communication
+
+| From → to | Transport | Why |
+|---|---|---|
+| Agent → gateway | gRPC over TLS, agent dials out | works behind NAT and home routers |
+| Browser → gateway | WebSocket, short-lived token from the control plane | live console and file manager |
+| Control → edge | in-process call, or gRPC when the edge runs alone | route table and wake events |
+| Agent → edge | QUIC tunnel, agent dials out, only while a server runs | game traffic to machines behind NAT |
+| Agent → storage | direct, through OpenDAL | world data never passes through the control host |
+| Control → clouds | provider HTTP APIs | create, start, stop and delete VMs |
+
+Agents enrol with a one-time token. A new cloud VM gets the token and the
+agent binary through cloud-init.
+
+## Resource budget
+
+A 1 vCPU / 1 GB machine must leave nearly all of its memory to the game.
+
+| Process | Idle RSS | Idle CPU |
+|---|---|---|
+| `demand-agent` | ≤ 15 MB | ≈ 0 %, event-driven |
+| Edge | ≤ 15 MB | ≈ 0 % with idle connections |
+| Control plane, self-hosted, SQLite | ≤ 60 MB | ≈ 0 % |
+
+An end-to-end test on a 1/1 VM measures these numbers and fails the build when
+one is exceeded.
+
+How the agent stays inside the budget:
+
+- a single-threaded tokio runtime;
+- no container daemon on dedicated machines ([ADR 0004](adr/0004-daemonless-runtime.md));
+- logs and metrics stream only while someone watches; otherwise one summary a minute;
+- metrics are read from cgroup files on request;
+- player queries run every 30–60 s and only while the server is online;
+- snapshots run after the game stops, at low priority.
+
+For comparison, measured on 2026-12-17: an idle `dockerd` used 86 MB RSS and
+`containerd` 41 MB, with no containers running.
+
+## Editions
+
+Self-hosted and SaaS build from the same code. SaaS adds the `saas` crate.
+See [editions.md](editions.md).
