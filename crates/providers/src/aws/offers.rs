@@ -18,3 +18,21 @@ pub const OFFERS: &[Offer] = &[
 pub fn find(name: &str) -> Option<&'static Offer> {
     OFFERS.iter().find(|offer| offer.name == name)
 }
+
+/// Regions offered when an account is connected; an organisation's policy may allow only some of them.
+pub const REGIONS: &[&str] = &[
+    "eu-central-1",
+    "eu-north-1",
+    "eu-west-1",
+    "eu-west-2",
+    "eu-west-3",
+    "eu-south-1",
+    "us-east-1",
+    "us-east-2",
+    "us-west-2",
+    "ca-central-1",
+    "sa-east-1",
+    "ap-south-1",
+    "ap-northeast-1",
+    "ap-southeast-1",
+];

@@ -116,14 +116,11 @@ async fn list(ctx: Ctx) -> Result<ServersPage> {
         result = service.list(&viewer, (page - 1) * PER_PAGE, PER_PAGE).await?;
     }
     let machines = &ctx.state::<Machines>().service;
-    let servers = result
-        .servers
-        .into_iter()
-        .map(|server| {
-            let run = service.run(&server, machines);
-            ServerView::new(server, run)
-        })
-        .collect();
+    let mut servers = Vec::with_capacity(result.servers.len());
+    for server in result.servers {
+        let run = service.run(&server, machines).await?;
+        servers.push(ServerView::new(server, run));
+    }
     Ok(ServersPage { viewer, servers, total: result.total, page, pages })
 }
 
@@ -160,7 +157,7 @@ async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?.map(|egg| EggForm::new(&egg, &server.variables));
     // An admin places a server on its owner's machines, not on their own.
     let machines = machine_choices(ctx, &server.owner_id).await?;
-    let run = service.run(&server, &ctx.state::<Machines>().service);
+    let run = service.run(&server, &ctx.state::<Machines>().service).await?;
     Ok(ServerDetailPage { viewer, server: ServerView::new(server, run), egg, memory: LIMITS, ports: PORTS, machines })
 }
 

@@ -17,7 +17,7 @@ use base64::Engine;
 
 use crate::{ComputeProvider, Offer, ProviderError, Result, VmHandle, VmSpec, VmState, VmStatus};
 
-pub use offers::OFFERS;
+pub use offers::{OFFERS, REGIONS};
 
 /// The tag that links an instance to its Demand machine.
 const MACHINE_TAG: &str = "demand:machine";

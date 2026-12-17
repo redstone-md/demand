@@ -5,11 +5,11 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use demand_protocol::v1::ControlMessage;
+use demand_protocol::v1::{ControlMessage, control_message};
 use tokio::sync::{mpsc, oneshot};
 use tonic::Status;
 
-use crate::machines::domain::{MachineFacts, ProcessUsage, Sample, ServerRun};
+use crate::machines::domain::{MachineFacts, ProcessUsage, RunPhase, Sample, ServerRun};
 
 /// One heartbeat's figures.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -60,6 +60,8 @@ struct Entry {
 #[derive(Default)]
 pub struct Live {
     entries: Mutex<HashMap<String, Entry>>,
+    /// Commands for machines being woken, sent when their agent connects.
+    queued: Mutex<HashMap<String, Vec<ControlMessage>>>,
     serials: AtomicU64,
 }
 
@@ -92,20 +94,48 @@ impl Live {
         entry.status.sample()
     }
 
-    /// Stores a server's phase reported on connection `serial`; `None` forgets the server.
-    pub fn server(&self, id: &str, serial: u64, server_id: &str, run: Option<ServerRun>) {
+    /// Stores a server's phase reported on connection `serial`; `None` forgets the server. Returns the
+    /// phase it replaced.
+    pub fn server(&self, id: &str, serial: u64, server_id: &str, run: Option<ServerRun>) -> Option<ServerRun> {
         let mut entries = self.lock();
-        let Some(entry) = entries.get_mut(id).filter(|entry| entry.serial == serial) else { return };
+        let entry = entries.get_mut(id).filter(|entry| entry.serial == serial)?;
         match run {
             Some(run) => entry.servers.insert(server_id.to_owned(), run),
             None => entry.servers.remove(server_id),
-        };
+        }
     }
 
     /// The server's phase on machine `id`; `None` while the machine is offline. A connected machine that
-    /// never reported the server has it stopped.
+    /// never reported the server has it stopped; a machine being woken for it has it waking.
     pub fn server_run(&self, id: &str, server_id: &str) -> Option<Option<ServerRun>> {
-        self.lock().get(id).map(|entry| entry.servers.get(server_id).cloned())
+        if let Some(entry) = self.lock().get(id) {
+            return Some(entry.servers.get(server_id).cloned());
+        }
+        let waking = self.queue().get(id).is_some_and(|queue| queue.iter().any(|message| starts(message, server_id)));
+        waking.then(|| Some(ServerRun { phase: RunPhase::Waking, detail: String::new() }))
+    }
+
+    /// Whether anything runs, or waits to run, on machine `id`.
+    pub fn busy(&self, id: &str) -> bool {
+        let active = |run: &ServerRun| !matches!(run.phase, RunPhase::Offline | RunPhase::Failed);
+        let running = self.lock().get(id).is_some_and(|entry| entry.servers.values().any(active));
+        running || self.queue().get(id).is_some_and(|queue| !queue.is_empty())
+    }
+
+    /// Keeps `message` until machine `id` connects. A stop cancels the queued start of its server instead.
+    pub fn enqueue(&self, id: &str, message: ControlMessage) {
+        let mut queues = self.queue();
+        let queue = queues.entry(id.to_owned()).or_default();
+        if let Some(control_message::Body::StopServer(stop)) = &message.body {
+            queue.retain(|queued| !starts(queued, &stop.id));
+            return;
+        }
+        queue.push(message);
+    }
+
+    /// The commands kept for machine `id`, in order; they are forgotten.
+    pub fn take_queued(&self, id: &str) -> Vec<ControlMessage> {
+        self.queue().remove(id).unwrap_or_default()
     }
 
     /// The channel to machine `id`'s agent, while it is connected.
@@ -125,6 +155,7 @@ impl Live {
 
     /// Closes the machine's connection, if it has one.
     pub fn kick(&self, id: &str) {
+        self.queue().remove(id);
         if let Some(entry) = self.lock().remove(id) {
             let _ = entry.kick.send(());
         }
@@ -144,4 +175,13 @@ impl Live {
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, Entry>> {
         self.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
+
+    fn queue(&self) -> std::sync::MutexGuard<'_, HashMap<String, Vec<ControlMessage>>> {
+        self.queued.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+fn starts(message: &ControlMessage, server_id: &str) -> bool {
+    matches!(&message.body, Some(control_message::Body::StartServer(start))
+        if start.spec.as_ref().is_some_and(|spec| spec.id == server_id))
 }

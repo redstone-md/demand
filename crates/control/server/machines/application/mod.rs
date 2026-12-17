@@ -2,26 +2,25 @@
 //! sessions the gateway reports.
 
 mod authority;
+mod enrolment;
 mod history;
 mod live;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
-use demand_protocol::JoinToken;
-use demand_protocol::v1::{ControlMessage, ServerPhase, ServerStatus};
+use demand_protocol::v1::{ControlMessage, ServerPhase, ServerStatus, control_message};
 use tokio::sync::OnceCell;
-use voltrs::{Error, Result};
+use voltrs::{Error, Result, log};
 
 pub use authority::{Authority, sha256_hex};
 pub use history::{History, HistoryRange};
 pub use live::{Attached, Heartbeat, Live, LiveStatus, Outbound};
 
 use crate::app::now;
-use crate::auth::application::secrets::digest;
 use crate::auth::domain::{Role, User};
 use crate::machines::domain::{
     AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, RunPhase, SampleRepository,
-    ServerRun, TokenRepository,
+    ServerRun, TokenRepository, Waker,
 };
 
 /// How long an enrolment token works.
@@ -39,6 +38,8 @@ const MAX_DETAIL: usize = 300;
 /// A token just issued: the text is shown once and never stored.
 pub struct IssuedToken {
     pub token: EnrolmentToken,
+    /// The arguments of `demand-agent join`: the gateway URL and the token.
+    pub join: String,
     pub command: String,
 }
 
@@ -57,6 +58,8 @@ pub struct MachineService {
     live: Live,
     history: History,
     gateway_url: String,
+    /// Set once by the clouds module; without it every machine is one Demand cannot power.
+    waker: OnceLock<Arc<dyn Waker>>,
 }
 
 impl MachineService {
@@ -68,7 +71,29 @@ impl MachineService {
         gateway_url: String,
     ) -> Self {
         let history = History::new(samples);
-        Self { machines, tokens, authorities, authority: OnceCell::new(), live: Live::default(), history, gateway_url }
+        Self {
+            machines,
+            tokens,
+            authorities,
+            authority: OnceCell::new(),
+            live: Live::default(),
+            history,
+            gateway_url,
+            waker: OnceLock::new(),
+        }
+    }
+
+    /// Lets machines be started and stopped by whoever backs them, such as a cloud account.
+    pub fn set_waker(&self, waker: Arc<dyn Waker>) {
+        let _ = self.waker.set(waker);
+    }
+
+    /// Whether Demand can start this offline machine.
+    pub async fn can_wake(&self, id: &str) -> Result<bool> {
+        match self.waker.get() {
+            Some(waker) => waker.can_wake(id).await,
+            None => Ok(false),
+        }
     }
 
     pub async fn authority(&self) -> Result<&Authority> {
@@ -81,38 +106,6 @@ impl MachineService {
 
     pub fn history(&self) -> &History {
         &self.history
-    }
-
-    /// A one-time token that enrols a machine named `name` for `owner`, with the command that uses it.
-    pub async fn issue(&self, owner: &User, name: &str) -> Result<IssuedToken> {
-        let name = name.trim();
-        if name.is_empty() || name.chars().count() > MAX_NAME {
-            return Err(Error::validation([("name", format!("Use 1 to {MAX_NAME} characters."))]));
-        }
-        let secret = uuid::Uuid::new_v4().simple().to_string();
-        let created_at = now();
-        let token = EnrolmentToken {
-            id: uuid::Uuid::now_v7().to_string(),
-            owner_id: owner.id.clone(),
-            name: name.to_owned(),
-            secret_sha256: digest(&secret),
-            created_at,
-            expires_at: created_at + TOKEN_TTL_SECONDS,
-        };
-        self.tokens.insert(&token).await?;
-        let join = JoinToken { secret, authority_sha256: self.authority().await?.sha256().to_owned() };
-        Ok(IssuedToken { token, command: format!("demand-agent join {} {join}", self.gateway_url) })
-    }
-
-    pub async fn pending(&self, owner: &User) -> Result<Vec<EnrolmentToken>> {
-        self.tokens.pending(&owner.id, now()).await
-    }
-
-    pub async fn revoke_token(&self, viewer: &User, id: &str) -> Result<()> {
-        match self.tokens.get(id).await? {
-            Some(token) if owns(viewer, &token.owner_id) => self.tokens.delete(id).await,
-            _ => Err(Error::not_found()),
-        }
     }
 
     /// The owner's machines, by name.
@@ -133,40 +126,17 @@ impl MachineService {
         }
     }
 
-    /// Deletes the machine and closes its connection; its certificate stops working at once.
+    /// Deletes the machine and closes its connection; its certificate stops working at once. What backs
+    /// it, such as a cloud instance, is deleted first, so a failure there leaves the machine to retry.
     pub async fn remove(&self, viewer: &User, id: &str) -> Result<Machine> {
         let machine = self.visible(viewer, id).await?.machine;
+        if let Some(waker) = self.waker.get() {
+            waker.removed(&machine.id).await?;
+        }
         self.machines.delete(&machine.id).await?;
         self.live.kick(&machine.id);
         self.history.forget(&machine.id).await?;
         Ok(machine)
-    }
-
-    /// Spends the token with this secret and certifies the key in `csr_pem` as a new machine.
-    pub async fn enrol(&self, secret: &str, csr_pem: &str) -> Result<(Machine, String)> {
-        // Signing first means a malformed request does not spend the token.
-        let id = uuid::Uuid::now_v7().to_string();
-        let (certificate_pem, certificate_sha256) = self.authority().await?.sign_machine(csr_pem, &id)?;
-        let token = self
-            .tokens
-            .take(&digest(&secret.to_ascii_lowercase()), now())
-            .await?
-            .ok_or_else(|| Error::unauthorized("the token is unknown, used or expired"))?;
-        let machine = Machine {
-            id,
-            owner_id: token.owner_id.clone(),
-            name: token.name.clone(),
-            certificate_sha256,
-            facts: MachineFacts::default(),
-            enrolled_at: now(),
-            last_seen_at: None,
-        };
-        if let Err(error) = self.machines.insert(&machine).await {
-            // The token was spent for a machine that was never stored: give it back so the command still works.
-            let _ = self.tokens.insert(&token).await;
-            return Err(error);
-        }
-        Ok((machine, certificate_pem))
     }
 
     /// The machine a client certificate belongs to.
@@ -204,11 +174,25 @@ impl MachineService {
             ServerPhase::Online => RunPhase::Online,
             ServerPhase::Stopping => RunPhase::Stopping,
             ServerPhase::Failed => RunPhase::Failed,
-            ServerPhase::Removed => return self.live.server(id, serial, &status.id, None),
+            ServerPhase::Removed => {
+                self.live.server(id, serial, &status.id, None);
+                return;
+            }
             ServerPhase::Offline | ServerPhase::Unspecified => RunPhase::Offline,
         };
         let detail = status.detail.chars().take(MAX_DETAIL).collect();
-        self.live.server(id, serial, &status.id, Some(ServerRun { phase, detail }));
+        let before = self.live.server(id, serial, &status.id, Some(ServerRun { phase, detail }));
+        // A machine that sleeps between sessions goes back to sleep when its last server stops.
+        let stopped = matches!(phase, RunPhase::Offline | RunPhase::Failed)
+            && before.is_some_and(|run| !matches!(run.phase, RunPhase::Offline | RunPhase::Failed));
+        if let Some(waker) = self.waker.get().filter(|_| stopped && !self.live.busy(id)) {
+            let (waker, id) = (waker.clone(), id.to_owned());
+            tokio::spawn(async move {
+                if let Err(error) = waker.sleep(&id).await {
+                    log::error(&format!("machine {id} cannot sleep: {}", error.message()));
+                }
+            });
+        }
     }
 
     /// The machine as stored, whoever owns it.
@@ -216,10 +200,30 @@ impl MachineService {
         self.machines.get(id).await
     }
 
-    /// Sends a command to the machine's agent.
+    /// Sends a command to the machine's agent. A start for an offline machine that Demand can power
+    /// wakes it and waits for its agent; a stop then cancels that start.
     pub async fn send(&self, id: &str, message: ControlMessage) -> Result<()> {
-        let outbound = self.live.outbound(id).ok_or_else(|| Error::bad_request(OFFLINE))?;
-        outbound.send(Ok(message)).await.map_err(|_| Error::bad_request(OFFLINE))
+        if let Some(outbound) = self.live.outbound(id) {
+            return outbound.send(Ok(message)).await.map_err(|_| Error::bad_request(OFFLINE));
+        }
+        match &message.body {
+            Some(control_message::Body::StopServer(_)) => {}
+            Some(control_message::Body::StartServer(_)) => match self.waker.get() {
+                Some(waker) if waker.wake(id).await? => {}
+                _ => return Err(Error::bad_request(OFFLINE)),
+            },
+            _ => return Err(Error::bad_request(OFFLINE)),
+        }
+        self.live.enqueue(id, message);
+        Ok(())
+    }
+
+    /// Hands a newly connected agent the commands kept while its machine was waking.
+    pub async fn deliver_queued(&self, id: &str) {
+        let Some(outbound) = self.live.outbound(id) else { return };
+        for message in self.live.take_queued(id) {
+            let _ = outbound.send(Ok(message)).await;
+        }
     }
 
     /// Ends session `serial`, unless a newer one replaced it.
