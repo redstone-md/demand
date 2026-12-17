@@ -65,8 +65,8 @@ The agent picks a runtime at start:
 | Condition | Runtime | Resident processes |
 |---|---|---|
 | `/var/run/docker.sock` is reachable | Docker, through `bollard` | Docker is already there (Unraid, TrueNAS, CasaOS) |
-| cgroups v2 and user namespaces available | built-in: `oci-client` pulls, `libcontainer` (youki) runs | the agent only |
-| otherwise | `crun` as an external OCI runtime | the agent only |
+| cgroups v2 available, agent runs as root | built-in: `oci-client` pulls, `libcontainer` (youki) runs | the agent only |
+| cgroups v1 only | `crun` as an external OCI runtime | the agent only |
 
 Both paths run the same egg image with the same mounts, environment and
 limits. See [ADR 0004](../adr/0004-daemonless-runtime.md).

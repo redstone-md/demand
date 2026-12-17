@@ -18,4 +18,6 @@ The agent has two runtimes:
 ## Consequences
 - Dedicated machines run only the agent and the game.
 - Two runtimes to test; both must give the same mounts, environment and limits.
-- Rootless or restricted hosts may lack user namespaces; `crun` covers them.
+- The agent runs as root. Hosts with only cgroups v1 use `crun`, which supports
+  both cgroup versions. Rootless agents are out of scope: rootless containers
+  need user namespaces with either runtime.

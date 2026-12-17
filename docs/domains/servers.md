@@ -51,7 +51,7 @@ scheduler looks at the running servers of the library:
    which server holds the machine and how many players are on it, and may
    stop it by hand.
 
-Only owners and admins can stop a server that has players. A member with
+Owners, admins and operators can stop a server that has players. A member with
 start permission can trigger a swap only from an idle server.
 
 ### Data placement
@@ -73,6 +73,6 @@ latest snapshot is verified.
 | `idle_after` | from the overlay, else 10 min | no players for this long → sleep |
 | `max_session` | none | hard stop after this long, for budgets |
 | `schedule` | none | cron windows when the server may run or must stop |
-| `sleep_mode` | `cold` on cloud, `warm` on fixed machines | see [lifecycle.md](lifecycle.md) |
+| `sleep_mode` | `cold` on cloud, `resident` on fixed machines | see [lifecycle.md](lifecycle.md) |
 | `snapshot_every` | none | snapshots while online, off by default |
 | `keep_snapshots` | 7 daily, 4 weekly | retention passed to rustic `forget` |
