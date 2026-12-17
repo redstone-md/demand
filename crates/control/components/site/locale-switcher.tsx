@@ -1,7 +1,7 @@
 import { Languages } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
-import { useI18n, usePathname } from "volt-rs/navigation";
+import { useI18n, usePathname, useSearchParams } from "volt-rs/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,10 @@ import { localeNames } from "@/lib/i18n/messages";
 export function LocaleSwitcher() {
   const t = useTranslations("nav");
   const { locale, locales } = useI18n();
+  // The query survives the switch; the hash never reaches the server, so links rendered there cannot carry it.
   const pathname = usePathname();
+  const query = useSearchParams().toString();
+  const href = query ? `${pathname}?${query}` : pathname;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -27,7 +30,7 @@ export function LocaleSwitcher() {
       <DropdownMenuContent align="end">
         {locales.map((code) => (
           <DropdownMenuItem key={code} asChild disabled={code === locale}>
-            <Link href={pathname} locale={code} lang={code}>
+            <Link href={href} locale={code} lang={code}>
               {localeNames[code] ?? code}
             </Link>
           </DropdownMenuItem>
