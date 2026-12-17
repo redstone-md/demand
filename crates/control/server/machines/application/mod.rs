@@ -24,6 +24,8 @@ use crate::machines::domain::{
 pub const TOKEN_TTL_SECONDS: i64 = 60 * 60;
 /// How often agents report; the gateway drops a connection after three missed heartbeats.
 pub const HEARTBEAT_SECONDS: u32 = 30;
+/// Why the gateway turns away a machine that no longer exists.
+pub const REMOVED: &str = "this machine was removed from Demand; enrol it again";
 const MAX_NAME: usize = 60;
 
 /// A token just issued: the text is shown once and never stored.
@@ -151,7 +153,14 @@ impl MachineService {
     pub async fn connected(&self, id: &str, facts: &MachineFacts) -> Result<Attached> {
         let at = now();
         self.machines.seen(id, Some(facts), at).await?;
-        Ok(self.live.attach(id, at))
+        let attached = self.live.attach(id, at);
+        // `remove` deletes the row before it kicks, so a row seen after attaching means a later
+        // removal will find this session; a missing one means the removal already ran.
+        if self.machines.get(id).await?.is_none() {
+            self.live.detach(id, attached.serial);
+            return Err(Error::forbidden(REMOVED));
+        }
+        Ok(attached)
     }
 
     /// Ends session `serial`, unless a newer one replaced it.

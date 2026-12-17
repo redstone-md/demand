@@ -5,6 +5,7 @@ import Link from "volt-rs/link";
 
 import { PageHeader } from "@/components/app/page-header";
 import { MachineCard } from "@/components/machines/machine-card";
+import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
 import { PendingTokens } from "@/components/machines/pending-tokens";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -14,6 +15,7 @@ export const metadata = { title: "Machines" };
 /** The viewer's machines and the join commands still waiting for an agent. */
 export default function MachinesPage({ data }: PageProps<"/machines">) {
   const t = useTranslations("machines");
+  useAutoRefresh(2 * HEARTBEAT_SECONDS);
   const add = (
     <Button asChild>
       <Link href="/machines/new">

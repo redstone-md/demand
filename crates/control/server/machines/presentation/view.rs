@@ -28,7 +28,7 @@ impl From<MachineState> for MachineView {
     fn from(state: MachineState) -> Self {
         let MachineState { machine, live } = state;
         // A heartbeat has not arrived yet in the first seconds of a connection.
-        let reported = live.filter(|status| status.memory_available_bytes > 0);
+        let reported = live.filter(|status| status.reported);
         let booted = machine.facts.boot_time;
         let uptime_seconds = live.filter(|_| booted > 0).map(|_| (now() - booted).max(0));
         Self {

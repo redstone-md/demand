@@ -33,9 +33,7 @@ impl StateDir {
     }
 
     pub async fn save(&self, enrolment: &Enrolment, identity: &ClientIdentity, ca_pem: &str) -> Result<()> {
-        tokio::fs::create_dir_all(&self.root)
-            .await
-            .with_context(|| format!("cannot create {}", self.root.display()))?;
+        create_private_dir(&self.root).await?;
         self.write("key.pem", &identity.key_pem, 0o600).await?;
         self.write("cert.pem", &identity.certificate_pem, 0o644).await?;
         self.write("ca.pem", ca_pem, 0o644).await?;
@@ -60,22 +58,46 @@ impl StateDir {
         tokio::fs::read_to_string(&path).await.with_context(|| format!("cannot read {}", path.display()))
     }
 
+    /// Writes `name` through a temporary file created with `mode`, then renames it into place, so
+    /// the key is never readable by others and a failed write leaves no partial file.
     async fn write(&self, name: &str, text: &str, mode: u32) -> Result<()> {
         let path = self.file(name);
-        tokio::fs::write(&path, text).await.with_context(|| format!("cannot write {}", path.display()))?;
-        restrict(&path, mode).await
+        let temporary = self.file(&format!(".{name}.tmp"));
+        let written = write_new(&temporary, text.as_bytes(), mode).await;
+        let renamed = match written {
+            Ok(()) => tokio::fs::rename(&temporary, &path).await.map_err(anyhow::Error::from),
+            Err(error) => Err(error),
+        };
+        if renamed.is_err() {
+            let _ = tokio::fs::remove_file(&temporary).await;
+        }
+        renamed.with_context(|| format!("cannot write {}", path.display()))
     }
 }
 
 #[cfg(unix)]
-async fn restrict(path: &Path, mode: u32) -> Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    tokio::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
-        .await
-        .with_context(|| format!("cannot set the mode of {}", path.display()))
+async fn write_new(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
+    use tokio::io::AsyncWriteExt;
+    let mut file = tokio::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(mode).open(path).await?;
+    file.write_all(bytes).await?;
+    file.sync_all().await?;
+    Ok(())
 }
 
 #[cfg(not(unix))]
-async fn restrict(_path: &Path, _mode: u32) -> Result<()> {
-    Ok(())
+async fn write_new(path: &Path, bytes: &[u8], _mode: u32) -> Result<()> {
+    Ok(tokio::fs::write(path, bytes).await?)
+}
+
+/// Only the agent's user may enter the state directory.
+#[cfg(unix)]
+async fn create_private_dir(path: &Path) -> Result<()> {
+    let mut builder = tokio::fs::DirBuilder::new();
+    builder.recursive(true).mode(0o700);
+    builder.create(path).await.with_context(|| format!("cannot create {}", path.display()))
+}
+
+#[cfg(not(unix))]
+async fn create_private_dir(path: &Path) -> Result<()> {
+    tokio::fs::create_dir_all(path).await.with_context(|| format!("cannot create {}", path.display()))
 }

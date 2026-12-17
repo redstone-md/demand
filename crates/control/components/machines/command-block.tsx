@@ -11,7 +11,7 @@ export function CommandBlock({ command }: { command: string }) {
         <span className="text-muted-foreground select-none">$ </span>
         {command}
       </pre>
-      <CopyButton text={command} label={t("copy")} copiedLabel={t("copied")} />
+      <CopyButton text={command} label={t("copy")} copiedLabel={t("copied")} failedLabel={t("copyFailed")} />
     </div>
   );
 }

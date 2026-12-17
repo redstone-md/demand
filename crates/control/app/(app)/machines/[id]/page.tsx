@@ -11,6 +11,7 @@ import { formatBytes, formatDuration, formatMoment } from "@/components/machines
 import { MetricTile } from "@/components/machines/metric-tile";
 import { OsIcon } from "@/components/machines/os-icon";
 import { MachineStatus } from "@/components/machines/status-badge";
+import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Machine" };
@@ -27,6 +28,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
   const t = useTranslations("machines.detail");
   const machines = useTranslations("machines");
   const locale = useLocale();
+  useAutoRefresh(HEARTBEAT_SECONDS);
   const { machine } = data;
   const { facts } = machine;
   const connected = facts.agentVersion !== "";

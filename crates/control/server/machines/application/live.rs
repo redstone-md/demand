@@ -12,6 +12,8 @@ use tokio::sync::oneshot;
 pub struct LiveStatus {
     /// Unix seconds when this connection opened.
     pub since: i64,
+    /// False until the first heartbeat of this connection.
+    pub reported: bool,
     pub memory_available_bytes: u64,
     pub disk_available_bytes: u64,
     pub load: f32,

@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use anyhow::Context;
+
 use demand_protocol::v1::{Facts, Heartbeat, Runtime};
 use sysinfo::{Disks, MemoryRefreshKind, RefreshKind, System};
 
@@ -20,7 +22,10 @@ impl Probe {
         let memory = RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram());
         let system = System::new_with_specifics(memory)?;
         let disks = Disks::new_with_refreshed_list()?;
-        Ok(Self { system, disks, data_dir: data_dir.to_owned() })
+        // Mount points are absolute, so a relative or symlinked directory would match no disk.
+        let data_dir = std::fs::canonicalize(data_dir)
+            .with_context(|| format!("the data directory {} does not exist", data_dir.display()))?;
+        Ok(Self { system, disks, data_dir })
     }
 
     pub fn facts(&self) -> Facts {

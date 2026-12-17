@@ -12,9 +12,17 @@ export function formatBytes(bytes: number): string {
   return `${value.toFixed(digits)} ${UNITS[unit]}`;
 }
 
-/** Unix seconds as a short local date and time. */
+/** Unix seconds as a short date and time in UTC, so the server and the browser render the same text. */
 export function formatMoment(seconds: number, locale: string): string {
-  return new Date(seconds * 1000).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+  return new Date(seconds * 1000).toLocaleString(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  });
 }
 
 /** `273600` → `3d 4h` in the locale's short units; minutes under an hour. */

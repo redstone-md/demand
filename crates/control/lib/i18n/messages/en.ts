@@ -282,6 +282,7 @@ export const en = {
     readDocs: "Read the docs",
     copy: "Copy",
     copied: "Copied",
+    copyFailed: "Copy failed. Select the text and copy it.",
   },
 };
 

@@ -14,7 +14,7 @@ use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status, Streaming};
 use voltrs::{StatusCode, log};
 
-use crate::machines::application::{Attached, HEARTBEAT_SECONDS, MachineService};
+use crate::machines::application::{Attached, HEARTBEAT_SECONDS, MachineService, REMOVED};
 use crate::machines::domain::{MachineFacts, MachineRuntime};
 
 /// How long a new connection may take to say Hello.
@@ -56,7 +56,7 @@ impl gateway_server::Gateway for Gateway {
             .by_certificate(&certificate)
             .await
             .map_err(status)?
-            .ok_or_else(|| Status::permission_denied("this machine was removed from Demand; enrol it again"))?;
+            .ok_or_else(|| Status::permission_denied(REMOVED))?;
         let mut inbound = request.into_inner();
         let hello = match tokio::time::timeout(HELLO_WAIT, inbound.message()).await {
             Ok(Ok(Some(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }))) => hello,
@@ -80,21 +80,26 @@ async fn session(
     mut inbound: Streaming<AgentMessage>,
     outbound: mpsc::Sender<Result<ControlMessage, Status>>,
 ) {
+    // Only heartbeats move the deadline: other messages must not keep a silent agent online.
+    let mut deadline = tokio::time::Instant::now() + SILENCE;
     loop {
         tokio::select! {
             _ = &mut attached.kicked => {
                 let _ = outbound.send(Err(Status::aborted("the gateway closed this connection"))).await;
                 break;
             }
-            next = tokio::time::timeout(SILENCE, inbound.message()) => match next {
-                Ok(Ok(Some(AgentMessage { body: Some(agent_message::Body::Heartbeat(beat)) }))) => {
+            _ = tokio::time::sleep_until(deadline) => break,
+            next = inbound.message() => match next {
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::Heartbeat(beat)) })) => {
+                    deadline = tokio::time::Instant::now() + SILENCE;
                     service.live().report(&id, attached.serial, |status| {
+                        status.reported = true;
                         status.memory_available_bytes = beat.memory_available_bytes;
                         status.disk_available_bytes = beat.disk_available_bytes;
                         status.load = beat.load;
                     });
                 }
-                Ok(Ok(Some(_))) => {}
+                Ok(Some(_)) => {}
                 _ => break,
             },
         }
