@@ -70,6 +70,19 @@ message Heartbeat {
   uint64 disk_available_bytes = 2;
   // One-minute load average divided by the CPU count.
   float load = 3;
+  // Share of all CPUs used since the previous heartbeat, 0 to 1.
+  float cpu = 4;
+  // The busiest programs, by CPU or memory; at most eight.
+  repeated ProcessUsage processes = 5;
+}
+
+// Every process of one program name, summed.
+message ProcessUsage {
+  string name = 1;
+  // Share of all CPUs, 0 to 1.
+  float cpu = 2;
+  uint64 memory_bytes = 3;
+  uint32 count = 4;
 }
 
 message ControlMessage {

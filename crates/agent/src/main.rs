@@ -5,6 +5,7 @@
 
 mod facts;
 mod join;
+mod processes;
 mod session;
 mod state;
 mod tls;
