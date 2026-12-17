@@ -4,6 +4,8 @@
 
 [English](README.md) · **Русский**
 
+[![CI](https://img.shields.io/github/actions/workflow/status/redstone-md/demand/ci.yml?branch=main&label=CI)](https://github.com/redstone-md/demand/actions)
+
 Demand запускает игровые и голосовые серверы только на время игры. Сервер
 спит зашифрованным снапшотом в вашем хранилище, просыпается, когда друг
 подключается, и выключается, когда никого нет. Поэтому бесплатных кредитов
@@ -17,6 +19,7 @@ Demand запускает игровые и голосовые серверы т
 
 - [Возможности](#возможности)
 - [Статус](#статус)
+- [Быстрый старт](#быстрый-старт)
 - [Структура проекта](#структура-проекта)
 - [Документация](#документация)
 - [Как внести вклад](#как-внести-вклад)
@@ -35,23 +38,40 @@ Demand запускает игровые и голосовые серверы т
 
 ## Статус
 
-Этап проектирования. Архитектура описана в [docs/](docs/), код пишется
-дальше по [плану](docs/roadmap.md).
+Ранняя разработка. Control plane уже запускается: аккаунты, вход, админка.
+Дальше по [плану](docs/roadmap.md) идут игровые серверы, агент и edge.
+Архитектура описана в [docs/](docs/).
+
+## Быстрый старт
+
+Нужны Rust 1.88+ и Node.js 22.
+
+```bash
+git clone https://github.com/redstone-md/demand.git
+cd demand/crates/control
+npm install
+npm run ui
+npm run dev
+```
+
+Затем откройте http://localhost:3000. Подробнее: [docs/getting-started.md](docs/getting-started.md).
 
 ## Структура проекта
 
 ```
 crates/
 ├── control/    # приложение volt.rs: интерфейс на React и домены на Rust
-├── agent/      # запускает eggs на игровых машинах, игроки, снапшоты
-├── edge/       # постоянный адрес, пробуждение при входе, ретрансляция TCP/UDP
-├── protocol/   # сообщения между control, agent и edge
-├── providers/  # адаптеры облаков и хранилищ
-└── saas/       # оплата и маркетплейс, только в облачной версии
+├── agent/      # (в планах) запускает eggs на игровых машинах, игроки, снапшоты
+├── edge/       # (в планах) постоянный адрес, пробуждение при входе, ретрансляция TCP/UDP
+├── protocol/   # (в планах) сообщения между control, agent и edge
+├── providers/  # (в планах) адаптеры облаков и хранилищ
+└── saas/       # (в планах) оплата и маркетплейс, только в облачной версии
 ```
 
 ## Документация
 
+- [Быстрый старт](docs/getting-started.md)
+- [Конфигурация](docs/configuration.md)
 - [Архитектура](docs/architecture.md)
 - [Редакции](docs/editions.md)
 - [Развёртывание](docs/deployment.md)
@@ -64,8 +84,9 @@ crates/
 
 1. Создайте ветку: `feature/short-description` ([Conventional Branch](https://conventional-branch.github.io/)).
 2. Пишите коммиты по [Conventional Commits](https://www.conventionalcommits.org/): `feat(agent): add a2s player query`.
-3. Обновляйте `docs/`, `CHANGELOG.md` и оба README, когда меняется поведение.
-4. Откройте pull request в `main`.
+3. Запустите `cargo fmt --all --check`, `cargo clippy --workspace -- -D warnings` и `npm run typecheck` в `crates/control`.
+4. Обновляйте `docs/`, `CHANGELOG.md` и оба README, когда меняется поведение.
+5. Откройте pull request в `main`.
 
 ## Лицензия
 

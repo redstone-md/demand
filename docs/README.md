@@ -4,6 +4,8 @@
 
 | Page | Covers |
 |---|---|
+| [getting-started.md](getting-started.md) | prerequisites, running the control plane, checks, production build |
+| [configuration.md](configuration.md) | environment variables and cargo features |
 | [architecture.md](architecture.md) | components, repository layout, communication, resource budget |
 | [editions.md](editions.md) | self-hosted and SaaS: what each includes |
 | [deployment.md](deployment.md) | artifacts, one-click installs (Unraid, TrueNAS, CasaOS, Umbrel, Proxmox), CI |

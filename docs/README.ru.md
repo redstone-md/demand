@@ -6,6 +6,8 @@
 
 | Страница | О чём |
 |---|---|
+| [getting-started.md](getting-started.md) | что нужно, запуск control plane, проверки, сборка для продакшена |
+| [configuration.md](configuration.md) | переменные окружения и cargo-фичи |
 | [architecture.md](architecture.md) | компоненты, структура репозитория, связь между частями, бюджет ресурсов |
 | [editions.md](editions.md) | self-hosted и SaaS: что входит в каждую редакцию |
 | [deployment.md](deployment.md) | сборки, установка в один клик (Unraid, TrueNAS, CasaOS, Umbrel, Proxmox), CI |

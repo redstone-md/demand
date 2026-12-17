@@ -1,0 +1,15 @@
+target/
+node_modules/
+.volt/
+.env*.local
+data/
+
+# React Bits components are downloaded by `npm run ui`; their licence forbids
+# redistributing them in source form.
+crates/control/components/BlurText.tsx
+crates/control/components/CountUp.tsx
+crates/control/components/DarkVeil.tsx
+crates/control/components/FuzzyText.tsx
+crates/control/components/Grainient.tsx
+crates/control/components/ShinyText.tsx
+crates/control/components/SpotlightCard.tsx
