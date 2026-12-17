@@ -2,6 +2,9 @@
 //! dials out to the gateway, so nothing else is open, not even SSH.
 
 use aws_sdk_ec2::Client;
+use aws_sdk_ec2::config::http::HttpResponse;
+use aws_sdk_ec2::error::{ProvideErrorMetadata, SdkError};
+use aws_sdk_ec2::operation::create_security_group::CreateSecurityGroupError;
 use aws_sdk_ec2::types::{Filter, IpPermission, IpRange, Ipv6Range};
 
 use super::api;
@@ -10,34 +13,70 @@ use crate::{ProviderError, Result};
 const GROUP: &str = "demand-game-servers";
 const FIRST_PORT: i32 = 1024;
 
-/// The id of the group in the default VPC, created the first time.
+/// The id of the group in the default VPC, created the first time. Its rules are added on every call,
+/// so a group left without them by a failed first call is repaired.
 pub async fn game_ports(client: &Client) -> Result<String> {
-    let found = client
-        .describe_security_groups()
-        .filters(Filter::builder().name("group-name").values(GROUP).build())
-        .send()
-        .await
-        .map_err(api)?;
-    if let Some(id) = found.security_groups().iter().find_map(|group| group.group_id()) {
-        return Ok(id.to_owned());
-    }
-    let created = client
-        .create_security_group()
-        .group_name(GROUP)
-        .description("Game ports of machines run by Demand")
-        .send()
-        .await
-        .map_err(api)?;
-    let id = created.group_id().ok_or_else(|| ProviderError::Api("the security group has no id".into()))?.to_owned();
-    client
+    let vpc = default_vpc(client).await?;
+    let id = match find(client, &vpc).await? {
+        Some(id) => id,
+        None => match create(client, &vpc).await {
+            Ok(id) => id,
+            // Another machine created it meanwhile.
+            Err(error) if error.code() == Some("InvalidGroup.Duplicate") => {
+                find(client, &vpc).await?.ok_or_else(|| ProviderError::Api("the security group vanished".into()))?
+            }
+            Err(error) => return Err(api(error)),
+        },
+    };
+    let allowed = client
         .authorize_security_group_ingress()
         .group_id(&id)
         .ip_permissions(open("tcp"))
         .ip_permissions(open("udp"))
         .send()
+        .await;
+    match allowed {
+        Err(error) if error.code() != Some("InvalidPermission.Duplicate") => Err(api(error)),
+        _ => Ok(id),
+    }
+}
+
+/// The default VPC, where instances launched without a subnet go.
+async fn default_vpc(client: &Client) -> Result<String> {
+    let vpcs = client
+        .describe_vpcs()
+        .filters(Filter::builder().name("is-default").values("true").build())
+        .send()
         .await
         .map_err(api)?;
-    Ok(id)
+    vpcs.vpcs().iter().find_map(|vpc| vpc.vpc_id()).map(str::to_owned).ok_or_else(|| {
+        ProviderError::Unsupported("the region has no default VPC; create one in the VPC console".into())
+    })
+}
+
+async fn find(client: &Client, vpc: &str) -> Result<Option<String>> {
+    let found = client
+        .describe_security_groups()
+        .filters(Filter::builder().name("group-name").values(GROUP).build())
+        .filters(Filter::builder().name("vpc-id").values(vpc).build())
+        .send()
+        .await
+        .map_err(api)?;
+    Ok(found.security_groups().iter().find_map(|group| group.group_id()).map(str::to_owned))
+}
+
+async fn create(
+    client: &Client,
+    vpc: &str,
+) -> std::result::Result<String, SdkError<CreateSecurityGroupError, HttpResponse>> {
+    let created = client
+        .create_security_group()
+        .group_name(GROUP)
+        .vpc_id(vpc)
+        .description("Game ports of machines run by Demand")
+        .send()
+        .await?;
+    Ok(created.group_id().unwrap_or_default().to_owned())
 }
 
 fn open(protocol: &str) -> IpPermission {
