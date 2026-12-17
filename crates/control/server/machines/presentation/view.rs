@@ -4,7 +4,7 @@ use voltrs::prelude::*;
 
 use crate::app::now;
 use crate::machines::application::MachineState;
-use crate::machines::domain::{EnrolmentToken, MachineFacts};
+use crate::machines::domain::{EnrolmentToken, MachineFacts, ProcessUsage};
 
 #[model]
 pub struct MachineView {
@@ -20,6 +20,10 @@ pub struct MachineView {
     pub disk_available_bytes: Option<u64>,
     /// Load average per CPU from the last heartbeat.
     pub load: Option<f32>,
+    /// Share of all CPUs used, 0 to 1, from the last heartbeat.
+    pub cpu: Option<f32>,
+    /// The busiest programs from the last heartbeat; empty while offline.
+    pub processes: Vec<ProcessUsage>,
     /// Seconds since the machine booted, while connected.
     pub uptime_seconds: Option<i64>,
 }
@@ -27,21 +31,24 @@ pub struct MachineView {
 impl From<MachineState> for MachineView {
     fn from(state: MachineState) -> Self {
         let MachineState { machine, live } = state;
-        // A heartbeat has not arrived yet in the first seconds of a connection.
-        let reported = live.filter(|status| status.reported);
         let booted = machine.facts.boot_time;
-        let uptime_seconds = live.filter(|_| booted > 0).map(|_| (now() - booted).max(0));
+        let uptime_seconds = live.as_ref().filter(|_| booted > 0).map(|_| (now() - booted).max(0));
+        let online_since = live.as_ref().map(|status| status.since);
+        // A heartbeat has not arrived yet in the first seconds of a connection.
+        let last = live.and_then(|status| status.last);
         Self {
             id: machine.id,
             name: machine.name,
-            online: live.is_some(),
+            online: online_since.is_some(),
             facts: machine.facts,
             enrolled_at: machine.enrolled_at,
             last_seen_at: machine.last_seen_at,
-            online_since: live.map(|status| status.since),
-            memory_available_bytes: reported.map(|status| status.memory_available_bytes),
-            disk_available_bytes: reported.map(|status| status.disk_available_bytes),
-            load: reported.map(|status| status.load),
+            online_since,
+            memory_available_bytes: last.as_ref().map(|beat| beat.memory_available_bytes),
+            disk_available_bytes: last.as_ref().map(|beat| beat.disk_available_bytes),
+            load: last.as_ref().map(|beat| beat.load),
+            cpu: last.as_ref().map(|beat| beat.cpu),
+            processes: last.map(|beat| beat.processes).unwrap_or_default(),
             uptime_seconds,
         }
     }

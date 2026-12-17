@@ -3,10 +3,12 @@
 use voltrs::prelude::*;
 
 use super::view::{MachineView, TokenView};
+use crate::app::{now, page_query};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::machines::Machines;
-use crate::machines::application::TOKEN_TTL_SECONDS;
+use crate::machines::application::{HistoryRange, TOKEN_TTL_SECONDS};
+use crate::machines::domain::HistoryPoint;
 
 #[model]
 struct MachinesPage {
@@ -26,6 +28,9 @@ struct AddMachinePage {
 struct MachinePage {
     viewer: User,
     machine: MachineView,
+    /// The span `history` covers, from `?range=`.
+    range: HistoryRange,
+    history: Vec<HistoryPoint>,
 }
 
 #[loader("/machines", guard = signed_in)]
@@ -46,6 +51,9 @@ async fn add(ctx: Ctx) -> Result<AddMachinePage> {
 async fn detail(ctx: Ctx) -> Result<MachinePage> {
     let viewer = current_user(&ctx)?;
     let id = ctx.param("id").unwrap_or_default().to_owned();
-    let machine = ctx.state::<Machines>().service.visible(&viewer, &id).await?.into();
-    Ok(MachinePage { viewer, machine })
+    let service = &ctx.state::<Machines>().service;
+    let machine: MachineView = service.visible(&viewer, &id).await?.into();
+    let range = HistoryRange::parse(page_query(&ctx, "range").as_deref());
+    let history = service.history().read(&machine.id, range, now()).await?;
+    Ok(MachinePage { viewer, machine, range, history })
 }

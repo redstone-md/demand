@@ -9,8 +9,9 @@ and [Semantic Versioning](https://semver.org/).
 
 - Machines: add a machine from the console, which shows a one-time
   `demand-agent join` command; machines are listed with their OS logo, and a
-  machine's page shows CPU load, memory, disk and uptime, its system and agent
-  details, and removing it revokes its certificate.
+  machine's page shows CPU, memory, disk and uptime, charts of the last hour
+  to 30 days, the programs that keep it busy, its system and agent details,
+  and removing it revokes its certificate.
 - `demand-agent`: enrols with a token that pins the gateway's CA, then keeps a
   mutual-TLS gRPC session with heartbeats and reconnects with backoff
   (3.3 MB binary, about 5 MB RSS).
@@ -45,6 +46,12 @@ and [Semantic Versioning](https://semver.org/).
 - Cargo workspace, CI workflow, getting-started and configuration docs.
 - Architecture documentation: components, domains, lifecycle, editions,
   deployment, roadmap and the first seven ADRs.
+
+### Fixed
+
+- A join token typed in capitals is accepted.
+- A join token stays valid when enrolment fails after it was taken.
+- The copy button keeps keyboard focus after copying.
 
 ### Removed
 

@@ -7,9 +7,11 @@ import Link from "volt-rs/link";
 import { BentoTile } from "@/components/app/bento-tile";
 import { DetailList } from "@/components/app/detail-list";
 import { FormSection } from "@/components/forms/form-section";
-import { formatBytes, formatDuration, formatMoment } from "@/components/machines/format";
+import { formatBytes, formatDuration, formatMoment, formatShare } from "@/components/machines/format";
+import { HistorySection } from "@/components/machines/history-section";
 import { MetricTile } from "@/components/machines/metric-tile";
 import { OsIcon } from "@/components/machines/os-icon";
+import { ProcessList } from "@/components/machines/process-list";
 import { MachineStatus } from "@/components/machines/status-badge";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
 import { Button } from "@/components/ui/button";
@@ -68,11 +70,11 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
 
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <MetricTile
-          label={t("load")}
+          label={t("cpu")}
           icon={Cpu}
-          value={machine.load == null ? undefined : `${Math.round(machine.load * 100)}%`}
+          value={machine.cpu == null ? undefined : formatShare(machine.cpu)}
           detail={connected ? t("cores", { count: facts.cpus }) : undefined}
-          percent={machine.load == null ? 0 : machine.load * 100}
+          percent={(machine.cpu ?? 0) * 100}
         />
         <MetricTile
           label={t("memory")}
@@ -96,8 +98,11 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
         />
       </div>
 
-      <div className="grid gap-3.5 lg:grid-cols-2">
-        <BentoTile title={t("system")} icon={Info}>
+      <HistorySection machineId={machine.id} facts={facts} range={data.range} points={data.history} />
+
+      <div className="grid gap-3.5 lg:grid-cols-3">
+        <ProcessList processes={machine.processes} className="lg:row-span-2" />
+        <BentoTile title={t("system")} icon={Info} className="lg:col-span-2">
           <DetailList
             details={[
               { id: "hostname", label: t("hostname"), value: facts.hostname },
@@ -116,7 +121,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
             ]}
           />
         </BentoTile>
-        <BentoTile title={t("agentTile")} icon={Bot}>
+        <BentoTile title={t("agentTile")} icon={Bot} className="lg:col-span-2">
           <DetailList
             details={[
               { id: "connection", label: t("connection"), value: seen },

@@ -112,7 +112,7 @@ For cloud VMs the same command will travel in cloud-init user data.
 |---|---|---|
 | `Hello` | agent → gateway | first message: host name, OS and its os-release id, kernel, architecture, CPUs, memory, disk, boot time, runtime, agent version |
 | `Welcome` | gateway → agent | answer to `Hello`, with the heartbeat interval (30 s) |
-| `Heartbeat` | agent → gateway | available memory and disk, load per CPU |
+| `Heartbeat` | agent → gateway | available memory and disk, load per CPU, CPU share since the last heartbeat, and the eight busiest programs (processes grouped by name, with CPU share, memory and count) |
 
 The gateway closes a session after three missed heartbeats and keeps HTTP/2
 keepalives every 30 s. Online state and the latest heartbeat live in memory;
@@ -120,5 +120,18 @@ the database keeps the reported facts and the last connect or disconnect. The
 agent reconnects with backoff from 1 s to 60 s and exits when the gateway
 answers that the machine was removed.
 
-Measured on 2026-12-17: the release agent is 3.3 MB and uses 4.9 MB RSS while
-connected.
+### Usage history
+
+Each heartbeat feeds two open periods per machine, kept in memory: a minute and
+a half hour. When a period ends, its average CPU and memory, their peaks and
+the last disk use go to `machine_samples`; open periods are also saved when the
+agent disconnects. Minute points are kept for a day and half-hour points for
+31 days, so a machine keeps under 3,000 rows; an hourly task deletes older
+points. The console reads 1 h, 6 h and 24 h from minute points and 7 d and 30 d
+from half-hour points, merged to at most a few hundred points per chart.
+
+The busiest programs are not stored: the console shows those of the last
+heartbeat.
+
+Measured on 2026-12-17: the release agent is 3.5 MB and uses 5.3 MB RSS while
+connected, process list included.

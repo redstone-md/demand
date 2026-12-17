@@ -2,6 +2,7 @@
 //! sessions the gateway reports.
 
 mod authority;
+mod history;
 mod live;
 
 use std::sync::Arc;
@@ -11,13 +12,14 @@ use tokio::sync::OnceCell;
 use voltrs::{Error, Result};
 
 pub use authority::{Authority, sha256_hex};
-pub use live::{Attached, Live, LiveStatus};
+pub use history::{History, HistoryRange};
+pub use live::{Attached, Heartbeat, Live, LiveStatus};
 
 use crate::app::now;
 use crate::auth::application::secrets::digest;
 use crate::auth::domain::{Role, User};
 use crate::machines::domain::{
-    AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, TokenRepository,
+    AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, SampleRepository, TokenRepository,
 };
 
 /// How long an enrolment token works.
@@ -47,6 +49,7 @@ pub struct MachineService {
     /// Loaded, or created, on first use: the module is registered before the server runs anything async.
     authority: OnceCell<Authority>,
     live: Live,
+    history: History,
     gateway_url: String,
 }
 
@@ -55,9 +58,11 @@ impl MachineService {
         machines: Arc<dyn MachineRepository>,
         tokens: Arc<dyn TokenRepository>,
         authorities: Arc<dyn AuthorityRepository>,
+        samples: Arc<dyn SampleRepository>,
         gateway_url: String,
     ) -> Self {
-        Self { machines, tokens, authorities, authority: OnceCell::new(), live: Live::default(), gateway_url }
+        let history = History::new(samples);
+        Self { machines, tokens, authorities, authority: OnceCell::new(), live: Live::default(), history, gateway_url }
     }
 
     pub async fn authority(&self) -> Result<&Authority> {
@@ -66,6 +71,10 @@ impl MachineService {
 
     pub fn live(&self) -> &Live {
         &self.live
+    }
+
+    pub fn history(&self) -> &History {
+        &self.history
     }
 
     /// A one-time token that enrols a machine named `name` for `owner`, with the command that uses it.
@@ -118,6 +127,7 @@ impl MachineService {
         let machine = self.visible(viewer, id).await?.machine;
         self.machines.delete(&machine.id).await?;
         self.live.kick(&machine.id);
+        self.history.forget(&machine.id).await?;
         Ok(machine)
     }
 
@@ -128,19 +138,23 @@ impl MachineService {
         let (certificate_pem, certificate_sha256) = self.authority().await?.sign_machine(csr_pem, &id)?;
         let token = self
             .tokens
-            .take(&digest(secret), now())
+            .take(&digest(&secret.to_ascii_lowercase()), now())
             .await?
             .ok_or_else(|| Error::unauthorized("the token is unknown, used or expired"))?;
         let machine = Machine {
             id,
-            owner_id: token.owner_id,
-            name: token.name,
+            owner_id: token.owner_id.clone(),
+            name: token.name.clone(),
             certificate_sha256,
             facts: MachineFacts::default(),
             enrolled_at: now(),
             last_seen_at: None,
         };
-        self.machines.insert(&machine).await?;
+        if let Err(error) = self.machines.insert(&machine).await {
+            // The token was spent for a machine that was never stored: give it back so the command still works.
+            let _ = self.tokens.insert(&token).await;
+            return Err(error);
+        }
         Ok((machine, certificate_pem))
     }
 
@@ -153,7 +167,7 @@ impl MachineService {
     pub async fn connected(&self, id: &str, facts: &MachineFacts) -> Result<Attached> {
         let at = now();
         self.machines.seen(id, Some(facts), at).await?;
-        let attached = self.live.attach(id, at);
+        let attached = self.live.attach(id, at, facts);
         // `remove` deletes the row before it kicks, so a row seen after attaching means a later
         // removal will find this session; a missing one means the removal already ran.
         if self.machines.get(id).await?.is_none() {
@@ -163,10 +177,19 @@ impl MachineService {
         Ok(attached)
     }
 
+    /// Stores a heartbeat of session `serial` and adds it to the history.
+    pub async fn reported(&self, id: &str, serial: u64, heartbeat: Heartbeat) -> Result<()> {
+        match self.live.report(id, serial, heartbeat) {
+            Some(sample) => self.history.record(id, now(), sample).await,
+            None => Ok(()),
+        }
+    }
+
     /// Ends session `serial`, unless a newer one replaced it.
     pub async fn disconnected(&self, id: &str, serial: u64) -> Result<()> {
         if self.live.detach(id, serial) {
             self.machines.seen(id, None, now()).await?;
+            self.history.flush(id).await?;
         }
         Ok(())
     }

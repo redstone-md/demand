@@ -1,6 +1,6 @@
 use sea_orm_migration::prelude::*;
 
-use super::entity::{authority, machine, token};
+use super::entity::{authority, machine, sample, token};
 use crate::db::schema::{create_table, drop_tables};
 
 /// Creates the machines, enrolment token and gateway authority tables from their entities.
@@ -22,5 +22,25 @@ impl MigrationTrait for CreateMachines {
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         drop_tables(manager, &["gateway_authority", "machine_tokens", "machines"]).await
+    }
+}
+
+/// Creates the usage history table.
+pub struct CreateMachineSamples;
+
+impl MigrationName for CreateMachineSamples {
+    fn name(&self) -> &str {
+        "m20261219_000001_create_machine_samples"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for CreateMachineSamples {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        create_table(manager, sample::Entity).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        drop_tables(manager, &["machine_samples"]).await
     }
 }

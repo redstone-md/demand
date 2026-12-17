@@ -71,3 +71,30 @@ pub mod authority {
 
     impl ActiveModelBehavior for ActiveModel {}
 }
+
+/// `machine_samples`: usage history, one row per machine, tier and period.
+pub mod sample {
+    use sea_orm::entity::prelude::*;
+
+    #[derive(Clone, Debug, PartialEq, DeriveEntityModel)]
+    #[sea_orm(table_name = "machine_samples")]
+    pub struct Model {
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub machine_id: String,
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub tier: i16,
+        /// When the period starts.
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub at: i64,
+        pub cpu: f32,
+        pub cpu_peak: f32,
+        pub memory_used: i64,
+        pub memory_peak: i64,
+        pub disk_used: i64,
+    }
+
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
+}

@@ -2,6 +2,7 @@
 
 mod entity;
 mod migration;
+mod samples;
 
 use async_trait::async_trait;
 use sea_orm::sea_query::Expr;
@@ -9,6 +10,7 @@ use sea_orm::{ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, Qu
 use voltrs::{Error, Result};
 
 use entity::{authority, machine, token};
+pub use samples::SqlSamples;
 
 use crate::app::{ResultExt, now};
 use crate::machines::domain::{
@@ -17,7 +19,7 @@ use crate::machines::domain::{
 
 /// The machines module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateMachines)]
+    vec![Box::new(migration::CreateMachines), Box::new(migration::CreateMachineSamples)]
 }
 
 const AUTHORITY_ID: &str = "gateway";

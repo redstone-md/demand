@@ -14,13 +14,16 @@ use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status, Streaming};
 use voltrs::{StatusCode, log};
 
-use crate::machines::application::{Attached, HEARTBEAT_SECONDS, MachineService, REMOVED};
-use crate::machines::domain::{MachineFacts, MachineRuntime};
+use crate::machines::application::{Attached, HEARTBEAT_SECONDS, Heartbeat, MachineService, REMOVED};
+use crate::machines::domain::{MachineFacts, MachineRuntime, ProcessUsage};
 
 /// How long a new connection may take to say Hello.
 const HELLO_WAIT: Duration = Duration::from_secs(10);
 /// Three missed heartbeats end a session.
 const SILENCE: Duration = Duration::from_secs(3 * HEARTBEAT_SECONDS as u64);
+/// An agent sends eight; more would be a misbehaving client filling memory.
+const MAX_PROCESSES: usize = 8;
+const MAX_PROCESS_NAME: usize = 64;
 
 type Outbound = Pin<Box<dyn Stream<Item = Result<ControlMessage, Status>> + Send>>;
 
@@ -92,12 +95,9 @@ async fn session(
             next = inbound.message() => match next {
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::Heartbeat(beat)) })) => {
                     deadline = tokio::time::Instant::now() + SILENCE;
-                    service.live().report(&id, attached.serial, |status| {
-                        status.reported = true;
-                        status.memory_available_bytes = beat.memory_available_bytes;
-                        status.disk_available_bytes = beat.disk_available_bytes;
-                        status.load = beat.load;
-                    });
+                    if let Err(error) = service.reported(&id, attached.serial, heartbeat(beat)).await {
+                        log::error(&format!("machine {id} heartbeat: {}", error.message()));
+                    }
                 }
                 Ok(Some(_)) => {}
                 _ => break,
@@ -106,6 +106,26 @@ async fn session(
     }
     if let Err(error) = service.disconnected(&id, attached.serial).await {
         log::error(&format!("machine {id} disconnected: {}", error.message()));
+    }
+}
+
+fn heartbeat(beat: demand_protocol::v1::Heartbeat) -> Heartbeat {
+    Heartbeat {
+        memory_available_bytes: beat.memory_available_bytes,
+        disk_available_bytes: beat.disk_available_bytes,
+        load: beat.load,
+        cpu: beat.cpu.clamp(0.0, 1.0),
+        processes: beat
+            .processes
+            .into_iter()
+            .take(MAX_PROCESSES)
+            .map(|process| ProcessUsage {
+                name: process.name.chars().take(MAX_PROCESS_NAME).collect(),
+                cpu: process.cpu.clamp(0.0, 1.0),
+                memory_bytes: process.memory_bytes,
+                count: process.count,
+            })
+            .collect(),
     }
 }
 
