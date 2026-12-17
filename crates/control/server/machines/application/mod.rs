@@ -109,12 +109,11 @@ impl MachineService {
         provisioner.provision(owner, name, memory_mb).await
     }
 
-    /// Deletes a machine created for a server.
+    /// Deletes a machine created for a server. Without clouds it fails, so the server is kept and its
+    /// paid machine is not forgotten.
     pub async fn release(&self, owner: &User, id: &str) -> Result<()> {
-        match self.provisioner.get() {
-            Some(provisioner) => provisioner.release(owner, id).await,
-            None => Ok(()),
-        }
+        let provisioner = self.provisioner.get().ok_or_else(|| Error::internal("cloud machines are unavailable"))?;
+        provisioner.release(owner, id).await
     }
 
     /// Whether Demand can start this offline machine.

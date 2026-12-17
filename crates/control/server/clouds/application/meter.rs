@@ -3,7 +3,7 @@
 
 use demand_providers::aws::{OFFERS, price};
 use demand_providers::{Price, VmState};
-use voltrs::Result;
+use voltrs::{Result, log};
 
 use super::CloudService;
 use crate::app::now;
@@ -19,8 +19,15 @@ impl CloudService {
         }
     }
 
-    /// Starts billing `kind` for the machine, unless it is billed already.
-    pub(super) async fn meter_on(&self, machine: &CloudMachine, account: &CloudAccount, kind: UsageKind) -> Result<()> {
+    /// Starts billing `kind` for the machine, unless it is billed already. The meter only estimates, so a
+    /// failure is logged and never fails the power action that triggered it.
+    pub(super) async fn meter_on(&self, machine: &CloudMachine, account: &CloudAccount, kind: UsageKind) {
+        if let Err(error) = self.open_span(machine, account, kind).await {
+            log::error(&format!("cannot meter machine {}: {}", machine.machine_id, error.message()));
+        }
+    }
+
+    async fn open_span(&self, machine: &CloudMachine, account: &CloudAccount, kind: UsageKind) -> Result<()> {
         if self.usage.is_open(&machine.machine_id, kind).await? {
             return Ok(());
         }
@@ -43,12 +50,14 @@ impl CloudService {
     }
 
     /// Stops billing `kind` for the machine, or everything when `kind` is `None`.
-    pub(super) async fn meter_off(&self, machine_id: &str, kind: Option<UsageKind>) -> Result<()> {
-        self.usage.close(machine_id, kind, now()).await
+    pub(super) async fn meter_off(&self, machine_id: &str, kind: Option<UsageKind>) {
+        if let Err(error) = self.usage.close(machine_id, kind, now()).await {
+            log::error(&format!("cannot meter machine {machine_id}: {}", error.message()));
+        }
     }
 
     /// Brings the meter in line with the state the cloud reports.
-    pub(super) async fn follow(&self, machine: &CloudMachine, account: &CloudAccount, state: VmState) -> Result<()> {
+    pub(super) async fn follow(&self, machine: &CloudMachine, account: &CloudAccount, state: VmState) {
         match state {
             VmState::Pending | VmState::Running => self.meter_on(machine, account, UsageKind::Running).await,
             VmState::Stopping | VmState::Stopped => self.meter_off(&machine.machine_id, Some(UsageKind::Running)).await,

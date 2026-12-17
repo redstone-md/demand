@@ -72,8 +72,10 @@ A server placed automatically has no machine until its first start. Start
 then picks the cheapest x86 machine type, across all of the owner's cloud
 accounts, with room for the server's memory and 512 MiB for the system,
 creates it with a 16 GB disk, and queues the start until the agent enrols.
-The machine sleeps and wakes with the server, and deleting the server deletes
-the machine. Switching an automatic server to a chosen machine keeps the cloud
+Only the owner can make that first start, since the machine is billed to their
+clouds, and one start at a time creates it. The machine sleeps and wakes with
+the server, and deleting the server deletes the machine first: if that fails,
+the server stays so the delete can be retried. Switching an automatic server to a chosen machine keeps the cloud
 machine; delete it from Clouds when its files are no longer needed. A later
 memory increase does not resize the machine yet.
 

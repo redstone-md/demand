@@ -60,8 +60,8 @@ impl CloudService {
             let _ = self.fleet.revoke_token(owner, &machine.machine_id).await;
             return Err(error);
         }
-        self.meter_on(&machine, &account, UsageKind::Disk).await?;
-        self.meter_on(&machine, &account, UsageKind::Running).await?;
+        self.meter_on(&machine, &account, UsageKind::Disk).await;
+        self.meter_on(&machine, &account, UsageKind::Running).await;
         Ok(machine.machine_id)
     }
 
@@ -87,10 +87,11 @@ impl CloudService {
         let vm = VmHandle(machine.instance_id.clone());
         if on {
             start(provider.as_ref(), &vm).await?;
-            self.meter_on(&machine, &account, UsageKind::Running).await
+            self.meter_on(&machine, &account, UsageKind::Running).await;
         } else {
             provider.stop(&vm).await.map_err(cloud)?;
-            self.meter_off(&machine.machine_id, Some(UsageKind::Running)).await
+            self.meter_off(&machine.machine_id, Some(UsageKind::Running)).await;
         }
+        Ok(())
     }
 }

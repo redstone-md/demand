@@ -98,7 +98,7 @@ impl CloudService {
     /// own console are billed too.
     pub async fn status(&self, machine: &CloudMachine, account: &CloudAccount) -> Result<VmStatus> {
         let status = self.provider(account)?.status(&VmHandle(machine.instance_id.clone())).await.map_err(cloud)?;
-        self.follow(machine, account, status.state).await?;
+        self.follow(machine, account, status.state).await;
         Ok(status)
     }
 

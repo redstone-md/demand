@@ -1,11 +1,12 @@
 //! Use cases of servers: create one from an egg, change its settings, list, read and delete, and start
 //! and stop it on its machine.
 
+mod claim;
 mod launch;
 mod settings;
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::collections::{BTreeMap, HashSet};
+use std::sync::{Arc, Mutex};
 
 use demand_eggs::Egg;
 use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer, control_message};
@@ -16,6 +17,7 @@ pub use settings::{
     variable_field,
 };
 
+use claim::Claim;
 use settings::{General, Settings};
 
 use crate::app::now;
@@ -26,11 +28,13 @@ use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState, 
 
 pub struct ServerService {
     servers: Arc<dyn ServerRepository>,
+    /// Servers whose machine is being created.
+    placing: Mutex<HashSet<String>>,
 }
 
 impl ServerService {
     pub fn new(servers: Arc<dyn ServerRepository>) -> Self {
-        Self { servers }
+        Self { servers, placing: Mutex::default() }
     }
 
     pub async fn create(
@@ -124,12 +128,14 @@ impl ServerService {
 
     /// Deletes the server, and its data on its machine if the machine is online; an offline machine
     /// keeps the files until it is removed. The machine made for an automatic server goes with it.
+    /// The machine goes first: if that fails, the server stays and the delete can be retried.
     pub async fn delete(&self, viewer: &User, server: &Server, machines: &MachineService) -> Result<()> {
-        self.servers.delete(&server.id).await?;
-        let Some(machine_id) = &server.machine_id else { return Ok(()) };
-        if server.auto_placed && self.servers.count_on(machine_id).await? == 0 {
-            return machines.release(viewer, machine_id).await;
+        let Some(machine_id) = &server.machine_id else { return self.servers.delete(&server.id).await };
+        if server.auto_placed && self.servers.count_on(machine_id).await? <= 1 {
+            machines.release(viewer, machine_id).await?;
+            return self.servers.delete(&server.id).await;
         }
+        self.servers.delete(&server.id).await?;
         let remove = control_message::Body::RemoveServer(RemoveServer { id: server.id.clone() });
         let _ = machines.send(machine_id, ControlMessage { body: Some(remove) }).await;
         Ok(())
@@ -154,11 +160,26 @@ impl ServerService {
         machines.send(&machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
     }
 
-    /// Creates the machine of an automatic server and records it on the server.
+    /// Creates the machine of an automatic server, in its owner's clouds, and records it on the server.
+    /// One placement runs per server at a time, so two starts cannot create two paid machines.
     async fn place(&self, viewer: &User, server: &Server, machines: &MachineService) -> Result<String> {
+        if viewer.id != server.owner_id {
+            return Err(Error::forbidden("Only the owner can create the machine of an automatic server."));
+        }
+        let Some(_claim) = Claim::take(&self.placing, &server.id) else {
+            return Err(Error::conflict("The machine of this server is being created."));
+        };
+        let current = self.servers.get(&server.id).await?.ok_or_else(Error::not_found)?;
+        if let Some(machine_id) = current.machine_id {
+            return Ok(machine_id);
+        }
         let machine_id = machines.provision(viewer, &server.name, server.memory_mb).await?;
-        let placed = Server { machine_id: Some(machine_id.clone()), updated_at: now(), ..server.clone() };
-        self.servers.update(&placed, SettingsPart::General).await?;
+        let placed = Server { machine_id: Some(machine_id.clone()), updated_at: now(), ..current };
+        if let Err(error) = self.servers.update(&placed, SettingsPart::General).await {
+            // Unrecorded, the machine would bill with nothing pointing at it.
+            let _ = machines.release(viewer, &machine_id).await;
+            return Err(error);
+        }
         Ok(machine_id)
     }
 
