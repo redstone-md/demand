@@ -22,7 +22,7 @@ export default function ResetPasswordPage({ data }: PageProps<"/reset-password">
           submit="Save and sign in"
         />
       ) : (
-        <p className="text-sm text-destructive">
+        <p className="text-sm text-danger">
           This page needs the link from the email. <Link href="/forgot-password" className="underline">Ask for a new one</Link>.
         </p>
       )}

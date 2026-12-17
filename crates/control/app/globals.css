@@ -33,6 +33,7 @@
   --color-ring: var(--ring);
   --color-brand: var(--brand);
   --color-link: var(--link);
+  --color-danger: var(--danger);
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --radius: 0.5rem;
   --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
@@ -99,6 +100,7 @@
   --ring: oklch(0.8348 0.1302 160.9080);
   --brand: var(--primary);
   --link: oklch(0.5 0.12 160);
+  --danger: oklch(0.5523 0.1927 32.7272);
   --destructive-foreground: oklch(0.9934 0.0032 17.2118);
   --chart-1: oklch(0.8348 0.1302 160.9080);
   --chart-2: oklch(0.6231 0.1880 259.8145);
@@ -157,6 +159,7 @@
   --ring: oklch(0.8003 0.1821 151.7110);
   --brand: var(--primary);
   --link: oklch(0.8 0.15 158);
+  --danger: oklch(0.75 0.16 25);
   --destructive-foreground: oklch(0.9368 0.0045 34.3092);
   --chart-1: oklch(0.8003 0.1821 151.7110);
   --chart-2: oklch(0.7137 0.1434 254.6240);

@@ -15,7 +15,7 @@ export default function SignInPage({ data, searchParams }: PageProps<"/sign-in">
         <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
         <p className="text-sm text-muted-foreground">Sign in to your account.</p>
       </div>
-      {data.error && <p className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{data.error}</p>}
+      {data.error && <p className="rounded-md border border-destructive/40 p-3 text-sm text-danger">{data.error}</p>}
       <OAuthButtons providers={data.providers} next={next} />
       <ActionForm
         action={signIn}

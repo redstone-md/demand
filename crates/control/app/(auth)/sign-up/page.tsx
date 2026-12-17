@@ -15,7 +15,7 @@ export default function SignUpPage({ data, searchParams }: PageProps<"/sign-up">
         <h1 className="text-2xl font-semibold tracking-tight">Create an account</h1>
         <p className="text-sm text-muted-foreground">The first account becomes the admin.</p>
       </div>
-      {data.error && <p className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{data.error}</p>}
+      {data.error && <p className="rounded-md border border-destructive/40 p-3 text-sm text-danger">{data.error}</p>}
       <OAuthButtons providers={data.providers} next={next} />
       <ActionForm
         action={signUp}

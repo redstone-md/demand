@@ -66,7 +66,7 @@ export default function UsersPage({ data }: PageProps<"/admin/users">) {
                       </Form>
                       <Form action={deleteUser}>
                         <input type="hidden" name="id" value={user.id} />
-                        <Button type="submit" variant="ghost" size="sm" className="text-destructive">
+                        <Button type="submit" variant="ghost" size="sm" className="text-danger">
                           Delete
                         </Button>
                       </Form>
