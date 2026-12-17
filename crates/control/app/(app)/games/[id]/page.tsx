@@ -81,7 +81,7 @@ export default function GamePage({ data }: PageProps<"/games/[id]">) {
             {egg.startup.map((command) => (
               <div key={command.label} className="grid gap-1.5">
                 {egg.startup.length > 1 && <span className="text-xs text-muted-foreground">{command.label}</span>}
-                <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">
+                <pre className="rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">
                   {command.command}
                 </pre>
               </div>

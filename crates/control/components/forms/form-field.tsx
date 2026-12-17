@@ -71,7 +71,7 @@ export function FormField({
           ))}
         </NativeSelect>
       ) : type === "textarea" ? (
-        <Textarea {...control} rows={rows} spellCheck={false} className="field-sizing-fixed font-mono text-xs leading-relaxed" />
+        <Textarea {...control} rows={rows} spellCheck={false} className="field-sizing-fixed font-mono text-base leading-relaxed md:text-xs" />
       ) : (
         <Input {...control} type={type} accept={accept} min={min} max={max} autoComplete={autoComplete} />
       )}

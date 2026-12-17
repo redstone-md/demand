@@ -33,7 +33,9 @@ export function BannerHeader({ game, title, subtitle, badges, actions, size = "l
           />
           <div className="min-w-0 flex-1 space-y-1 pt-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
+              <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight" title={title}>
+                {title}
+              </h1>
               {badges}
             </div>
             {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}

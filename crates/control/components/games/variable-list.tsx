@@ -13,8 +13,18 @@ export function VariableList({ variables }: { variables: EggVariable[] }) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{variable.name}</span>
               <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{variable.env}</code>
-              {!variable.editable && <Lock className="size-3.5 text-muted-foreground" aria-label={t("locked")} />}
-              {!variable.viewable && <EyeOff className="size-3.5 text-muted-foreground" aria-label={t("hidden")} />}
+              {!variable.editable && (
+                <span title={t("locked")}>
+                  <Lock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <span className="sr-only">{t("locked")}</span>
+                </span>
+              )}
+              {!variable.viewable && (
+                <span title={t("hidden")}>
+                  <EyeOff className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <span className="sr-only">{t("hidden")}</span>
+                </span>
+              )}
             </div>
             {variable.description && <p className="text-sm leading-relaxed text-muted-foreground">{variable.description}</p>}
             {variable.rules.length > 0 && (
