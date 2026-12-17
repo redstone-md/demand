@@ -55,8 +55,9 @@ impl CloudService {
         if self.machines.count_in(&account.id).await? > 0 {
             return Err(Error::bad_request("Delete the machines of this account first."));
         }
-        self.budgets.delete(&account.id).await?;
+        // The account first: if it stays, its credits stay with it.
         self.accounts.delete(&account.id).await?;
+        self.budgets.delete(&account.id).await?;
         Ok(account)
     }
 }
