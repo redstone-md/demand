@@ -6,3 +6,7 @@ url = "http://localhost:3000"
 port = 3000
 # Saves about 2.5 MB per render worker; nothing in this app stringifies functions during SSR.
 function_source = false
+
+[i18n]
+locales = ["en", "ru"]
+default_locale = "en"

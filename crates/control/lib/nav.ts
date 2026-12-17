@@ -1,25 +1,52 @@
-import { Gauge, LayoutDashboard, Settings, Users, type LucideIcon } from "lucide-react";
+import { Boxes, Cpu, Gauge, HardDrive, LayoutDashboard, Library, Settings, Users, type LucideIcon } from "lucide-react";
+
+import type { Messages } from "@/lib/i18n/messages";
+
+/** A key of the `nav` catalogue namespace; links carry keys, components translate them. */
+export type NavLabel = keyof Messages["nav"];
 
 export interface NavLink {
   href: string;
-  label: string;
+  label: NavLabel;
   icon?: LucideIcon;
 }
 
-/** Links in the public header. Templates built on this one replace this file to add theirs. */
+export interface NavGroup {
+  label?: NavLabel;
+  links: NavLink[];
+}
+
+/** Links in the public header and footer. */
 export const siteLinks: NavLink[] = [
-  { href: "/#features", label: "Features" },
-  { href: "/#stack", label: "Stack" },
+  { href: "/#features", label: "features" },
+  { href: "/#how-it-works", label: "howItWorks" },
 ];
 
-/** Sidebar of signed-in pages. */
-export const appLinks: NavLink[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/settings", label: "Settings", icon: Settings },
+/** Sidebar of signed-in pages, grouped by domain. */
+export const appNav: NavGroup[] = [
+  { links: [{ href: "/dashboard", label: "overview", icon: LayoutDashboard }] },
+  {
+    label: "hosting",
+    links: [
+      { href: "/servers", label: "servers", icon: Boxes },
+      { href: "/libraries", label: "libraries", icon: Library },
+    ],
+  },
+  {
+    label: "infrastructure",
+    links: [
+      { href: "/machines", label: "machines", icon: Cpu },
+      { href: "/storage", label: "storage", icon: HardDrive },
+    ],
+  },
+  { label: "account", links: [{ href: "/settings", label: "settings", icon: Settings }] },
 ];
 
-/** Sidebar of the admin area, shown to admins only. */
-export const adminLinks: NavLink[] = [
-  { href: "/admin", label: "Overview", icon: Gauge },
-  { href: "/admin/users", label: "Users", icon: Users },
-];
+/** Sidebar group of the admin area, shown to admins only. */
+export const adminNav: NavGroup = {
+  label: "admin",
+  links: [
+    { href: "/admin", label: "overview", icon: Gauge },
+    { href: "/admin/users", label: "users", icon: Users },
+  ],
+};

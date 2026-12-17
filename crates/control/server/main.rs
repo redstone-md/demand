@@ -4,6 +4,7 @@ mod app;
 mod auth;
 mod cache;
 mod config;
+mod console;
 mod db;
 mod mail;
 mod modules;
