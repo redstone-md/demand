@@ -1,3 +1,4 @@
+import { cloudsRu } from "./clouds/ru";
 import { machinesRu } from "./machines/ru";
 import { serversRu } from "./servers/ru";
 
@@ -11,6 +12,7 @@ export const ru: Messages = {
     games: "Игры",
     libraries: "Библиотеки",
     machines: "Машины",
+    clouds: "Облака",
     storage: "Хранилища",
     settings: "Настройки",
     admin: "Админка",
@@ -91,6 +93,7 @@ export const ru: Messages = {
     emptyText: "Держите несколько игр на машине, рассчитанной на одну; запуск другой игры меняет их местами.",
   },
   machines: machinesRu,
+  clouds: cloudsRu,
   storage: {
     title: "Хранилища",
     lead: "Куда уходят снапшоты миров при каждой остановке.",

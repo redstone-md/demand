@@ -54,7 +54,8 @@ async fn list(ctx: Ctx) -> Result<CloudsPage> {
             Some(account) => service.status(&machine, account).await,
             None => Err(Error::not_found()),
         };
-        machines.push(CloudMachineView::new(machine, account.as_ref(), status));
+        let enrolled = service.enrolled(&machine.machine_id).await?;
+        machines.push(CloudMachineView::new(machine, account.as_ref(), status, enrolled));
     }
     Ok(CloudsPage { viewer, accounts: accounts.into_iter().map(AccountView::from).collect(), machines })
 }

@@ -1,4 +1,4 @@
-import { Boxes, Cpu, Gamepad2, Gauge, HardDrive, LayoutDashboard, Library, Settings, Users, type LucideIcon } from "lucide-react";
+import { Boxes, Cloud, Cpu, Gamepad2, Gauge, HardDrive, LayoutDashboard, Library, Settings, Users, type LucideIcon } from "lucide-react";
 
 import type { Messages } from "@/lib/i18n/messages";
 
@@ -37,6 +37,7 @@ export const appNav: NavGroup[] = [
     label: "infrastructure",
     links: [
       { href: "/machines", label: "machines", icon: Cpu },
+      { href: "/clouds", label: "clouds", icon: Cloud },
       { href: "/storage", label: "storage", icon: HardDrive },
     ],
   },

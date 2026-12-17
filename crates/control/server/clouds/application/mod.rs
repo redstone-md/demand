@@ -168,6 +168,11 @@ impl CloudService {
         Ok(Some((machine, account)))
     }
 
+    /// Whether the machine's agent has enrolled, so the machine has its own page.
+    pub async fn enrolled(&self, machine_id: &str) -> Result<bool> {
+        Ok(self.fleet.get(machine_id).await?.is_some())
+    }
+
     /// What the cloud says about the machine now.
     pub async fn status(&self, machine: &CloudMachine, account: &CloudAccount) -> Result<VmStatus> {
         self.provider(account)?.status(&VmHandle(machine.instance_id.clone())).await.map_err(cloud)

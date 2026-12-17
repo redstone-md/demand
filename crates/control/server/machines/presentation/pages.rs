@@ -63,7 +63,7 @@ async fn detail(ctx: Ctx) -> Result<MachinePage> {
         Some(clouds) => match clouds.machine(&viewer, &machine.id).await? {
             Some((cloud, account)) => {
                 let status = clouds.status(&cloud, &account).await;
-                Some(CloudMachineView::new(cloud, Some(&account), status))
+                Some(CloudMachineView::new(cloud, Some(&account), status, true))
             }
             None => None,
         },

@@ -67,13 +67,20 @@ pub struct CloudMachineView {
     pub instance_id: String,
     pub state: InstanceState,
     pub public_ip: Option<String>,
+    /// Whether the agent has enrolled; until then the machine has no page.
+    pub enrolled: bool,
     /// Why the state is unknown.
     pub error: Option<String>,
     pub created_at: i64,
 }
 
 impl CloudMachineView {
-    pub fn new(machine: CloudMachine, account: Option<&CloudAccount>, status: Result<VmStatus>) -> Self {
+    pub fn new(
+        machine: CloudMachine,
+        account: Option<&CloudAccount>,
+        status: Result<VmStatus>,
+        enrolled: bool,
+    ) -> Self {
         let (state, public_ip, error) = match status {
             Ok(status) => (status.state.into(), status.public_ip, None),
             Err(error) => (InstanceState::Unknown, None, Some(error.message().to_owned())),
@@ -89,6 +96,7 @@ impl CloudMachineView {
             instance_id: machine.instance_id,
             state,
             public_ip,
+            enrolled,
             error,
             created_at: machine.created_at,
         }
