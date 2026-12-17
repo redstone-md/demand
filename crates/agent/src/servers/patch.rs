@@ -3,10 +3,12 @@
 //! Only the line-based parsers are applied here; structured ones (yaml, json, ini, xml) are skipped and
 //! reported, so the server still starts with the file as the game wrote it.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use demand_protocol::v1::FilePatch;
+
+use super::files::inside;
 
 /// Applies `patches` under `root`, returning the paths it skipped because their parser is not supported.
 pub async fn apply(root: &Path, patches: &[FilePatch]) -> Result<Vec<String>> {
@@ -32,15 +34,6 @@ pub async fn apply(root: &Path, patches: &[FilePatch]) -> Result<Vec<String>> {
         tokio::fs::write(&path, patched).await.with_context(|| format!("cannot write {}", patch.path))?;
     }
     Ok(skipped)
-}
-
-/// `root` joined with a relative path that cannot leave it.
-fn inside(root: &Path, relative: &str) -> Result<PathBuf> {
-    let path = Path::new(relative.trim_start_matches('/'));
-    if path.components().any(|part| !matches!(part, Component::Normal(_))) {
-        bail!("{relative} is outside the server's files");
-    }
-    Ok(root.join(path))
 }
 
 /// `key=value` lines: replaces the value of each key, appending keys the file lacks.
@@ -87,11 +80,5 @@ mod tests {
         let text = "#comment\nserver-port=25565\nmotd=hi\n";
         let patched = properties(text, &patch("properties", &[("server-port", "25570"), ("query.port", "25570")]));
         assert_eq!(patched, "#comment\nserver-port=25570\nmotd=hi\nquery.port=25570\n");
-    }
-
-    #[test]
-    fn paths_that_leave_the_server_directory_are_refused() {
-        assert!(inside(Path::new("/data"), "../etc/passwd").is_err());
-        assert_eq!(inside(Path::new("/data"), "/config/a.txt").unwrap(), Path::new("/data/config/a.txt"));
     }
 }

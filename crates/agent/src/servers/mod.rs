@@ -3,10 +3,12 @@
 //! The supervisor outlives gateway sessions: servers keep running while the agent reconnects, and the next
 //! session gets every server's status at once.
 
+mod console;
 mod docker;
+mod files;
 mod patch;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -18,7 +20,9 @@ use futures_util::StreamExt;
 use tokio::sync::mpsc;
 
 use crate::session::log;
-use docker::{CONTAINER_USER, DockerRuntime};
+use console::{last_line, signal_name, telling};
+use docker::DockerRuntime;
+use files::own;
 
 /// How long a server may take to stop after its stop command before it is killed.
 const STOP_GRACE: Duration = Duration::from_secs(60);
@@ -36,6 +40,10 @@ struct Inner {
     statuses: Mutex<HashMap<String, ServerStatus>>,
     /// Stop commands by server, for the stop request that comes after start.
     stops: Mutex<HashMap<String, String>>,
+    /// Servers asked to stop before their container exists; `run` checks it before each step.
+    halted: Mutex<HashSet<String>>,
+    /// Deleted servers, whose late reports from a watcher or a start are dropped.
+    removed: Mutex<HashSet<String>>,
     updates: mpsc::UnboundedSender<ServerStatus>,
 }
 
@@ -52,6 +60,8 @@ impl Supervisor {
             root: data_dir.join("servers"),
             statuses: Mutex::default(),
             stops: Mutex::default(),
+            halted: Mutex::default(),
+            removed: Mutex::default(),
             updates,
         };
         let supervisor = Self { inner: Arc::new(inner) };
@@ -86,6 +96,7 @@ impl Supervisor {
     /// Stops the server at once and deletes its data.
     pub fn remove(&self, id: String) {
         let supervisor = self.clone();
+        lock(&self.inner.removed).insert(id.clone());
         tokio::spawn(async move {
             let result = async {
                 if let Some(runtime) = &supervisor.inner.runtime {
@@ -103,7 +114,7 @@ impl Supervisor {
                     lock(&supervisor.inner.statuses).remove(&id);
                     let _ = supervisor.inner.updates.send(status(&id, ServerPhase::Removed, ""));
                 }
-                Err(error) => supervisor.report(&id, ServerPhase::Failed, &format!("cannot remove: {error:#}")),
+                Err(error) => log(&format!("server {id}: cannot remove: {error:#}")),
             }
         });
     }
@@ -127,6 +138,7 @@ impl Supervisor {
         if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online)) {
             return Ok(());
         }
+        lock(&self.inner.halted).remove(&spec.id);
         let data = self.data(&spec.id)?;
         tokio::fs::create_dir_all(&data).await.context("cannot create the data directory")?;
         let marker = self.marker(&spec.id)?;
@@ -142,13 +154,19 @@ impl Supervisor {
             }
         }
         tokio::fs::write(&marker, b"").await?;
-        own(&data).await?;
+        if self.halted(&spec.id) {
+            return Ok(());
+        }
         self.report(&spec.id, ServerPhase::Starting, "");
         let skipped = patch::apply(&data, &spec.files).await?;
         if !skipped.is_empty() {
             log(&format!("server {}: left {} as they are (parser not supported yet)", spec.id, skipped.join(", ")));
         }
+        own(&data).await?;
         lock(&self.inner.stops).insert(spec.id.clone(), spec.stop.clone());
+        if self.halted(&spec.id) {
+            return Ok(());
+        }
         runtime.start(&spec, &data).await?;
         self.watch_with(spec.id, spec.done);
         Ok(())
@@ -194,19 +212,45 @@ impl Supervisor {
         });
     }
 
+    /// Whether a stop or a removal came while `run` was installing or preparing; reports it stopped if so.
+    fn halted(&self, id: &str) -> bool {
+        let removed = lock(&self.inner.removed).contains(id);
+        let halted = lock(&self.inner.halted).remove(id);
+        if halted && !removed {
+            self.report(id, ServerPhase::Offline, "");
+        }
+        halted || removed
+    }
+
     async fn halt(&self, id: &str, kill: bool) -> Result<()> {
         let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
-        if !matches!(self.phase(id), Some(ServerPhase::Starting | ServerPhase::Online | ServerPhase::Stopping)) {
+        let phase = self.phase(id);
+        if !matches!(
+            phase,
+            Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online | ServerPhase::Stopping)
+        ) {
             return Ok(());
         }
+        // The container may not exist yet: `run` sees the mark before it creates one.
+        if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting)) {
+            lock(&self.inner.halted).insert(id.to_owned());
+        }
         self.report(id, ServerPhase::Stopping, "");
+        if phase == Some(ServerPhase::Installing) {
+            return Ok(());
+        }
         let stop = lock(&self.inner.stops).get(id).cloned().unwrap_or_else(|| "^SIGTERM".into());
         if kill {
             return runtime.signal(id, "SIGKILL").await;
         }
         match stop.strip_prefix('^') {
             Some(signal) => runtime.signal(id, &signal_name(signal)).await?,
-            None => runtime.send(id, &stop).await?,
+            // Before the container is up there is no console; the grace period below still applies.
+            None => {
+                if let Err(error) = runtime.send(id, &stop).await {
+                    log(&format!("server {id}: cannot send the stop command: {error:#}"));
+                }
+            }
         }
         tokio::time::sleep(STOP_GRACE).await;
         if self.phase(id) == Some(ServerPhase::Stopping) {
@@ -221,6 +265,9 @@ impl Supervisor {
     }
 
     fn report(&self, id: &str, phase: ServerPhase, detail: &str) {
+        if lock(&self.inner.removed).contains(id) {
+            return;
+        }
         let update = status(id, phase, detail);
         lock(&self.inner.statuses).insert(id.to_owned(), update.clone());
         let _ = self.inner.updates.send(update);
@@ -243,42 +290,6 @@ impl Supervisor {
 
 fn status(id: &str, phase: ServerPhase, detail: &str) -> ServerStatus {
     ServerStatus { id: id.to_owned(), phase: phase.into(), detail: detail.to_owned() }
-}
-
-/// Wings' spellings: `^C` and `^SIGINT` interrupt; unknown names kill.
-fn signal_name(signal: &str) -> String {
-    match signal.to_ascii_uppercase().as_str() {
-        "C" | "SIGINT" => "SIGINT".into(),
-        "SIGTERM" => "SIGTERM".into(),
-        "SIGABRT" => "SIGABRT".into(),
-        _ => "SIGKILL".into(),
-    }
-}
-
-fn last_line(output: &str) -> String {
-    output.lines().map(str::trim).rfind(|line| telling(line)).unwrap_or_default().chars().take(300).collect()
-}
-
-/// A console line worth showing as the reason of a failure: not blank and not a stack frame
-/// such as Java's `at …` and `... 28 more`, which end most crash logs and say nothing alone.
-fn telling(line: &str) -> bool {
-    !line.is_empty() && !line.starts_with("at ") && !line.starts_with("...")
-}
-
-/// Gives the data to the user the game runs as; installers run as root and leave root-owned files.
-async fn own(data: &Path) -> Result<()> {
-    let data = data.to_owned();
-    tokio::task::spawn_blocking(move || chown_tree(&data)).await?.context("cannot hand the data to the game user")
-}
-
-fn chown_tree(path: &Path) -> std::io::Result<()> {
-    std::os::unix::fs::lchown(path, Some(CONTAINER_USER), Some(CONTAINER_USER))?;
-    if path.symlink_metadata()?.is_dir() {
-        for entry in std::fs::read_dir(path)? {
-            chown_tree(&entry?.path())?;
-        }
-    }
-    Ok(())
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
