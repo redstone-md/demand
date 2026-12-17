@@ -51,13 +51,20 @@ async fn catalogue(ctx: Ctx) -> Result<GamesPage> {
     let filter: EggFilter = ctx.query().unwrap_or_default();
     let query = filter.q.unwrap_or_default();
     // Capped so the SQL offset stays well inside the range every database accepts.
-    let page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
-    let result = ctx.state::<Games>().catalog.list(&query, (page - 1).saturating_mul(PER_PAGE), PER_PAGE).await?;
+    let mut page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
+    let catalog = &ctx.state::<Games>().catalog;
+    let mut result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
+    let pages = result.total.div_ceil(PER_PAGE).max(1);
+    if page > pages {
+        // A page past the end (a stale link, a removed egg) shows the last page instead of an empty catalogue.
+        page = pages;
+        result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
+    }
     let viewer = current_user(&ctx)?;
     Ok(GamesPage {
         can_manage: viewer.role == Role::Admin,
         viewer,
-        pages: result.total.div_ceil(PER_PAGE).max(1),
+        pages,
         eggs: result.eggs,
         total: result.total,
         page,

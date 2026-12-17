@@ -36,7 +36,7 @@ export function EggCard({ egg, canManage }: { egg: EggSummary; canManage: boolea
               type="submit"
               variant="ghost"
               size="icon"
-              className="size-8 text-muted-foreground hover:text-destructive"
+              className="size-8 text-muted-foreground hover:bg-destructive/15 hover:text-foreground"
               aria-label={t("remove", { name: egg.name })}
               title={t("remove", { name: egg.name })}
             >

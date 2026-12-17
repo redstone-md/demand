@@ -40,9 +40,10 @@ export function FormField({
         defaultValue={defaultValue}
         required={required}
         aria-invalid={messages.length > 0 || undefined}
+        aria-describedby={messages.length > 0 ? messages.map((_, i) => `${name}-error-${i}`).join(" ") : undefined}
       />
-      {messages.map((message) => (
-        <p key={message} className="text-xs text-destructive">
+      {messages.map((message, i) => (
+        <p key={message} id={`${name}-error-${i}`} className="text-xs text-destructive">
           {message}
         </p>
       ))}
