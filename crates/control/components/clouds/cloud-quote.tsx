@@ -1,0 +1,58 @@
+import type { CloudPlan } from "@volt/api";
+import { Cloud, TriangleAlert } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+
+import { cheapest, formatCount, formatUsd } from "@/components/clouds/money";
+import { useFormValues } from "@/components/forms/use-form-values";
+import { formatBytes } from "@/components/machines/format";
+
+/** Hours of play a day the monthly estimate assumes. */
+const HOURS_A_DAY = 3;
+const DAYS_A_MONTH = 30;
+const MIB = 1024 * 1024;
+
+/** Inside a server form: the machine automatic placement picks for the memory typed, and what it costs. */
+export function CloudQuote({ plan, memory, machine }: { plan: CloudPlan; memory: string; machine: string }) {
+  const t = useTranslations("clouds.quote");
+  const locale = useLocale();
+  const [anchor, values] = useFormValues({ memory, machine });
+  const memoryMb = Number(values.memory) || 0;
+  const quote = cheapest(plan.quotes, memoryMb, plan.overheadMb);
+  const usd = (value: number) => formatUsd(value, locale);
+  return (
+    <div ref={anchor} aria-live="polite">
+      {values.machine === "auto" && (
+        <section className="grid gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4">
+          <h3 className="flex items-center gap-2 font-semibold">
+            <Cloud className="size-4" aria-hidden="true" /> {t("title")}
+          </h3>
+          {quote ? (
+            <>
+              <div className="grid gap-0.5">
+                <p className="text-sm font-medium">
+                  <span className="font-mono">{quote.machineType}</span> {t("pick", { account: quote.accountName, region: quote.region })}
+                </p>
+                <p className="text-xs text-muted-foreground">{t("specs", { cpus: quote.cpus, memory: formatBytes(quote.memoryMb * MIB) })}</p>
+              </div>
+              <ul className="grid gap-1 text-sm">
+                <li>{t("running", { price: usd(quote.runningPerHour) })}</li>
+                <li>{t("sleeping", { price: usd(quote.diskPerMonth) })}</li>
+              </ul>
+              <p className="text-sm text-muted-foreground">
+                {t("monthly", { price: usd(quote.runningPerHour * HOURS_A_DAY * DAYS_A_MONTH + quote.diskPerMonth), hours: HOURS_A_DAY })}
+                {plan.creditsLeft != null &&
+                  ` ${t("credits", { credits: usd(plan.creditsLeft), hours: formatCount(plan.creditsLeft / quote.runningPerHour, locale) })}`}
+              </p>
+              <p className="text-xs text-muted-foreground">{t("note")}</p>
+            </>
+          ) : (
+            <p className="flex items-start gap-2 text-sm text-danger">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              {t("none", { memory: memoryMb, overhead: plan.overheadMb })}
+            </p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

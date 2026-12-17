@@ -19,6 +19,7 @@ pub struct Model {
     #[sea_orm(indexed)]
     pub machine_id: Option<String>,
     pub port: i32,
+    pub auto_placed: bool,
     #[sea_orm(column_type = "Text")]
     pub variables: String,
     pub state: String,

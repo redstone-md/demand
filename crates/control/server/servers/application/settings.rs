@@ -14,6 +14,8 @@ pub const DEFAULT_PORT: u16 = 25565;
 /// Ports below this need root inside the container and clash with the machine's own services.
 pub const MIN_PORT: u16 = 1024;
 const MAX_NAME: usize = 48;
+/// The machine field's value for automatic placement in the cheapest cloud.
+pub const AUTO_MACHINE: &str = "auto";
 
 /// Form field that carries the value of egg variable `env`.
 pub fn variable_field(env: &str) -> String {
@@ -25,7 +27,7 @@ pub struct GeneralDraft {
     pub name: String,
     pub image: String,
     pub memory: String,
-    /// A machine id, or empty for none.
+    /// A machine id, `auto` for the cheapest cloud machine, or empty for none.
     pub machine: String,
     pub port: String,
 }
@@ -43,6 +45,8 @@ pub struct General {
     pub memory_mb: u32,
     /// Checked against the owner's machines by the service.
     pub machine_id: Option<String>,
+    /// Placed in the owner's cheapest cloud instead of on a chosen machine.
+    pub auto_placed: bool,
     pub port: u16,
 }
 
@@ -99,8 +103,9 @@ impl GeneralDraft {
             }
         };
         let machine = self.machine.trim();
-        let machine_id = (!machine.is_empty()).then(|| machine.to_owned());
-        General { name, image, memory_mb, machine_id, port }
+        let auto_placed = machine == AUTO_MACHINE;
+        let machine_id = (!machine.is_empty() && !auto_placed).then(|| machine.to_owned());
+        General { name, image, memory_mb, machine_id, auto_placed, port }
     }
 }
 

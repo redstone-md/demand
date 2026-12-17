@@ -3,6 +3,7 @@ import {
   updateServer,
   updateServerVariables,
   type EggForm,
+  type CloudPlan,
   type MachineChoice,
   type MemoryLimits,
   type PortLimits,
@@ -11,6 +12,7 @@ import {
 import { Gamepad2, IdCard, MemoryStick, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { CloudQuote } from "@/components/clouds/cloud-quote";
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
 import { LockedVariables } from "@/components/servers/locked-variables";
 
@@ -19,12 +21,23 @@ interface FormProps {
   memory: MemoryLimits;
   ports: PortLimits;
   machines: MachineChoice[];
+  /** Automatic placement in the owner's clouds; `null` without cloud accounts. */
+  cloud?: CloudPlan | null;
   server?: ServerView;
+}
+
+/** The machine field's value: a machine id, `auto` for the cheapest cloud, or empty. A new server goes to
+ * the only machine there is, the common self-hosted case, or to the cloud when there is no machine. */
+function placement({ machines, cloud, server }: FormProps): string {
+  if (server) return server.autoPlaced ? "auto" : (server.machineId ?? "");
+  if (machines.length === 1) return machines[0].id;
+  return machines.length === 0 && cloud ? "auto" : "";
 }
 
 type Translate = ReturnType<typeof useTranslations<"servers">>;
 
-function generalGroups(t: Translate, { egg, memory, ports, machines, server }: FormProps): FieldGroup[] {
+function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
+  const { egg, memory, ports, machines, cloud, server } = props;
   const choose = egg.images.length > 1;
   return [
     {
@@ -78,13 +91,13 @@ function generalGroups(t: Translate, { egg, memory, ports, machines, server }: F
           required: false,
           options: [
             { value: "", label: t("form.noMachine") },
+            ...(cloud || server?.autoPlaced ? [{ value: "auto", label: t("form.autoCloud") }] : []),
             ...machines.map((machine) => ({
               value: machine.id,
               label: machine.online ? machine.name : t("form.offline", { name: machine.name }),
             })),
           ],
-          // A new server goes to the only machine there is, the common self-hosted case.
-          defaultValue: server ? (server.machineId ?? "") : machines.length === 1 ? machines[0].id : "",
+          defaultValue: placement(props),
         },
         {
           name: "port",
@@ -135,6 +148,7 @@ export function NewServerForm(props: Omit<FormProps, "server">) {
       hidden={{ egg: egg.id, image: fixedImage(egg) }}
       submit={t("form.create")}
     >
+      {props.cloud && <CloudQuote plan={props.cloud} memory={String(props.memory.default)} machine={placement(props)} />}
       <LockedVariables variables={egg.variables.filter((variable) => !variable.editable)} />
     </ActionForm>
   );
@@ -151,6 +165,7 @@ export function GeneralSettingsForm(props: Required<FormProps>) {
       hidden={{ id: server.id, image: fixedImage(egg) }}
       submit={t("form.save")}
     >
+      {props.cloud && <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} />}
       <p className="text-sm text-muted-foreground">{t("detail.settingsNote")}</p>
     </ActionForm>
   );

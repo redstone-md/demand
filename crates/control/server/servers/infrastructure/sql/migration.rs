@@ -75,3 +75,28 @@ impl MigrationTrait for AddPlacement {
         Ok(())
     }
 }
+
+/// Marks servers whose machine Demand creates in the owner's cheapest cloud.
+pub struct AddAutoPlacement;
+
+impl MigrationName for AddAutoPlacement {
+    fn name(&self) -> &str {
+        "m20261222_000002_add_server_auto_placement"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddAutoPlacement {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column("servers", "auto_placed").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("auto_placed")).boolean().not_null().default(false).to_owned();
+        manager.alter_table(Table::alter().table(Alias::new("servers")).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new("servers")).drop_column(Alias::new("auto_placed")).to_owned();
+        manager.alter_table(drop).await
+    }
+}

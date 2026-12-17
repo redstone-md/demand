@@ -2,6 +2,7 @@
 
 mod entity;
 mod migration;
+mod spend;
 
 use async_trait::async_trait;
 use sea_orm::{
@@ -10,13 +11,14 @@ use sea_orm::{
 use voltrs::Result;
 
 use entity::{account, machine};
+pub use spend::{SqlBudgets, SqlUsage};
 
 use crate::app::ResultExt;
 use crate::clouds::domain::{AccountRepository, CloudAccount, CloudMachine, CloudMachineRepository, CloudProvider};
 
 /// The clouds module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateClouds)]
+    vec![Box::new(migration::CreateClouds), Box::new(migration::CreateSpend)]
 }
 
 pub struct SqlAccounts {

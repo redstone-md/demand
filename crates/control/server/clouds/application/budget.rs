@@ -1,0 +1,130 @@
+//! Credits and spending: what the owner entered, what the meter counted, and how long the rest lasts.
+
+use time::{Date, Month};
+use voltrs::Result;
+
+use super::{CloudService, invalid};
+use crate::app::now;
+use crate::auth::domain::User;
+use crate::clouds::domain::{Budget, Usage, UsageKind};
+
+const DAY: i64 = 86_400;
+const MAX_CREDITS: f64 = 1_000_000.0;
+
+/// What the credits form sends: an amount in dollars, empty to forget it, and an optional `YYYY-MM-DD`.
+pub struct BudgetDraft {
+    pub account_id: String,
+    pub credits: String,
+    pub expires: String,
+}
+
+/// Credits and spending of one account.
+pub struct AccountSpend {
+    pub account_id: String,
+    pub credits: Option<f64>,
+    /// Spent since the credits were entered, or in the last 30 days without credits.
+    pub spent: f64,
+    pub left: Option<f64>,
+    pub expires_at: Option<i64>,
+}
+
+/// The owner's spending across accounts, estimated from the meter.
+pub struct Spending {
+    pub accounts: Vec<AccountSpend>,
+    pub last_week: f64,
+    pub last_month: f64,
+    /// The average spend per day over the last week, or over the time since the first machine.
+    pub per_day: f64,
+    /// What running machines and every disk cost per hour now.
+    pub running_per_hour: f64,
+    pub sleeping_per_hour: f64,
+    /// Credits left on all accounts with credits.
+    pub left: Option<f64>,
+}
+
+impl CloudService {
+    /// Sets the credits of an account; an empty amount forgets them.
+    pub async fn set_budget(&self, owner: &User, draft: BudgetDraft) -> Result<()> {
+        let account = self.account(owner, &draft.account_id).await?;
+        let credits = draft.credits.trim().replace(',', ".");
+        if credits.is_empty() {
+            return self.budgets.delete(&account.id).await;
+        }
+        let credits_usd = credits
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite() && (0.0..=MAX_CREDITS).contains(value))
+            .ok_or_else(|| invalid("credits", "Enter the amount in dollars, such as 100."))?;
+        let budget = Budget {
+            account_id: account.id,
+            owner_id: account.owner_id,
+            credits_usd,
+            expires_at: expiry(&draft.expires)?,
+            set_at: now(),
+        };
+        self.budgets.put(&budget).await
+    }
+
+    pub async fn spending(&self, owner_id: &str) -> Result<Spending> {
+        let at = now();
+        let budgets = self.budgets.list(owner_id).await?;
+        let since = budgets.iter().map(|budget| budget.set_at).fold(at - 30 * DAY, i64::min);
+        let usage = self.usage.since(owner_id, since).await?;
+        let total = |from: i64, spans: &mut dyn Iterator<Item = &Usage>| {
+            spans.map(|span| span.cost(from, at)).fold(0.0, |sum, cost| sum + cost)
+        };
+        let accounts = self
+            .accounts
+            .list(owner_id)
+            .await?
+            .into_iter()
+            .map(|account| {
+                let budget = budgets.iter().find(|budget| budget.account_id == account.id);
+                let from = budget.map_or(at - 30 * DAY, |budget| budget.set_at);
+                let spent = total(from, &mut usage.iter().filter(|span| span.account_id == account.id));
+                AccountSpend {
+                    account_id: account.id,
+                    credits: budget.map(|budget| budget.credits_usd),
+                    spent,
+                    left: budget.map(|budget| (budget.credits_usd - spent).max(0.0)),
+                    expires_at: budget.and_then(|budget| budget.expires_at),
+                }
+            })
+            .collect::<Vec<_>>();
+        let first = usage.iter().map(|span| span.started_at).min().unwrap_or(at);
+        let window = (at - first).clamp(DAY, 7 * DAY);
+        let last_week = total(at - 7 * DAY, &mut usage.iter());
+        let open = |kind: UsageKind| {
+            usage
+                .iter()
+                .filter(|span| span.ended_at.is_none() && span.kind == kind)
+                .map(|span| span.usd_per_hour)
+                .fold(0.0, |sum, rate| sum + rate)
+        };
+        let left = accounts.iter().filter_map(|account| account.left).reduce(|a, b| a + b);
+        Ok(Spending {
+            last_week,
+            last_month: total(at - 30 * DAY, &mut usage.iter()),
+            per_day: total(at - window, &mut usage.iter()) * DAY as f64 / window as f64,
+            running_per_hour: open(UsageKind::Running),
+            sleeping_per_hour: open(UsageKind::Disk),
+            left,
+            accounts,
+        })
+    }
+}
+
+/// The end of the given day, UTC, or `None` for an empty field.
+fn expiry(value: &str) -> Result<Option<i64>> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Ok(None);
+    }
+    let bad = || invalid("expires", "Pick the date the credits expire.");
+    let mut parts = value.splitn(3, '-').map(|part| part.parse::<i32>().map_err(|_| bad()));
+    let (year, month, day) =
+        (parts.next().ok_or_else(bad)??, parts.next().ok_or_else(bad)??, parts.next().ok_or_else(bad)??);
+    let month = u8::try_from(month).ok().and_then(|month| Month::try_from(month).ok()).ok_or_else(bad)?;
+    let date = Date::from_calendar_date(year, month, u8::try_from(day).map_err(|_| bad())?).map_err(|_| bad())?;
+    Ok(Some(date.midnight().assume_utc().unix_timestamp() + DAY - 1))
+}

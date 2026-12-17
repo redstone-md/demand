@@ -1,0 +1,96 @@
+//! Creating, powering and deleting the instances behind cloud machines.
+
+use demand_providers::{VmHandle, VmSpec};
+use voltrs::{Error, Result};
+
+use super::{CloudService, DISK_GB, bootstrap, cloud, invalid, start};
+use crate::app::now;
+use crate::auth::domain::User;
+use crate::clouds::domain::{CloudMachine, UsageKind};
+
+pub struct MachineDraft {
+    pub account_id: String,
+    pub name: String,
+    pub machine_type: String,
+    pub disk_gb: u32,
+}
+
+impl CloudService {
+    /// Creates an instance that enrols itself as a machine of `owner` at first boot; returns its machine id.
+    pub async fn create_machine(&self, owner: &User, draft: MachineDraft) -> Result<String> {
+        let account =
+            self.account(owner, &draft.account_id).await.map_err(|_| invalid("account", "Choose an account."))?;
+        let provider = self.provider(&account)?;
+        if !provider.offers().iter().any(|offer| offer.name == draft.machine_type) {
+            return Err(invalid("machineType", "Choose a machine type."));
+        }
+        if !DISK_GB.contains(&draft.disk_gb) {
+            return Err(invalid("diskGb", &format!("Use {} to {} GB.", DISK_GB.start(), DISK_GB.end())));
+        }
+        let issued = self.fleet.issue(owner, &draft.name).await?;
+        let spec = VmSpec {
+            name: format!("demand {}", issued.token.name),
+            machine_type: draft.machine_type.clone(),
+            disk_gb: draft.disk_gb,
+            user_data: bootstrap::first_boot(&self.download_url, &issued.join),
+            machine_id: issued.token.id.clone(),
+            image: None,
+        };
+        let created = provider.create(&spec).await;
+        let vm = match created {
+            Ok(vm) => vm,
+            Err(error) => {
+                let _ = self.fleet.revoke_token(owner, &issued.token.id).await;
+                return Err(cloud(error));
+            }
+        };
+        let machine = CloudMachine {
+            machine_id: issued.token.id,
+            owner_id: owner.id.clone(),
+            account_id: account.id.clone(),
+            name: issued.token.name,
+            instance_id: vm.0,
+            machine_type: draft.machine_type,
+            disk_gb: draft.disk_gb,
+            created_at: now(),
+        };
+        if let Err(error) = self.machines.insert(&machine).await {
+            // Without its record the instance could not be powered or deleted from Demand.
+            let _ = provider.delete(&VmHandle(machine.instance_id.clone())).await;
+            let _ = self.fleet.revoke_token(owner, &machine.machine_id).await;
+            return Err(error);
+        }
+        self.meter_on(&machine, &account, UsageKind::Disk).await?;
+        self.meter_on(&machine, &account, UsageKind::Running).await?;
+        Ok(machine.machine_id)
+    }
+
+    /// Deletes the instance and its machine, whether or not the agent has enrolled yet.
+    pub async fn delete_machine(&self, viewer: &User, machine_id: &str) -> Result<()> {
+        self.machine(viewer, machine_id).await?.ok_or_else(Error::not_found)?;
+        if self.fleet.get(machine_id).await?.is_some() {
+            return self.fleet.remove(viewer, machine_id).await.map(drop);
+        }
+        match self.fleet.revoke_token(viewer, machine_id).await {
+            // The token expired before the agent enrolled: only the instance is left.
+            Err(error) if error.status() == voltrs::StatusCode::NOT_FOUND => {
+                crate::machines::domain::Waker::removed(self, machine_id).await
+            }
+            other => other,
+        }
+    }
+
+    /// Starts or stops the instance by hand.
+    pub async fn power(&self, viewer: &User, machine_id: &str, on: bool) -> Result<()> {
+        let (machine, account) = self.machine(viewer, machine_id).await?.ok_or_else(Error::not_found)?;
+        let provider = self.provider(&account)?;
+        let vm = VmHandle(machine.instance_id.clone());
+        if on {
+            start(provider.as_ref(), &vm).await?;
+            self.meter_on(&machine, &account, UsageKind::Running).await
+        } else {
+            provider.stop(&vm).await.map_err(cloud)?;
+            self.meter_off(&machine.machine_id, Some(UsageKind::Running)).await
+        }
+    }
+}

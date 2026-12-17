@@ -3,6 +3,7 @@
 use demand_providers::aws::{OFFERS, REGIONS};
 use voltrs::prelude::*;
 
+use super::plan::SpendingView;
 use super::view::{AccountView, CloudMachineView, OfferView};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
@@ -17,6 +18,7 @@ struct CloudsPage {
     viewer: User,
     accounts: Vec<AccountView>,
     machines: Vec<CloudMachineView>,
+    spending: SpendingView,
 }
 
 #[model]
@@ -57,7 +59,8 @@ async fn list(ctx: Ctx) -> Result<CloudsPage> {
         let enrolled = service.enrolled(&machine.machine_id).await?;
         machines.push(CloudMachineView::new(machine, account.as_ref(), status, enrolled));
     }
-    Ok(CloudsPage { viewer, accounts: accounts.into_iter().map(AccountView::from).collect(), machines })
+    let spending = service.spending(&viewer.id).await?.into();
+    Ok(CloudsPage { viewer, accounts: accounts.into_iter().map(AccountView::from).collect(), machines, spending })
 }
 
 #[loader("/clouds/new", guard = signed_in)]

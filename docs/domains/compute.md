@@ -88,6 +88,26 @@ A cloud machine sleeps while no server runs on it:
 The control plane must be reachable from the cloud: the VM downloads the agent
 from `APP_URL` and dials `GATEWAY_URL`.
 
+### Prices and spending
+
+The providers crate estimates prices: `aws::price(region, offer)` returns the
+hourly on-demand rate with the public IPv4 address and the gp3 price per GB
+and month, from a table of us-east-1 rates scaled by a regional factor. A key
+for EC2 cannot read the Pricing API or the billing console, so these are
+estimates, not the bill.
+
+The meter (`cloud_usage`) records spans during which a machine or its disk is
+billed, at the rate when the span opened: the disk from creation to deletion,
+the machine while it runs. Demand opens and closes spans when it creates,
+wakes, sleeps or deletes a machine, and follows the state the cloud reports
+when the Clouds page loads, so starts and stops made in the cloud's console
+count too.
+
+Owners enter the credits of each account and their expiry on the Clouds page
+(`cloud_budgets`). The page shows the spend of the last 7 and 30 days, the
+average per day, the current hourly rate, and the credits left with the days
+they last at this pace.
+
 ### Credentials
 
 Owners create a narrow IAM user in their cloud and paste its key, following

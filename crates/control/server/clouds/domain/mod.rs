@@ -1,6 +1,10 @@
 //! Cloud accounts an owner connects, and the machines Demand created in them.
 
+mod spend;
+
 use async_trait::async_trait;
+
+pub use spend::{Budget, BudgetRepository, Usage, UsageKind, UsageRepository};
 use voltrs::prelude::*;
 
 /// A cloud Demand can create machines in.

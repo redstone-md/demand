@@ -7,10 +7,11 @@ import { cn } from "@/lib/utils";
 /** What the badge says: the phase the machine reports, or why there is none. */
 export type RunLabel = NonNullable<ServerView["run"]>["phase"] | "noMachine" | "machineOffline";
 
-/** The phase of a server, or why it has none: not placed on a machine, or its machine is offline. */
+/** The phase of a server, or why it has none: not placed on a machine, or its machine is offline. An
+ * automatic server has a phase before its machine exists. */
 export function runLabel(server: Pick<ServerView, "machineId" | "run">): RunLabel {
-  if (!server.machineId) return "noMachine";
-  return server.run?.phase ?? "machineOffline";
+  if (server.run) return server.run.phase;
+  return server.machineId ? "machineOffline" : "noMachine";
 }
 
 /** Phases that end on their own; pages refresh quickly while a server is in one. */

@@ -117,8 +117,9 @@ async fn update_server_variables(ctx: Ctx, input: UpdateServerVariables) -> Resu
 #[action(guard = signed_in)]
 async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
-    service.delete(&server, &ctx.state::<Machines>().service).await?;
+    let viewer = current_user(&ctx)?;
+    let server = service.visible(&viewer, &input.id).await?;
+    service.delete(&viewer, &server, &ctx.state::<Machines>().service).await?;
     ctx.revalidate_path("/servers");
     Err(redirect("/servers"))
 }
@@ -130,7 +131,7 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     let machines = &ctx.state::<Machines>().service;
     let message = match input.action {
         Power::Start => {
-            service.start(&server, egg.as_ref(), machines).await?;
+            service.start(&current_user(&ctx)?, &server, egg.as_ref(), machines).await?;
             "Starting."
         }
         Power::Stop => {

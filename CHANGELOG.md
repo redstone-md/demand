@@ -7,6 +7,15 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Automatic placement: a server can be placed on the *cheapest cloud*.
+  Its first start creates the cheapest machine type with room for it across
+  the owner's cloud accounts, and deleting the server deletes the machine. The
+  server forms show that machine, its price while playing and asleep, a
+  monthly estimate, and how many hours of play the credits last.
+- Cloud spending: estimated prices per machine type and region, a meter of
+  the hours each machine and disk is billed, credits per account, and on the
+  Clouds page the spend of the last 7 and 30 days, the current rate and how
+  many days the credits last.
 - Clouds: connect an AWS account with an access key, whose secret is sealed
   with the master key, and create machines in it from the console. A cloud
   machine installs Docker and the agent on first boot and enrols itself; it
@@ -62,6 +71,15 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- First boot of cloud machines: the Docker installer is downloaded before it
+  runs, so a failed download stops the script, and the agent URL and join
+  arguments are shell-quoted.
+- A cloud instance is deleted when its record cannot be saved.
+- A start queued while a machine wakes is delivered if the agent connects
+  during the wake.
+- The `demand-game-servers` security group is looked up in the default VPC,
+  its rules are added again when missing, and two machines created at once no
+  longer fail on the group.
 - A join token typed in capitals is accepted.
 - A join token stays valid when enrolment fails after it was taken.
 - The copy button keeps keyboard focus after copying.

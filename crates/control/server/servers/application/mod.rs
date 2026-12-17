@@ -53,6 +53,7 @@ impl ServerService {
             image: general.image,
             memory_mb: general.memory_mb,
             machine_id: general.machine_id,
+            auto_placed: general.auto_placed,
             port: general.port,
             variables,
             state: ServerState::Archived,
@@ -74,12 +75,19 @@ impl ServerService {
         let egg = present(egg)?;
         let general = draft.settle(egg)?;
         self.check_placement(&server.owner_id, &server.id, &general, machines).await?;
+        // An automatic server keeps the machine made for it; switching to it starts without one.
+        let machine_id = match general.auto_placed {
+            true if server.auto_placed => server.machine_id.clone(),
+            true => None,
+            false => general.machine_id,
+        };
         let server = Server {
             name: general.name,
             egg_name: egg.name.clone(),
             image: general.image,
             memory_mb: general.memory_mb,
-            machine_id: general.machine_id,
+            machine_id,
+            auto_placed: general.auto_placed,
             port: general.port,
             updated_at: now(),
             ..server
@@ -115,22 +123,43 @@ impl ServerService {
     }
 
     /// Deletes the server, and its data on its machine if the machine is online; an offline machine
-    /// keeps the files until it is removed.
-    pub async fn delete(&self, server: &Server, machines: &MachineService) -> Result<()> {
+    /// keeps the files until it is removed. The machine made for an automatic server goes with it.
+    pub async fn delete(&self, viewer: &User, server: &Server, machines: &MachineService) -> Result<()> {
         self.servers.delete(&server.id).await?;
-        if let Some(machine_id) = &server.machine_id {
-            let remove = control_message::Body::RemoveServer(RemoveServer { id: server.id.clone() });
-            let _ = machines.send(machine_id, ControlMessage { body: Some(remove) }).await;
+        let Some(machine_id) = &server.machine_id else { return Ok(()) };
+        if server.auto_placed && self.servers.count_on(machine_id).await? == 0 {
+            return machines.release(viewer, machine_id).await;
         }
+        let remove = control_message::Body::RemoveServer(RemoveServer { id: server.id.clone() });
+        let _ = machines.send(machine_id, ControlMessage { body: Some(remove) }).await;
         Ok(())
     }
 
-    /// Installs the server on its machine the first time, then starts it.
-    pub async fn start(&self, server: &Server, egg: Option<&Egg>, machines: &MachineService) -> Result<()> {
+    /// Installs the server on its machine the first time, then starts it. An automatic server without a
+    /// machine gets one created first; the start waits in the queue until its agent enrols.
+    pub async fn start(
+        &self,
+        viewer: &User,
+        server: &Server,
+        egg: Option<&Egg>,
+        machines: &MachineService,
+    ) -> Result<()> {
         let egg = present(egg)?;
-        let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
+        let machine_id = match &server.machine_id {
+            Some(machine_id) => machine_id.clone(),
+            None if server.auto_placed => self.place(viewer, server, machines).await?,
+            None => return Err(Error::bad_request(NO_MACHINE)),
+        };
         let start = StartServer { spec: Some(launch::spec(server, egg)) };
-        machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
+        machines.send(&machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
+    }
+
+    /// Creates the machine of an automatic server and records it on the server.
+    async fn place(&self, viewer: &User, server: &Server, machines: &MachineService) -> Result<String> {
+        let machine_id = machines.provision(viewer, &server.name, server.memory_mb).await?;
+        let placed = Server { machine_id: Some(machine_id.clone()), updated_at: now(), ..server.clone() };
+        self.servers.update(&placed, SettingsPart::General).await?;
+        Ok(machine_id)
     }
 
     /// Asks the server to stop with the egg's stop command, or ends it at once with `kill`.
@@ -143,7 +172,11 @@ impl ServerService {
     /// Where the server is: `None` without a machine or while a machine Demand cannot start is offline.
     /// On a sleeping cloud machine the server is stopped, and Start wakes the machine.
     pub async fn run(&self, server: &Server, machines: &MachineService) -> Result<Option<ServerRun>> {
-        let Some(machine_id) = server.machine_id.as_deref() else { return Ok(None) };
+        let Some(machine_id) = server.machine_id.as_deref() else {
+            // Start creates the machine of an automatic server, so it shows as stopped.
+            let placeable = server.auto_placed && machines.can_provision(&server.owner_id).await?;
+            return Ok(placeable.then(ServerRun::offline));
+        };
         if let Some(run) = machines.live().server_run(machine_id, &server.id) {
             return Ok(Some(run.unwrap_or_else(ServerRun::offline)));
         }
@@ -158,6 +191,9 @@ impl ServerService {
         general: &General,
         machines: &MachineService,
     ) -> Result<()> {
+        if general.auto_placed && !machines.can_provision(owner_id).await? {
+            return Err(Error::validation([("machine", "Connect a cloud account first")]));
+        }
         let Some(machine_id) = &general.machine_id else { return Ok(()) };
         if !machines.get(machine_id).await?.is_some_and(|machine| machine.owner_id == owner_id) {
             return Err(Error::validation([("machine", "Choose one of your machines")]));

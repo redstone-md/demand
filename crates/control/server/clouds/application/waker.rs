@@ -6,6 +6,7 @@ use demand_providers::VmHandle;
 use voltrs::Result;
 
 use super::{CloudService, cloud, start};
+use crate::clouds::domain::UsageKind;
 use crate::machines::domain::Waker;
 
 #[async_trait]
@@ -16,18 +17,21 @@ impl Waker for CloudService {
 
     async fn wake(&self, machine_id: &str) -> Result<bool> {
         let Some((machine, account)) = self.backing(machine_id).await? else { return Ok(false) };
-        start(self.provider(&account)?.as_ref(), &VmHandle(machine.instance_id)).await?;
+        start(self.provider(&account)?.as_ref(), &VmHandle(machine.instance_id.clone())).await?;
+        self.meter_on(&machine, &account, UsageKind::Running).await?;
         Ok(true)
     }
 
     async fn sleep(&self, machine_id: &str) -> Result<()> {
         let Some((machine, account)) = self.backing(machine_id).await? else { return Ok(()) };
-        self.provider(&account)?.stop(&VmHandle(machine.instance_id)).await.map_err(cloud)
+        self.provider(&account)?.stop(&VmHandle(machine.instance_id)).await.map_err(cloud)?;
+        self.meter_off(machine_id, Some(UsageKind::Running)).await
     }
 
     async fn removed(&self, machine_id: &str) -> Result<()> {
         let Some((machine, account)) = self.backing(machine_id).await? else { return Ok(()) };
         self.provider(&account)?.delete(&VmHandle(machine.instance_id)).await.map_err(cloud)?;
+        self.meter_off(machine_id, None).await?;
         self.machines.delete(machine_id).await
     }
 }

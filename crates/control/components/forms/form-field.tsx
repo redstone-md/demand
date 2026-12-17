@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 export interface FieldProps {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "url" | "file" | "number" | "textarea";
+  type?: "text" | "email" | "password" | "url" | "file" | "number" | "date" | "textarea";
   /** Visible lines of a `textarea`. */
   rows?: number;
   /** File types a `file` input offers, such as `.json,.yaml`. */

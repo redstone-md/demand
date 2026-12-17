@@ -11,11 +11,14 @@ interface MetricTileProps {
   detail?: string;
   /** Fills a bar under the figure, 0–100; no bar when left out. */
   percent?: number;
+  /** Whether a full bar is a warning (usage) or a low one is (remaining). */
+  tone?: "usage" | "remaining";
 }
 
 /** One live figure of a machine: a large value, a muted line and an optional usage bar. */
-export function MetricTile({ label, icon: Icon, value, detail, percent }: MetricTileProps) {
+export function MetricTile({ label, icon: Icon, value, detail, percent, tone = "usage" }: MetricTileProps) {
   const level = percent == null ? 0 : Math.min(100, Math.max(0, Math.round(percent)));
+  const warn = tone === "usage" ? level >= 90 : level <= 10;
   return (
     <section className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5">
       <header className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
@@ -38,7 +41,7 @@ export function MetricTile({ label, icon: Icon, value, detail, percent }: Metric
           <div
             className={cn(
               "h-full rounded-full transition-[width] motion-reduce:transition-none",
-              level >= 90 ? "bg-danger" : "bg-primary",
+              warn ? "bg-danger" : "bg-primary",
             )}
             style={{ width: `${level}%` }}
           />

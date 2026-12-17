@@ -41,7 +41,7 @@ Settings are checked on the server, whatever the form sends:
 | Name | 1 to 48 characters |
 | Image | one of the egg's `docker_images`; an egg with one image needs no choice |
 | Memory | 256 to 262144 MiB; becomes the container limit and `SERVER_MEMORY` |
-| Machine | empty, or one of the owner's machines |
+| Machine | empty, one of the owner's machines, or *Cheapest cloud, automatic* when the owner has a cloud account |
 | Port | 1024 to 65535, free among the servers on the same machine; becomes `SERVER_PORT` |
 | Variables | the egg's Laravel `rules`, checked by `Variable::check` in `demand-eggs` |
 
@@ -55,6 +55,7 @@ memory, not in the database:
 |---|---|
 | No machine | the server is not placed yet |
 | Machine offline | its machine has no session |
+| Waking machine | its cloud machine is starting; the start is queued |
 | Stopped, Installing, Starting, Online, Stopping, Failed | the phase the agent last reported |
 
 Every tab of a server reloads every 3 seconds while the server installs, starts or
@@ -64,6 +65,22 @@ the last console line. Its address is shown as the machine's name and the port.
 Changes to the image, memory, port and game settings apply at the next start.
 Moving a server to another machine does not move its files, and deleting a
 server whose machine is offline leaves its files on that machine.
+
+### Automatic placement
+
+A server placed automatically has no machine until its first start. Start
+then picks the cheapest x86 machine type, across all of the owner's cloud
+accounts, with room for the server's memory and 512 MiB for the system,
+creates it with a 16 GB disk, and queues the start until the agent enrols.
+The machine sleeps and wakes with the server, and deleting the server deletes
+the machine. Switching an automatic server to a chosen machine keeps the cloud
+machine; delete it from Clouds when its files are no longer needed. A later
+memory increase does not resize the machine yet.
+
+The server forms show the machine that would be picked for the memory typed,
+its hourly price while playing, the monthly price of its disk while it sleeps,
+the cost at 3 hours of play a day, and how many hours of play the entered
+credits last.
 
 Eggs carry no artwork, so the console draws a game's icon and banner from its
 name (a genre icon) and egg id (a stable hue); see `components/games/game-art.tsx`.

@@ -4,6 +4,7 @@
 mod images;
 mod network;
 mod offers;
+mod prices;
 
 use async_trait::async_trait;
 use aws_sdk_ec2::Client;
@@ -18,6 +19,7 @@ use base64::Engine;
 use crate::{ComputeProvider, Offer, ProviderError, Result, VmHandle, VmSpec, VmState, VmStatus};
 
 pub use offers::{OFFERS, REGIONS};
+pub use prices::price;
 
 /// The tag that links an instance to its Demand machine.
 const MACHINE_TAG: &str = "demand:machine";
