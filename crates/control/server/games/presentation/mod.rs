@@ -10,6 +10,7 @@ use crate::games::application::MAX_EGG_BYTES;
 use crate::games::domain::EggSummary;
 
 const PER_PAGE: u64 = 24;
+const MAX_PAGE: u64 = 1_000_000;
 
 #[model]
 struct GamesPage {
@@ -49,8 +50,9 @@ pub struct DeleteEgg {
 async fn catalogue(ctx: Ctx) -> Result<GamesPage> {
     let filter: EggFilter = ctx.query().unwrap_or_default();
     let query = filter.q.unwrap_or_default();
-    let page = filter.page.unwrap_or(1).max(1);
-    let result = ctx.state::<Games>().catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
+    // Capped so the SQL offset stays well inside the range every database accepts.
+    let page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
+    let result = ctx.state::<Games>().catalog.list(&query, (page - 1).saturating_mul(PER_PAGE), PER_PAGE).await?;
     let viewer = current_user(&ctx)?;
     Ok(GamesPage {
         can_manage: viewer.role == Role::Admin,
