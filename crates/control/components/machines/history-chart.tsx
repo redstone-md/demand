@@ -18,7 +18,7 @@ function rows(points: HistoryPoint[], range: HistoryRange, pick: HistoryChartPro
   const result: Row[] = [];
   points.forEach((point, index) => {
     const previous = points[index - 1];
-    if (previous && point.at - previous.at > 2 * step) {
+    if (previous && point.at - previous.at >= 2 * step) {
       result.push({ at: (previous.at + step) * 1000, value: null, peak: null });
     }
     const [value, peak] = pick(point);

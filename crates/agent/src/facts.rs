@@ -26,7 +26,7 @@ impl Probe {
             .with_cpu(CpuRefreshKind::nothing().with_usage());
         let mut system = System::new_with_specifics(refresh)?;
         // CPU shares are measured between two refreshes; this first one starts the interval.
-        processes::busiest(&mut system, cpus(), 1);
+        processes::busiest(&mut system, 1);
         let disks = Disks::new_with_refreshed_list()?;
         // Mount points are absolute, so a relative or symlinked directory would match no disk.
         let data_dir = std::fs::canonicalize(data_dir)
@@ -56,7 +56,7 @@ impl Probe {
         self.system.refresh_cpu_usage();
         self.disks.refresh(true);
         let memory_total = self.system.total_memory();
-        let processes = processes::busiest(&mut self.system, cpus(), memory_total);
+        let processes = processes::busiest(&mut self.system, memory_total);
         Heartbeat {
             memory_available_bytes: self.system.available_memory(),
             disk_available_bytes: self.disk().map(|disk| disk.available_space()).unwrap_or_default(),
