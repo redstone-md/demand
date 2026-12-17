@@ -48,8 +48,8 @@ KMS.
 
 - dials the agent gateway and keeps one gRPC stream open (built);
 - reports the machine's hardware and usage (built);
-- pulls egg images and runs install scripts and game containers;
-- patches config files per `config.files`;
+- pulls egg images and runs install scripts and game containers (built, Docker);
+- patches config files per `config.files` (built for `properties` and `file`);
 - streams the console and files while someone watches;
 - queries players and reports idle time;
 - runs the save sequence, snapshots and restores;
@@ -70,7 +70,38 @@ The agent picks a runtime at start:
 | cgroups v1 only | `crun` as an external OCI runtime | the agent only |
 
 Both paths run the same egg image with the same mounts, environment and
-limits. See [ADR 0004](../adr/0004-daemonless-runtime.md).
+limits. See [ADR 0004](../adr/0004-daemonless-runtime.md). Only the Docker
+runtime is built so far: on a machine without Docker a start fails with
+"this machine has no container runtime yet".
+
+### Running servers
+
+The control plane sends `StartServer`, `StopServer` and `RemoveServer` down the
+session; the agent answers each change of phase with a `ServerStatus`
+(`INSTALLING`, `STARTING`, `ONLINE`, `STOPPING`, `OFFLINE`, `FAILED`,
+`REMOVED`). `StartServer` carries a `ServerSpec` built by
+`servers/application/launch.rs`: image, rendered start command, environment
+(the server's variables plus `SERVER_MEMORY`, `SERVER_IP`, `SERVER_PORT`,
+`P_SERVER_UUID`, `TZ`), memory, port, the stop command or `^SIGNAL`, the
+`done` lines, the installer and the config patches.
+
+The agent (`crates/agent/src/servers`) keeps each server's files in
+`<data-dir>/servers/<id>` and follows the Pterodactyl conventions, so egg
+images work unchanged:
+
+| Step | What happens |
+|---|---|
+| Install, first start only | container `demand-install-<id>` runs the egg's script as root with the files at `/mnt/server` and the script at `/mnt/install/install.sh`; success writes `<id>.installed` |
+| Patch | `properties` and `file` patches are applied before every start; `yaml`, `json`, `ini` and `xml` are skipped for now |
+| Start | container `demand-<id>` runs as uid 988 with the files at `/home/container`, `STARTUP` in its environment, memory and swap capped at the server's memory, 512 pids, and the port published on TCP and UDP |
+| Online | a console line contains one of the egg's `done` strings |
+| Stop | the stop command is written to the console, or the signal is sent; after 60 seconds the container is killed |
+| Exit | code 0 or an asked stop is `OFFLINE`; anything else is `FAILED` with the code and the last console line |
+
+The agent is the source of truth: on start it adopts containers labelled
+`demand.server`, and after every `Welcome` it sends the phase of every server
+it knows. The control plane keeps phases in memory per session, so a machine
+that drops shows its servers as "Machine offline".
 
 ### Limits
 

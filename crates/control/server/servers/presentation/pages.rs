@@ -8,8 +8,9 @@ use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::games::Games;
 use crate::games::domain::EggSummary;
+use crate::machines::Machines;
 use crate::servers::Servers;
-use crate::servers::application::{DEFAULT_MEMORY_MB, MAX_MEMORY_MB, MIN_MEMORY_MB};
+use crate::servers::application::{DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT};
 
 const PER_PAGE: u64 = 24;
 const MAX_PAGE: u64 = 1_000_000;
@@ -23,6 +24,32 @@ pub struct MemoryLimits {
 }
 
 const LIMITS: MemoryLimits = MemoryLimits { min: MIN_MEMORY_MB, max: MAX_MEMORY_MB, default: DEFAULT_MEMORY_MB };
+
+/// Port bounds the forms show.
+#[model]
+pub struct PortLimits {
+    pub min: u16,
+    pub default: u16,
+}
+
+const PORTS: PortLimits = PortLimits { min: MIN_PORT, default: DEFAULT_PORT };
+
+/// A machine the owner can place a server on.
+#[model]
+pub struct MachineChoice {
+    pub id: String,
+    pub name: String,
+    pub online: bool,
+}
+
+/// The owner's machines, by name.
+async fn machine_choices(ctx: &Ctx, owner_id: &str) -> Result<Vec<MachineChoice>> {
+    let machines = ctx.state::<Machines>().service.owned_by(owner_id).await?;
+    Ok(machines
+        .into_iter()
+        .map(|state| MachineChoice { id: state.machine.id, name: state.machine.name, online: state.live.is_some() })
+        .collect())
+}
 
 #[model]
 struct ServersPage {
@@ -47,6 +74,8 @@ struct NewServerPage {
     viewer: User,
     egg: EggForm,
     memory: MemoryLimits,
+    ports: PortLimits,
+    machines: Vec<MachineChoice>,
 }
 
 #[model]
@@ -56,6 +85,9 @@ struct ServerDetailPage {
     /// `None` when the egg left the catalogue; the settings are then read-only.
     egg: Option<EggForm>,
     memory: MemoryLimits,
+    ports: PortLimits,
+    /// The server owner's machines.
+    machines: Vec<MachineChoice>,
 }
 
 #[model]
@@ -83,7 +115,15 @@ async fn list(ctx: Ctx) -> Result<ServersPage> {
         page = pages;
         result = service.list(&viewer, (page - 1) * PER_PAGE, PER_PAGE).await?;
     }
-    let servers = result.servers.into_iter().map(ServerView::from).collect();
+    let machines = &ctx.state::<Machines>().service;
+    let servers = result
+        .servers
+        .into_iter()
+        .map(|server| {
+            let run = service.run(&server, machines);
+            ServerView::new(server, run)
+        })
+        .collect();
     Ok(ServersPage { viewer, servers, total: result.total, page, pages })
 }
 
@@ -106,16 +146,22 @@ async fn pick(ctx: Ctx) -> Result<EggPickerPage> {
 async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let id = ctx.param("egg").unwrap_or_default().to_owned();
     let egg = ctx.state::<Games>().catalog.egg(&id).await?.ok_or_else(Error::not_found)?;
-    Ok(NewServerPage { viewer: current_user(&ctx)?, egg: EggForm::new(&egg, &[]), memory: LIMITS })
+    let viewer = current_user(&ctx)?;
+    let machines = machine_choices(&ctx, &viewer.id).await?;
+    Ok(NewServerPage { viewer, egg: EggForm::new(&egg, &[]), memory: LIMITS, ports: PORTS, machines })
 }
 
 /// The server `id` from the path, with the forms of its egg, for every tab of a server's page.
 async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
     let viewer = current_user(ctx)?;
     let id = ctx.param("id").unwrap_or_default().to_owned();
-    let server = ctx.state::<Servers>().service.visible(&viewer, &id).await?;
+    let service = &ctx.state::<Servers>().service;
+    let server = service.visible(&viewer, &id).await?;
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?.map(|egg| EggForm::new(&egg, &server.variables));
-    Ok(ServerDetailPage { viewer, server: server.into(), egg, memory: LIMITS })
+    // An admin places a server on its owner's machines, not on their own.
+    let machines = machine_choices(ctx, &server.owner_id).await?;
+    let run = service.run(&server, &ctx.state::<Machines>().service);
+    Ok(ServerDetailPage { viewer, server: ServerView::new(server, run), egg, memory: LIMITS, ports: PORTS, machines })
 }
 
 #[loader("/servers/[id]", guard = signed_in)]

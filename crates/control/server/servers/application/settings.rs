@@ -10,6 +10,9 @@ use crate::servers::domain::ServerVariable;
 pub const MIN_MEMORY_MB: u32 = 256;
 pub const MAX_MEMORY_MB: u32 = 262_144;
 pub const DEFAULT_MEMORY_MB: u32 = 2048;
+pub const DEFAULT_PORT: u16 = 25565;
+/// Ports below this need root inside the container and clash with the machine's own services.
+pub const MIN_PORT: u16 = 1024;
 const MAX_NAME: usize = 48;
 
 /// Form field that carries the value of egg variable `env`.
@@ -22,6 +25,9 @@ pub struct GeneralDraft {
     pub name: String,
     pub image: String,
     pub memory: String,
+    /// A machine id, or empty for none.
+    pub machine: String,
+    pub port: String,
 }
 
 /// What the create form sends: the general settings and the egg variables, as `var.<ENV>` fields.
@@ -35,6 +41,9 @@ pub struct General {
     pub name: String,
     pub image: String,
     pub memory_mb: u32,
+    /// Checked against the owner's machines by the service.
+    pub machine_id: Option<String>,
+    pub port: u16,
 }
 
 /// Validated settings of a new server.
@@ -82,7 +91,16 @@ impl GeneralDraft {
                 0
             }
         };
-        General { name, image, memory_mb }
+        let port = match self.port.trim().parse::<u16>() {
+            Ok(port) if port >= MIN_PORT => port,
+            _ => {
+                errors.push(("port".into(), format!("Use {MIN_PORT} to 65535")));
+                0
+            }
+        };
+        let machine = self.machine.trim();
+        let machine_id = (!machine.is_empty()).then(|| machine.to_owned());
+        General { name, image, memory_mb, machine_id, port }
     }
 }
 
@@ -163,7 +181,13 @@ mod tests {
     #[test]
     fn every_invalid_field_is_reported_under_its_name() {
         let egg = Egg::parse(EGG).unwrap();
-        let general = GeneralDraft { name: " ".into(), image: String::new(), memory: "1024".into() };
+        let general = GeneralDraft {
+            name: " ".into(),
+            image: String::new(),
+            memory: "1024".into(),
+            machine: String::new(),
+            port: "25565".into(),
+        };
         let error = ServerDraft { general, fields: fields("80") }.settle(&egg).err().unwrap();
         let errors = error.field_errors().unwrap();
         assert_eq!(errors["var.PORT"], ["Port must be between 1024 and 65535"]);

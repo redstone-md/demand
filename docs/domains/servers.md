@@ -15,16 +15,16 @@ a library of one.
 ## In the console
 
 The `servers` module (`crates/control/server/servers`) stores servers and
-their settings. Until machines and the agent land, every server stays
-`Archived`: it has settings but no process.
+their settings, places each on one of its owner's machines and starts it
+there through the agent.
 
 | Page | What it does |
 |---|---|
 | `/servers` | the viewer's servers, newest first, 24 a page |
 | `/servers/new` | pick a game from the catalogue, searchable |
 | `/servers/new/[egg]` | every setting of the new server, by category |
-| `/servers/[id]` | overview: state, details, game settings at a glance |
-| `/servers/[id]/settings` | name, runtime image and memory; deletion |
+| `/servers/[id]` | overview: phase, address, details, game settings at a glance |
+| `/servers/[id]/settings` | name, runtime image, memory, machine and port; deletion |
 | `/servers/[id]/game` | the egg's variables; those the owner cannot edit are read-only |
 
 The tabs of a server are separate routes, so each has its own address and
@@ -41,7 +41,29 @@ Settings are checked on the server, whatever the form sends:
 | Name | 1 to 48 characters |
 | Image | one of the egg's `docker_images`; an egg with one image needs no choice |
 | Memory | 256 to 262144 MiB; becomes the container limit and `SERVER_MEMORY` |
+| Machine | empty, or one of the owner's machines |
+| Port | 1024 to 65535, free among the servers on the same machine; becomes `SERVER_PORT` |
 | Variables | the egg's Laravel `rules`, checked by `Variable::check` in `demand-eggs` |
+
+### Power
+
+Every tab of a server shows Start, or Stop and Kill, while its machine is
+connected (`power_server`). The phase comes from the agent and lives in
+memory, not in the database:
+
+| Badge | Meaning |
+|---|---|
+| No machine | the server is not placed yet |
+| Machine offline | its machine has no session |
+| Stopped, Installing, Starting, Online, Stopping, Failed | the phase the agent last reported |
+
+Every tab of a server reloads every 3 seconds while the server installs, starts or
+stops, and every 30 seconds otherwise. A failed start shows the exit code and
+the last console line. Its address is shown as the machine's name and the port.
+
+Changes to the image, memory, port and game settings apply at the next start.
+Moving a server to another machine does not move its files, and deleting a
+server whose machine is offline leaves its files on that machine.
 
 Eggs carry no artwork, so the console draws a game's icon and banner from its
 name (a genre icon) and egg id (a stable hue); see `components/games/game-art.tsx`.

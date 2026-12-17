@@ -1,4 +1,5 @@
-//! Actions of the server pages: create, save general and game settings, delete. Owners and admins act on a server.
+//! Actions of the server pages: create, save general and game settings, start and stop, delete. Owners and
+//! admins act on a server.
 
 use std::collections::BTreeMap;
 
@@ -9,6 +10,7 @@ use voltrs::prelude::*;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::games::Games;
+use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::application::{GeneralDraft, ServerDraft};
 use crate::servers::domain::Server;
@@ -21,6 +23,9 @@ pub struct CreateServer {
     #[serde(default)]
     pub image: String,
     pub memory: String,
+    #[serde(default)]
+    pub machine: String,
+    pub port: String,
     /// Egg variables, as `var.<ENV>` fields.
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
@@ -34,6 +39,9 @@ pub struct UpdateServer {
     #[serde(default)]
     pub image: String,
     pub memory: String,
+    #[serde(default)]
+    pub machine: String,
+    pub port: String,
 }
 
 /// The game settings form: the egg variables, as `var.<ENV>` fields.
@@ -49,13 +57,37 @@ pub struct DeleteServer {
     pub id: String,
 }
 
+#[model]
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Power {
+    Start,
+    /// The egg's stop command, then a kill after a grace period.
+    Stop,
+    /// Ends the process at once; unsaved progress is lost.
+    Kill,
+}
+
+#[model]
+pub struct PowerServer {
+    pub id: String,
+    pub action: Power,
+}
+
 #[action(guard = signed_in)]
 async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
     let owner = current_user(&ctx)?;
     let egg = ctx.state::<Games>().catalog.egg(&input.egg).await?.ok_or_else(Error::not_found)?;
-    let general = GeneralDraft { name: input.name, image: input.image, memory: input.memory };
+    let general = GeneralDraft {
+        name: input.name,
+        image: input.image,
+        memory: input.memory,
+        machine: input.machine,
+        port: input.port,
+    };
     let draft = ServerDraft { general, fields: input.fields };
-    let server = ctx.state::<Servers>().service.create(&owner, &egg, draft).await?;
+    let machines = &ctx.state::<Machines>().service;
+    let server = ctx.state::<Servers>().service.create(&owner, &egg, draft, machines).await?;
     ctx.revalidate_path("/servers");
     Err(redirect(format!("/servers/{}", server.id)))
 }
@@ -63,8 +95,15 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
 #[action(guard = signed_in)]
 async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
     let (server, egg) = editable(&ctx, &input.id).await?;
-    let draft = GeneralDraft { name: input.name, image: input.image, memory: input.memory };
-    let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft).await?;
+    let draft = GeneralDraft {
+        name: input.name,
+        image: input.image,
+        memory: input.memory,
+        machine: input.machine,
+        port: input.port,
+    };
+    let machines = &ctx.state::<Machines>().service;
+    let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
     saved(&ctx, &server)
 }
 
@@ -79,9 +118,32 @@ async fn update_server_variables(ctx: Ctx, input: UpdateServerVariables) -> Resu
 async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
     let service = &ctx.state::<Servers>().service;
     let server = service.visible(&current_user(&ctx)?, &input.id).await?;
-    service.delete(&server).await?;
+    service.delete(&server, &ctx.state::<Machines>().service).await?;
     ctx.revalidate_path("/servers");
     Err(redirect("/servers"))
+}
+
+#[action(guard = signed_in)]
+async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
+    let (server, egg) = editable(&ctx, &input.id).await?;
+    let service = &ctx.state::<Servers>().service;
+    let machines = &ctx.state::<Machines>().service;
+    let message = match input.action {
+        Power::Start => {
+            service.start(&server, egg.as_ref(), machines).await?;
+            "Starting."
+        }
+        Power::Stop => {
+            service.stop(&server, false, machines).await?;
+            "Stopping."
+        }
+        Power::Kill => {
+            service.stop(&server, true, machines).await?;
+            "Killed."
+        }
+    };
+    ctx.revalidate_path(&format!("/servers/{}", server.id));
+    Ok(Notice { message: message.into() })
 }
 
 /// The server `id` if the viewer may change it, with its egg when the catalogue still has it.

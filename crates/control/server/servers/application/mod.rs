@@ -1,21 +1,27 @@
-//! Use cases of servers: create one from an egg, change its settings, list, read and delete.
+//! Use cases of servers: create one from an egg, change its settings, list, read and delete, and start
+//! and stop it on its machine.
 
+mod launch;
 mod settings;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use demand_eggs::Egg;
+use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer, control_message};
 use voltrs::{Error, Result};
 
 pub use settings::{
-    DEFAULT_MEMORY_MB, GeneralDraft, MAX_MEMORY_MB, MIN_MEMORY_MB, ServerDraft, owner_editable, variable_field,
+    DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT, ServerDraft, owner_editable,
+    variable_field,
 };
 
-use settings::Settings;
+use settings::{General, Settings};
 
 use crate::app::now;
 use crate::auth::domain::{Role, User};
+use crate::machines::application::MachineService;
+use crate::machines::domain::ServerRun;
 use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState, SettingsPart};
 
 pub struct ServerService {
@@ -27,17 +33,27 @@ impl ServerService {
         Self { servers }
     }
 
-    pub async fn create(&self, owner: &User, egg: &Egg, draft: ServerDraft) -> Result<Server> {
+    pub async fn create(
+        &self,
+        owner: &User,
+        egg: &Egg,
+        draft: ServerDraft,
+        machines: &MachineService,
+    ) -> Result<Server> {
         let Settings { general, variables } = draft.settle(egg)?;
+        let id = uuid::Uuid::now_v7().to_string();
+        self.check_placement(&owner.id, &id, &general, machines).await?;
         let created = now();
         let server = Server {
-            id: uuid::Uuid::now_v7().to_string(),
+            id,
             owner_id: owner.id.clone(),
             name: general.name,
             egg_id: egg.id.to_string(),
             egg_name: egg.name.clone(),
             image: general.image,
             memory_mb: general.memory_mb,
+            machine_id: general.machine_id,
+            port: general.port,
             variables,
             state: ServerState::Archived,
             created_at: created,
@@ -48,14 +64,23 @@ impl ServerService {
     }
 
     /// Applies new name, image and memory. `egg` is `None` when the egg left the catalogue; nothing can change then.
-    pub async fn update_general(&self, server: Server, egg: Option<&Egg>, draft: GeneralDraft) -> Result<Server> {
+    pub async fn update_general(
+        &self,
+        server: Server,
+        egg: Option<&Egg>,
+        draft: GeneralDraft,
+        machines: &MachineService,
+    ) -> Result<Server> {
         let egg = present(egg)?;
         let general = draft.settle(egg)?;
+        self.check_placement(&server.owner_id, &server.id, &general, machines).await?;
         let server = Server {
             name: general.name,
             egg_name: egg.name.clone(),
             image: general.image,
             memory_mb: general.memory_mb,
+            machine_id: general.machine_id,
+            port: general.port,
             updated_at: now(),
             ..server
         };
@@ -89,10 +114,60 @@ impl ServerService {
         self.servers.list(&owner.id, offset, limit).await
     }
 
-    pub async fn delete(&self, server: &Server) -> Result<()> {
-        self.servers.delete(&server.id).await
+    /// Deletes the server, and its data on its machine if the machine is online; an offline machine
+    /// keeps the files until it is removed.
+    pub async fn delete(&self, server: &Server, machines: &MachineService) -> Result<()> {
+        self.servers.delete(&server.id).await?;
+        if let Some(machine_id) = &server.machine_id {
+            let remove = control_message::Body::RemoveServer(RemoveServer { id: server.id.clone() });
+            let _ = machines.send(machine_id, ControlMessage { body: Some(remove) }).await;
+        }
+        Ok(())
+    }
+
+    /// Installs the server on its machine the first time, then starts it.
+    pub async fn start(&self, server: &Server, egg: Option<&Egg>, machines: &MachineService) -> Result<()> {
+        let egg = present(egg)?;
+        let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
+        let start = StartServer { spec: Some(launch::spec(server, egg)) };
+        machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
+    }
+
+    /// Asks the server to stop with the egg's stop command, or ends it at once with `kill`.
+    pub async fn stop(&self, server: &Server, kill: bool, machines: &MachineService) -> Result<()> {
+        let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
+        let stop = StopServer { id: server.id.clone(), kill };
+        machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StopServer(stop)) }).await
+    }
+
+    /// Where the server is: `None` without a machine or while the machine is offline.
+    pub fn run(&self, server: &Server, machines: &MachineService) -> Option<ServerRun> {
+        let machine_id = server.machine_id.as_deref()?;
+        machines.live().server_run(machine_id, &server.id).map(|run| run.unwrap_or_else(ServerRun::offline))
+    }
+
+    /// The machine must be the owner's, and the port free on it.
+    async fn check_placement(
+        &self,
+        owner_id: &str,
+        id: &str,
+        general: &General,
+        machines: &MachineService,
+    ) -> Result<()> {
+        let Some(machine_id) = &general.machine_id else { return Ok(()) };
+        if !machines.get(machine_id).await?.is_some_and(|machine| machine.owner_id == owner_id) {
+            return Err(Error::validation([("machine", "Choose one of your machines")]));
+        }
+        match self.servers.port_user(machine_id, general.port).await? {
+            Some(user) if user != id => {
+                Err(Error::validation([("port", "Another server on this machine uses this port")]))
+            }
+            _ => Ok(()),
+        }
     }
 }
+
+const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
 
 fn present(egg: Option<&Egg>) -> Result<&Egg> {
     egg.ok_or_else(|| {

@@ -1,4 +1,5 @@
 import { machinesEn } from "./machines/en";
+import { serversEn } from "./servers/en";
 
 /** English catalogue. The Russian one must have the same shape: `Messages` is derived from this object. */
 export const en = {
@@ -80,70 +81,7 @@ export const en = {
     servers: { title: "Servers", action: "All servers", empty: "Servers you create show up here with their state and players." },
     activity: { title: "Activity", empty: "Starts, stops, joins and backups will be listed here." },
   },
-  servers: {
-    title: "Servers",
-    lead: "Game and voice servers. Each one sleeps when empty and wakes when a player connects.",
-    emptyTitle: "No servers yet",
-    emptyText: "Create a server from a game in the catalogue. It keeps its settings until a machine can run it.",
-    newServer: "New server",
-    state: { archived: "Archived" },
-    new: {
-      title: "New server",
-      lead: "Choose the game it runs.",
-      search: "Search games",
-      searchButton: "Search",
-      noMatch: "No game matches “{query}”.",
-      noGames: "The catalogue is empty",
-      noGamesText: "An admin imports games as Pterodactyl or Pelican eggs on the Games page.",
-      openCatalogue: "Open the catalogue",
-      formTitle: "New {game} server",
-      formLead: "You can change all of this later.",
-      change: "Choose another game",
-    },
-    form: {
-      name: "Name",
-      image: "Runtime image",
-      memory: "Memory, MiB",
-      memoryHint: "From {min} to {max} MiB. Minecraft with mods wants 4096 or more.",
-      create: "Create server",
-      save: "Save",
-    },
-    detail: {
-      eggGone: "This game is no longer in the catalogue. The settings stay read-only until an admin imports it again.",
-      start: "Start",
-      startTitle: "Start",
-      startText: "Starting needs a machine. Machines are the next step of Demand; until then the server keeps its settings.",
-      machines: "Machines",
-      details: "Details",
-      game: "Game",
-      memory: "Memory",
-      image: "Image",
-      created: "Created",
-      updated: "Changed",
-      id: "Server ID",
-      gameTitle: "Game settings",
-      edit: "Edit",
-      noVariables: "This game has no settings to show.",
-      delete: "Delete server",
-    },
-    tabs: { label: "Server sections", overview: "Overview", settings: "Settings", game: "Game" },
-    sections: {
-      general: { title: "General", text: "How the server is called and which runtime image runs it." },
-      resources: { title: "Resources", text: "Memory reserved for the server on its machine." },
-      game: {
-        title: "Game settings",
-        text: "Values the game reads at start, such as its version and port.",
-        emptyTitle: "Nothing to change",
-        emptyText: "Every setting of this game is fixed by the egg.",
-      },
-      locked: { title: "Set by the game", text: "Only an admin changes these, in the egg." },
-      danger: {
-        title: "Danger zone",
-        text: "Actions that cannot be undone.",
-        delete: "Deletes {name} and its settings. Backups in your storage stay.",
-      },
-    },
-  },
+  servers: serversEn,
   libraries: {
     title: "Libraries",
     lead: "Groups of servers that share one machine and run at most a set number at a time.",

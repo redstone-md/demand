@@ -1,5 +1,14 @@
-import { createServer, updateServer, updateServerVariables, type EggForm, type MemoryLimits, type ServerView } from "@volt/api";
-import { Gamepad2, IdCard, MemoryStick } from "lucide-react";
+import {
+  createServer,
+  updateServer,
+  updateServerVariables,
+  type EggForm,
+  type MachineChoice,
+  type MemoryLimits,
+  type PortLimits,
+  type ServerView,
+} from "@volt/api";
+import { Gamepad2, IdCard, MemoryStick, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
@@ -8,12 +17,14 @@ import { LockedVariables } from "@/components/servers/locked-variables";
 interface FormProps {
   egg: EggForm;
   memory: MemoryLimits;
+  ports: PortLimits;
+  machines: MachineChoice[];
   server?: ServerView;
 }
 
 type Translate = ReturnType<typeof useTranslations<"servers">>;
 
-function generalGroups(t: Translate, { egg, memory, server }: FormProps): FieldGroup[] {
+function generalGroups(t: Translate, { egg, memory, ports, machines, server }: FormProps): FieldGroup[] {
   const choose = egg.images.length > 1;
   return [
     {
@@ -54,6 +65,38 @@ function generalGroups(t: Translate, { egg, memory, server }: FormProps): FieldG
         },
       ],
     },
+    {
+      id: "placement",
+      title: t("sections.placement.title"),
+      description: t("sections.placement.text"),
+      icon: Server,
+      columns: 2,
+      fields: [
+        {
+          name: "machine",
+          label: t("form.machine"),
+          required: false,
+          options: [
+            { value: "", label: t("form.noMachine") },
+            ...machines.map((machine) => ({
+              value: machine.id,
+              label: machine.online ? machine.name : t("form.offline", { name: machine.name }),
+            })),
+          ],
+          // A new server goes to the only machine there is, the common self-hosted case.
+          defaultValue: server ? (server.machineId ?? "") : machines.length === 1 ? machines[0].id : "",
+        },
+        {
+          name: "port",
+          label: t("form.port"),
+          type: "number",
+          min: ports.min,
+          max: 65535,
+          hint: t("form.portHint", { min: ports.min }),
+          defaultValue: String(server?.port ?? ports.default),
+        },
+      ],
+    },
   ];
 }
 
@@ -82,12 +125,13 @@ function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {
 const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.images[0]?.reference ?? ""));
 
 /** Every setting of a new server, by category, in one form. */
-export function NewServerForm({ egg, memory }: Omit<FormProps, "server">) {
+export function NewServerForm(props: Omit<FormProps, "server">) {
+  const { egg } = props;
   const t = useTranslations("servers");
   return (
     <ActionForm
       action={createServer}
-      groups={[...generalGroups(t, { egg, memory }), ...gameGroup(t, egg)]}
+      groups={[...generalGroups(t, props), ...gameGroup(t, egg)]}
       hidden={{ egg: egg.id, image: fixedImage(egg) }}
       submit={t("form.create")}
     >
@@ -96,16 +140,19 @@ export function NewServerForm({ egg, memory }: Omit<FormProps, "server">) {
   );
 }
 
-/** Name, image and memory of an existing server. */
-export function GeneralSettingsForm({ egg, memory, server }: Required<FormProps>) {
+/** Name, image, memory and placement of an existing server. */
+export function GeneralSettingsForm(props: Required<FormProps>) {
+  const { egg, server } = props;
   const t = useTranslations("servers");
   return (
     <ActionForm
       action={updateServer}
-      groups={generalGroups(t, { egg, memory, server })}
+      groups={generalGroups(t, props)}
       hidden={{ id: server.id, image: fixedImage(egg) }}
       submit={t("form.save")}
-    />
+    >
+      <p className="text-sm text-muted-foreground">{t("detail.settingsNote")}</p>
+    </ActionForm>
   );
 }
 

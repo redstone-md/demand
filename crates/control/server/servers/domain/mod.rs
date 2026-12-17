@@ -45,6 +45,10 @@ pub struct Server {
     pub image: String,
     /// The container's memory limit, and `SERVER_MEMORY`, in MiB.
     pub memory_mb: u32,
+    /// The machine the server runs on; `None` until the owner picks one.
+    pub machine_id: Option<String>,
+    /// Published on the machine for TCP and UDP, and given to the game as `SERVER_PORT`.
+    pub port: u16,
     pub variables: Vec<ServerVariable>,
     pub state: ServerState,
     /// Unix seconds.
@@ -61,7 +65,7 @@ pub struct ServerPage {
 /// Which settings an update writes, so saves of different tabs do not overwrite each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsPart {
-    /// Name, image and memory.
+    /// Name, image, memory, machine and port.
     General,
     /// The egg variables.
     Variables,
@@ -75,4 +79,6 @@ pub trait ServerRepository: Send + Sync {
     async fn get(&self, id: &str) -> Result<Option<Server>>;
     async fn list(&self, owner_id: &str, offset: u64, limit: u64) -> Result<ServerPage>;
     async fn delete(&self, id: &str) -> Result<()>;
+    /// The server that has `port` on `machine_id`, if any.
+    async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>>;
 }

@@ -8,18 +8,20 @@ mod live;
 use std::sync::Arc;
 
 use demand_protocol::JoinToken;
+use demand_protocol::v1::{ControlMessage, ServerPhase, ServerStatus};
 use tokio::sync::OnceCell;
 use voltrs::{Error, Result};
 
 pub use authority::{Authority, sha256_hex};
 pub use history::{History, HistoryRange};
-pub use live::{Attached, Heartbeat, Live, LiveStatus};
+pub use live::{Attached, Heartbeat, Live, LiveStatus, Outbound};
 
 use crate::app::now;
 use crate::auth::application::secrets::digest;
 use crate::auth::domain::{Role, User};
 use crate::machines::domain::{
-    AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, SampleRepository, TokenRepository,
+    AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, RunPhase, SampleRepository,
+    ServerRun, TokenRepository,
 };
 
 /// How long an enrolment token works.
@@ -28,7 +30,11 @@ pub const TOKEN_TTL_SECONDS: i64 = 60 * 60;
 pub const HEARTBEAT_SECONDS: u32 = 30;
 /// Why the gateway turns away a machine that no longer exists.
 pub const REMOVED: &str = "this machine was removed from Demand; enrol it again";
+/// Why a command cannot reach a machine.
+pub const OFFLINE: &str = "The machine is offline: start its agent and try again.";
 const MAX_NAME: usize = 60;
+/// Agents send a console line at most; more is cut.
+const MAX_DETAIL: usize = 300;
 
 /// A token just issued: the text is shown once and never stored.
 pub struct IssuedToken {
@@ -111,7 +117,12 @@ impl MachineService {
 
     /// The owner's machines, by name.
     pub async fn list(&self, owner: &User) -> Result<Vec<MachineState>> {
-        let machines = self.machines.list(&owner.id).await?;
+        self.owned_by(&owner.id).await
+    }
+
+    /// The machines of user `owner_id`, by name.
+    pub async fn owned_by(&self, owner_id: &str) -> Result<Vec<MachineState>> {
+        let machines = self.machines.list(owner_id).await?;
         Ok(machines.into_iter().map(|machine| self.state(machine)).collect())
     }
 
@@ -164,10 +175,10 @@ impl MachineService {
     }
 
     /// Records a new session: what the agent reported, and that the machine is online.
-    pub async fn connected(&self, id: &str, facts: &MachineFacts) -> Result<Attached> {
+    pub async fn connected(&self, id: &str, facts: &MachineFacts, outbound: Outbound) -> Result<Attached> {
         let at = now();
         self.machines.seen(id, Some(facts), at).await?;
-        let attached = self.live.attach(id, at, facts);
+        let attached = self.live.attach(id, at, facts, outbound);
         // `remove` deletes the row before it kicks, so a row seen after attaching means a later
         // removal will find this session; a missing one means the removal already ran.
         if self.machines.get(id).await?.is_none() {
@@ -183,6 +194,32 @@ impl MachineService {
             Some(sample) => self.history.record(id, now(), sample).await,
             None => Ok(()),
         }
+    }
+
+    /// Stores a server status the agent of session `serial` sent.
+    pub fn server_reported(&self, id: &str, serial: u64, status: ServerStatus) {
+        let phase = match status.phase() {
+            ServerPhase::Installing => RunPhase::Installing,
+            ServerPhase::Starting => RunPhase::Starting,
+            ServerPhase::Online => RunPhase::Online,
+            ServerPhase::Stopping => RunPhase::Stopping,
+            ServerPhase::Failed => RunPhase::Failed,
+            ServerPhase::Removed => return self.live.server(id, serial, &status.id, None),
+            ServerPhase::Offline | ServerPhase::Unspecified => RunPhase::Offline,
+        };
+        let detail = status.detail.chars().take(MAX_DETAIL).collect();
+        self.live.server(id, serial, &status.id, Some(ServerRun { phase, detail }));
+    }
+
+    /// The machine as stored, whoever owns it.
+    pub async fn get(&self, id: &str) -> Result<Option<Machine>> {
+        self.machines.get(id).await
+    }
+
+    /// Sends a command to the machine's agent.
+    pub async fn send(&self, id: &str, message: ControlMessage) -> Result<()> {
+        let outbound = self.live.outbound(id).ok_or_else(|| Error::bad_request(OFFLINE))?;
+        outbound.send(Ok(message)).await.map_err(|_| Error::bad_request(OFFLINE))
     }
 
     /// Ends session `serial`, unless a newer one replaced it.

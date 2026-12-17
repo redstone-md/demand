@@ -68,8 +68,8 @@ impl gateway_server::Gateway for Gateway {
             _ => return Err(Status::invalid_argument("the first message must be Hello")),
         };
         let facts = facts(hello.facts.unwrap_or_default(), hello.agent_version);
-        let attached = self.service.connected(&machine.id, &facts).await.map_err(status)?;
-        let (outbound, receiver) = mpsc::channel(4);
+        let (outbound, receiver) = mpsc::channel(16);
+        let attached = self.service.connected(&machine.id, &facts, outbound.clone()).await.map_err(status)?;
         let welcome = Welcome { machine_id: machine.id.clone(), heartbeat_seconds: HEARTBEAT_SECONDS };
         let _ = outbound.send(Ok(ControlMessage { body: Some(control_message::Body::Welcome(welcome)) })).await;
         tokio::spawn(session(self.service.clone(), machine.id, attached, inbound, outbound));
@@ -103,6 +103,9 @@ async fn session(
                         Ok(Err(error)) => log::error(&format!("machine {id} heartbeat: {}", error.message())),
                         Err(_) => log::error(&format!("machine {id} heartbeat: saving took longer than {REPORT_TIMEOUT:?}")),
                     }
+                }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::ServerStatus(server)) })) => {
+                    service.server_reported(&id, attached.serial, server);
                 }
                 Ok(Some(_)) => {}
                 _ => break,

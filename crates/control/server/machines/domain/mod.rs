@@ -50,6 +50,34 @@ pub struct ProcessUsage {
     pub count: u32,
 }
 
+/// Where a server is on its machine, as the agent last reported it.
+#[model]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum RunPhase {
+    Offline,
+    Installing,
+    Starting,
+    Online,
+    Stopping,
+    Failed,
+}
+
+/// A server's phase on its machine, with why it failed or what it last printed.
+#[model]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServerRun {
+    pub phase: RunPhase,
+    pub detail: String,
+}
+
+impl ServerRun {
+    /// A server its connected machine never reported: not running.
+    pub fn offline() -> Self {
+        Self { phase: RunPhase::Offline, detail: String::new() }
+    }
+}
+
 /// An enrolled machine as stored.
 #[derive(Clone, Debug)]
 pub struct Machine {

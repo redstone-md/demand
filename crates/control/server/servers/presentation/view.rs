@@ -3,6 +3,7 @@
 
 use voltrs::prelude::*;
 
+use crate::machines::domain::ServerRun;
 use crate::servers::domain::{Server, ServerState};
 
 #[model]
@@ -13,14 +14,18 @@ pub struct ServerView {
     pub egg_name: String,
     pub image: String,
     pub memory_mb: u32,
+    pub machine_id: Option<String>,
+    pub port: u16,
+    /// Where the server is on its machine; `None` without a machine or while the machine is offline.
+    pub run: Option<ServerRun>,
     pub state: ServerState,
     /// Unix seconds.
     pub created_at: i64,
     pub updated_at: i64,
 }
 
-impl From<Server> for ServerView {
-    fn from(server: Server) -> Self {
+impl ServerView {
+    pub fn new(server: Server, run: Option<ServerRun>) -> Self {
         Self {
             id: server.id,
             name: server.name,
@@ -28,6 +33,9 @@ impl From<Server> for ServerView {
             egg_name: server.egg_name,
             image: server.image,
             memory_mb: server.memory_mb,
+            machine_id: server.machine_id,
+            port: server.port,
+            run,
             state: server.state,
             created_at: server.created_at,
             updated_at: server.updated_at,
