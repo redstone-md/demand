@@ -48,7 +48,9 @@ name (a genre icon) and egg id (a stable hue); see `components/games/game-art.ts
 
 Variables the egg marks `user_viewable: false` or `user_editable: false` are
 not taken from the form: they keep their stored value, or the egg default on a
-new server. `rules` the checker does not know pass, so an egg with an exotic
+new server. Pages never receive stored variable values; the forms show only the
+variables the egg lets owners see. Each tab saves only its own columns, so two
+tabs saved at once do not overwrite each other, and saving a deleted server is a 404. `rules` the checker does not know pass, so an egg with an exotic
 rule still works. A `regex:` rule that the Rust engine cannot compile (look-around,
 back-references) is skipped the same way.
 

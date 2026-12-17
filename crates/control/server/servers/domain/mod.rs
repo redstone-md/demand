@@ -32,7 +32,7 @@ pub struct ServerVariable {
     pub value: String,
 }
 
-#[model]
+/// A server as stored. Pages get a `ServerView`, which leaves out variable values the owner may not see.
 #[derive(Clone, Debug)]
 pub struct Server {
     pub id: String,
@@ -58,10 +58,20 @@ pub struct ServerPage {
     pub total: u64,
 }
 
+/// Which settings an update writes, so saves of different tabs do not overwrite each other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SettingsPart {
+    /// Name, image and memory.
+    General,
+    /// The egg variables.
+    Variables,
+}
+
 #[async_trait]
 pub trait ServerRepository: Send + Sync {
-    /// Inserts the server, or replaces the one with the same id.
-    async fn save(&self, server: &Server) -> Result<()>;
+    async fn insert(&self, server: &Server) -> Result<()>;
+    /// Writes one part of the settings and the egg name; a server deleted meanwhile is a 404, not re-created.
+    async fn update(&self, server: &Server, part: SettingsPart) -> Result<()>;
     async fn get(&self, id: &str) -> Result<Option<Server>>;
     async fn list(&self, owner_id: &str, offset: u64, limit: u64) -> Result<ServerPage>;
     async fn delete(&self, id: &str) -> Result<()>;

@@ -1,4 +1,4 @@
-import type { EggForm, Server } from "@volt/api";
+import type { EggForm, ServerView } from "@volt/api";
 import { Container, MemoryStick, Power } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -11,7 +11,7 @@ import { highlights, imageLabel } from "@/components/servers/variables";
 import { Button } from "@/components/ui/button";
 
 interface ServerShellProps {
-  server: Server;
+  server: ServerView;
   egg: EggForm | null | undefined;
   tab: ServerTab;
   children: ReactNode;
@@ -21,9 +21,14 @@ interface ServerShellProps {
 export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
   const t = useTranslations("servers.detail");
   const facts = [
-    { icon: MemoryStick, label: t("memory"), value: formatMemory(server.memoryMb) },
-    { icon: Container, label: t("image"), value: imageLabel(egg, server.image) },
-    ...highlights(egg?.variables ?? []).map((variable) => ({ icon: undefined, label: variable.name, value: variable.value })),
+    { id: "memory", icon: MemoryStick, label: t("memory"), value: formatMemory(server.memoryMb) },
+    { id: "image", icon: Container, label: t("image"), value: imageLabel(egg, server.image) },
+    ...highlights(egg?.variables ?? []).map((variable) => ({
+      id: variable.field,
+      icon: undefined,
+      label: variable.name,
+      value: variable.value,
+    })),
   ];
   return (
     <div className="flex w-full max-w-6xl flex-col gap-6">
@@ -51,8 +56,8 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
             <p className="line-clamp-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">{egg.description}</p>
           )}
           <dl className="flex flex-wrap gap-2">
-            {facts.map(({ icon: Icon, label, value }) => (
-              <div key={label} className="flex min-w-0 items-center gap-1.5 rounded-full border bg-muted/40 px-3 py-1 text-xs">
+            {facts.map(({ id, icon: Icon, label, value }) => (
+              <div key={id} className="flex min-w-0 items-center gap-1.5 rounded-full border bg-muted/40 px-3 py-1 text-xs">
                 {Icon && <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />}
                 <dt className="text-muted-foreground">{label}</dt>
                 <dd className="max-w-48 truncate font-medium" title={value}>

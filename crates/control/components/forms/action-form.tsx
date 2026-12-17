@@ -62,15 +62,21 @@ export function ActionForm<Input, Output>({
     (dispatch as (formData: FormData) => void)(formData);
   };
   const notice = (state as { message?: string } | null)?.message;
+  // A select keeps its first default after React resets the form, so it is remounted with the typed value.
   const field = (props: Omit<FieldProps, "error">) => (
     <FormField
-      key={props.name}
+      key={props.options ? `${props.name}:${typed[props.name] ?? ""}` : props.name}
       {...props}
       defaultValue={props.type === "password" || props.type === "file" ? undefined : (typed[props.name] ?? props.defaultValue)}
       error={error}
     />
   );
   const grouped = groups.length > 0;
+  const shown = new Set([...fields, ...groups.flatMap((group) => group.fields)].map((props) => props.name));
+  // Errors of fields this form does not render, such as an image the egg no longer offers, go above the button.
+  const unplaced = Object.entries(error?.fieldErrors ?? {})
+    .filter(([name]) => !shown.has(name))
+    .flatMap(([, messages]) => messages);
   const button = (
     <Button type="submit" variant={variant} disabled={pending} className={block ? "w-full" : "justify-self-start"}>
       {submit}
@@ -79,6 +85,11 @@ export function ActionForm<Input, Output>({
   const status = (
     <>
       {error && !error.fieldErrors && <p className="text-sm text-danger">{error.message}</p>}
+      {unplaced.map((message) => (
+        <p key={message} className="text-sm text-danger">
+          {message}
+        </p>
+      ))}
       {notice && !error && (
         <p role="status" className="text-sm text-muted-foreground">
           {notice}

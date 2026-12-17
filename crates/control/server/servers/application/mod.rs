@@ -16,7 +16,7 @@ use settings::Settings;
 
 use crate::app::now;
 use crate::auth::domain::{Role, User};
-use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState};
+use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState, SettingsPart};
 
 pub struct ServerService {
     servers: Arc<dyn ServerRepository>,
@@ -43,7 +43,7 @@ impl ServerService {
             created_at: created,
             updated_at: created,
         };
-        self.servers.save(&server).await?;
+        self.servers.insert(&server).await?;
         Ok(server)
     }
 
@@ -59,7 +59,7 @@ impl ServerService {
             updated_at: now(),
             ..server
         };
-        self.servers.save(&server).await?;
+        self.servers.update(&server, SettingsPart::General).await?;
         Ok(server)
     }
 
@@ -73,7 +73,7 @@ impl ServerService {
         let egg = present(egg)?;
         let variables = settings::settle_variables(egg, fields, &server.variables)?;
         let server = Server { egg_name: egg.name.clone(), variables, updated_at: now(), ..server };
-        self.servers.save(&server).await?;
+        self.servers.update(&server, SettingsPart::Variables).await?;
         Ok(server)
     }
 

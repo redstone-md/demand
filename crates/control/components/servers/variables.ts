@@ -5,7 +5,12 @@ const KEY_VARIABLES = [/VERSION|BUILD/i, /PORT/i];
 
 /** Up to two variables worth showing next to the server's name, such as its version. */
 export function highlights(variables: VariableField[]): VariableField[] {
-  return KEY_VARIABLES.flatMap((pattern) => variables.find((v) => pattern.test(v.field) && v.value) ?? []).slice(0, 2);
+  const picked: VariableField[] = [];
+  for (const pattern of KEY_VARIABLES) {
+    const found = variables.find((v) => pattern.test(v.field) && v.value && !picked.includes(v));
+    if (found) picked.push(found);
+  }
+  return picked;
 }
 
 /** The egg's label for an image reference, such as "Java 21", or the reference itself. */

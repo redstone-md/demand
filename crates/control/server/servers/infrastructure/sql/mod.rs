@@ -4,19 +4,27 @@ mod entity;
 mod migration;
 
 use async_trait::async_trait;
-use sea_orm::sea_query::OnConflict;
+use sea_orm::sea_query::Expr;
 use sea_orm::{
     ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
     QuerySelect,
 };
-use voltrs::Result;
+use voltrs::{Error, Result};
 
 use crate::app::ResultExt;
-use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState};
+use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState, SettingsPart};
 
 /// The servers module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
     vec![Box::new(migration::CreateServers)]
+}
+
+fn memory(server: &Server) -> i32 {
+    i32::try_from(server.memory_mb).unwrap_or(i32::MAX)
+}
+
+fn variables(server: &Server) -> String {
+    serde_json::to_string(&server.variables).unwrap_or_else(|_| "[]".into())
 }
 
 pub struct SqlServers {
@@ -49,7 +57,7 @@ impl From<entity::Model> for Server {
 
 #[async_trait]
 impl ServerRepository for SqlServers {
-    async fn save(&self, server: &Server) -> Result<()> {
+    async fn insert(&self, server: &Server) -> Result<()> {
         let row = entity::ActiveModel {
             id: Set(server.id.clone()),
             owner_id: Set(server.owner_id.clone()),
@@ -57,23 +65,32 @@ impl ServerRepository for SqlServers {
             egg_id: Set(server.egg_id.clone()),
             egg_name: Set(server.egg_name.clone()),
             image: Set(server.image.clone()),
-            memory_mb: Set(i32::try_from(server.memory_mb).unwrap_or(i32::MAX)),
-            variables: Set(serde_json::to_string(&server.variables).unwrap_or_else(|_| "[]".into())),
+            memory_mb: Set(memory(server)),
+            variables: Set(variables(server)),
             state: Set(server.state.as_str().into()),
             created_at: Set(server.created_at),
             updated_at: Set(server.updated_at),
         };
-        let mut upsert = OnConflict::column(entity::Column::Id);
-        upsert.update_columns([
-            entity::Column::Name,
-            entity::Column::EggName,
-            entity::Column::Image,
-            entity::Column::MemoryMb,
-            entity::Column::Variables,
-            entity::Column::State,
-            entity::Column::UpdatedAt,
-        ]);
-        entity::Entity::insert(row).on_conflict(upsert).exec(&self.db).await.or_internal("cannot save the server")?;
+        entity::Entity::insert(row).exec(&self.db).await.or_internal("cannot save the server")?;
+        Ok(())
+    }
+
+    async fn update(&self, server: &Server, part: SettingsPart) -> Result<()> {
+        let mut update = entity::Entity::update_many()
+            .filter(entity::Column::Id.eq(server.id.as_str()))
+            .col_expr(entity::Column::EggName, Expr::value(server.egg_name.clone()))
+            .col_expr(entity::Column::UpdatedAt, Expr::value(server.updated_at));
+        update = match part {
+            SettingsPart::General => update
+                .col_expr(entity::Column::Name, Expr::value(server.name.clone()))
+                .col_expr(entity::Column::Image, Expr::value(server.image.clone()))
+                .col_expr(entity::Column::MemoryMb, Expr::value(memory(server))),
+            SettingsPart::Variables => update.col_expr(entity::Column::Variables, Expr::value(variables(server))),
+        };
+        let result = update.exec(&self.db).await.or_internal("cannot save the server")?;
+        if result.rows_affected == 0 {
+            return Err(Error::not_found());
+        }
         Ok(())
     }
 

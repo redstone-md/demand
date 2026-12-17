@@ -1,4 +1,4 @@
-import { createServer, updateServer, updateServerVariables, type EggForm, type MemoryLimits, type Server } from "@volt/api";
+import { createServer, updateServer, updateServerVariables, type EggForm, type MemoryLimits, type ServerView } from "@volt/api";
 import { Gamepad2, IdCard, MemoryStick } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -8,7 +8,7 @@ import { LockedVariables } from "@/components/servers/locked-variables";
 interface FormProps {
   egg: EggForm;
   memory: MemoryLimits;
-  server?: Server;
+  server?: ServerView;
 }
 
 type Translate = ReturnType<typeof useTranslations<"servers">>;
@@ -110,7 +110,7 @@ export function GeneralSettingsForm({ egg, memory, server }: Required<FormProps>
 }
 
 /** The egg variables of an existing server: editable ones as fields, the rest read-only. */
-export function GameSettingsForm({ egg, server }: { egg: EggForm; server: Server }) {
+export function GameSettingsForm({ egg, server }: { egg: EggForm; server: ServerView }) {
   const t = useTranslations("servers");
   return (
     <ActionForm action={updateServerVariables} groups={gameGroup(t, egg)} hidden={{ id: server.id }} submit={t("form.save")}>

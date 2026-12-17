@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { GameIcon } from "@/components/games/game-art";
+import { Pager } from "@/components/app/pager";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -67,6 +68,11 @@ export default function NewServerPage({ data }: PageProps<"/servers/new">) {
           )}
         </Empty>
       )}
+      <Pager
+        page={data.page}
+        pages={data.pages}
+        href={(page) => `/servers/new?${new URLSearchParams({ ...(data.query ? { q: data.query } : {}), page: String(page) })}`}
+      />
     </div>
   );
 }

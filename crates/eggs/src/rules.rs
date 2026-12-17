@@ -17,13 +17,13 @@ pub(crate) fn split(rules: &str) -> Vec<String> {
                 last.push('|');
                 last.push_str(piece);
             }
-            _ => out.push(piece.trim().to_owned()),
+            _ => out.push(piece.trim_start().to_owned()),
         }
-        let last = out.last().map(String::as_str).unwrap_or_default();
-        open_pattern = pattern_of(last).is_some_and(|pattern| delimited(pattern).is_none());
+        // A space before a `|` can belong to the pattern, so only whole rules are trimmed.
+        let last = out.last().map(|rule| rule.trim_end()).unwrap_or_default();
+        open_pattern = pattern_of(last).is_some_and(|pattern| closed(pattern).is_none());
     }
-    out.retain(|rule| !rule.is_empty());
-    out
+    out.into_iter().map(|rule| rule.trim_end().to_owned()).filter(|rule| !rule.is_empty()).collect()
 }
 
 impl Variable {
@@ -55,9 +55,7 @@ impl Variable {
                 "alpha_dash" if !value.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_') => {
                     Some("must contain only letters, digits, dashes and underscores".to_owned())
                 }
-                "url" if !(value.starts_with("http://") || value.starts_with("https://")) => {
-                    Some("must be a URL".to_owned())
-                }
+                "url" if !is_url(value) => Some("must be a URL".to_owned()),
                 "regex" | "not_regex" => matches(argument).and_then(|found| {
                     let found = found(value);
                     (found != (name == "regex")).then(|| "has an invalid format".to_owned())
@@ -94,12 +92,22 @@ fn number(value: &str) -> Option<f64> {
     value.parse::<f64>().ok().filter(|number| number.is_finite())
 }
 
+/// An absolute HTTP or HTTPS URL with a host.
+fn is_url(value: &str) -> bool {
+    url::Url::parse(value).is_ok_and(|url| matches!(url.scheme(), "http" | "https") && url.host().is_some())
+}
+
 fn pattern_of(rule: &str) -> Option<&str> {
     rule.strip_prefix("regex:").or_else(|| rule.strip_prefix("not_regex:"))
 }
 
-/// The body and flags of a PCRE literal such as `/^\d+$/i`, if it is closed by an unescaped delimiter.
+/// The body and flags of a PCRE literal such as `/^\d+$/i`, if the engine supports its flags.
 fn delimited(pattern: &str) -> Option<(&str, &str)> {
+    closed(pattern).filter(|(_, flags)| flags.chars().all(|flag| "imsxuU".contains(flag)))
+}
+
+/// The body and flags of a PCRE literal closed by an unescaped delimiter and followed only by letters.
+fn closed(pattern: &str) -> Option<(&str, &str)> {
     let delimiter = pattern.chars().next()?;
     let rest = &pattern[delimiter.len_utf8()..];
     let mut escaped = false;
@@ -115,7 +123,7 @@ fn delimited(pattern: &str) -> Option<(&str, &str)> {
     }
     let end = end?;
     let flags = &rest[end + delimiter.len_utf8()..];
-    flags.chars().all(|flag| "imsxuU".contains(flag)).then_some((&rest[..end], flags))
+    flags.chars().all(|flag| flag.is_ascii_alphabetic()).then_some((&rest[..end], flags))
 }
 
 /// A matcher for a PCRE literal, or `None` when the Rust engine cannot compile it, so the rule is skipped.

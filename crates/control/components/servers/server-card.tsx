@@ -1,4 +1,4 @@
-import type { Server } from "@volt/api";
+import type { ServerView } from "@volt/api";
 import { Container, MemoryStick } from "lucide-react";
 import Link from "volt-rs/link";
 
@@ -7,7 +7,7 @@ import { formatMemory } from "@/components/servers/memory";
 import { StateBadge } from "@/components/servers/state-badge";
 
 /** One server in the list: the game's banner and icon, its name and a short summary; the card opens it. */
-export function ServerCard({ server }: { server: Server }) {
+export function ServerCard({ server }: { server: ServerView }) {
   const tag = server.image.split(/[/:]/).pop() ?? server.image;
   return (
     <li className="min-w-0">

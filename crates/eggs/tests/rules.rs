@@ -34,6 +34,7 @@ fn lengths_apply_to_text_and_bounds_to_numbers() {
 fn optional_values_skip_the_other_rules_when_empty() {
     assert!(variable(&["nullable", "integer"]).check("").is_ok());
     assert_eq!(variable(&["required", "string"]).check("   "), Err("is required".into()));
+    assert_eq!(variable(&["url"]).check("http://"), Err("must be a URL".into()));
     assert_eq!(variable(&["in:survival,creative"]).check("hardcore"), Err("must be one of: survival, creative".into()));
 }
 
@@ -65,4 +66,20 @@ fn an_escaped_delimiter_does_not_end_a_regex_rule() {
     assert_eq!(path.rules, ["required", r"regex:/^(a\/|b)+$/"]);
     assert!(path.check("a/b").is_ok());
     assert_eq!(path.check("c"), Err("has an invalid format".into()));
+}
+
+#[test]
+fn regex_rules_keep_spaces_and_end_before_the_next_rule() {
+    let egg = Egg::parse(
+        r#"{"meta":{"version":"PTDL_v2"},"name":"Test","author":"a@b.c","startup":"run",
+            "config":{"stop":"stop"},
+            "variables":[
+                {"name":"A","env_variable":"A","default_value":"x z","rules":"required|regex:/^x( |y)z$/"},
+                {"name":"B","env_variable":"B","default_value":"a","rules":"required|regex:/^a$/D|max:3"}]}"#,
+    )
+    .unwrap();
+    assert_eq!(egg.variables[0].rules, ["required", "regex:/^x( |y)z$/"]);
+    assert!(egg.variables[0].check("x z").is_ok());
+    assert_eq!(egg.variables[1].rules, ["required", "regex:/^a$/D", "max:3"]);
+    assert_eq!(egg.variables[1].check("xxxx"), Err("must be at most 3 characters".into()));
 }
