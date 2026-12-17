@@ -42,7 +42,6 @@ impl CatalogService {
     }
 
     /// The parsed egg, for servers created from it.
-    #[allow(dead_code, reason = "used by the servers module")]
     pub async fn egg(&self, id: &str) -> Result<Option<Egg>> {
         match self.eggs.source(id).await? {
             Some(source) => Egg::parse(&source).map(Some).map_err(|error| Error::internal(error.to_string())),

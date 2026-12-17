@@ -1,8 +1,8 @@
 import { deleteUser, setUserRole, type PageProps } from "@volt/api";
 import Form from "volt-rs/form";
-import Link from "volt-rs/link";
 
 import { PageHeader } from "@/components/app/page-header";
+import { Pager } from "@/components/app/pager";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,23 +78,7 @@ export default function UsersPage({ data }: PageProps<"/admin/users">) {
           </TableBody>
         </Table>
       </div>
-      {data.pages > 1 && (
-        <div className="mt-4 flex items-center justify-end gap-2 text-sm">
-          <span className="text-muted-foreground">
-            Page {data.page} of {data.pages}
-          </span>
-          {data.page > 1 && (
-            <Button asChild variant="outline" size="sm">
-              <Link href={pageHref(data.page - 1)}>Previous</Link>
-            </Button>
-          )}
-          {data.page < data.pages && (
-            <Button asChild variant="outline" size="sm">
-              <Link href={pageHref(data.page + 1)}>Next</Link>
-            </Button>
-          )}
-        </div>
-      )}
+      <Pager page={data.page} pages={data.pages} href={pageHref} />
     </>
   );
 }

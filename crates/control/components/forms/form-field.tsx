@@ -2,48 +2,80 @@ import type { ActionError } from "volt-rs/actions";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
 export interface FieldProps {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "url" | "file";
+  type?: "text" | "email" | "password" | "url" | "file" | "number";
   /** File types a `file` input offers, such as `.json,.yaml`. */
   accept?: string;
+  /** Turns the field into a select of these values. */
+  options?: { value: string; label: string }[];
+  /** Muted text under the label, such as the meaning of a game variable. */
+  hint?: string;
+  /** Bounds of a `number` input; the server checks them again. */
+  min?: number;
+  max?: number;
   autoComplete?: string;
   defaultValue?: string;
   required?: boolean;
+  /** Shown but not sent with the form. */
+  disabled?: boolean;
   /** The action error whose field messages belong under this input. */
   error?: ActionError | null;
 }
 
-/** A labelled input with the Rust validation messages for its field. */
+/** A labelled input or select with the Rust validation messages for its field. */
 export function FormField({
   name,
   label,
   type = "text",
   accept,
+  options,
+  hint,
+  min,
+  max,
   autoComplete,
   defaultValue,
   required = true,
+  disabled,
   error,
 }: FieldProps) {
   const messages = error?.fieldErrors?.[name] ?? [];
+  const hintId = hint ? `${name}-hint` : undefined;
+  const errorIds = messages.map((_, i) => `${name}-error-${i}`);
+  const describedBy = [hintId, ...errorIds].filter(Boolean).join(" ") || undefined;
+  const control = {
+    id: name,
+    name,
+    defaultValue,
+    required,
+    disabled,
+    "aria-invalid": messages.length > 0 || undefined,
+    "aria-describedby": describedBy,
+  };
   return (
     <div className="grid gap-2">
       <Label htmlFor={name}>{label}</Label>
-      <Input
-        id={name}
-        name={name}
-        type={type}
-        accept={accept}
-        autoComplete={autoComplete}
-        defaultValue={defaultValue}
-        required={required}
-        aria-invalid={messages.length > 0 || undefined}
-        aria-describedby={messages.length > 0 ? messages.map((_, i) => `${name}-error-${i}`).join(" ") : undefined}
-      />
+      {options ? (
+        <NativeSelect {...control}>
+          {options.map((option) => (
+            <NativeSelectOption key={option.value} value={option.value}>
+              {option.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ) : (
+        <Input {...control} type={type} accept={accept} min={min} max={max} autoComplete={autoComplete} />
+      )}
+      {hint && (
+        <p id={hintId} className="text-xs leading-relaxed text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {messages.map((message, i) => (
-        <p key={message} id={`${name}-error-${i}`} className="text-xs text-danger">
+        <p key={message} id={errorIds[i]} className="text-xs text-danger">
           {message}
         </p>
       ))}

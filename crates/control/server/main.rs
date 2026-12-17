@@ -9,6 +9,7 @@ mod db;
 mod games;
 mod mail;
 mod modules;
+mod servers;
 
 fn main() {
     app::Bootstrap::new(modules::modules()).run();

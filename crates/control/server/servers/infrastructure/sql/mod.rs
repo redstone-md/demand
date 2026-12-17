@@ -1,0 +1,103 @@
+//! Servers on SQLite, PostgreSQL and MySQL.
+
+mod entity;
+mod migration;
+
+use async_trait::async_trait;
+use sea_orm::sea_query::OnConflict;
+use sea_orm::{
+    ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
+    QuerySelect,
+};
+use voltrs::Result;
+
+use crate::app::ResultExt;
+use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState};
+
+/// The servers module's schema changes, in order.
+pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
+    vec![Box::new(migration::CreateServers)]
+}
+
+pub struct SqlServers {
+    db: DatabaseConnection,
+}
+
+impl SqlServers {
+    pub fn new(db: DatabaseConnection) -> Self {
+        Self { db }
+    }
+}
+
+impl From<entity::Model> for Server {
+    fn from(row: entity::Model) -> Self {
+        Self {
+            id: row.id,
+            owner_id: row.owner_id,
+            name: row.name,
+            egg_id: row.egg_id,
+            egg_name: row.egg_name,
+            image: row.image,
+            memory_mb: u32::try_from(row.memory_mb).unwrap_or_default(),
+            variables: serde_json::from_str(&row.variables).unwrap_or_default(),
+            state: ServerState::parse(&row.state),
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+#[async_trait]
+impl ServerRepository for SqlServers {
+    async fn save(&self, server: &Server) -> Result<()> {
+        let row = entity::ActiveModel {
+            id: Set(server.id.clone()),
+            owner_id: Set(server.owner_id.clone()),
+            name: Set(server.name.clone()),
+            egg_id: Set(server.egg_id.clone()),
+            egg_name: Set(server.egg_name.clone()),
+            image: Set(server.image.clone()),
+            memory_mb: Set(i32::try_from(server.memory_mb).unwrap_or(i32::MAX)),
+            variables: Set(serde_json::to_string(&server.variables).unwrap_or_else(|_| "[]".into())),
+            state: Set(server.state.as_str().into()),
+            created_at: Set(server.created_at),
+            updated_at: Set(server.updated_at),
+        };
+        let mut upsert = OnConflict::column(entity::Column::Id);
+        upsert.update_columns([
+            entity::Column::Name,
+            entity::Column::EggName,
+            entity::Column::Image,
+            entity::Column::MemoryMb,
+            entity::Column::Variables,
+            entity::Column::State,
+            entity::Column::UpdatedAt,
+        ]);
+        entity::Entity::insert(row).on_conflict(upsert).exec(&self.db).await.or_internal("cannot save the server")?;
+        Ok(())
+    }
+
+    async fn get(&self, id: &str) -> Result<Option<Server>> {
+        let row = entity::Entity::find_by_id(id).one(&self.db).await.or_internal("cannot load the server")?;
+        Ok(row.map(Server::from))
+    }
+
+    async fn list(&self, owner_id: &str, offset: u64, limit: u64) -> Result<ServerPage> {
+        let select = entity::Entity::find().filter(entity::Column::OwnerId.eq(owner_id));
+        let total = select.clone().count(&self.db).await.or_internal("cannot count servers")?;
+        let rows = select
+            .order_by_desc(entity::Column::CreatedAt)
+            .order_by_desc(entity::Column::Id)
+            .offset(offset)
+            .limit(limit)
+            .all(&self.db)
+            .await
+            .or_internal("cannot list servers")?;
+        Ok(ServerPage { servers: rows.into_iter().map(Server::from).collect(), total })
+    }
+
+    async fn delete(&self, id: &str) -> Result<()> {
+        entity::Entity::delete_by_id(id).exec(&self.db).await.or_internal("cannot delete the server")?;
+        Ok(())
+    }
+}

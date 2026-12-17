@@ -12,6 +12,41 @@
 Every server belongs to exactly one library. A server created on its own gets
 a library of one.
 
+## In the console
+
+The `servers` module (`crates/control/server/servers`) stores servers and
+their settings. Until machines and the agent land, every server stays
+`Archived`: it has settings but no process.
+
+| Page | What it does |
+|---|---|
+| `/servers` | the viewer's servers, newest first, 24 a page |
+| `/servers/new` | pick a game from the catalogue, searchable |
+| `/servers/new/[egg]` | name, runtime image, memory and the egg's variables |
+| `/servers/[id]` | the same settings, the state, deletion |
+
+A server belongs to the user who created it. Admins can open and change any
+server; other users get a 404, as for a missing one.
+
+Settings are checked on the server, whatever the form sends:
+
+| Setting | Rule |
+|---|---|
+| Name | 1 to 48 characters |
+| Image | one of the egg's `docker_images`; an egg with one image needs no choice |
+| Memory | 256 to 262144 MiB; becomes the container limit and `SERVER_MEMORY` |
+| Variables | the egg's Laravel `rules`, checked by `Variable::check` in `demand-eggs` |
+
+Variables the egg marks `user_viewable: false` or `user_editable: false` are
+not taken from the form: they keep their stored value, or the egg default on a
+new server. `rules` the checker does not know pass, so an egg with an exotic
+rule still works. A `regex:` rule that the Rust engine cannot compile (look-around,
+back-references) is skipped the same way.
+
+The server keeps the egg's id. If an admin removes the egg from the catalogue,
+the server stays, and its settings are read-only until the egg is imported
+again.
+
 ## Library
 
 A library holds the data of all its servers and runs at most

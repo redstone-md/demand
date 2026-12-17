@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Servers in the console: create a server from a catalogue egg with a name,
+  runtime image, memory and the egg's variables, then change or delete it.
+  Servers stay archived until machines arrive.
+- `Variable::check` in `demand-eggs`: validates a value against the egg's
+  Laravel rules; `regex:` rules keep a `|` inside their pattern.
 - Games catalogue in the console (`/games`): admins import Pterodactyl and
   Pelican eggs by HTTPS link or file upload; everyone browses and searches them.
 - `demand-eggs` crate: parses Pterodactyl `PTDL_v2` and Pelican `PLCN_v1` to
