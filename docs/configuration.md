@@ -7,7 +7,7 @@ The control plane reads environment variables. In development, copy
 | Variable | Default | Description |
 |---|---|---|
 | `APP_URL` | `http://localhost:3000` | Public origin, used in OAuth callbacks and email links |
-| `DATABASE_URL` | SQLite file at `data/app.db` | `sqlite://…`, `postgres://…`, `mysql://…` or `mongodb://…`; the matching cargo feature must be compiled in |
+| `DATABASE_URL` | SQLite file at `data/app.db` | `sqlite://…`, `postgres://…` or `mysql://…`; the matching cargo feature must be compiled in |
 | `REDIS_URL` | unset | Sessions and rate limits in Redis; needs the `redis` feature |
 | `VOLT_SECRET` | unset | 32+ random bytes that encrypt the session cookie; required by `volt start` |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | unset | GitHub sign-in; callback `$APP_URL/auth/github/callback` |
@@ -20,12 +20,12 @@ The control plane reads environment variables. In development, copy
 ## Cargo features
 
 Database and cache drivers are features of `crates/control`. The default is
-`sqlite` and `memory`; add `postgres`, `mysql`, `mongodb` or `redis` to switch
+`sqlite` and `memory`; add `postgres`, `mysql` or `redis` to switch
 with only a URL:
 
 ```bash
 cargo build --release -p demand-control --features postgres,redis
 ```
 
-`crates/control/compose.yaml` starts local PostgreSQL, MySQL, MongoDB and
+`crates/control/compose.yaml` starts local PostgreSQL, MySQL and
 Redis for development: `docker compose up -d postgres redis`.

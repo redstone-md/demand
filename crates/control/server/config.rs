@@ -29,7 +29,7 @@ impl Config {
         let app_url = var("APP_URL").unwrap_or_else(|| format!("http://localhost:{port}"));
         let database_url = var("DATABASE_URL")
             .or_else(default_database_url)
-            .ok_or_else(|| Error::internal("set DATABASE_URL (sqlite://, postgres://, mysql:// or mongodb://)"))?;
+            .ok_or_else(|| Error::internal("set DATABASE_URL (sqlite://, postgres:// or mysql://)"))?;
         Ok(Self {
             app_url: app_url.trim_end_matches('/').to_owned(),
             database_url,

@@ -43,11 +43,6 @@ impl Module for AuthModule {
         infrastructure::migrations()
     }
 
-    #[cfg(feature = "mongodb")]
-    async fn ensure_indexes(&self, db: &mongodb::Database) -> voltrs::Result<()> {
-        infrastructure::ensure_indexes(db).await
-    }
-
     fn register(&self, app: App, services: &Services) -> App {
         let repos = Arc::new(Repositories::new(services));
         let recovery =

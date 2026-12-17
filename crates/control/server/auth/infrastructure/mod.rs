@@ -1,7 +1,5 @@
-//! Storage of the auth module: SQL, MongoDB, and Redis for sessions.
+//! Storage of the auth module: SQL, and Redis for sessions.
 
-#[cfg(feature = "mongodb")]
-mod mongo;
 #[cfg(feature = "redis")]
 mod redis_sessions;
 #[cfg(feature = "sql")]
@@ -14,8 +12,6 @@ use crate::auth::domain::{AccountRepository, SessionRepository, TokenRepository,
 use crate::cache::Cache;
 use crate::db::Database;
 
-#[cfg(feature = "mongodb")]
-pub use mongo::ensure_indexes;
 #[cfg(feature = "sql")]
 pub use sql::migrations;
 
@@ -36,13 +32,6 @@ impl Repositories {
                 accounts: Arc::new(sql::SqlAccounts::new(db.clone())),
                 tokens: Arc::new(sql::SqlTokens::new(db.clone())),
                 sessions: Arc::new(sql::SqlSessions::new(db.clone())),
-            },
-            #[cfg(feature = "mongodb")]
-            Database::Mongo(db) => Self {
-                users: Arc::new(mongo::MongoUsers::new(db)),
-                accounts: Arc::new(mongo::MongoAccounts::new(db)),
-                tokens: Arc::new(mongo::MongoTokens::new(db)),
-                sessions: Arc::new(mongo::MongoSessions::new(db)),
             },
         };
         Self { sessions: session_store(&services.cache).unwrap_or(repositories.sessions), ..repositories }

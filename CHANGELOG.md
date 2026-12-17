@@ -20,3 +20,8 @@ and [Semantic Versioning](https://semver.org/).
 - Cargo workspace, CI workflow, getting-started and configuration docs.
 - Architecture documentation: components, domains, lifecycle, editions,
   deployment, roadmap and the first seven ADRs.
+
+### Removed
+
+- MongoDB support in `crates/control`; SQL only
+  ([ADR 0008](docs/adr/0008-sql-only.md)).
