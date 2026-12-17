@@ -1,0 +1,115 @@
+//! What cloud pages receive: never a secret, and the public half of a key only in part.
+
+use demand_providers::{Arch, Offer, VmState, VmStatus};
+use voltrs::prelude::*;
+
+use crate::clouds::domain::{CloudAccount, CloudMachine, CloudProvider};
+
+#[model]
+pub struct AccountView {
+    pub id: String,
+    pub provider: CloudProvider,
+    pub name: String,
+    pub region: String,
+    /// The last characters of the access key id, to tell keys apart.
+    pub key_hint: String,
+    pub created_at: i64,
+}
+
+impl From<CloudAccount> for AccountView {
+    fn from(account: CloudAccount) -> Self {
+        let tail: String = account.key_id.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
+        Self {
+            id: account.id,
+            provider: account.provider,
+            name: account.name,
+            region: account.region,
+            key_hint: format!("…{tail}"),
+            created_at: account.created_at,
+        }
+    }
+}
+
+/// The instance's state as the cloud reports it; `unknown` when the cloud could not be asked.
+#[model]
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum InstanceState {
+    Pending,
+    Running,
+    Stopping,
+    Stopped,
+    Gone,
+    Unknown,
+}
+
+impl From<VmState> for InstanceState {
+    fn from(state: VmState) -> Self {
+        match state {
+            VmState::Pending => Self::Pending,
+            VmState::Running => Self::Running,
+            VmState::Stopping => Self::Stopping,
+            VmState::Stopped => Self::Stopped,
+            VmState::Gone => Self::Gone,
+        }
+    }
+}
+
+#[model]
+pub struct CloudMachineView {
+    pub machine_id: String,
+    pub name: String,
+    pub account_name: String,
+    pub provider: CloudProvider,
+    pub region: String,
+    pub machine_type: String,
+    pub disk_gb: u32,
+    pub instance_id: String,
+    pub state: InstanceState,
+    pub public_ip: Option<String>,
+    /// Why the state is unknown.
+    pub error: Option<String>,
+    pub created_at: i64,
+}
+
+impl CloudMachineView {
+    pub fn new(machine: CloudMachine, account: Option<&CloudAccount>, status: Result<VmStatus>) -> Self {
+        let (state, public_ip, error) = match status {
+            Ok(status) => (status.state.into(), status.public_ip, None),
+            Err(error) => (InstanceState::Unknown, None, Some(error.message().to_owned())),
+        };
+        Self {
+            machine_id: machine.machine_id,
+            name: machine.name,
+            account_name: account.map(|account| account.name.clone()).unwrap_or_default(),
+            provider: account.map_or(CloudProvider::Aws, |account| account.provider),
+            region: account.map(|account| account.region.clone()).unwrap_or_default(),
+            machine_type: machine.machine_type,
+            disk_gb: machine.disk_gb,
+            instance_id: machine.instance_id,
+            state,
+            public_ip,
+            error,
+            created_at: machine.created_at,
+        }
+    }
+}
+
+#[model]
+pub struct OfferView {
+    pub name: String,
+    pub cpus: u32,
+    pub memory_mb: u32,
+    /// `amd64` or `arm64`.
+    pub arch: String,
+}
+
+impl From<&Offer> for OfferView {
+    fn from(offer: &Offer) -> Self {
+        let arch = match offer.arch {
+            Arch::Amd64 => "amd64",
+            Arch::Arm64 => "arm64",
+        };
+        Self { name: offer.name.into(), cpus: offer.cpus, memory_mb: offer.memory_mb, arch: arch.into() }
+    }
+}

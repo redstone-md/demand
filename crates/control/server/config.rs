@@ -25,6 +25,13 @@ pub struct Config {
     pub gateway_port: u16,
     /// How agents reach the gateway, as shown in the join command: `https://host:port`.
     pub gateway_url: String,
+    /// Base64 of the 32-byte key that seals cloud secrets; without it, `master_key_file` holds one.
+    pub master_key: Option<String>,
+    pub master_key_file: String,
+    /// Where cloud machines download the agent at first boot; `{arch}` is `amd64` or `arm64`.
+    pub agent_download_url: String,
+    /// An EC2 emulator such as LocalStack, for tests.
+    pub ec2_endpoint: Option<String>,
 }
 
 impl Config {
@@ -50,6 +57,11 @@ impl Config {
             discord: credentials("DISCORD"),
             gateway_port,
             gateway_url: gateway_url.trim_end_matches('/').to_owned(),
+            master_key: var("MASTER_KEY"),
+            master_key_file: var("MASTER_KEY_FILE").unwrap_or_else(|| "data/master.key".into()),
+            agent_download_url: var("AGENT_DOWNLOAD_URL")
+                .unwrap_or_else(|| format!("{}/downloads/demand-agent-linux-{{arch}}", app_url.trim_end_matches('/'))),
+            ec2_endpoint: var("AWS_ENDPOINT_URL_EC2"),
         })
     }
 }
