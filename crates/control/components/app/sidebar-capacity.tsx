@@ -4,8 +4,8 @@ import Link from "volt-rs/link";
 import { useSidebar } from "@/components/ui/sidebar";
 
 /**
- * Memory of the owner's machines, at the foot of the sidebar. Until the machines module reports usage it shows
- * an empty bar and the way to connect the first machine.
+ * A shortcut to the owner's machines at the foot of the sidebar. Pages do not share machine data with the shell
+ * yet, so it shows no usage figures.
  */
 export function SidebarCapacity() {
   const t = useTranslations("nav");
@@ -18,7 +18,6 @@ export function SidebarCapacity() {
           {t("capacityAction")}
         </Link>
       </div>
-      <div className="h-1.5 rounded-full bg-muted" aria-hidden="true" />
       <span className="text-xs text-muted-foreground">{t("capacityEmpty")}</span>
     </div>
   );

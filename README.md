@@ -37,8 +37,9 @@ or use the hosted version.
 
 ## Status
 
-Early development. The control plane runs (accounts, sign-in, admin area);
-game servers, the agent and the edge come next, following the
+Early development. The control plane runs accounts, the game catalogue and
+server settings; machines enrol with `demand-agent` and stay connected. Running
+games on them, snapshots and the edge come next, following the
 [roadmap](docs/roadmap.md). The architecture is in [docs/](docs/).
 
 ## Quick start
@@ -60,10 +61,10 @@ Then open http://localhost:3000. Details: [docs/getting-started.md](docs/getting
 ```
 crates/
 ├── control/    # volt.rs app: React UI and Rust domains
-├── agent/      # (planned) runs eggs on game machines, players, snapshots
+├── agent/      # demand-agent: enrols a machine and keeps it connected
 ├── eggs/       # Pterodactyl and Pelican eggs parsed into one model
 ├── edge/       # (planned) stable address, wake on join, TCP/UDP relay
-├── protocol/   # (planned) messages between control, agent and edge
+├── protocol/   # gRPC schema between the agent and the gateway
 ├── providers/  # (planned) cloud and storage adapters
 └── saas/       # (planned) billing and marketplace, hosted edition only
 ```

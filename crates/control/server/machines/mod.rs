@@ -1,0 +1,42 @@
+//! Machines: the computers that run games through `demand-agent`, enrolled with one-time tokens and
+//! connected through the agent gateway.
+
+pub mod application;
+pub mod domain;
+mod infrastructure;
+mod presentation;
+
+use std::sync::Arc;
+
+use voltrs::App;
+
+use crate::app::{Module, Services};
+use application::MachineService;
+
+/// The machines services, registered as one piece of state: `ctx.state::<Machines>()`.
+pub struct Machines {
+    pub service: Arc<MachineService>,
+    /// The port the gateway listens on.
+    pub port: u16,
+}
+
+pub struct MachinesModule;
+
+#[async_trait::async_trait]
+impl Module for MachinesModule {
+    fn name(&self) -> &'static str {
+        "machines"
+    }
+
+    #[cfg(feature = "sql")]
+    fn migrations(&self) -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
+        infrastructure::migrations()
+    }
+
+    fn register(&self, app: App, services: &Services) -> App {
+        let (machines, tokens, authorities) = infrastructure::repositories(services);
+        let service = MachineService::new(machines, tokens, authorities, services.config.gateway_url.clone());
+        app.state(Machines { service: Arc::new(service), port: services.config.gateway_port })
+            .task(infrastructure::gateway::run)
+    }
+}

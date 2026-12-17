@@ -6,7 +6,8 @@ presses Start, and goes back to sleep when nobody has played for a while. The
 machine it runs on can be a cloud VM paid with the owner's credits, a machine
 the owner already has, or capacity rented by the hour through Demand.
 
-Status: design. No code exists yet; this page is the target.
+Status: partly built. The control plane, the catalogue, server settings, machine
+enrolment and the agent gateway exist; the rest of this page is the target.
 
 ## Components
 
@@ -41,19 +42,20 @@ flowchart LR
 | Edge | the control host by default, or its own machine | stable game address, wake on connect, TCP/UDP relay |
 | `demand-agent` | every game machine | runs eggs, reports players, saves, snapshots, restores |
 
-The control plane, the gateway and the edge ship as one binary. `demand edge`
-and `demand agent` start a single role, so the same binary covers every
-machine.
+The control plane, the gateway and the edge ship as one binary; `demand edge`
+will start the edge alone. The agent is a separate binary, `demand-agent`:
+it leaves out the web UI and the database drivers, so it stays a few
+megabytes on disk and in memory.
 
 ## Repository layout
 
 ```
 crates/
 ├── control/      # volt.rs app: app/ (React UI) and server/ (Rust domains)
-├── agent/        # demand-agent: container runtimes, players, snapshots
+├── agent/        # demand-agent: enrolment, gateway session; runtimes, players, snapshots next
 ├── eggs/         # egg parsing and placeholders, used by control and agent
 ├── edge/         # TCP/UDP relay and protocol-aware wake
-├── protocol/     # messages shared by control, agent and edge
+├── protocol/     # gRPC schema (compiled with protox) and the enrolment token
 ├── providers/    # compute and storage adapters behind shared traits
 └── saas/         # billing, marketplace, partner payouts (not in self-hosted)
 ```

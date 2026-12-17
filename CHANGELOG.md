@@ -7,6 +7,17 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Machines: add a machine from the console, which shows a one-time
+  `demand-agent join` command; machines are listed with their OS logo, and a
+  machine's page shows CPU load, memory, disk and uptime, its system and agent
+  details, and removing it revokes its certificate.
+- `demand-agent`: enrols with a token that pins the gateway's CA, then keeps a
+  mutual-TLS gRPC session with heartbeats and reconnects with backoff
+  (3.3 MB binary, about 5 MB RSS).
+- Agent gateway in the control plane on `GATEWAY_PORT` (8443), with its own
+  certificate authority; `GATEWAY_URL` sets the address in join commands.
+- `demand-protocol` crate: the gRPC schema, compiled with `protox` so builds
+  need no `protoc`.
 - 24 built-in eggs (Minecraft, Valheim, Rust, Palworld, Counter-Strike 2,
   TeamSpeak 3, Mumble and more) seeded on start; they are read-only, and admins
   duplicate one to edit the copy's source. Each egg has a page with its

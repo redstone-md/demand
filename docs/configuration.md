@@ -16,6 +16,17 @@ The control plane reads environment variables. In development, copy
 | `SMTP_URL` | unset | Outgoing email, e.g. `smtps://user:password@smtp.example.com:465`; without it emails go to the log |
 | `MAIL_FROM` | `Demand <no-reply@localhost>` | Sender of outgoing email |
 | `TRUST_PROXY` | unset | `1` to read client addresses from `X-Forwarded-For` for rate limits |
+| `GATEWAY_PORT` | `8443` | Port of the agent gateway (gRPC over TLS) |
+| `GATEWAY_URL` | `https://<APP_URL host>:<GATEWAY_PORT>` | How agents reach the gateway; printed in the join command |
+
+### Agent
+
+`demand-agent` takes flags or environment variables:
+
+| Variable | Flag | Default | Description |
+|---|---|---|---|
+| `DEMAND_AGENT_STATE` | `--state-dir` | `/var/lib/demand-agent` | Enrolment, key, certificate and the gateway's CA |
+| `DEMAND_AGENT_DATA` | `run --data-dir` | `/var/lib/demand-agent` | Game data; must exist. Its disk is the one reported |
 
 ## Cargo features
 

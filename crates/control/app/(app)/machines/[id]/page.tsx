@@ -1,0 +1,144 @@
+import { removeMachine, type PageProps } from "@volt/api";
+import { ArrowLeft, Bot, Clock, Cpu, HardDrive, Info, MemoryStick, PlugZap, Trash2, TriangleAlert } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+import Form from "volt-rs/form";
+import Link from "volt-rs/link";
+
+import { BentoTile } from "@/components/app/bento-tile";
+import { DetailList } from "@/components/app/detail-list";
+import { FormSection } from "@/components/forms/form-section";
+import { formatBytes, formatDuration, formatMoment } from "@/components/machines/format";
+import { MetricTile } from "@/components/machines/metric-tile";
+import { OsIcon } from "@/components/machines/os-icon";
+import { MachineStatus } from "@/components/machines/status-badge";
+import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
+import { Button } from "@/components/ui/button";
+
+export const metadata = { title: "Machine" };
+
+/** Used part of a resource, or nothing before the first heartbeat. */
+function usage(total: number, available?: number | null) {
+  if (available == null || total <= 0) return undefined;
+  const used = Math.max(0, total - available);
+  return { used, percent: (used / total) * 100 };
+}
+
+/** One machine: live figures while connected, what its agent reported, and removal. */
+export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
+  const t = useTranslations("machines.detail");
+  const machines = useTranslations("machines");
+  const locale = useLocale();
+  useAutoRefresh(HEARTBEAT_SECONDS);
+  const { machine } = data;
+  const { facts } = machine;
+  const connected = facts.agentVersion !== "";
+  const memory = usage(facts.memoryBytes, machine.memoryAvailableBytes);
+  const disk = usage(facts.diskBytes, machine.diskAvailableBytes);
+  const seen = machine.online
+    ? machines("onlineSince", { time: formatMoment(machine.onlineSince ?? 0, locale) })
+    : machine.lastSeenAt
+      ? machines("lastSeen", { time: formatMoment(machine.lastSeenAt, locale) })
+      : machines("neverConnected");
+  return (
+    <div className="flex w-full max-w-6xl flex-col gap-3.5">
+      <section className="flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-5 sm:p-6">
+        <OsIcon distribution={facts.distribution} os={facts.os} size="lg" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="truncate text-2xl font-semibold tracking-tight">{machine.name}</h1>
+            <MachineStatus online={machine.online} />
+          </div>
+          <p className="truncate text-sm text-muted-foreground">
+            {connected ? [facts.hostname, facts.os, facts.arch].filter(Boolean).join(" · ") : machines("waiting")}
+          </p>
+        </div>
+        <Button asChild variant="outline" className="max-sm:size-9 max-sm:px-0">
+          <Link href="/machines">
+            <ArrowLeft /> <span className="max-sm:sr-only">{t("back")}</span>
+          </Link>
+        </Button>
+      </section>
+
+      {!machine.online && (
+        <p className="flex items-center gap-2 rounded-2xl border border-dashed px-5 py-3 text-sm text-muted-foreground">
+          <PlugZap className="size-4 shrink-0" aria-hidden="true" />
+          {connected ? t("offlineText") : t("waitingText")}
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <MetricTile
+          label={t("load")}
+          icon={Cpu}
+          value={machine.load == null ? undefined : `${Math.round(machine.load * 100)}%`}
+          detail={connected ? t("cores", { count: facts.cpus }) : undefined}
+          percent={machine.load == null ? 0 : machine.load * 100}
+        />
+        <MetricTile
+          label={t("memory")}
+          icon={MemoryStick}
+          value={memory && formatBytes(memory.used)}
+          detail={connected ? t("of", { total: formatBytes(facts.memoryBytes) }) : undefined}
+          percent={memory?.percent ?? 0}
+        />
+        <MetricTile
+          label={t("disk")}
+          icon={HardDrive}
+          value={disk && formatBytes(disk.used)}
+          detail={connected ? t("of", { total: formatBytes(facts.diskBytes) }) : undefined}
+          percent={disk?.percent ?? 0}
+        />
+        <MetricTile
+          label={t("uptime")}
+          icon={Clock}
+          value={machine.uptimeSeconds == null ? undefined : formatDuration(machine.uptimeSeconds, locale)}
+          detail={facts.bootTime > 0 ? t("booted", { time: formatMoment(facts.bootTime, locale) }) : undefined}
+        />
+      </div>
+
+      <div className="grid gap-3.5 lg:grid-cols-2">
+        <BentoTile title={t("system")} icon={Info}>
+          <DetailList
+            details={[
+              { id: "hostname", label: t("hostname"), value: facts.hostname },
+              {
+                id: "os",
+                label: t("os"),
+                value: facts.os && (
+                  <>
+                    <OsIcon distribution={facts.distribution} os={facts.os} className="size-6 rounded-md border-0 bg-transparent [&>*]:size-4" />
+                    <span>{facts.os}</span>
+                  </>
+                ),
+              },
+              { id: "kernel", label: t("kernel"), value: facts.kernel && <span className="font-mono break-all">{facts.kernel}</span> },
+              { id: "arch", label: t("arch"), value: facts.arch && <span className="font-mono">{facts.arch}</span> },
+            ]}
+          />
+        </BentoTile>
+        <BentoTile title={t("agentTile")} icon={Bot}>
+          <DetailList
+            details={[
+              { id: "connection", label: t("connection"), value: seen },
+              { id: "agent", label: t("agent"), value: facts.agentVersion && <span className="font-mono">{facts.agentVersion}</span> },
+              { id: "runtime", label: t("runtime"), value: connected ? machines(`runtime.${facts.runtime}`) : "" },
+              { id: "enrolled", label: t("enrolled"), value: formatMoment(machine.enrolledAt, locale) },
+            ]}
+          />
+        </BentoTile>
+      </div>
+
+      <div className="rounded-2xl border border-destructive/40 bg-card p-5 sm:p-6">
+        <FormSection title={t("dangerTitle")} description={t("dangerText")} icon={TriangleAlert}>
+          <Form action={removeMachine} className="flex flex-wrap items-center justify-between gap-4">
+            <input type="hidden" name="id" value={machine.id} />
+            <p className="max-w-md text-sm text-muted-foreground">{t("removeText", { name: machine.name })}</p>
+            <Button type="submit" variant="outline" className="text-danger hover:bg-destructive/15 hover:text-foreground">
+              <Trash2 /> {t("remove")}
+            </Button>
+          </Form>
+        </FormSection>
+      </div>
+    </div>
+  );
+}

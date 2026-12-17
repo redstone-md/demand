@@ -21,6 +21,10 @@ pub struct Config {
     pub github: Option<OAuthCredentials>,
     pub google: Option<OAuthCredentials>,
     pub discord: Option<OAuthCredentials>,
+    /// Port of the agent gateway.
+    pub gateway_port: u16,
+    /// How agents reach the gateway, as shown in the join command: `https://host:port`.
+    pub gateway_url: String,
 }
 
 impl Config {
@@ -30,6 +34,11 @@ impl Config {
         let database_url = var("DATABASE_URL")
             .or_else(default_database_url)
             .ok_or_else(|| Error::internal("set DATABASE_URL (sqlite://, postgres:// or mysql://)"))?;
+        let gateway_port = match var("GATEWAY_PORT") {
+            Some(port) => port.parse().map_err(|_| Error::internal("GATEWAY_PORT must be a port number"))?,
+            None => demand_protocol::DEFAULT_GATEWAY_PORT,
+        };
+        let gateway_url = var("GATEWAY_URL").unwrap_or_else(|| default_gateway_url(&app_url, gateway_port));
         Ok(Self {
             app_url: app_url.trim_end_matches('/').to_owned(),
             database_url,
@@ -39,8 +48,16 @@ impl Config {
             github: credentials("GITHUB"),
             google: credentials("GOOGLE"),
             discord: credentials("DISCORD"),
+            gateway_port,
+            gateway_url: gateway_url.trim_end_matches('/').to_owned(),
         })
     }
+}
+
+/// The console's host on the gateway port: on a home server both are usually the same box.
+fn default_gateway_url(app_url: &str, port: u16) -> String {
+    let host = url::Url::parse(app_url).ok().and_then(|url| url.host_str().map(str::to_owned));
+    format!("https://{}:{port}", host.as_deref().unwrap_or("localhost"))
 }
 
 /// A local SQLite file when that driver is compiled in, so `npm run dev` works with no setup.

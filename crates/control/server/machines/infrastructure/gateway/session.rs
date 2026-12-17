@@ -1,0 +1,145 @@
+//! The `Gateway` gRPC service: enrolment, and one session per connected machine.
+
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+
+use demand_protocol::v1::{
+    AgentMessage, ControlMessage, EnrolRequest, EnrolResponse, Facts, Runtime, Welcome, agent_message, control_message,
+    gateway_server,
+};
+use tokio::sync::mpsc;
+use tokio_stream::Stream;
+use tokio_stream::wrappers::ReceiverStream;
+use tonic::{Request, Response, Status, Streaming};
+use voltrs::{StatusCode, log};
+
+use crate::machines::application::{Attached, HEARTBEAT_SECONDS, MachineService, REMOVED};
+use crate::machines::domain::{MachineFacts, MachineRuntime};
+
+/// How long a new connection may take to say Hello.
+const HELLO_WAIT: Duration = Duration::from_secs(10);
+/// Three missed heartbeats end a session.
+const SILENCE: Duration = Duration::from_secs(3 * HEARTBEAT_SECONDS as u64);
+
+type Outbound = Pin<Box<dyn Stream<Item = Result<ControlMessage, Status>> + Send>>;
+
+pub struct Gateway {
+    service: Arc<MachineService>,
+}
+
+impl Gateway {
+    pub fn new(service: Arc<MachineService>) -> Self {
+        Self { service }
+    }
+}
+
+#[tonic::async_trait]
+impl gateway_server::Gateway for Gateway {
+    async fn enrol(&self, request: Request<EnrolRequest>) -> Result<Response<EnrolResponse>, Status> {
+        let request = request.into_inner();
+        let (machine, certificate_pem) = self.service.enrol(&request.token, &request.csr_pem).await.map_err(status)?;
+        let ca_pem = self.service.authority().await.map_err(status)?.certificate_pem().to_owned();
+        log::info(&format!("machine {} enrolled as {}", machine.name, machine.id));
+        Ok(Response::new(EnrolResponse { machine_id: machine.id, machine_name: machine.name, certificate_pem, ca_pem }))
+    }
+
+    type ConnectStream = Outbound;
+
+    async fn connect(&self, request: Request<Streaming<AgentMessage>>) -> Result<Response<Outbound>, Status> {
+        let certificate = request
+            .peer_certs()
+            .and_then(|chain| chain.first().cloned())
+            .ok_or_else(|| Status::unauthenticated("connect with the machine certificate from enrolment"))?;
+        let machine = self
+            .service
+            .by_certificate(&certificate)
+            .await
+            .map_err(status)?
+            .ok_or_else(|| Status::permission_denied(REMOVED))?;
+        let mut inbound = request.into_inner();
+        let hello = match tokio::time::timeout(HELLO_WAIT, inbound.message()).await {
+            Ok(Ok(Some(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }))) => hello,
+            _ => return Err(Status::invalid_argument("the first message must be Hello")),
+        };
+        let facts = facts(hello.facts.unwrap_or_default(), hello.agent_version);
+        let attached = self.service.connected(&machine.id, &facts).await.map_err(status)?;
+        let (outbound, receiver) = mpsc::channel(4);
+        let welcome = Welcome { machine_id: machine.id.clone(), heartbeat_seconds: HEARTBEAT_SECONDS };
+        let _ = outbound.send(Ok(ControlMessage { body: Some(control_message::Body::Welcome(welcome)) })).await;
+        tokio::spawn(session(self.service.clone(), machine.id, attached, inbound, outbound));
+        Ok(Response::new(Box::pin(ReceiverStream::new(receiver))))
+    }
+}
+
+/// Reads heartbeats until the agent hangs up, goes silent, or the machine is removed or reconnects.
+async fn session(
+    service: Arc<MachineService>,
+    id: String,
+    mut attached: Attached,
+    mut inbound: Streaming<AgentMessage>,
+    outbound: mpsc::Sender<Result<ControlMessage, Status>>,
+) {
+    // Only heartbeats move the deadline: other messages must not keep a silent agent online.
+    let mut deadline = tokio::time::Instant::now() + SILENCE;
+    loop {
+        tokio::select! {
+            _ = &mut attached.kicked => {
+                let _ = outbound.send(Err(Status::aborted("the gateway closed this connection"))).await;
+                break;
+            }
+            _ = tokio::time::sleep_until(deadline) => break,
+            next = inbound.message() => match next {
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::Heartbeat(beat)) })) => {
+                    deadline = tokio::time::Instant::now() + SILENCE;
+                    service.live().report(&id, attached.serial, |status| {
+                        status.reported = true;
+                        status.memory_available_bytes = beat.memory_available_bytes;
+                        status.disk_available_bytes = beat.disk_available_bytes;
+                        status.load = beat.load;
+                    });
+                }
+                Ok(Some(_)) => {}
+                _ => break,
+            },
+        }
+    }
+    if let Err(error) = service.disconnected(&id, attached.serial).await {
+        log::error(&format!("machine {id} disconnected: {}", error.message()));
+    }
+}
+
+fn facts(facts: Facts, agent_version: String) -> MachineFacts {
+    let runtime = match facts.runtime() {
+        Runtime::Docker => MachineRuntime::Docker,
+        Runtime::Builtin => MachineRuntime::Builtin,
+        Runtime::Unspecified => MachineRuntime::Unknown,
+    };
+    MachineFacts {
+        hostname: facts.hostname,
+        os: facts.os,
+        distribution: facts.distribution,
+        kernel: facts.kernel,
+        arch: facts.arch,
+        cpus: facts.cpus,
+        memory_bytes: facts.memory_bytes,
+        disk_bytes: facts.disk_bytes,
+        runtime,
+        agent_version,
+        boot_time: i64::try_from(facts.boot_time).unwrap_or_default(),
+    }
+}
+
+fn status(error: voltrs::Error) -> Status {
+    let message = error.message().to_owned();
+    match error.status() {
+        StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => Status::invalid_argument(message),
+        StatusCode::UNAUTHORIZED => Status::unauthenticated(message),
+        StatusCode::FORBIDDEN => Status::permission_denied(message),
+        StatusCode::NOT_FOUND => Status::not_found(message),
+        _ => {
+            log::error(&format!("agent gateway: {message}"));
+            Status::internal("the gateway failed; see its log")
+        }
+    }
+}
