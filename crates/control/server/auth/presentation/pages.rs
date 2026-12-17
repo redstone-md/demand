@@ -18,9 +18,6 @@ struct AuthPage {
 #[model]
 struct DashboardPage {
     viewer: User,
-    sessions: u32,
-    linked_accounts: u32,
-    member_days: i64,
 }
 
 /// A page opened from an emailed link; the loader keeps it from being prerendered without its token.
@@ -64,14 +61,7 @@ async fn auth_page(ctx: &Ctx) -> Result<AuthPage> {
 
 #[loader("/dashboard", guard = signed_in)]
 async fn dashboard(ctx: Ctx) -> Result<DashboardPage> {
-    let viewer = current_user(&ctx)?;
-    let auth = ctx.state::<Auth>();
-    Ok(DashboardPage {
-        sessions: auth.sessions.list(&viewer).await?.len() as u32,
-        linked_accounts: auth.linker.linked(&viewer).await?.len() as u32,
-        member_days: (crate::app::now() - viewer.created_at) / 86_400,
-        viewer,
-    })
+    Ok(DashboardPage { viewer: current_user(&ctx)? })
 }
 
 /// Email links only open a page with a button: mail scanners that follow links do not use up the token.

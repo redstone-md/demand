@@ -19,6 +19,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "tailwind-merge": "^3.3.0",
+    "use-intl": "^4.16.2",
     "volt-rs": "^0.0.6"
   },
   "devDependencies": {
