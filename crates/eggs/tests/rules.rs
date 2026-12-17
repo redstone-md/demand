@@ -25,6 +25,9 @@ fn lengths_apply_to_text_and_bounds_to_numbers() {
     assert!(port.check("25565").is_ok());
     assert_eq!(port.check("80"), Err("must be between 1024 and 65535".into()));
     assert_eq!(port.check("a"), Err("must be a whole number".into()));
+    let ratio = variable(&["numeric", "max:10"]);
+    assert_eq!(ratio.check("NaN"), Err("must be a number".into()));
+    assert_eq!(ratio.check("inf"), Err("must be a number".into()));
 }
 
 #[test]
@@ -46,4 +49,19 @@ fn regex_rules_keep_alternations_from_a_rule_string() {
     assert_eq!(mode.rules, ["required", "regex:/^(on|off)$/i"]);
     assert!(mode.check("OFF").is_ok());
     assert_eq!(mode.check("maybe"), Err("has an invalid format".into()));
+}
+
+#[test]
+fn an_escaped_delimiter_does_not_end_a_regex_rule() {
+    let egg = Egg::parse(
+        r#"{"meta":{"version":"PTDL_v2"},"name":"Test","author":"a@b.c","startup":"run",
+            "config":{"stop":"stop"},
+            "variables":[{"name":"Path","env_variable":"DIR","default_value":"a/b",
+                          "rules":"required|regex:/^(a\\/|b)+$/"}]}"#,
+    )
+    .unwrap();
+    let path = &egg.variables[0];
+    assert_eq!(path.rules, ["required", r"regex:/^(a\/|b)+$/"]);
+    assert!(path.check("a/b").is_ok());
+    assert_eq!(path.check("c"), Err("has an invalid format".into()));
 }

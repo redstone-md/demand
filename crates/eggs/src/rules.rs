@@ -38,7 +38,7 @@ impl Variable {
             let (name, argument) = rule.split_once(':').unwrap_or((rule, ""));
             let failure = match name {
                 "integer" | "int" if value.parse::<i64>().is_err() => Some("must be a whole number".to_owned()),
-                "numeric" if value.parse::<f64>().is_err() => Some("must be a number".to_owned()),
+                "numeric" if number(value).is_none() => Some("must be a number".to_owned()),
                 "boolean" | "bool" if !matches!(value, "true" | "false" | "1" | "0") => {
                     Some("must be true or false".to_owned())
                 }
@@ -74,7 +74,7 @@ impl Variable {
 /// `min`, `max`, `size` and `between` compare numbers for numeric variables and lengths otherwise.
 fn size(name: &str, argument: &str, value: &str, numeric: bool) -> Option<String> {
     let bounds: Vec<f64> = argument.split(',').filter_map(|bound| bound.trim().parse().ok()).collect();
-    let measured = if numeric { value.parse::<f64>().ok()? } else { value.chars().count() as f64 };
+    let measured = if numeric { number(value)? } else { value.chars().count() as f64 };
     let unit = if numeric { "" } else { " characters" };
     let shown = |bound: f64| bound.to_string();
     match (name, bounds.as_slice()) {
@@ -88,15 +88,31 @@ fn size(name: &str, argument: &str, value: &str, numeric: bool) -> Option<String
     }
 }
 
+/// A finite number: Rust also parses `NaN` and `inf`, which Laravel rejects and every bound would let through.
+fn number(value: &str) -> Option<f64> {
+    value.parse::<f64>().ok().filter(|number| number.is_finite())
+}
+
 fn pattern_of(rule: &str) -> Option<&str> {
     rule.strip_prefix("regex:").or_else(|| rule.strip_prefix("not_regex:"))
 }
 
-/// The body and flags of a PCRE literal such as `/^\d+$/i`, if it is closed.
+/// The body and flags of a PCRE literal such as `/^\d+$/i`, if it is closed by an unescaped delimiter.
 fn delimited(pattern: &str) -> Option<(&str, &str)> {
     let delimiter = pattern.chars().next()?;
     let rest = &pattern[delimiter.len_utf8()..];
-    let end = rest.rfind(delimiter)?;
+    let mut escaped = false;
+    let mut end = None;
+    for (at, c) in rest.char_indices() {
+        if escaped {
+            escaped = false;
+        } else if c == '\\' {
+            escaped = true;
+        } else if c == delimiter {
+            end = Some(at);
+        }
+    }
+    let end = end?;
     let flags = &rest[end + delimiter.len_utf8()..];
     flags.chars().all(|flag| "imsxuU".contains(flag)).then_some((&rest[..end], flags))
 }
