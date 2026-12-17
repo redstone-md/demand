@@ -61,6 +61,7 @@ Then open http://localhost:3000. Details: [docs/getting-started.md](docs/getting
 crates/
 ├── control/    # volt.rs app: React UI and Rust domains
 ├── agent/      # (planned) runs eggs on game machines, players, snapshots
+├── eggs/       # Pterodactyl and Pelican eggs parsed into one model
 ├── edge/       # (planned) stable address, wake on join, TCP/UDP relay
 ├── protocol/   # (planned) messages between control, agent and edge
 ├── providers/  # (planned) cloud and storage adapters
