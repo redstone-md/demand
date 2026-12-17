@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
-/** Hours played per weekday; the busiest day is drawn in the brand colour. */
+/** Hours played per weekday; the busiest day is drawn in the first chart colour. Screen readers get the hours as text. */
 export function WeekTile({ hours = [0, 0, 0, 0, 0, 0, 0] }: { hours?: number[] }) {
   const t = useTranslations("dashboard.week");
   const total = hours.reduce((sum, h) => sum + h, 0);
@@ -20,12 +20,15 @@ export function WeekTile({ hours = [0, 0, 0, 0, 0, 0, 0] }: { hours?: number[] }
         {hours.map((h, index) => (
           <div
             key={days[index]}
-            className={cn("flex-1 rounded-md", peak > 0 && h === peak ? "bg-primary" : "bg-muted")}
+            className={cn("flex-1 rounded-md", peak > 0 && h === peak ? "bg-chart-1" : "bg-foreground/15")}
             style={{ height: `${peak > 0 ? Math.max(6, (h / peak) * 100) : 6}%` }}
           />
         ))}
       </div>
-      <div className="flex justify-between font-mono text-xs text-muted-foreground">
+      <p className="sr-only">
+        {days.map((day, index) => `${t(day)} ${t("hours", { hours: Math.round(hours[index] ?? 0) })}`).join(", ")}
+      </p>
+      <div className="flex justify-between font-mono text-xs text-muted-foreground" aria-hidden="true">
         {days.map((day) => (
           <span key={day}>{t(day)}</span>
         ))}

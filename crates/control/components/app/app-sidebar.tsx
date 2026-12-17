@@ -43,7 +43,7 @@ export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: Us
         {groups.map((group, index) => (
           <SidebarGroup key={group.label ?? index}>
             {group.label && (
-              <SidebarGroupLabel className="text-[11px] font-semibold tracking-wider uppercase">{t(group.label)}</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t(group.label)}</SidebarGroupLabel>
             )}
             <SidebarGroupContent>
               <SidebarMenu>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ArrowRight, Boxes, Cpu, HardDrive, Plus, type LucideIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
@@ -12,8 +13,8 @@ const steps: { key: "machine" | "storage" | "server"; href: string; icon: Lucide
   { key: "server", href: "/servers", icon: Boxes },
 ];
 
-/** The wide tile of the overview. With no servers yet it walks through the setup steps. */
-export function HeroTile({ name }: { name: string }) {
+/** The wide tile of the overview. With no servers yet it walks through the setup steps; `children` is a notice under the lead. */
+export function HeroTile({ name, children }: { name: string; children?: ReactNode }) {
   const t = useTranslations("dashboard");
   return (
     <BentoTile tone="hero" className="justify-between gap-6 md:col-span-2">
@@ -22,6 +23,7 @@ export function HeroTile({ name }: { name: string }) {
         <h1 className="text-3xl font-semibold tracking-tight">{t("title", { name })}</h1>
         <p className="max-w-xl text-sm text-muted-foreground">{t("lead")}</p>
       </div>
+      {children}
       <ol className="flex flex-col gap-2">
         {steps.map(({ key, href, icon: Icon }, index) => (
           <li key={key}>
