@@ -93,6 +93,11 @@ pub(crate) struct RawVariable {
 /// Reads JSON when the text looks like a JSON object, YAML otherwise. A `{` may also open a
 /// YAML flow mapping, so JSON that fails falls back to YAML and reports the JSON error if both fail.
 pub(crate) fn read(text: &str) -> Result<RawEgg, EggError> {
+    serde_json::from_value(document(text)?).map_err(|error| EggError::Syntax(error.to_string()))
+}
+
+/// The egg file as an untyped document.
+pub(crate) fn document(text: &str) -> Result<Value, EggError> {
     let yaml = || serde_saphyr::from_str(text).map_err(|error| EggError::Syntax(error.to_string()));
     if !text.trim_start().starts_with('{') {
         return yaml();
