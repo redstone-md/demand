@@ -28,17 +28,17 @@ pub async fn game_ports(client: &Client) -> Result<String> {
             Err(error) => return Err(api(*error)),
         },
     };
-    let allowed = client
-        .authorize_security_group_ingress()
-        .group_id(&id)
-        .ip_permissions(open("tcp"))
-        .ip_permissions(open("udp"))
-        .send()
-        .await;
-    match allowed {
-        Err(error) if error.code() != Some("InvalidPermission.Duplicate") => Err(api(error)),
-        _ => Ok(id),
+    // One call per protocol: a duplicate TCP rule must not hide a missing UDP one.
+    for protocol in ["tcp", "udp"] {
+        let allowed =
+            client.authorize_security_group_ingress().group_id(&id).ip_permissions(open(protocol)).send().await;
+        if let Err(error) = allowed
+            && error.code() != Some("InvalidPermission.Duplicate")
+        {
+            return Err(api(error));
+        }
     }
+    Ok(id)
 }
 
 /// The default VPC, where instances launched without a subnet go.
