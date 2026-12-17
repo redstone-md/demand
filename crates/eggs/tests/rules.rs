@@ -1,0 +1,49 @@
+//! Variable values checked against the Laravel rules eggs ship with.
+
+use demand_eggs::{Egg, Variable};
+
+fn variable(rules: &[&str]) -> Variable {
+    Variable {
+        name: "Value".into(),
+        description: String::new(),
+        env: "VALUE".into(),
+        default: String::new(),
+        viewable: true,
+        editable: true,
+        rules: rules.iter().map(|rule| (*rule).to_owned()).collect(),
+        sort: None,
+    }
+}
+
+#[test]
+fn lengths_apply_to_text_and_bounds_to_numbers() {
+    let name = variable(&["required", "string", "max:5"]);
+    assert_eq!(name.check(""), Err("is required".into()));
+    assert_eq!(name.check("abcdef"), Err("must be at most 5 characters".into()));
+    assert!(name.check("abc").is_ok());
+    let port = variable(&["required", "integer", "between:1024,65535"]);
+    assert!(port.check("25565").is_ok());
+    assert_eq!(port.check("80"), Err("must be between 1024 and 65535".into()));
+    assert_eq!(port.check("a"), Err("must be a whole number".into()));
+}
+
+#[test]
+fn optional_values_skip_the_other_rules_when_empty() {
+    assert!(variable(&["nullable", "integer"]).check("").is_ok());
+    assert_eq!(variable(&["in:survival,creative"]).check("hardcore"), Err("must be one of: survival, creative".into()));
+}
+
+#[test]
+fn regex_rules_keep_alternations_from_a_rule_string() {
+    let egg = Egg::parse(
+        r#"{"meta":{"version":"PTDL_v2"},"name":"Test","author":"a@b.c","startup":"run",
+            "config":{"stop":"stop"},
+            "variables":[{"name":"Mode","env_variable":"MODE","default_value":"on",
+                          "rules":"required|regex:/^(on|off)$/i"}]}"#,
+    )
+    .unwrap();
+    let mode = &egg.variables[0];
+    assert_eq!(mode.rules, ["required", "regex:/^(on|off)$/i"]);
+    assert!(mode.check("OFF").is_ok());
+    assert_eq!(mode.check("maybe"), Err("has an invalid format".into()));
+}

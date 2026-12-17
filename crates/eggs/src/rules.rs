@@ -1,0 +1,115 @@
+//! Laravel validation rules of egg variables, checked the way the panel checks them before saving.
+//!
+//! Only the rules eggs use are known; any other rule passes, so an egg with an exotic rule still
+//! installs and the server, not the form, has the last word.
+
+use regex::RegexBuilder;
+
+use crate::model::Variable;
+
+/// Splits a `required|max:20` rule string. A `regex:` rule keeps any `|` inside its pattern.
+pub(crate) fn split(rules: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut open_pattern = false;
+    for piece in rules.split('|') {
+        match out.last_mut() {
+            Some(last) if open_pattern => {
+                last.push('|');
+                last.push_str(piece);
+            }
+            _ => out.push(piece.trim().to_owned()),
+        }
+        let last = out.last().map(String::as_str).unwrap_or_default();
+        open_pattern = pattern_of(last).is_some_and(|pattern| delimited(pattern).is_none());
+    }
+    out.retain(|rule| !rule.is_empty());
+    out
+}
+
+impl Variable {
+    /// Checks `value` against the variable's rules; the error says what the value must be.
+    pub fn check(&self, value: &str) -> Result<(), String> {
+        let has = |name: &str| self.rules.iter().any(|rule| rule == name);
+        if value.is_empty() {
+            return if has("required") { Err("is required".into()) } else { Ok(()) };
+        }
+        let numeric = has("integer") || has("int") || has("numeric");
+        for rule in &self.rules {
+            let (name, argument) = rule.split_once(':').unwrap_or((rule, ""));
+            let failure = match name {
+                "integer" | "int" if value.parse::<i64>().is_err() => Some("must be a whole number".to_owned()),
+                "numeric" if value.parse::<f64>().is_err() => Some("must be a number".to_owned()),
+                "boolean" | "bool" if !matches!(value, "true" | "false" | "1" | "0") => {
+                    Some("must be true or false".to_owned())
+                }
+                "min" | "max" | "size" | "between" => size(name, argument, value, numeric),
+                "in" if !argument.split(',').any(|option| option == value) => {
+                    Some(format!("must be one of: {}", argument.replace(',', ", ")))
+                }
+                "not_in" if argument.split(',').any(|option| option == value) => Some("is not allowed".to_owned()),
+                "alpha" if !value.chars().all(char::is_alphabetic) => Some("must contain only letters".to_owned()),
+                "alpha_num" if !value.chars().all(char::is_alphanumeric) => {
+                    Some("must contain only letters and digits".to_owned())
+                }
+                "alpha_dash" if !value.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_') => {
+                    Some("must contain only letters, digits, dashes and underscores".to_owned())
+                }
+                "url" if !(value.starts_with("http://") || value.starts_with("https://")) => {
+                    Some("must be a URL".to_owned())
+                }
+                "regex" | "not_regex" => matches(argument).and_then(|found| {
+                    let found = found(value);
+                    (found != (name == "regex")).then(|| "has an invalid format".to_owned())
+                }),
+                _ => None,
+            };
+            if let Some(failure) = failure {
+                return Err(failure);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `min`, `max`, `size` and `between` compare numbers for numeric variables and lengths otherwise.
+fn size(name: &str, argument: &str, value: &str, numeric: bool) -> Option<String> {
+    let bounds: Vec<f64> = argument.split(',').filter_map(|bound| bound.trim().parse().ok()).collect();
+    let measured = if numeric { value.parse::<f64>().ok()? } else { value.chars().count() as f64 };
+    let unit = if numeric { "" } else { " characters" };
+    let shown = |bound: f64| bound.to_string();
+    match (name, bounds.as_slice()) {
+        ("min", [min]) if measured < *min => Some(format!("must be at least {}{unit}", shown(*min))),
+        ("max", [max]) if measured > *max => Some(format!("must be at most {}{unit}", shown(*max))),
+        ("size", [exact]) if measured != *exact => Some(format!("must be exactly {}{unit}", shown(*exact))),
+        ("between", [min, max]) if measured < *min || measured > *max => {
+            Some(format!("must be between {} and {}{unit}", shown(*min), shown(*max)))
+        }
+        _ => None,
+    }
+}
+
+fn pattern_of(rule: &str) -> Option<&str> {
+    rule.strip_prefix("regex:").or_else(|| rule.strip_prefix("not_regex:"))
+}
+
+/// The body and flags of a PCRE literal such as `/^\d+$/i`, if it is closed.
+fn delimited(pattern: &str) -> Option<(&str, &str)> {
+    let delimiter = pattern.chars().next()?;
+    let rest = &pattern[delimiter.len_utf8()..];
+    let end = rest.rfind(delimiter)?;
+    let flags = &rest[end + delimiter.len_utf8()..];
+    flags.chars().all(|flag| "imsxuU".contains(flag)).then_some((&rest[..end], flags))
+}
+
+/// A matcher for a PCRE literal, or `None` when the Rust engine cannot compile it, so the rule is skipped.
+fn matches(pattern: &str) -> Option<impl Fn(&str) -> bool> {
+    let (body, flags) = delimited(pattern)?;
+    let regex = RegexBuilder::new(body)
+        .case_insensitive(flags.contains('i'))
+        .multi_line(flags.contains('m'))
+        .dot_matches_new_line(flags.contains('s'))
+        .ignore_whitespace(flags.contains('x'))
+        .build()
+        .ok()?;
+    Some(move |value: &str| regex.is_match(value))
+}

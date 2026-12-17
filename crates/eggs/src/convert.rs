@@ -86,9 +86,7 @@ fn images(value: &Value) -> Vec<Image> {
 
 fn variable(raw: &RawVariable) -> Variable {
     let rules = match &raw.rules {
-        Value::String(rules) => {
-            rules.split('|').map(str::trim).filter(|rule| !rule.is_empty()).map(String::from).collect()
-        }
+        Value::String(rules) => crate::rules::split(rules),
         other => strings(other),
     };
     Variable {
