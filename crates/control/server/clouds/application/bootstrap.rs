@@ -4,9 +4,11 @@
 /// `{arch}` in the download URL becomes `amd64` or `arm64`.
 const ARCH_PLACEHOLDER: &str = "{arch}";
 
-/// `download_url` serves the static agent binary; `join` is what follows `demand-agent join`.
+/// `download_url` serves the static agent binary; `join` is the gateway URL and the token, which become the
+/// two arguments of `demand-agent join`. Every value is quoted, so configuration cannot run commands.
 pub fn first_boot(download_url: &str, join: &str) -> String {
-    let download = download_url.replace(ARCH_PLACEHOLDER, "$arch");
+    let download = download_url.split(ARCH_PLACEHOLDER).map(quote).collect::<Vec<_>>().join("\"$arch\"");
+    let join = join.split_whitespace().map(quote).collect::<Vec<_>>().join(" ");
     format!(
         r#"#!/bin/sh
 # Written by Demand: installs the agent and enrols this machine once.
@@ -16,8 +18,11 @@ case "$(uname -m)" in
   aarch64) arch=arm64 ;;
   *) echo "unsupported architecture" >&2; exit 1 ;;
 esac
-command -v docker >/dev/null 2>&1 || curl -fsSL https://get.docker.com | sh
-curl -fsSL "{download}" -o /usr/local/bin/demand-agent
+if ! command -v docker >/dev/null 2>&1; then
+  curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
+  sh /tmp/get-docker.sh
+fi
+curl -fsSL {download} -o /usr/local/bin/demand-agent
 chmod 755 /usr/local/bin/demand-agent
 mkdir -p /var/lib/demand-agent
 demand-agent --state-dir /var/lib/demand-agent join {join}
@@ -41,6 +46,11 @@ systemctl enable --now demand-agent
     )
 }
 
+/// `value` as one single-quoted shell word.
+fn quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', r"'\''"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,8 +58,10 @@ mod tests {
     #[test]
     fn the_script_downloads_the_agent_for_its_architecture_and_joins() {
         let script = first_boot("https://demand.example/downloads/demand-agent-linux-{arch}", "https://gw:8443 dmd1_x");
-        assert!(script.contains(r#"curl -fsSL "https://demand.example/downloads/demand-agent-linux-$arch""#));
-        assert!(script.contains("join https://gw:8443 dmd1_x\n"));
+        assert!(script.contains(r#"curl -fsSL 'https://demand.example/downloads/demand-agent-linux-'"$arch"'' "#));
+        assert!(script.contains("join 'https://gw:8443' 'dmd1_x'\n"));
         assert!(script.starts_with("#!/bin/sh\n"));
+        let hostile = first_boot("https://x/$(reboot)/{arch}", "https://gw;reboot t");
+        assert!(hostile.contains("'https://x/$(reboot)/'") && hostile.contains("join 'https://gw;reboot' 't'"));
     }
 }

@@ -106,6 +106,7 @@ mod tests {
             image: egg.images[0].reference.clone(),
             memory_mb: 2048,
             machine_id: Some("m1".into()),
+            auto_placed: false,
             port: 25570,
             variables: vec![ServerVariable { env: "SERVER_JARFILE".into(), value: "paper.jar".into() }],
             state: ServerState::Archived,

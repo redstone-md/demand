@@ -7,7 +7,9 @@ import { BentoTile } from "@/components/app/bento-tile";
 import { PageHeader } from "@/components/app/page-header";
 import { AccountList } from "@/components/clouds/account-list";
 import { CloudMachineCard } from "@/components/clouds/cloud-machine-card";
+import { CreditsList } from "@/components/clouds/credits-list";
 import { isChanging } from "@/components/clouds/instance-badge";
+import { SpendingTiles } from "@/components/clouds/spending-tiles";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -58,6 +60,7 @@ export default function CloudsPage({ data }: PageProps<"/clouds">) {
           </Button>
         }
       />
+      <SpendingTiles spending={data.spending} />
       <div className="grid items-start gap-3.5 lg:grid-cols-3">
         <section className="grid gap-3.5 lg:col-span-2" aria-labelledby="cloud-machines">
           <h2 id="cloud-machines" className="font-semibold">
@@ -73,10 +76,13 @@ export default function CloudsPage({ data }: PageProps<"/clouds">) {
             </ul>
           )}
         </section>
-        <BentoTile title={t("accounts")} icon={Cloud}>
-          <AccountList accounts={data.accounts} />
-          {connect("outline")}
-        </BentoTile>
+        <div className="grid gap-3.5">
+          <BentoTile title={t("accounts")} icon={Cloud}>
+            <AccountList accounts={data.accounts} />
+            {connect("outline")}
+          </BentoTile>
+          <CreditsList accounts={data.accounts} spending={data.spending.accounts} />
+        </div>
       </div>
     </div>
   );

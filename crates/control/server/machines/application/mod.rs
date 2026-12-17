@@ -19,8 +19,8 @@ pub use live::{Attached, Heartbeat, Live, LiveStatus, Outbound};
 use crate::app::now;
 use crate::auth::domain::{Role, User};
 use crate::machines::domain::{
-    AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, RunPhase, SampleRepository,
-    ServerRun, TokenRepository, Waker,
+    AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, Provisioner, RunPhase,
+    SampleRepository, ServerRun, TokenRepository, Waker,
 };
 
 /// How long an enrolment token works.
@@ -60,6 +60,7 @@ pub struct MachineService {
     gateway_url: String,
     /// Set once by the clouds module; without it every machine is one Demand cannot power.
     waker: OnceLock<Arc<dyn Waker>>,
+    provisioner: OnceLock<Arc<dyn Provisioner>>,
 }
 
 impl MachineService {
@@ -80,12 +81,39 @@ impl MachineService {
             history,
             gateway_url,
             waker: OnceLock::new(),
+            provisioner: OnceLock::new(),
         }
     }
 
     /// Lets machines be started and stopped by whoever backs them, such as a cloud account.
     pub fn set_waker(&self, waker: Arc<dyn Waker>) {
         let _ = self.waker.set(waker);
+    }
+
+    /// Lets servers placed automatically get a machine created for them.
+    pub fn set_provisioner(&self, provisioner: Arc<dyn Provisioner>) {
+        let _ = self.provisioner.set(provisioner);
+    }
+
+    /// Whether the owner has a cloud to create machines in.
+    pub async fn can_provision(&self, owner_id: &str) -> Result<bool> {
+        match self.provisioner.get() {
+            Some(provisioner) => provisioner.can_provision(owner_id).await,
+            None => Ok(false),
+        }
+    }
+
+    /// Creates a machine for a server of `memory_mb`, in the cheapest place that fits it.
+    pub async fn provision(&self, owner: &User, name: &str, memory_mb: u32) -> Result<String> {
+        let provisioner = self.provisioner.get().ok_or_else(|| Error::bad_request(NO_CLOUD))?;
+        provisioner.provision(owner, name, memory_mb).await
+    }
+
+    /// Deletes a machine created for a server. Without clouds it fails, so the server is kept and its
+    /// paid machine is not forgotten.
+    pub async fn release(&self, owner: &User, id: &str) -> Result<()> {
+        let provisioner = self.provisioner.get().ok_or_else(|| Error::internal("cloud machines are unavailable"))?;
+        provisioner.release(owner, id).await
     }
 
     /// Whether Demand can start this offline machine.
@@ -215,14 +243,23 @@ impl MachineService {
             _ => return Err(Error::bad_request(OFFLINE)),
         }
         self.live.enqueue(id, message);
+        // The agent may have attached while the machine was woken, after its queue was delivered.
+        self.deliver_queued(id).await;
         Ok(())
     }
 
     /// Hands a newly connected agent the commands kept while its machine was waking.
     pub async fn deliver_queued(&self, id: &str) {
         let Some(outbound) = self.live.outbound(id) else { return };
-        for message in self.live.take_queued(id) {
-            let _ = outbound.send(Ok(message)).await;
+        let mut queued = self.live.take_queued(id).into_iter();
+        while let Some(message) = queued.next() {
+            if let Err(failed) = outbound.send(Ok(message)).await {
+                // The agent went away: keep the rest for its next connection.
+                for message in failed.0.into_iter().chain(queued) {
+                    self.live.enqueue(id, message);
+                }
+                return;
+            }
         }
     }
 
@@ -244,3 +281,5 @@ impl MachineService {
 fn owns(viewer: &User, owner_id: &str) -> bool {
     viewer.id == owner_id || viewer.role == Role::Admin
 }
+
+const NO_CLOUD: &str = "Connect a cloud account to place servers automatically.";

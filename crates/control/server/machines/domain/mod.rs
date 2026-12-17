@@ -5,6 +5,8 @@ mod history;
 use async_trait::async_trait;
 use voltrs::prelude::*;
 
+use crate::auth::domain::User;
+
 pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
 
 /// The container runtime an agent reported.
@@ -137,6 +139,17 @@ pub trait Waker: Send + Sync {
     async fn sleep(&self, machine_id: &str) -> Result<()>;
     /// Deletes what backed a machine that was removed.
     async fn removed(&self, machine_id: &str) -> Result<()>;
+}
+
+/// Creates machines for servers placed automatically, such as the cheapest instance in the owner's clouds.
+#[async_trait]
+pub trait Provisioner: Send + Sync {
+    /// Whether the owner has somewhere to create a machine.
+    async fn can_provision(&self, owner_id: &str) -> Result<bool>;
+    /// Creates a machine that fits a server of `memory_mb` and returns its id.
+    async fn provision(&self, owner: &User, name: &str, memory_mb: u32) -> Result<String>;
+    /// Deletes a machine created for a server that is gone.
+    async fn release(&self, owner: &User, machine_id: &str) -> Result<()>;
 }
 
 #[async_trait]

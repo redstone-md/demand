@@ -3,4 +3,5 @@
 
 mod actions;
 mod pages;
+pub mod plan;
 pub mod view;

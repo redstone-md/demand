@@ -6,6 +6,7 @@ use super::forms::EggForm;
 use super::view::ServerView;
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::clouds::presentation::plan::{CloudPlan, plan};
 use crate::games::Games;
 use crate::games::domain::EggSummary;
 use crate::machines::Machines;
@@ -76,6 +77,8 @@ struct NewServerPage {
     memory: MemoryLimits,
     ports: PortLimits,
     machines: Vec<MachineChoice>,
+    /// What automatic placement in the owner's clouds would pick; `None` without cloud accounts.
+    cloud: Option<CloudPlan>,
 }
 
 #[model]
@@ -88,6 +91,7 @@ struct ServerDetailPage {
     ports: PortLimits,
     /// The server owner's machines.
     machines: Vec<MachineChoice>,
+    cloud: Option<CloudPlan>,
 }
 
 #[model]
@@ -145,7 +149,8 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let egg = ctx.state::<Games>().catalog.egg(&id).await?.ok_or_else(Error::not_found)?;
     let viewer = current_user(&ctx)?;
     let machines = machine_choices(&ctx, &viewer.id).await?;
-    Ok(NewServerPage { viewer, egg: EggForm::new(&egg, &[]), memory: LIMITS, ports: PORTS, machines })
+    let cloud = plan(&ctx, &viewer.id).await?;
+    Ok(NewServerPage { viewer, egg: EggForm::new(&egg, &[]), memory: LIMITS, ports: PORTS, machines, cloud })
 }
 
 /// The server `id` from the path, with the forms of its egg, for every tab of a server's page.
@@ -158,7 +163,9 @@ async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
     // An admin places a server on its owner's machines, not on their own.
     let machines = machine_choices(ctx, &server.owner_id).await?;
     let run = service.run(&server, &ctx.state::<Machines>().service).await?;
-    Ok(ServerDetailPage { viewer, server: ServerView::new(server, run), egg, memory: LIMITS, ports: PORTS, machines })
+    let cloud = plan(ctx, &server.owner_id).await?;
+    let server = ServerView::new(server, run);
+    Ok(ServerDetailPage { viewer, server, egg, memory: LIMITS, ports: PORTS, machines, cloud })
 }
 
 #[loader("/servers/[id]", guard = signed_in)]

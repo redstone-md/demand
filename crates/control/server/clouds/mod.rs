@@ -13,7 +13,7 @@ use voltrs::{App, log};
 
 use crate::app::Services;
 use crate::machines::application::MachineService;
-use application::{CloudService, Sealer};
+use application::{CloudService, Sealer, Stores};
 
 #[cfg(feature = "sql")]
 pub use infrastructure::migrations;
@@ -34,14 +34,16 @@ pub fn register(app: App, services: &Services, fleet: Arc<MachineService>) -> Ap
         }
     };
     let stores = infrastructure::repositories(services);
+    let stores =
+        Stores { accounts: stores.accounts, machines: stores.machines, usage: stores.usage, budgets: stores.budgets };
     let service = Arc::new(CloudService::new(
-        stores.accounts,
-        stores.machines,
+        stores,
         sealer,
         fleet.clone(),
         config.agent_download_url.clone(),
         config.ec2_endpoint.clone(),
     ));
     fleet.set_waker(service.clone());
+    fleet.set_provisioner(service.clone());
     app.state(Clouds { service: Some(service) })
 }

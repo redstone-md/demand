@@ -5,7 +5,7 @@ use voltrs::prelude::*;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::clouds::Clouds;
-use crate::clouds::application::{AccountDraft, CloudService, MachineDraft};
+use crate::clouds::application::{AccountDraft, BudgetDraft, CloudService, MachineDraft};
 
 #[model]
 pub struct AddCloudAccount {
@@ -41,6 +41,14 @@ pub enum CloudPower {
 pub struct PowerCloudMachine {
     pub id: String,
     pub action: CloudPower,
+}
+
+/// Credits in dollars, empty to forget them, and their expiry as `YYYY-MM-DD`, empty for none.
+#[model]
+pub struct SetCloudCredits {
+    pub account: String,
+    pub credits: String,
+    pub expires: String,
 }
 
 #[model]
@@ -107,4 +115,13 @@ async fn delete_cloud_machine(ctx: Ctx, input: CloudMachineId) -> Result<Notice>
     ctx.revalidate_path("/clouds");
     ctx.revalidate_path("/machines");
     Ok(Notice { message: "Machine deleted in the cloud.".into() })
+}
+
+#[action(guard = signed_in)]
+async fn set_cloud_credits(ctx: Ctx, input: SetCloudCredits) -> Result<Notice> {
+    let owner = current_user(&ctx)?;
+    let draft = BudgetDraft { account_id: input.account, credits: input.credits, expires: input.expires };
+    service(&ctx)?.set_budget(&owner, draft).await?;
+    ctx.revalidate_path("/clouds");
+    Ok(Notice { message: "Credits saved.".into() })
 }

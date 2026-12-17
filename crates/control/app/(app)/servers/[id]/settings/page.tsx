@@ -19,7 +19,7 @@ export default function ServerSettingsPage({ data }: PageProps<"/servers/[id]/se
     <ServerShell server={server} egg={egg} tab="settings">
       <div className="rounded-2xl border bg-card p-5 sm:p-6">
         {egg ? (
-          <GeneralSettingsForm egg={egg} memory={data.memory} ports={data.ports} machines={data.machines} server={server} />
+          <GeneralSettingsForm egg={egg} memory={data.memory} ports={data.ports} machines={data.machines} cloud={data.cloud ?? null} server={server} />
         ) : (
           <TileEmpty>{t("detail.eggGone")}</TileEmpty>
         )}

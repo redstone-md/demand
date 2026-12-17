@@ -40,6 +40,25 @@ pub struct Offer {
     pub arch: Arch,
 }
 
+/// An estimated price in US dollars.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Price {
+    /// Per hour while the machine runs, its address included.
+    pub running_per_hour: f64,
+    /// Per GB of disk and month, billed while the machine runs and while it sleeps.
+    pub disk_gb_per_month: f64,
+}
+
+impl Price {
+    /// What `disk_gb` of disk costs per hour, running or not.
+    pub fn disk_per_hour(&self, disk_gb: u32) -> f64 {
+        self.disk_gb_per_month * f64::from(disk_gb) / HOURS_PER_MONTH
+    }
+}
+
+/// The month cloud price lists use.
+pub const HOURS_PER_MONTH: f64 = 730.0;
+
 /// What to create.
 #[derive(Clone, Debug)]
 pub struct VmSpec {

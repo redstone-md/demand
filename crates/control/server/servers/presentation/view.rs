@@ -15,6 +15,8 @@ pub struct ServerView {
     pub image: String,
     pub memory_mb: u32,
     pub machine_id: Option<String>,
+    /// Placed in the owner's cheapest cloud; the machine is created at the first start.
+    pub auto_placed: bool,
     pub port: u16,
     /// Where the server is on its machine; `None` without a machine or while the machine is offline.
     pub run: Option<ServerRun>,
@@ -34,6 +36,7 @@ impl ServerView {
             image: server.image,
             memory_mb: server.memory_mb,
             machine_id: server.machine_id,
+            auto_placed: server.auto_placed,
             port: server.port,
             run,
             state: server.state,

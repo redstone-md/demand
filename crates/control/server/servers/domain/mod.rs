@@ -45,8 +45,12 @@ pub struct Server {
     pub image: String,
     /// The container's memory limit, and `SERVER_MEMORY`, in MiB.
     pub memory_mb: u32,
-    /// The machine the server runs on; `None` until the owner picks one.
+    /// The machine the server runs on; `None` until the owner picks one, or until the first start of a
+    /// server placed automatically.
     pub machine_id: Option<String>,
+    /// Demand creates the server's machine in the owner's cheapest cloud at the first start, and deletes
+    /// it with the server.
+    pub auto_placed: bool,
     /// Published on the machine for TCP and UDP, and given to the game as `SERVER_PORT`.
     pub port: u16,
     pub variables: Vec<ServerVariable>,
@@ -81,4 +85,6 @@ pub trait ServerRepository: Send + Sync {
     async fn delete(&self, id: &str) -> Result<()>;
     /// The server that has `port` on `machine_id`, if any.
     async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>>;
+    /// How many servers are placed on the machine.
+    async fn count_on(&self, machine_id: &str) -> Result<u64>;
 }
