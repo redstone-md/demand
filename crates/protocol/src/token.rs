@@ -22,10 +22,16 @@ impl JoinToken {
         let mut parts = text.trim().split('_');
         let (prefix, secret, authority) = (parts.next()?, parts.next()?, parts.next()?);
         let hex = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_hexdigit());
-        if prefix != PREFIX || parts.next().is_some() || !hex(secret) || authority.len() != 64 || !hex(authority) {
+        if !prefix.eq_ignore_ascii_case(PREFIX)
+            || parts.next().is_some()
+            || !hex(secret)
+            || authority.len() != 64
+            || !hex(authority)
+        {
             return None;
         }
-        Some(Self { secret: secret.to_owned(), authority_sha256: authority.to_ascii_lowercase() })
+        // Issued tokens are lowercase; a token retyped in capitals must still hash to the stored digest.
+        Some(Self { secret: secret.to_ascii_lowercase(), authority_sha256: authority.to_ascii_lowercase() })
     }
 }
 

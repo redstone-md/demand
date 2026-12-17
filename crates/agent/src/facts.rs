@@ -5,7 +5,9 @@ use std::path::Path;
 use anyhow::Context;
 
 use demand_protocol::v1::{Facts, Heartbeat, Runtime};
-use sysinfo::{Disks, MemoryRefreshKind, RefreshKind, System};
+use sysinfo::{CpuRefreshKind, Disks, MemoryRefreshKind, RefreshKind, System};
+
+use crate::processes;
 
 const DOCKER_SOCKET: &str = "/var/run/docker.sock";
 const CGROUP_V2: &str = "/sys/fs/cgroup/cgroup.controllers";
@@ -19,8 +21,12 @@ pub struct Probe {
 
 impl Probe {
     pub fn new(data_dir: &Path) -> anyhow::Result<Self> {
-        let memory = RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram());
-        let system = System::new_with_specifics(memory)?;
+        let refresh = RefreshKind::nothing()
+            .with_memory(MemoryRefreshKind::nothing().with_ram())
+            .with_cpu(CpuRefreshKind::nothing().with_usage());
+        let mut system = System::new_with_specifics(refresh)?;
+        // CPU shares are measured between two refreshes; this first one starts the interval.
+        processes::busiest(&mut system, 1);
         let disks = Disks::new_with_refreshed_list()?;
         // Mount points are absolute, so a relative or symlinked directory would match no disk.
         let data_dir = std::fs::canonicalize(data_dir)
@@ -47,11 +53,16 @@ impl Probe {
 
     pub fn heartbeat(&mut self) -> Heartbeat {
         self.system.refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());
+        self.system.refresh_cpu_usage();
         self.disks.refresh(true);
+        let memory_total = self.system.total_memory();
+        let processes = processes::busiest(&mut self.system, memory_total);
         Heartbeat {
             memory_available_bytes: self.system.available_memory(),
             disk_available_bytes: self.disk().map(|disk| disk.available_space()).unwrap_or_default(),
             load: System::load_average().map_or(0.0, |load| (load.one / f64::from(cpus())) as f32),
+            cpu: self.system.global_cpu_usage() / 100.0,
+            processes,
         }
     }
 

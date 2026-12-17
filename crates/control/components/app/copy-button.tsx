@@ -19,6 +19,8 @@ export function CopyButton({ text, label, copiedLabel, failedLabel, className }:
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const copy = async () => {
+    // The button stays focusable while it shows the check; clicks then do nothing.
+    if (copied) return;
     try {
       await navigator.clipboard.writeText(text);
       setFailed(false);
@@ -36,10 +38,9 @@ export function CopyButton({ text, label, copiedLabel, failedLabel, className }:
           type="button"
           variant="outline"
           size="icon"
-          className={cn("relative shrink-0 disabled:opacity-100", className)}
+          className={cn("relative shrink-0", className)}
           onClick={copy}
           aria-label={status}
-          disabled={copied}
         >
           <Check
             className={cn("text-primary transition-[opacity,scale] motion-reduce:transition-none", copied ? "scale-100 opacity-100" : "scale-0 opacity-0")}

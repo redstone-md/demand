@@ -1,7 +1,11 @@
 //! Machines: computers that run games through `demand-agent`, and the one-time tokens that enrol them.
 
+mod history;
+
 use async_trait::async_trait;
 use voltrs::prelude::*;
+
+pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
 
 /// The container runtime an agent reported.
 #[model]
@@ -33,6 +37,17 @@ pub struct MachineFacts {
     pub agent_version: String,
     /// Unix seconds; 0 when unknown.
     pub boot_time: i64,
+}
+
+/// Every process of one program on a machine, summed.
+#[model]
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ProcessUsage {
+    pub name: String,
+    /// Share of all CPUs, 0 to 1.
+    pub cpu: f32,
+    pub memory_bytes: u64,
+    pub count: u32,
 }
 
 /// An enrolled machine as stored.

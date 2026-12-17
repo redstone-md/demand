@@ -34,9 +34,16 @@ impl Module for MachinesModule {
     }
 
     fn register(&self, app: App, services: &Services) -> App {
-        let (machines, tokens, authorities) = infrastructure::repositories(services);
-        let service = MachineService::new(machines, tokens, authorities, services.config.gateway_url.clone());
+        let stores = infrastructure::repositories(services);
+        let service = MachineService::new(
+            stores.machines,
+            stores.tokens,
+            stores.authorities,
+            stores.samples,
+            services.config.gateway_url.clone(),
+        );
         app.state(Machines { service: Arc::new(service), port: services.config.gateway_port })
             .task(infrastructure::gateway::run)
+            .task(infrastructure::pruning::run)
     }
 }
