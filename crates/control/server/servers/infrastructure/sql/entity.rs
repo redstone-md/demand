@@ -16,6 +16,9 @@ pub struct Model {
     #[sea_orm(column_type = "Text")]
     pub image: String,
     pub memory_mb: i32,
+    #[sea_orm(indexed)]
+    pub machine_id: Option<String>,
+    pub port: i32,
     #[sea_orm(column_type = "Text")]
     pub variables: String,
     pub state: String,

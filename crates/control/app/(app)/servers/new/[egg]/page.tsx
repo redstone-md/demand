@@ -33,7 +33,7 @@ export default function NewServerFormPage({ data }: PageProps<"/servers/new/[egg
         )}
       </BannerHeader>
       <div className="rounded-2xl border bg-card p-5 sm:p-6">
-        <NewServerForm egg={egg} memory={data.memory} />
+        <NewServerForm egg={egg} memory={data.memory} ports={data.ports} machines={data.machines} />
       </div>
     </div>
   );

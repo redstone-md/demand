@@ -22,3 +22,56 @@ impl MigrationTrait for CreateServers {
         drop_tables(manager, &["servers"]).await
     }
 }
+
+/// Adds the machine a server runs on and the port it is published on.
+pub struct AddPlacement;
+
+impl MigrationName for AddPlacement {
+    fn name(&self) -> &str {
+        "m20261220_000001_add_server_placement"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddPlacement {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        // `CreateServers` builds the table from the current entity, so a new database already has these.
+        if manager.has_column("servers", "machine_id").await? {
+            return Ok(());
+        }
+        let servers = Alias::new("servers");
+        // One column per statement: SQLite cannot add two in one ALTER TABLE.
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(servers.clone())
+                    .add_column(ColumnDef::new(Alias::new("machine_id")).string().null())
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(servers.clone())
+                    .add_column(ColumnDef::new(Alias::new("port")).integer().not_null().default(25565))
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .create_index(
+                Index::create().name("idx_servers_machine_id").table(servers).col(Alias::new("machine_id")).to_owned(),
+            )
+            .await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let servers = Alias::new("servers");
+        manager.drop_index(Index::drop().name("idx_servers_machine_id").table(servers.clone()).to_owned()).await?;
+        for column in ["port", "machine_id"] {
+            manager
+                .alter_table(Table::alter().table(servers.clone()).drop_column(Alias::new(column)).to_owned())
+                .await?;
+        }
+        Ok(())
+    }
+}

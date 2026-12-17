@@ -7,6 +7,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Starting servers: a server is placed on one of its owner's machines with a
+  port, and Start, Stop and Kill run it there. The agent installs the game
+  with the egg's script, patches `properties` and plain config files, runs the
+  egg's image in Docker with the server's memory and port, and reports
+  Installing, Starting, Online, Stopping, Stopped or Failed, which the console
+  shows live.
 - Machines: add a machine from the console, which shows a one-time
   `demand-agent join` command; machines are listed with their OS logo, and a
   machine's page shows CPU, memory, disk and uptime, charts of the last hour

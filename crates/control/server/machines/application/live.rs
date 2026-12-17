@@ -5,9 +5,11 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use tokio::sync::oneshot;
+use demand_protocol::v1::ControlMessage;
+use tokio::sync::{mpsc, oneshot};
+use tonic::Status;
 
-use crate::machines::domain::{MachineFacts, ProcessUsage, Sample};
+use crate::machines::domain::{MachineFacts, ProcessUsage, Sample, ServerRun};
 
 /// One heartbeat's figures.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -43,10 +45,16 @@ impl LiveStatus {
     }
 }
 
+/// What the gateway writes to a connected agent.
+pub type Outbound = mpsc::Sender<Result<ControlMessage, Status>>;
+
 struct Entry {
     serial: u64,
     status: LiveStatus,
     kick: oneshot::Sender<()>,
+    outbound: Outbound,
+    /// The servers this agent reported, by id; gone with the connection, since the agent repeats them.
+    servers: HashMap<String, ServerRun>,
 }
 
 #[derive(Default)]
@@ -64,11 +72,11 @@ pub struct Attached {
 
 impl Live {
     /// Registers a connection of machine `id`, closing an older one.
-    pub fn attach(&self, id: &str, since: i64, facts: &MachineFacts) -> Attached {
+    pub fn attach(&self, id: &str, since: i64, facts: &MachineFacts, outbound: Outbound) -> Attached {
         let serial = self.serials.fetch_add(1, Ordering::Relaxed);
         let (kick, kicked) = oneshot::channel();
         let status = LiveStatus { since, memory_total: facts.memory_bytes, disk_total: facts.disk_bytes, last: None };
-        let old = self.lock().insert(id.to_owned(), Entry { serial, status, kick });
+        let old = self.lock().insert(id.to_owned(), Entry { serial, status, kick, outbound, servers: HashMap::new() });
         if let Some(old) = old {
             let _ = old.kick.send(());
         }
@@ -82,6 +90,27 @@ impl Live {
         let entry = entries.get_mut(id).filter(|entry| entry.serial == serial)?;
         entry.status.last = Some(heartbeat);
         entry.status.sample()
+    }
+
+    /// Stores a server's phase reported on connection `serial`; `None` forgets the server.
+    pub fn server(&self, id: &str, serial: u64, server_id: &str, run: Option<ServerRun>) {
+        let mut entries = self.lock();
+        let Some(entry) = entries.get_mut(id).filter(|entry| entry.serial == serial) else { return };
+        match run {
+            Some(run) => entry.servers.insert(server_id.to_owned(), run),
+            None => entry.servers.remove(server_id),
+        };
+    }
+
+    /// The server's phase on machine `id`; `None` while the machine is offline. A connected machine that
+    /// never reported the server has it stopped.
+    pub fn server_run(&self, id: &str, server_id: &str) -> Option<Option<ServerRun>> {
+        self.lock().get(id).map(|entry| entry.servers.get(server_id).cloned())
+    }
+
+    /// The channel to machine `id`'s agent, while it is connected.
+    pub fn outbound(&self, id: &str) -> Option<Outbound> {
+        self.lock().get(id).map(|entry| entry.outbound.clone())
     }
 
     /// Forgets connection `serial`; false when a newer connection already replaced it.

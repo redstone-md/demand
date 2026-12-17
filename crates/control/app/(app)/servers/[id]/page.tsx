@@ -1,12 +1,11 @@
 import type { PageProps } from "@volt/api";
-import { Gamepad2, Info, Power } from "lucide-react";
+import { Gamepad2, Info } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
-import Link from "volt-rs/link";
 
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
 import { ValueGrid } from "@/components/app/value-grid";
+import { PowerTile } from "@/components/servers/power-tile";
 import { ServerShell } from "@/components/servers/server-shell";
-import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Server" };
 
@@ -28,12 +27,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
   return (
     <ServerShell server={server} egg={egg} tab="overview">
       <div className="grid items-start gap-3.5 lg:grid-cols-3">
-        <BentoTile title={t("startTitle")} icon={Power} tone="hero" className="lg:col-span-2">
-          <TileEmpty>{t("startText")}</TileEmpty>
-          <Button asChild variant="outline" className="self-start">
-            <Link href="/machines">{t("machines")}</Link>
-          </Button>
-        </BentoTile>
+        <PowerTile server={server} machines={data.machines} />
         <BentoTile title={t("details")} icon={Info}>
           <dl className="grid gap-2.5 text-sm">
             {details.map(([label, value]) => (

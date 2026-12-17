@@ -16,7 +16,7 @@ use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState, 
 
 /// The servers module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateServers)]
+    vec![Box::new(migration::CreateServers), Box::new(migration::AddPlacement)]
 }
 
 fn memory(server: &Server) -> i32 {
@@ -47,6 +47,8 @@ impl From<entity::Model> for Server {
             egg_name: row.egg_name,
             image: row.image,
             memory_mb: u32::try_from(row.memory_mb).unwrap_or_default(),
+            machine_id: row.machine_id,
+            port: u16::try_from(row.port).unwrap_or_default(),
             variables: serde_json::from_str(&row.variables).unwrap_or_default(),
             state: ServerState::parse(&row.state),
             created_at: row.created_at,
@@ -66,6 +68,8 @@ impl ServerRepository for SqlServers {
             egg_name: Set(server.egg_name.clone()),
             image: Set(server.image.clone()),
             memory_mb: Set(memory(server)),
+            machine_id: Set(server.machine_id.clone()),
+            port: Set(i32::from(server.port)),
             variables: Set(variables(server)),
             state: Set(server.state.as_str().into()),
             created_at: Set(server.created_at),
@@ -84,7 +88,9 @@ impl ServerRepository for SqlServers {
             SettingsPart::General => update
                 .col_expr(entity::Column::Name, Expr::value(server.name.clone()))
                 .col_expr(entity::Column::Image, Expr::value(server.image.clone()))
-                .col_expr(entity::Column::MemoryMb, Expr::value(memory(server))),
+                .col_expr(entity::Column::MemoryMb, Expr::value(memory(server)))
+                .col_expr(entity::Column::MachineId, Expr::value(server.machine_id.clone()))
+                .col_expr(entity::Column::Port, Expr::value(i32::from(server.port))),
             SettingsPart::Variables => update.col_expr(entity::Column::Variables, Expr::value(variables(server))),
         };
         let result = update.exec(&self.db).await.or_internal("cannot save the server")?;
@@ -111,6 +117,16 @@ impl ServerRepository for SqlServers {
             .await
             .or_internal("cannot list servers")?;
         Ok(ServerPage { servers: rows.into_iter().map(Server::from).collect(), total })
+    }
+
+    async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>> {
+        let row = entity::Entity::find()
+            .filter(entity::Column::MachineId.eq(machine_id))
+            .filter(entity::Column::Port.eq(i32::from(port)))
+            .one(&self.db)
+            .await
+            .or_internal("cannot check the port")?;
+        Ok(row.map(|row| row.id))
     }
 
     async fn delete(&self, id: &str) -> Result<()> {
