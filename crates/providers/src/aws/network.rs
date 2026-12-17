@@ -13,14 +13,15 @@ use crate::{ProviderError, Result};
 const GROUP: &str = "demand-game-servers";
 const FIRST_PORT: i32 = 1024;
 
-/// The id of the group in the default VPC, created the first time. Its rules are added on every call,
-/// so a group left without them by a failed first call is repaired.
+/// The id of the group in the default VPC, created the first time. A protocol with no rule at all gets
+/// the game ports, which repairs a group left bare by a failed first call; rules an operator narrowed
+/// are kept.
 pub async fn game_ports(client: &Client) -> Result<String> {
     let vpc = default_vpc(client).await?;
-    let id = match find(client, &vpc).await? {
-        Some(id) => id,
+    let (id, ruled) = match find(client, &vpc).await? {
+        Some(found) => found,
         None => match create(client, &vpc).await {
-            Ok(id) => id,
+            Ok(id) => (id, Vec::new()),
             // Another machine created it meanwhile.
             Err(error) if error.code() == Some("InvalidGroup.Duplicate") => {
                 find(client, &vpc).await?.ok_or_else(|| ProviderError::Api("the security group vanished".into()))?
@@ -29,7 +30,7 @@ pub async fn game_ports(client: &Client) -> Result<String> {
         },
     };
     // One call per protocol: a duplicate TCP rule must not hide a missing UDP one.
-    for protocol in ["tcp", "udp"] {
+    for protocol in ["tcp", "udp"].into_iter().filter(|protocol| !ruled.iter().any(|ruled| ruled == protocol)) {
         let allowed =
             client.authorize_security_group_ingress().group_id(&id).ip_permissions(open(protocol)).send().await;
         if let Err(error) = allowed
@@ -54,7 +55,8 @@ async fn default_vpc(client: &Client) -> Result<String> {
     })
 }
 
-async fn find(client: &Client, vpc: &str) -> Result<Option<String>> {
+/// The group's id and the protocols it already has inbound rules for.
+async fn find(client: &Client, vpc: &str) -> Result<Option<(String, Vec<String>)>> {
     let found = client
         .describe_security_groups()
         .filters(Filter::builder().name("group-name").values(GROUP).build())
@@ -62,7 +64,11 @@ async fn find(client: &Client, vpc: &str) -> Result<Option<String>> {
         .send()
         .await
         .map_err(api)?;
-    Ok(found.security_groups().iter().find_map(|group| group.group_id()).map(str::to_owned))
+    Ok(found.security_groups().iter().find_map(|group| {
+        let protocols =
+            group.ip_permissions().iter().filter_map(|rule| rule.ip_protocol()).map(str::to_owned).collect();
+        group.group_id().map(|id| (id.to_owned(), protocols))
+    }))
 }
 
 async fn create(

@@ -43,7 +43,8 @@ Order of adapters: see [roadmap.md](../roadmap.md).
 - The image is the newest Canonical Ubuntu 24.04 for the type's architecture
   (`amd64` or `arm64`).
 - Instances join the security group `demand-game-servers` in the default VPC,
-  created on first use, which opens TCP and UDP 1024–65535.
+  created on first use, which opens TCP and UDP 1024–65535. Demand adds a
+  protocol's rule only when the group has none for it, so narrowed rules stay.
 - The root disk is gp3 and is deleted with the instance; IMDSv2 is required;
   tags are `Name` and `demand:machine`.
 - Offers: `t3.micro`–`t3.large`, `c7i-flex.large`, `m7i-flex.large`,
