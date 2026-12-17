@@ -25,7 +25,7 @@ pub async fn game_ports(client: &Client) -> Result<String> {
             Err(error) if error.code() == Some("InvalidGroup.Duplicate") => {
                 find(client, &vpc).await?.ok_or_else(|| ProviderError::Api("the security group vanished".into()))?
             }
-            Err(error) => return Err(api(error)),
+            Err(error) => return Err(api(*error)),
         },
     };
     let allowed = client
@@ -68,14 +68,15 @@ async fn find(client: &Client, vpc: &str) -> Result<Option<String>> {
 async fn create(
     client: &Client,
     vpc: &str,
-) -> std::result::Result<String, SdkError<CreateSecurityGroupError, HttpResponse>> {
+) -> std::result::Result<String, Box<SdkError<CreateSecurityGroupError, HttpResponse>>> {
     let created = client
         .create_security_group()
         .group_name(GROUP)
         .vpc_id(vpc)
         .description("Game ports of machines run by Demand")
         .send()
-        .await?;
+        .await
+        .map_err(Box::new)?;
     Ok(created.group_id().unwrap_or_default().to_owned())
 }
 
