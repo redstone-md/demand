@@ -28,18 +28,32 @@ the edge's port range.
 |---|---|---|
 | `minecraft` | answers Server List Ping itself: MOTD "Sleeping — join to start", or "Busy: DST is running, 3 players" when the library is full | starts the server, disconnects the player with "Starting, rejoin in about N s" |
 | `bedrock` | answers the RakNet ping with the same MOTD | starts the server |
-| `udp-any` (TeamSpeak, Mumble) | no answer | the first packet starts the server; the client's next attempt connects |
+| `first-contact` (TeamSpeak, Mumble) | no answer | the first UDP packet or TCP connection on the allocation starts the server; the client's next attempt connects |
 | none (other UDP games) | no answer | start from the UI, the bot or a share link |
 
 Once the server is online, the edge relays the connection.
+
+## Reaching the game
+
+| Game machine | Path from the edge |
+|---|---|
+| Public address (cloud VM, VPS) | the edge connects to the VM directly |
+| Behind NAT (home PC, NAS) | the agent opens a QUIC connection to the edge; TCP connections ride QUIC streams and UDP packets ride QUIC datagrams (RFC 9221) |
+| Same network as the edge | the edge connects over the LAN |
+
+The agent opens the tunnel only while a server on its machine runs, so an
+idle machine keeps just the gateway connection. The tunnel is separate from the
+gRPC control stream, so console traffic never queues behind game packets.
 
 ## Relay
 
 - TCP: `splice(2)` between sockets, so payload stays in the kernel.
 - UDP: one upstream socket per client address, dropped after 2 minutes of
   silence.
-- PROXY protocol v2 is sent to games that support it (Paper, Velocity), so the
-  game sees real player IPs.
+- PROXY protocol v2 is sent only when the overlay sets `proxy_protocol: true`
+  and names the config change that turns it on, which the agent applies
+  before start (for Paper: `proxies.proxy-protocol: true` in
+  `config/paper-global.yml`). The game then sees real player IPs.
 - Route updates come from the control plane; the edge keeps no database.
 
 The edge runs on a single-threaded tokio runtime and must stay within the

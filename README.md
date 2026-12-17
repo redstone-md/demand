@@ -24,7 +24,7 @@ or use the hosted version.
 ## Features
 
 - **Any game from an egg:** Minecraft vanilla and modded, SteamCMD games, TeamSpeak and Mumble, from Pterodactyl and Pelican eggs without changes.
-- **Pay only for play time:** the server sleeps after the last player leaves and its cloud VM is deleted until the next session.
+- **Pay only for play time:** the server sleeps after the last player leaves and in cold mode its cloud VM is deleted until the next session.
 - **Wake on join:** Minecraft players see "Sleeping — join to start" and the server starts when they connect.
 - **Your clouds and your machines:** GCP, Azure, AWS, Yandex Cloud, Hetzner and others with your own credits, or a home PC, NAS or VPS.
 - **Backups where you want them:** restic-compatible snapshots to S3, R2, B2, Google Drive, Dropbox, OneDrive or SFTP.

@@ -15,7 +15,8 @@ eggs with Wings-compatible behaviour, queries players, and snapshots with
 rustic. Wings code (MIT) is the reference for egg semantics.
 
 ## Consequences
-- Works behind NAT; one outbound connection per machine.
+- Works behind NAT: the agent dials out for control (gRPC) and, while a
+  server runs, for game traffic (QUIC tunnel to the edge).
 - Sleep, wake, swap and snapshots are first-class.
 - Egg compatibility is ours to test: a suite installs and starts a sample of
   eggs on every release.

@@ -93,6 +93,7 @@ task inside the same process. See [ADR 0001](adr/0001-use-volt-rs.md).
 | Agent → gateway | gRPC over TLS, agent dials out | works behind NAT and home routers |
 | Browser → gateway | WebSocket, short-lived token from the control plane | live console and file manager |
 | Control → edge | in-process call, or gRPC when the edge runs alone | route table and wake events |
+| Agent → edge | QUIC tunnel, agent dials out, only while a server runs | game traffic to machines behind NAT |
 | Agent → storage | direct, through OpenDAL | world data never passes through the control host |
 | Control → clouds | provider HTTP APIs | create, start, stop and delete VMs |
 

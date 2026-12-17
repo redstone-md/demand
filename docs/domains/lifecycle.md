@@ -16,7 +16,7 @@ stateDiagram-v2
     Starting --> Online: config.startup.done seen
     Online --> Idle: no players
     Idle --> Online: player joins
-    Idle --> Saving: idle_after elapsed
+    Idle --> Saving: idle_after, stop, schedule, budget, swap
     Online --> Saving: stop, schedule, budget, swap
     Saving --> Snapshotting: save commands done, process exited
     Snapshotting --> Deprovisioning: snapshot verified
@@ -96,3 +96,9 @@ provider's preemption notice (GCP metadata, AWS instance metadata, Azure
 scheduled events) and runs the save sequence. When the notice comes too late
 for a full snapshot, the previous snapshot stays the restore point and the UI
 says how old it is.
+
+A server's first session on a spot VM has no previous snapshot. For it the
+agent snapshots right after install finishes, and `snapshot_every` defaults to
+30 minutes on spot VMs for eggs with `online_snapshot`. For other eggs a
+preemption before the first stop loses the progress of that session; the UI
+says so before the owner picks a spot VM.

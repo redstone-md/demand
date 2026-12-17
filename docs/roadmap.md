@@ -14,7 +14,7 @@
 
 ## 2. Wake and reach
 
-- Edge with `minecraft`, `bedrock` and `udp-any` wake handlers.
+- Edge with `minecraft`, `bedrock` and `first-contact` wake handlers.
 - Google Drive, Dropbox, OneDrive.
 - Second and third clouds: Hetzner, Yandex Cloud; then Azure, AWS, Oracle.
 - Full egg catalog import with overlays for the most played games.

@@ -32,12 +32,18 @@ for each job.
 
 ## Snapshot job
 
-1. The server is stopped, or `save` commands have flushed the world.
+1. The server is stopped. An online snapshot (`snapshot_every`) is allowed
+   only for eggs whose overlay defines `online_snapshot`: commands that stop
+   writes before the backup and resume them after, such as `save-off` and
+   `save-all flush` then `save-on` for Minecraft. Other eggs snapshot only
+   when stopped.
 2. `rustic_core` backs up the data directory, minus the overlay's
    `backup.exclude`.
 3. The agent runs it under `nice 19` and `ionice -c3` at zstd level 3.
-4. The new snapshot is checked: its tree is read back and the file count and
-   size match the source.
+4. The new snapshot is checked: its tree is read back, the file count and
+   size match the source, and every data pack the snapshot added is read and
+   its hash verified. Only then does the snapshot count as verified for VM
+   deletion and local eviction.
 5. Retention runs `forget` with the server's `keep_snapshots`; `prune` runs
    weekly.
 
@@ -47,5 +53,6 @@ control plane. The owner can export it to restore without Demand.
 ## Restore
 
 The agent restores the latest verified snapshot, or one the owner picks, into
-an empty data directory. On fixed machines with the data still on disk,
-restore is skipped.
+an empty data directory. On fixed machines an ordinary start skips the
+restore when the data is still on disk; a start with a snapshot the owner
+picked always restores it.

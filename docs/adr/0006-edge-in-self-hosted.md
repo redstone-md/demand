@@ -14,6 +14,7 @@ TurtleGuard DDoS protection.
 
 ## Consequences
 - Players keep one address; Minecraft gets a sleeping MOTD and wake on join.
-- In self-hosted all game traffic crosses the control host; its bandwidth
-  limits the number of players.
+- In self-hosted all game traffic crosses the machine the edge runs on: the
+  control host by default, or the `demand edge` machine. Its bandwidth limits
+  the number of players.
 - Without an edge, DNS updates remain as a fallback without wake.

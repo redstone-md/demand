@@ -45,9 +45,11 @@ that one server, so DST starts on a smaller and cheaper VM than Minecraft.
 When a start would exceed `max_running` or the machine's capacity, the
 scheduler looks at the running servers of the library:
 
-1. A running server with no players is idle: it saves, stops and snapshots,
-   then the requested server starts. This is a swap.
-2. Every running server has players: the start is refused. The owner sees
+1. It picks idle servers (no players), smallest first, until stopping them
+   frees enough slots, memory and CPU for the requested server. Those servers
+   save, stop and snapshot, then the requested server starts. This is a swap.
+2. If stopping every idle server still does not free enough, the start is
+   refused and nothing is stopped. The owner sees
    which server holds the machine and how many players are on it, and may
    stop it by hand.
 

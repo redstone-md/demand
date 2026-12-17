@@ -48,7 +48,10 @@ The container layout follows Wings: data in `/home/container`, user
 
 ## Overlay
 
-An overlay is a YAML file keyed by the egg's UUID. It is optional.
+An overlay is a YAML file keyed by the egg's UUID. It is optional. Eggs
+without a UUID (some `PTDL_v2` exports) get one at import, derived from their
+`meta.update_url`, or from name and author when there is no URL, so the same
+egg keeps the same overlay across updates.
 
 ```yaml
 egg: 5da37ef6-58da-4169-90a6-e683e1721247   # Paper
@@ -58,6 +61,13 @@ idle:
   after: 10m                     # no players for this long → sleep
 save:
   - "save-all flush"             # sent before stop and before a snapshot
+online_snapshot:                 # optional: allows snapshots while online
+  before: ["save-off", "save-all flush"]
+  after: ["save-on"]
+proxy_protocol: true             # optional: the edge sends PROXY v2
+proxy_config:
+  file: config/paper-global.yml
+  set: { "proxies.proxy-protocol": true }
 wake: minecraft                  # edge wake handler, see networking.md
 machine:
   min_ram: 2G
@@ -71,11 +81,11 @@ Without an overlay, defaults come from the egg's tags and images:
 
 | Egg | Players | Wake |
 |---|---|---|
-| tag `minecraft`, Java image | `minecraft-slp` | `minecraft` |
+| tag `minecraft`, or a Java image with `server.properties` in `config.files` | `minecraft-slp` | `minecraft` |
 | Bedrock | `bedrock-ping` | `bedrock` |
 | SteamCMD game | `a2s` on the query port | start from UI, bot or link |
-| TeamSpeak 3 | `ts3-serverquery` | `udp-any` |
-| Mumble | `mumble-ping` | `udp-any` |
+| TeamSpeak 3 | `ts3-serverquery` | `first-contact` |
+| Mumble | `mumble-ping` | `first-contact` |
 | anything else | `none` | start from UI, bot or link |
 
 With `players: none` the server sleeps only on a schedule or a manual stop.
@@ -97,9 +107,9 @@ With `players: none` the server sleeps only on a schedule or a manual stop.
 Voice servers are eggs like any game: TeamSpeak 3, TeamSpeak 6 and Mumble
 import from `pelican-eggs/voice`. They are small, so they fit two ways:
 
-- **On their own**, with the same sleep and wake rules. The `udp-any` wake
-  handler starts the server on the first packet; the client's first attempt
-  fails and the next one connects.
+- **On their own**, with the same sleep and wake rules. The `first-contact` wake
+  handler starts the server on the first UDP packet or TCP connection; the
+  client's first attempt fails and the next one connects.
 - **As a companion** of a game server: it starts and sleeps together with the
   game, on the same machine, and does not count towards the library's
   `max_running`.
@@ -112,6 +122,9 @@ companions: [teamspeak3]
 ## Memory sizing
 
 The UI warns when the chosen machine has less memory than `machine.min_ram`
-plus the agent's budget. For Java eggs the agent sets `SERVER_MEMORY` from the
-machine's real memory minus the agent and OS reserve, so `-Xmx` follows the
-machine and not a fixed number.
+plus the agent's budget. `SERVER_MEMORY` and the container's memory limit
+equal the server's own allocation, never the whole machine. When a library
+runs one server, the allocation is the machine's memory minus the agent and
+OS reserve; with more, each server gets its configured share. Java eggs size
+the heap from the container limit (`-XX:MaxRAMPercentage`), so non-heap
+memory stays inside the same limit.
