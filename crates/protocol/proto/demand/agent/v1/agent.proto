@@ -31,6 +31,7 @@ message AgentMessage {
   oneof body {
     Hello hello = 1;
     Heartbeat heartbeat = 2;
+    ServerStatus server_status = 3;
   }
 }
 
@@ -88,6 +89,9 @@ message ProcessUsage {
 message ControlMessage {
   oneof body {
     Welcome welcome = 1;
+    StartServer start_server = 2;
+    StopServer stop_server = 3;
+    RemoveServer remove_server = 4;
   }
 }
 
@@ -95,4 +99,77 @@ message ControlMessage {
 message Welcome {
   string machine_id = 1;
   uint32 heartbeat_seconds = 2;
+}
+
+// Installs the server on first start, then starts it. Starting a running server changes nothing.
+message StartServer {
+  ServerSpec spec = 1;
+}
+
+// Everything the agent needs to run one server; the control plane resolves the egg.
+message ServerSpec {
+  string id = 1;
+  // Runtime image reference.
+  string image = 2;
+  // The start command with its placeholders filled in.
+  string startup = 3;
+  // Egg variables and the SERVER_* environment.
+  map<string, string> env = 4;
+  uint32 memory_mb = 5;
+  // Published on the machine for TCP and UDP, and given to the game as SERVER_PORT.
+  uint32 port = 6;
+  // Console command, or a signal written as ^SIGINT, ^SIGTERM, ^C.
+  string stop = 7;
+  // Console lines that mark the server as online.
+  repeated string done = 8;
+  // Run once, before the first start; absent when the egg has no installer.
+  Installer installer = 9;
+  // Files patched before every start.
+  repeated FilePatch files = 10;
+}
+
+message Installer {
+  string image = 1;
+  string entrypoint = 2;
+  string script = 3;
+}
+
+// Lines of one file to set before start, with placeholders filled in.
+message FilePatch {
+  // Relative to the server's data directory.
+  string path = 1;
+  // properties, file, yaml, json, ini or xml; the agent applies those it knows.
+  string parser = 2;
+  map<string, string> values = 3;
+}
+
+// Asks the server to stop with its stop command; `kill` ends it at once.
+message StopServer {
+  string id = 1;
+  bool kill = 2;
+}
+
+// Stops the server and deletes its data on this machine.
+message RemoveServer {
+  string id = 1;
+}
+
+// Where one server is; sent on every change and for every server after Welcome.
+message ServerStatus {
+  string id = 1;
+  ServerPhase phase = 2;
+  // Why it failed, or the last console line that matters.
+  string detail = 3;
+}
+
+enum ServerPhase {
+  SERVER_PHASE_UNSPECIFIED = 0;
+  SERVER_PHASE_OFFLINE = 1;
+  SERVER_PHASE_INSTALLING = 2;
+  SERVER_PHASE_STARTING = 3;
+  SERVER_PHASE_ONLINE = 4;
+  SERVER_PHASE_STOPPING = 5;
+  SERVER_PHASE_FAILED = 6;
+  // The data is gone; the control plane forgets the server's status.
+  SERVER_PHASE_REMOVED = 7;
 }
