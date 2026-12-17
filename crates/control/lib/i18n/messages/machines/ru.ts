@@ -45,6 +45,7 @@ export const machinesRu: typeof machinesEn = {
     rangeLabel: "Период",
     cpu: "CPU",
     average: "Среднее",
+    latest: "Сейчас",
     peak: "Пик",
     processes: "Чем занята",
     processesEmpty: "Самые активные программы видны, пока агент подключён.",

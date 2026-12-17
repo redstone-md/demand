@@ -43,6 +43,7 @@ export const machinesEn = {
     rangeLabel: "Period",
     cpu: "CPU",
     average: "Average",
+    latest: "Latest",
     peak: "Peak",
     processes: "Busy with",
     processesEmpty: "The busiest programs show up while the agent is connected.",

@@ -21,7 +21,7 @@ interface HistorySectionProps {
 export function HistorySection({ machineId, facts, range, points }: HistorySectionProps) {
   const t = useTranslations("machines.detail");
   const locale = useLocale();
-  const labels = { average: t("average"), peak: t("peak") };
+  const labels = { average: t("average"), peak: t("peak"), latest: t("latest") };
   const percent = (value: number) => `${Math.round(value)}%`;
   const shared = { points, range, locale, labels };
   return (
@@ -63,7 +63,7 @@ export function HistorySection({ machineId, facts, range, points }: HistorySecti
           <HistoryChart
             {...shared}
             title={t("disk")}
-            pick={(point) => [point.diskUsed, point.diskUsed]}
+            pick={(point) => [point.diskUsed, null]}
             max={facts.diskBytes}
             format={(value) => formatBytes(value)}
             axis={(value) => formatBytes(value, 0)}
