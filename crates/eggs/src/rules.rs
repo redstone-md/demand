@@ -30,7 +30,8 @@ impl Variable {
     /// Checks `value` against the variable's rules; the error says what the value must be.
     pub fn check(&self, value: &str) -> Result<(), String> {
         let has = |name: &str| self.rules.iter().any(|rule| rule == name);
-        if value.is_empty() {
+        // Laravel, whose rules eggs use, treats a value of only whitespace as missing.
+        if value.trim().is_empty() {
             return if has("required") { Err("is required".into()) } else { Ok(()) };
         }
         let numeric = has("integer") || has("int") || has("numeric");

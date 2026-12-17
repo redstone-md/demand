@@ -3,6 +3,7 @@ import { ChevronRight, Gamepad2, Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
+import { GameIcon } from "@/components/games/game-art";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -23,19 +24,27 @@ export default function NewServerPage({ data }: PageProps<"/servers/new">) {
         </Button>
       </form>
       {data.eggs.length > 0 ? (
-        <ul className="grid max-w-2xl divide-y rounded-2xl border bg-card">
+        <ul className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
           {data.eggs.map((egg) => (
-            <li key={egg.id}>
+            <li key={egg.id} className="min-w-0">
               <Link
                 href={`/servers/new/${encodeURIComponent(egg.id)}`}
-                className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
+                className="group flex h-full flex-col gap-3 rounded-2xl border bg-card p-5 transition-colors hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <Gamepad2 className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{egg.name}</span>
-                  <span className="block truncate text-sm text-muted-foreground">{egg.author}</span>
+                <span className="flex items-center gap-3">
+                  <GameIcon name={egg.name} seed={egg.id} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{egg.name}</span>
+                    <span className="block truncate text-sm text-muted-foreground">{egg.author}</span>
+                  </span>
+                  <ChevronRight
+                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                {egg.description && (
+                  <span className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{egg.description}</span>
+                )}
               </Link>
             </li>
           ))}

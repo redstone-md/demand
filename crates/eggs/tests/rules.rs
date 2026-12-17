@@ -33,6 +33,7 @@ fn lengths_apply_to_text_and_bounds_to_numbers() {
 #[test]
 fn optional_values_skip_the_other_rules_when_empty() {
     assert!(variable(&["nullable", "integer"]).check("").is_ok());
+    assert_eq!(variable(&["required", "string"]).check("   "), Err("is required".into()));
     assert_eq!(variable(&["in:survival,creative"]).check("hardcore"), Err("must be one of: survival, creative".into()));
 }
 

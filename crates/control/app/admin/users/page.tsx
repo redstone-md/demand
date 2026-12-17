@@ -78,7 +78,7 @@ export default function UsersPage({ data }: PageProps<"/admin/users">) {
           </TableBody>
         </Table>
       </div>
-      <Pager page={data.page} pages={data.pages} href={pageHref} />
+      <Pager page={data.page} pages={data.pages} href={pageHref} className="mt-4" />
     </>
   );
 }

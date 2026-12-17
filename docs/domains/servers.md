@@ -22,8 +22,14 @@ their settings. Until machines and the agent land, every server stays
 |---|---|
 | `/servers` | the viewer's servers, newest first, 24 a page |
 | `/servers/new` | pick a game from the catalogue, searchable |
-| `/servers/new/[egg]` | name, runtime image, memory and the egg's variables |
-| `/servers/[id]` | the same settings, the state, deletion |
+| `/servers/new/[egg]` | every setting of the new server, by category |
+| `/servers/[id]` | overview: state, details, game settings at a glance |
+| `/servers/[id]/settings` | name, runtime image and memory; deletion |
+| `/servers/[id]/game` | the egg's variables; those the owner cannot edit are read-only |
+
+The tabs of a server are separate routes, so each has its own address and
+works without JavaScript. General settings and game settings save separately
+(`update_server`, `update_server_variables`); the create form checks both at once.
 
 A server belongs to the user who created it. Admins can open and change any
 server; other users get a 404, as for a missing one.
@@ -36,6 +42,9 @@ Settings are checked on the server, whatever the form sends:
 | Image | one of the egg's `docker_images`; an egg with one image needs no choice |
 | Memory | 256 to 262144 MiB; becomes the container limit and `SERVER_MEMORY` |
 | Variables | the egg's Laravel `rules`, checked by `Variable::check` in `demand-eggs` |
+
+Eggs carry no artwork, so the console draws a game's icon and banner from its
+name (a genre icon) and egg id (a stable hue); see `components/games/game-art.tsx`.
 
 Variables the egg marks `user_viewable: false` or `user_editable: false` are
 not taken from the form: they keep their stored value, or the egg default on a

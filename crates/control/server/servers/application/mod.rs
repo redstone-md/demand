@@ -2,12 +2,17 @@
 
 mod settings;
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use demand_eggs::Egg;
 use voltrs::{Error, Result};
 
-pub use settings::{DEFAULT_MEMORY_MB, MAX_MEMORY_MB, MIN_MEMORY_MB, ServerDraft, owner_editable, variable_field};
+pub use settings::{
+    DEFAULT_MEMORY_MB, GeneralDraft, MAX_MEMORY_MB, MIN_MEMORY_MB, ServerDraft, owner_editable, variable_field,
+};
+
+use settings::Settings;
 
 use crate::app::now;
 use crate::auth::domain::{Role, User};
@@ -23,17 +28,17 @@ impl ServerService {
     }
 
     pub async fn create(&self, owner: &User, egg: &Egg, draft: ServerDraft) -> Result<Server> {
-        let settings = draft.settle(egg, &[])?;
+        let Settings { general, variables } = draft.settle(egg)?;
         let created = now();
         let server = Server {
             id: uuid::Uuid::now_v7().to_string(),
             owner_id: owner.id.clone(),
-            name: settings.name,
+            name: general.name,
             egg_id: egg.id.to_string(),
             egg_name: egg.name.clone(),
-            image: settings.image,
-            memory_mb: settings.memory_mb,
-            variables: settings.variables,
+            image: general.image,
+            memory_mb: general.memory_mb,
+            variables,
             state: ServerState::Archived,
             created_at: created,
             updated_at: created,
@@ -42,21 +47,32 @@ impl ServerService {
         Ok(server)
     }
 
-    /// Applies new settings. `egg` is `None` when the egg left the catalogue, and then nothing can change.
-    pub async fn update(&self, server: Server, egg: Option<&Egg>, draft: ServerDraft) -> Result<Server> {
-        let egg = egg.ok_or_else(|| {
-            Error::bad_request("This server's egg is no longer in the catalogue; an admin has to import it again.")
-        })?;
-        let settings = draft.settle(egg, &server.variables)?;
+    /// Applies new name, image and memory. `egg` is `None` when the egg left the catalogue; nothing can change then.
+    pub async fn update_general(&self, server: Server, egg: Option<&Egg>, draft: GeneralDraft) -> Result<Server> {
+        let egg = present(egg)?;
+        let general = draft.settle(egg)?;
         let server = Server {
-            name: settings.name,
+            name: general.name,
             egg_name: egg.name.clone(),
-            image: settings.image,
-            memory_mb: settings.memory_mb,
-            variables: settings.variables,
+            image: general.image,
+            memory_mb: general.memory_mb,
             updated_at: now(),
             ..server
         };
+        self.servers.save(&server).await?;
+        Ok(server)
+    }
+
+    /// Applies new values of the egg variables, given as `var.<ENV>` fields.
+    pub async fn update_variables(
+        &self,
+        server: Server,
+        egg: Option<&Egg>,
+        fields: &BTreeMap<String, String>,
+    ) -> Result<Server> {
+        let egg = present(egg)?;
+        let variables = settings::settle_variables(egg, fields, &server.variables)?;
+        let server = Server { egg_name: egg.name.clone(), variables, updated_at: now(), ..server };
         self.servers.save(&server).await?;
         Ok(server)
     }
@@ -76,4 +92,10 @@ impl ServerService {
     pub async fn delete(&self, server: &Server) -> Result<()> {
         self.servers.delete(&server.id).await
     }
+}
+
+fn present(egg: Option<&Egg>) -> Result<&Egg> {
+    egg.ok_or_else(|| {
+        Error::bad_request("This server's egg is no longer in the catalogue; an admin has to import it again.")
+    })
 }

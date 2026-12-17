@@ -1,4 +1,4 @@
-//! Loaders of the server pages: the list, the egg picker and form for a new server, and one server's settings.
+//! Loaders of the server pages: the list, the egg picker and form for a new server, and the tabs of one server.
 
 use voltrs::prelude::*;
 
@@ -49,7 +49,7 @@ struct NewServerPage {
 }
 
 #[model]
-struct ServerSettingsPage {
+struct ServerDetailPage {
     viewer: User,
     server: Server,
     /// `None` when the egg left the catalogue; the settings are then read-only.
@@ -99,11 +99,26 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
     Ok(NewServerPage { viewer: current_user(&ctx)?, egg: EggForm::new(&egg, &[]), memory: LIMITS })
 }
 
-#[loader("/servers/[id]", guard = signed_in)]
-async fn settings(ctx: Ctx) -> Result<ServerSettingsPage> {
-    let viewer = current_user(&ctx)?;
+/// The server `id` from the path, with the forms of its egg, for every tab of a server's page.
+async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
+    let viewer = current_user(ctx)?;
     let id = ctx.param("id").unwrap_or_default().to_owned();
     let server = ctx.state::<Servers>().service.visible(&viewer, &id).await?;
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?.map(|egg| EggForm::new(&egg, &server.variables));
-    Ok(ServerSettingsPage { viewer, server, egg, memory: LIMITS })
+    Ok(ServerDetailPage { viewer, server, egg, memory: LIMITS })
+}
+
+#[loader("/servers/[id]", guard = signed_in)]
+async fn overview(ctx: Ctx) -> Result<ServerDetailPage> {
+    detail(&ctx).await
+}
+
+#[loader("/servers/[id]/settings", guard = signed_in)]
+async fn settings(ctx: Ctx) -> Result<ServerDetailPage> {
+    detail(&ctx).await
+}
+
+#[loader("/servers/[id]/game", guard = signed_in)]
+async fn game(ctx: Ctx) -> Result<ServerDetailPage> {
+    detail(&ctx).await
 }

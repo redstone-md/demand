@@ -1,54 +1,120 @@
-import { createServer, updateServer, type EggForm, type MemoryLimits, type Server } from "@volt/api";
+import { createServer, updateServer, updateServerVariables, type EggForm, type MemoryLimits, type Server } from "@volt/api";
+import { Gamepad2, IdCard, MemoryStick } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { ActionForm } from "@/components/forms/action-form";
-import type { FieldProps } from "@/components/forms/form-field";
+import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
+import { LockedVariables } from "@/components/servers/locked-variables";
 
-interface ServerFormProps {
+interface FormProps {
   egg: EggForm;
   memory: MemoryLimits;
-  /** The server whose settings are edited; without it the form creates one. */
   server?: Server;
 }
 
-/** Name, image, memory and the egg's variables, for a new server or an existing one. */
-export function ServerForm({ egg, memory, server }: ServerFormProps) {
-  const t = useTranslations("servers.form");
-  const singleImage = egg.images.length <= 1;
-  const fields: Omit<FieldProps, "error">[] = [
-    { name: "name", label: t("name"), defaultValue: server?.name ?? egg.name },
-    ...(singleImage
-      ? []
-      : [
-          {
-            name: "image",
-            label: t("image"),
-            options: egg.images.map((image) => ({ value: image.reference, label: image.label })),
-            defaultValue: server?.image ?? egg.images[0]?.reference,
-          },
-        ]),
+type Translate = ReturnType<typeof useTranslations<"servers">>;
+
+function generalGroups(t: Translate, { egg, memory, server }: FormProps): FieldGroup[] {
+  const choose = egg.images.length > 1;
+  return [
     {
-      name: "memory",
-      label: t("memory"),
-      type: "number",
-      min: memory.min,
-      max: memory.max,
-      hint: t("memoryHint", { min: memory.min, max: memory.max }),
-      defaultValue: String(server?.memoryMb ?? memory.default),
+      id: "general",
+      title: t("sections.general.title"),
+      description: t("sections.general.text"),
+      icon: IdCard,
+      columns: choose ? 2 : 1,
+      fields: [
+        { name: "name", label: t("form.name"), defaultValue: server?.name ?? egg.name },
+        ...(choose
+          ? [
+              {
+                name: "image",
+                label: t("form.image"),
+                options: egg.images.map((image) => ({ value: image.reference, label: image.label })),
+                defaultValue: server?.image ?? egg.images[0]?.reference,
+              },
+            ]
+          : []),
+      ],
     },
-    ...egg.variables.map((variable) => ({
-      name: variable.field,
-      label: variable.name,
-      hint: variable.description || undefined,
-      defaultValue: variable.value,
-      required: variable.required && variable.editable,
-      disabled: !variable.editable,
-    })),
+    {
+      id: "resources",
+      title: t("sections.resources.title"),
+      description: t("sections.resources.text"),
+      icon: MemoryStick,
+      columns: 2,
+      fields: [
+        {
+          name: "memory",
+          label: t("form.memory"),
+          type: "number",
+          min: memory.min,
+          max: memory.max,
+          hint: t("form.memoryHint", { min: memory.min, max: memory.max }),
+          defaultValue: String(server?.memoryMb ?? memory.default),
+        },
+      ],
+    },
   ];
-  const hidden = { image: singleImage ? (egg.images[0]?.reference ?? "") : undefined };
-  return server ? (
-    <ActionForm action={updateServer} fields={fields} hidden={{ ...hidden, id: server.id }} submit={t("save")} />
-  ) : (
-    <ActionForm action={createServer} fields={fields} hidden={{ ...hidden, egg: egg.id }} submit={t("create")} />
+}
+
+function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {
+  const editable = egg.variables.filter((variable) => variable.editable);
+  if (editable.length === 0) return [];
+  return [
+    {
+      id: "game",
+      title: t("sections.game.title"),
+      description: t("sections.game.text"),
+      icon: Gamepad2,
+      columns: 2,
+      fields: editable.map((variable) => ({
+        name: variable.field,
+        label: variable.name,
+        hint: variable.description || undefined,
+        defaultValue: variable.value,
+        required: variable.required,
+      })),
+    },
+  ];
+}
+
+/** The image travels as a hidden field when the egg offers only one. */
+const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.images[0]?.reference ?? ""));
+
+/** Every setting of a new server, by category, in one form. */
+export function NewServerForm({ egg, memory }: Omit<FormProps, "server">) {
+  const t = useTranslations("servers");
+  return (
+    <ActionForm
+      action={createServer}
+      groups={[...generalGroups(t, { egg, memory }), ...gameGroup(t, egg)]}
+      hidden={{ egg: egg.id, image: fixedImage(egg) }}
+      submit={t("form.create")}
+    >
+      <LockedVariables variables={egg.variables.filter((variable) => !variable.editable)} />
+    </ActionForm>
+  );
+}
+
+/** Name, image and memory of an existing server. */
+export function GeneralSettingsForm({ egg, memory, server }: Required<FormProps>) {
+  const t = useTranslations("servers");
+  return (
+    <ActionForm
+      action={updateServer}
+      groups={generalGroups(t, { egg, memory, server })}
+      hidden={{ id: server.id, image: fixedImage(egg) }}
+      submit={t("form.save")}
+    />
+  );
+}
+
+/** The egg variables of an existing server: editable ones as fields, the rest read-only. */
+export function GameSettingsForm({ egg, server }: { egg: EggForm; server: Server }) {
+  const t = useTranslations("servers");
+  return (
+    <ActionForm action={updateServerVariables} groups={gameGroup(t, egg)} hidden={{ id: server.id }} submit={t("form.save")}>
+      <LockedVariables variables={egg.variables.filter((variable) => !variable.editable)} />
+    </ActionForm>
   );
 }

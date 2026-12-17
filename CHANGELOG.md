@@ -9,6 +9,8 @@ and [Semantic Versioning](https://semver.org/).
 
 - Servers in the console: create a server from a catalogue egg with a name,
   runtime image, memory and the egg's variables, then change or delete it.
+  A server's page has a banner with the game's icon, a short summary and
+  Overview, Settings and Game tabs; forms are split into titled sections.
   Servers stay archived until machines arrive.
 - `Variable::check` in `demand-eggs`: validates a value against the egg's
   Laravel rules; `regex:` rules keep a `|` inside their pattern.
