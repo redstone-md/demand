@@ -101,12 +101,18 @@ billed, at the rate when the span opened: the disk from creation to deletion,
 the machine while it runs. Demand opens and closes spans when it creates,
 wakes, sleeps or deletes a machine, and follows the state the cloud reports
 when the Clouds page loads, so starts and stops made in the cloud's console
-count too.
+count too. A metering failure is logged and never fails the power action.
+Spans are opened under a lock, so a single control server does not count a
+machine twice.
 
-Owners enter the credits of each account and their expiry on the Clouds page
-(`cloud_budgets`). The page shows the spend of the last 7 and 30 days, the
-average per day, the current hourly rate, and the credits left with the days
-they last at this pace.
+Owners enter the credits left on each account, as its billing console shows
+them, and their expiry on the Clouds page (`cloud_budgets`). Saving starts a
+new baseline: spending is subtracted from that moment, and the form shows
+what is left. Expired credits count as none. The page shows the spend of the
+last 7 and 30 days, the average per day since the first machine (at most 7
+days back), the current hourly rate, and the credits left with the days they
+last at this pace. The quote in the server forms uses the credits of the
+account it picks and counts the disk, which bills while the machine sleeps.
 
 ### Credentials
 

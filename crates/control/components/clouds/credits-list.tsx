@@ -46,7 +46,8 @@ export function CreditsList({ accounts, spending }: { accounts: AccountView[]; s
                     label: t("amount"),
                     hint: t("amountHint"),
                     required: false,
-                    defaultValue: spend?.credits == null ? "" : String(spend.credits),
+                    // Saving starts a new baseline, so the field holds what is left, not what was first entered.
+                    defaultValue: spend?.left == null ? "" : spend.left.toFixed(2),
                   },
                   { name: "expires", label: t("expires"), type: "date", required: false, defaultValue: dateValue(spend?.expiresAt) },
                 ]}

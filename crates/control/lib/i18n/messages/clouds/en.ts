@@ -107,8 +107,8 @@ export const cloudsEn = {
   credits: {
     title: "Credits",
     text: "A key for EC2 cannot read the billing console. Enter the credits it shows, and Demand subtracts its estimates.",
-    amount: "Credits, USD",
-    amountHint: "Empty to forget them.",
+    amount: "Credits left, USD",
+    amountHint: "As the billing console shows them. Empty to forget them.",
     expires: "Expire on",
     save: "Save credits",
     left: "{left} of {credits} left",

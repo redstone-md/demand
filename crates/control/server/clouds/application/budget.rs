@@ -8,7 +8,8 @@ use crate::app::now;
 use crate::auth::domain::User;
 use crate::clouds::domain::{Budget, Usage, UsageKind};
 
-const DAY: i64 = 86_400;
+const HOUR: i64 = 3_600;
+const DAY: i64 = 24 * HOUR;
 const MAX_CREDITS: f64 = 1_000_000.0;
 
 /// What the credits form sends: an amount in dollars, empty to forget it, and an optional `YYYY-MM-DD`.
@@ -86,13 +87,16 @@ impl CloudService {
                     account_id: account.id,
                     credits: budget.map(|budget| budget.credits_usd),
                     spent,
-                    left: budget.map(|budget| (budget.credits_usd - spent).max(0.0)),
+                    left: budget.map(|budget| match budget.expires_at {
+                        Some(expires) if expires < at => 0.0,
+                        _ => (budget.credits_usd - spent).max(0.0),
+                    }),
                     expires_at: budget.and_then(|budget| budget.expires_at),
                 }
             })
             .collect::<Vec<_>>();
         let first = usage.iter().map(|span| span.started_at).min().unwrap_or(at);
-        let window = (at - first).clamp(DAY, 7 * DAY);
+        let window = (at - first).clamp(HOUR, 7 * DAY);
         let last_week = total(at - 7 * DAY, &mut usage.iter());
         let open = |kind: UsageKind| {
             usage

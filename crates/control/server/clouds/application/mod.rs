@@ -52,6 +52,8 @@ pub struct CloudService {
     download_url: String,
     /// An emulator, such as LocalStack, in place of the real EC2 endpoint.
     endpoint: Option<String>,
+    /// Serialises the check and insert of a usage span, so two observations cannot open it twice.
+    metering: tokio::sync::Mutex<()>,
 }
 
 impl CloudService {
@@ -63,7 +65,7 @@ impl CloudService {
         endpoint: Option<String>,
     ) -> Self {
         let Stores { accounts, machines, usage, budgets } = stores;
-        Self { accounts, machines, usage, budgets, sealer, fleet, download_url, endpoint }
+        Self { accounts, machines, usage, budgets, sealer, fleet, download_url, endpoint, metering: Default::default() }
     }
 
     /// The owner's cloud machines with their accounts, newest first.

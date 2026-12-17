@@ -17,10 +17,12 @@ pub struct QuoteView {
     pub memory_mb: u32,
     pub running_per_hour: f64,
     pub disk_per_month: f64,
+    /// Credits left on this quote's account, when entered.
+    pub credits_left: Option<f64>,
 }
 
-impl From<Quote> for QuoteView {
-    fn from(quote: Quote) -> Self {
+impl QuoteView {
+    fn new(quote: Quote, credits_left: Option<f64>) -> Self {
         Self {
             account_name: quote.account_name,
             provider: quote.provider,
@@ -30,6 +32,7 @@ impl From<Quote> for QuoteView {
             memory_mb: quote.memory_mb,
             running_per_hour: quote.running_per_hour,
             disk_per_month: quote.disk_per_month,
+            credits_left,
         }
     }
 }
@@ -41,8 +44,6 @@ pub struct CloudPlan {
     pub quotes: Vec<QuoteView>,
     /// Memory a machine needs beside the server's.
     pub overhead_mb: u32,
-    /// Credits left on the accounts that have credits entered.
-    pub credits_left: Option<f64>,
 }
 
 /// The owner's automatic placement options, or `None` without cloud accounts or with clouds off.
@@ -52,11 +53,17 @@ pub async fn plan(ctx: &Ctx, owner_id: &str) -> Result<Option<CloudPlan>> {
     if quotes.is_empty() {
         return Ok(None);
     }
-    let credits_left = service.spending(owner_id).await?.left;
+    let spending = service.spending(owner_id).await?;
+    let left = |account_id: &str| spending.accounts.iter().find(|spend| spend.account_id == account_id)?.left;
     Ok(Some(CloudPlan {
-        quotes: quotes.into_iter().map(QuoteView::from).collect(),
+        quotes: quotes
+            .into_iter()
+            .map(|quote| {
+                let credits_left = left(&quote.account_id);
+                QuoteView::new(quote, credits_left)
+            })
+            .collect(),
         overhead_mb: OVERHEAD_MB,
-        credits_left,
     }))
 }
 

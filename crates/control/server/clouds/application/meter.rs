@@ -28,6 +28,7 @@ impl CloudService {
     }
 
     async fn open_span(&self, machine: &CloudMachine, account: &CloudAccount, kind: UsageKind) -> Result<()> {
+        let _turn = self.metering.lock().await;
         if self.usage.is_open(&machine.machine_id, kind).await? {
             return Ok(());
         }
@@ -59,8 +60,15 @@ impl CloudService {
     /// Brings the meter in line with the state the cloud reports.
     pub(super) async fn follow(&self, machine: &CloudMachine, account: &CloudAccount, state: VmState) {
         match state {
-            VmState::Pending | VmState::Running => self.meter_on(machine, account, UsageKind::Running).await,
-            VmState::Stopping | VmState::Stopped => self.meter_off(&machine.machine_id, Some(UsageKind::Running)).await,
+            // The disk bills in every state but gone; this also meters machines older than the meter.
+            VmState::Pending | VmState::Running => {
+                self.meter_on(machine, account, UsageKind::Disk).await;
+                self.meter_on(machine, account, UsageKind::Running).await;
+            }
+            VmState::Stopping | VmState::Stopped => {
+                self.meter_on(machine, account, UsageKind::Disk).await;
+                self.meter_off(&machine.machine_id, Some(UsageKind::Running)).await;
+            }
             VmState::Gone => self.meter_off(&machine.machine_id, None).await,
         }
     }

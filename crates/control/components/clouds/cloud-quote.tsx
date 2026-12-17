@@ -19,6 +19,9 @@ export function CloudQuote({ plan, memory, machine }: { plan: CloudPlan; memory:
   const memoryMb = Number(values.memory) || 0;
   const quote = cheapest(plan.quotes, memoryMb, plan.overheadMb);
   const usd = (value: number) => formatUsd(value, locale);
+  const monthly = quote ? quote.runningPerHour * HOURS_A_DAY * DAYS_A_MONTH + quote.diskPerMonth : 0;
+  // The disk bills while the machine sleeps too, so each hour of play carries its share.
+  const perPlayHour = monthly / (HOURS_A_DAY * DAYS_A_MONTH);
   return (
     <div ref={anchor}>
       {values.machine === "auto" && (
@@ -39,9 +42,9 @@ export function CloudQuote({ plan, memory, machine }: { plan: CloudPlan; memory:
                 <li>{t("sleeping", { price: usd(quote.diskPerMonth) })}</li>
               </ul>
               <p className="text-sm text-muted-foreground">
-                {t("monthly", { price: usd(quote.runningPerHour * HOURS_A_DAY * DAYS_A_MONTH + quote.diskPerMonth), hours: HOURS_A_DAY })}
-                {plan.creditsLeft != null &&
-                  ` ${t("credits", { credits: usd(plan.creditsLeft), hours: formatCount(plan.creditsLeft / quote.runningPerHour, locale) })}`}
+                {t("monthly", { price: usd(monthly), hours: HOURS_A_DAY })}
+                {quote.creditsLeft != null &&
+                  ` ${t("credits", { credits: usd(quote.creditsLeft), hours: formatCount(quote.creditsLeft / perPlayHour, locale) })}`}
               </p>
               <p className="text-xs text-muted-foreground">{t("note")}</p>
             </>

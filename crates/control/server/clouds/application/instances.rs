@@ -56,7 +56,9 @@ impl CloudService {
         };
         if let Err(error) = self.machines.insert(&machine).await {
             // Without its record the instance could not be powered or deleted from Demand.
-            let _ = provider.delete(&VmHandle(machine.instance_id.clone())).await;
+            if let Err(cleanup) = provider.delete(&VmHandle(machine.instance_id.clone())).await {
+                voltrs::log::error(&format!("instance {} left running: {cleanup}", machine.instance_id));
+            }
             let _ = self.fleet.revoke_token(owner, &machine.machine_id).await;
             return Err(error);
         }
