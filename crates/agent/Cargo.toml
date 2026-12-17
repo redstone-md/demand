@@ -1,0 +1,29 @@
+[package]
+name = "demand-agent"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Runs Demand game servers on a machine and keeps it connected to the control plane."
+publish = false
+
+[[bin]]
+name = "demand-agent"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+demand-protocol = { path = "../protocol" }
+hex = "0.4"
+hyper-rustls = { version = "0.27", default-features = false, features = ["http2", "ring", "tls12"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http2", "tokio"] }
+rcgen = { version = "0.14", default-features = false, features = ["pem", "ring"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pki-types = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk"] }
+tokio = { version = "1", features = ["rt", "macros", "time", "fs", "signal", "net"] }
+tokio-stream = "0.1"
+tonic = { version = "0.14", default-features = false, features = ["channel", "codegen"] }

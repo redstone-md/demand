@@ -1,0 +1,101 @@
+//! `demand-agent run`: keeps one session with the gateway open, reconnecting with backoff.
+
+use std::time::Duration;
+
+use anyhow::{Result, bail};
+use demand_protocol::v1::gateway_client::GatewayClient;
+use demand_protocol::v1::{AgentMessage, Hello, agent_message, control_message};
+use tokio::sync::mpsc;
+use tokio_stream::wrappers::ReceiverStream;
+use tonic::Code;
+
+use crate::facts::Probe;
+use crate::state::StateDir;
+use crate::tls;
+
+const FIRST_RETRY: Duration = Duration::from_secs(1);
+const LAST_RETRY: Duration = Duration::from_secs(60);
+/// A session that lasted this long resets the backoff.
+const STABLE: Duration = Duration::from_secs(120);
+const DEFAULT_HEARTBEAT: u32 = 30;
+
+/// How one session ended.
+enum Ended {
+    /// The gateway or network dropped it; try again.
+    Lost(String),
+    /// The machine was removed; retrying cannot help.
+    Revoked(String),
+}
+
+pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
+    let (enrolment, identity, trust) = state.load().await?;
+    let mut probe = Probe::new(data_dir)?;
+    let mut retry = FIRST_RETRY;
+    log(&format!("machine {} ({}), gateway {}", enrolment.machine_name, enrolment.machine_id, enrolment.gateway));
+    loop {
+        let started = tokio::time::Instant::now();
+        let ended = match tls::channel(&enrolment.gateway, trust.clone(), Some(&identity)).await {
+            Ok(channel) => session(GatewayClient::new(channel), &mut probe).await,
+            Err(error) => Ended::Lost(format!("{error:#}")),
+        };
+        match ended {
+            Ended::Revoked(reason) => bail!("{reason}"),
+            Ended::Lost(reason) => {
+                if started.elapsed() >= STABLE {
+                    retry = FIRST_RETRY;
+                }
+                log(&format!("disconnected: {reason}; retrying in {}s", retry.as_secs()));
+                tokio::time::sleep(retry).await;
+                retry = (retry * 2).min(LAST_RETRY);
+            }
+        }
+    }
+}
+
+async fn session(mut client: GatewayClient<tonic::transport::Channel>, probe: &mut Probe) -> Ended {
+    let (outbound, receiver) = mpsc::channel(4);
+    let hello = Hello { agent_version: env!("CARGO_PKG_VERSION").to_owned(), facts: Some(probe.facts()) };
+    let _ = outbound.send(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }).await;
+    let mut inbound = match client.connect(ReceiverStream::new(receiver)).await {
+        Ok(response) => response.into_inner(),
+        Err(status) => return ended(status),
+    };
+    let heartbeat = match inbound.message().await {
+        Ok(Some(message)) => match message.body {
+            Some(control_message::Body::Welcome(welcome)) => {
+                log("connected");
+                welcome.heartbeat_seconds
+            }
+            None => DEFAULT_HEARTBEAT,
+        },
+        Ok(None) => return Ended::Lost("the gateway closed the session".into()),
+        Err(status) => return ended(status),
+    };
+    let mut ticker = tokio::time::interval(Duration::from_secs(u64::from(heartbeat.max(1))));
+    loop {
+        tokio::select! {
+            _ = ticker.tick() => {
+                let beat = AgentMessage { body: Some(agent_message::Body::Heartbeat(probe.heartbeat())) };
+                if outbound.send(beat).await.is_err() {
+                    return Ended::Lost("the session closed".into());
+                }
+            }
+            message = inbound.message() => match message {
+                Ok(Some(_)) => {}
+                Ok(None) => return Ended::Lost("the gateway closed the session".into()),
+                Err(status) => return ended(status),
+            },
+        }
+    }
+}
+
+fn ended(status: tonic::Status) -> Ended {
+    match status.code() {
+        Code::PermissionDenied | Code::Unauthenticated => Ended::Revoked(status.message().to_owned()),
+        _ => Ended::Lost(status.message().to_owned()),
+    }
+}
+
+pub fn log(message: &str) {
+    eprintln!("demand-agent: {message}");
+}
