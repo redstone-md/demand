@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package demand.agent.v1;
+
+// The control plane's side of agent connections. The agent always dials out.
+service Gateway {
+  // Trades a one-time enrolment token and a certificate request for a machine certificate.
+  // Called over TLS without a client certificate.
+  rpc Enrol(EnrolRequest) returns (EnrolResponse);
+  // The machine's long-lived session. Requires the client certificate issued by Enrol.
+  rpc Connect(stream AgentMessage) returns (stream ControlMessage);
+}
+
+message EnrolRequest {
+  // The secret part of the token the console showed.
+  string token = 1;
+  // PKCS#10 certificate request for the key the agent generated, PEM.
+  string csr_pem = 2;
+}
+
+message EnrolResponse {
+  string machine_id = 1;
+  string machine_name = 2;
+  // Client certificate for Connect, PEM.
+  string certificate_pem = 3;
+  // The gateway's certificate authority, PEM.
+  string ca_pem = 4;
+}
+
+message AgentMessage {
+  oneof body {
+    Hello hello = 1;
+    Heartbeat heartbeat = 2;
+  }
+}
+
+// First message of every session.
+message Hello {
+  string agent_version = 1;
+  Facts facts = 2;
+}
+
+// What does not change while the agent runs.
+message Facts {
+  string hostname = 1;
+  string os = 2;
+  string kernel = 3;
+  string arch = 4;
+  uint32 cpus = 5;
+  uint64 memory_bytes = 6;
+  uint64 disk_bytes = 7;
+  Runtime runtime = 8;
+}
+
+// The container runtime the agent picked at start.
+enum Runtime {
+  RUNTIME_UNSPECIFIED = 0;
+  // The host's Docker daemon, through its socket.
+  RUNTIME_DOCKER = 1;
+  // Built-in OCI runtime on cgroups v2.
+  RUNTIME_BUILTIN = 2;
+}
+
+message Heartbeat {
+  uint64 memory_available_bytes = 1;
+  uint64 disk_available_bytes = 2;
+  // One-minute load average divided by the CPU count.
+  float load = 3;
+}
+
+message ControlMessage {
+  oneof body {
+    Welcome welcome = 1;
+  }
+}
+
+// The gateway's answer to Hello.
+message Welcome {
+  string machine_id = 1;
+  uint32 heartbeat_seconds = 2;
+}

@@ -1,0 +1,16 @@
+[package]
+name = "demand-protocol"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "gRPC messages between the Demand agent and the control plane's gateway."
+publish = false
+
+[dependencies]
+prost = "0.14"
+tonic = { version = "0.14", default-features = false, features = ["codegen"] }
+tonic-prost = "0.14"
+
+[build-dependencies]
+protox = "0.10"
+tonic-prost-build = "0.14"
