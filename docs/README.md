@@ -1,0 +1,19 @@
+# Documentation
+
+**English** · [Русский](README.ru.md)
+
+| Page | Covers |
+|---|---|
+| [architecture.md](architecture.md) | components, repository layout, communication, resource budget |
+| [editions.md](editions.md) | self-hosted and SaaS: what each includes |
+| [deployment.md](deployment.md) | artifacts, one-click installs (Unraid, TrueNAS, CasaOS, Umbrel, Proxmox), CI |
+| [roadmap.md](roadmap.md) | delivery phases |
+| [domains/games.md](domains/games.md) | eggs, overlays, player queries, voice servers |
+| [domains/servers.md](domains/servers.md) | servers, libraries, sizing, swap |
+| [domains/lifecycle.md](domains/lifecycle.md) | states, sleep modes, reconciler, scheduler, triggers |
+| [domains/compute.md](domains/compute.md) | cloud adapters, machines, the agent and its runtimes |
+| [domains/storage.md](domains/storage.md) | snapshots with rustic and OpenDAL |
+| [domains/networking.md](domains/networking.md) | edge, addressing, wake handlers, relay |
+| [domains/identity.md](domains/identity.md) | users, organisations, roles, share links |
+| [domains/billing.md](domains/billing.md) | budgets, SaaS billing, turtle.ac pool, partners |
+| [adr/](adr/) | architecture decision records |

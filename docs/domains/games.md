@@ -1,0 +1,117 @@
+# Games
+
+Demand uses Pterodactyl and Pelican eggs as its native game format. Any egg
+imports without changes. Demand adds what eggs lack for on-demand hosting in
+a separate overlay file.
+
+## Sources
+
+| Repository | Licence | Eggs (2026-12-17) |
+|---|---|---|
+| [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft) | MIT | 91 JSON, 13 YAML |
+| [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd) | MIT | 222 JSON, 29 YAML |
+| [pelican-eggs/voice](https://github.com/pelican-eggs/voice) | MIT | TeamSpeak 3, TeamSpeak 6, Mumble, Gryt |
+| other `pelican-eggs/*` category repositories | MIT | imported the same way |
+| [pterodactyl/yolks](https://github.com/pterodactyl/yolks), `pelican-eggs/yolks` | MIT | runtime images the eggs reference |
+
+`pelican-eggs/eggs` is read-only since May 2024; its eggs moved to the
+category repositories. Demand keeps the MIT notices of everything it bundles.
+
+## Formats
+
+| `meta.version` | Format |
+|---|---|
+| `PTDL_v2` | Pterodactyl JSON, most eggs today |
+| `PLCN_v1`, `PLCN_v2`, `PLCN_v3` | Pelican YAML or JSON |
+
+The importer parses each format into one internal `Egg` model. Eggs update
+from their `meta.update_url`.
+
+## What Demand takes from an egg
+
+| Egg field | Use |
+|---|---|
+| `docker_images` | image choices; the owner picks one (for example Java 21) |
+| `startup` / `startup_commands` | start command, `{{VAR}}` replaced from variables |
+| `variables` | form fields with `rules` validation, `user_viewable`, `user_editable` |
+| `config.files` | files patched before start; parsers `properties`, `yaml`, `json`, `ini`, `xml`, `file` |
+| `config.startup.done` | log text that marks the server as online |
+| `config.stop` | stop command, or a signal such as `^C` |
+| `scripts.installation` | install container, entrypoint and script, run with the data mounted at `/mnt/server` |
+| `features` | UI handlers: `eula`, `java_version`, `pid_limit`, `steam_disk_space` |
+| `file_denylist` | files the file manager refuses to edit |
+
+The container layout follows Wings: data in `/home/container`, user
+`container`, environment `SERVER_MEMORY`, `SERVER_IP`, `SERVER_PORT`,
+`STARTUP`, plus every egg variable. Placeholders such as
+`{{server.allocations.default.port}}` resolve the same way.
+
+## Overlay
+
+An overlay is a YAML file keyed by the egg's UUID. It is optional.
+
+```yaml
+egg: 5da37ef6-58da-4169-90a6-e683e1721247   # Paper
+players:
+  protocol: minecraft-slp        # minecraft-slp | a2s | rcon | log-regex | none
+idle:
+  after: 10m                     # no players for this long → sleep
+save:
+  - "save-all flush"             # sent before stop and before a snapshot
+wake: minecraft                  # edge wake handler, see networking.md
+machine:
+  min_ram: 2G
+  per_player_ram: 150M
+  min_disk: 4G
+backup:
+  exclude: ["cache/", "logs/", "libraries/"]
+```
+
+Without an overlay, defaults come from the egg's tags and images:
+
+| Egg | Players | Wake |
+|---|---|---|
+| tag `minecraft`, Java image | `minecraft-slp` | `minecraft` |
+| Bedrock | `bedrock-ping` | `bedrock` |
+| SteamCMD game | `a2s` on the query port | start from UI, bot or link |
+| TeamSpeak 3 | `ts3-serverquery` | `udp-any` |
+| Mumble | `mumble-ping` | `udp-any` |
+| anything else | `none` | start from UI, bot or link |
+
+With `players: none` the server sleeps only on a schedule or a manual stop.
+
+## Player query protocols
+
+| Protocol | Games | Transport |
+|---|---|---|
+| `minecraft-slp` | Minecraft Java | TCP, Server List Ping |
+| `bedrock-ping` | Minecraft Bedrock | UDP, RakNet unconnected ping |
+| `a2s` | Source and most SteamCMD games | UDP, `A2S_INFO` |
+| `rcon` | games with Source RCON | TCP, a command the overlay names |
+| `ts3-serverquery` | TeamSpeak 3 | TCP, ServerQuery `clientlist`, query clients excluded |
+| `mumble-ping` | Mumble | UDP, the server's ping packet carries the user count |
+| `log-regex` | games that log joins and leaves | the agent's log stream |
+
+## Voice servers and companions
+
+Voice servers are eggs like any game: TeamSpeak 3, TeamSpeak 6 and Mumble
+import from `pelican-eggs/voice`. They are small, so they fit two ways:
+
+- **On their own**, with the same sleep and wake rules. The `udp-any` wake
+  handler starts the server on the first packet; the client's first attempt
+  fails and the next one connects.
+- **As a companion** of a game server: it starts and sleeps together with the
+  game, on the same machine, and does not count towards the library's
+  `max_running`.
+
+```yaml
+server: minecraft-paper
+companions: [teamspeak3]
+```
+
+## Memory sizing
+
+The UI warns when the chosen machine has less memory than `machine.min_ram`
+plus the agent's budget. For Java eggs the agent sets `SERVER_MEMORY` from the
+machine's real memory minus the agent and OS reserve, so `-Xmx` follows the
+machine and not a fixed number.

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="Demand">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0d12"/>
+      <stop offset="1" stop-color="#132a2a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".85" cy=".5" r=".45">
+      <stop offset="0" stop-color="#3ddc97" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#3ddc97" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="100%" height="100%" rx="16" fill="url(#bg)"/>
+  <rect width="100%" height="100%" rx="16" fill="url(#glow)"/>
+  <g stroke="#f2f4f1" stroke-opacity=".06" stroke-width="1"><path d="M32 0V320"/><path d="M64 0V320"/><path d="M96 0V320"/><path d="M128 0V320"/><path d="M160 0V320"/><path d="M192 0V320"/><path d="M224 0V320"/><path d="M256 0V320"/><path d="M288 0V320"/><path d="M320 0V320"/><path d="M352 0V320"/><path d="M384 0V320"/><path d="M416 0V320"/><path d="M448 0V320"/><path d="M480 0V320"/><path d="M512 0V320"/><path d="M544 0V320"/><path d="M576 0V320"/><path d="M608 0V320"/><path d="M640 0V320"/><path d="M672 0V320"/><path d="M704 0V320"/><path d="M736 0V320"/><path d="M768 0V320"/><path d="M800 0V320"/><path d="M832 0V320"/><path d="M864 0V320"/><path d="M896 0V320"/><path d="M928 0V320"/><path d="M960 0V320"/><path d="M992 0V320"/><path d="M1024 0V320"/><path d="M1056 0V320"/><path d="M1088 0V320"/><path d="M1120 0V320"/><path d="M1152 0V320"/><path d="M1184 0V320"/><path d="M1216 0V320"/><path d="M1248 0V320"/><path d="M0 32H1280"/><path d="M0 64H1280"/><path d="M0 96H1280"/><path d="M0 128H1280"/><path d="M0 160H1280"/><path d="M0 192H1280"/><path d="M0 224H1280"/><path d="M0 256H1280"/><path d="M0 288H1280"/></g>
+  <g fill="none" stroke="#3ddc97" stroke-width="2" stroke-linejoin="round"><polygon points="1197.5,199.0 1130.0,238.0 1062.5,199.0 1062.5,121.0 1130.0,82.0 1197.5,121.0"/><path d="M1130 160.0L1197.5 199.0"/><path d="M1130 160.0L1062.5 199.0"/><path d="M1130 160.0L1130.0 82.0"/><circle cx="1130" cy="160.0" r="6" fill="#3ddc97"/></g>
+  <rect x="72" y="90.0" width="48" height="4" rx="2" fill="#3ddc97"/>
+  <text x="72" y="166.0" fill="#f2f4f1" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="64" font-weight="700" letter-spacing="-1.5">Demand</text>
+  <text x="72" y="212.0" fill="#f2f4f1" fill-opacity=".72" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="24">On-demand game servers on your own cloud credits</text>
+</svg>
