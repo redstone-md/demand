@@ -51,6 +51,7 @@ machine.
 crates/
 ├── control/      # volt.rs app: app/ (React UI) and server/ (Rust domains)
 ├── agent/        # demand-agent: container runtimes, players, snapshots
+├── eggs/         # egg parsing and placeholders, used by control and agent
 ├── edge/         # TCP/UDP relay and protocol-aware wake
 ├── protocol/     # messages shared by control, agent and edge
 ├── providers/    # compute and storage adapters behind shared traits

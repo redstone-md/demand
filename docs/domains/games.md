@@ -24,8 +24,27 @@ category repositories. Demand keeps the MIT notices of everything it bundles.
 | `PTDL_v2` | Pterodactyl JSON, most eggs today |
 | `PLCN_v1`, `PLCN_v2`, `PLCN_v3` | Pelican YAML or JSON |
 
-The importer parses each format into one internal `Egg` model. Eggs update
-from their `meta.update_url`.
+The `demand-eggs` crate (`crates/eggs`) parses each format, JSON or YAML, into
+one `Egg` model; the control plane and the agent both use it. Eggs update from
+their `meta.update_url`.
+
+Field types drift between formats and exporters, and the parser accepts each
+variant seen in the egg repositories:
+
+| Field | Variants |
+|---|---|
+| `config.files`, `config.startup` | JSON text (`PTDL_v2`, `PLCN_v1`, `PLCN_v2`, `PLCN_v3` JSON), map (`PLCN_v3` YAML) |
+| `startup` / `startup_commands` | one string before `PLCN_v3`, named map in `PLCN_v3` (the first is the default) |
+| `docker_images` | label-to-image map, plain list, `null` |
+| `variables[].rules` | `required\|max:20` text, list, empty map |
+| `variables[].default_value` | string, number, boolean |
+| `tags`, `features`, `file_denylist` | list, empty map, empty string, `null` |
+| `config.startup.done` | string or list; any entry marks the server online |
+| `config.stop` | console command, or `^C`, `^SIGINT`, `^SIGTERM`, `^SIGABRT`; other signals mean SIGKILL, as in Wings |
+
+`cargo test -p demand-eggs -- --ignored` with `DEMAND_EGG_CORPUS` pointing at
+clones of the `pelican-eggs/*` repositories parses every egg in them; on
+2026-12-17 all 638 parse.
 
 ## What Demand takes from an egg
 
