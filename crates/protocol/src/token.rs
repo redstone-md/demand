@@ -25,7 +25,8 @@ impl JoinToken {
         if prefix != PREFIX || parts.next().is_some() || !hex(secret) || authority.len() != 64 || !hex(authority) {
             return None;
         }
-        Some(Self { secret: secret.to_owned(), authority_sha256: authority.to_ascii_lowercase() })
+        // Issued tokens are lowercase; a token retyped in capitals must still hash to the stored digest.
+        Some(Self { secret: secret.to_ascii_lowercase(), authority_sha256: authority.to_ascii_lowercase() })
     }
 }
 
