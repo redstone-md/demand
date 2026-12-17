@@ -4,10 +4,9 @@ mod entity;
 mod migration;
 
 use async_trait::async_trait;
-use sea_orm::sea_query::OnConflict;
+use sea_orm::sea_query::{Expr, ExprTrait, LikeExpr, OnConflict};
 use sea_orm::{
-    ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
-    QuerySelect,
+    ActiveValue::Set, Condition, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
 };
 use voltrs::Result;
 
@@ -86,13 +85,20 @@ impl EggRepository for SqlEggs {
         let mut select = entity::Entity::find();
         let query = query.trim();
         if !query.is_empty() {
+            // `%` and `_` in the search are literal text, not LIKE wildcards.
+            let escaped = query.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+            let pattern = || LikeExpr::new(format!("%{escaped}%")).escape('\\');
             select = select.filter(
-                Condition::any().add(entity::Column::Name.contains(query)).add(entity::Column::Author.contains(query)),
+                Condition::any()
+                    .add(Expr::col(entity::Column::Name).like(pattern()))
+                    .add(Expr::col(entity::Column::Author).like(pattern())),
             );
         }
         let total = select.clone().count(&self.db).await.or_internal("cannot count eggs")?;
         let rows = select
             .order_by_asc(entity::Column::Name)
+            // Names repeat across authors; the id keeps pages stable.
+            .order_by_asc(entity::Column::Id)
             .offset(offset)
             .limit(limit)
             .all(&self.db)

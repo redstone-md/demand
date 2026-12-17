@@ -8,7 +8,9 @@ Tailwind CSS v4 and shadcn/ui.
 - Colours, radius and shadows come from the tweakcn `supabase` preset in
   `app/globals.css`. Components use tokens (`bg-primary`, `text-muted-foreground`),
   never literal colours. `text-link` (`--link`) is the green used for text links
-  on dark surfaces, where `--primary` is too dark to read.
+  on dark surfaces, where `--primary` is too dark to read. `text-danger`
+  (`--danger`) is the red for error text: the dark `--destructive` is a
+  background colour and too dark for text.
 - The preset names Outfit, which has no Cyrillic. The root layout loads Onest and
   JetBrains Mono with `latin` and `cyrillic` subsets into `--font-theme-sans` and
   `--font-theme-mono`, and the tokens point at them.

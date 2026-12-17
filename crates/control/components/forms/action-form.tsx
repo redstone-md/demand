@@ -60,7 +60,7 @@ export function ActionForm<Input, Output>({
         />
       ))}
       {children}
-      {error && !error.fieldErrors && <p className="text-sm text-destructive">{error.message}</p>}
+      {error && !error.fieldErrors && <p className="text-sm text-danger">{error.message}</p>}
       {notice && !error && <p className="text-sm text-muted-foreground">{notice}</p>}
       <Button type="submit" variant={variant} disabled={pending} className={block ? "w-full" : "justify-self-start"}>
         {submit}
