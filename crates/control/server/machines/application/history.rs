@@ -112,10 +112,19 @@ impl History {
                 period.add(sample);
             }
         }
-        for (tier, point) in closed {
-            self.samples.save(machine_id, tier, &point).await?;
+        self.save_all(machine_id, closed).await
+    }
+
+    /// Saves every point, so one failed write does not drop the rest; returns the first error.
+    async fn save_all(&self, machine_id: &str, points: Vec<(Tier, HistoryPoint)>) -> Result<()> {
+        let mut first = Ok(());
+        for (tier, point) in points {
+            let saved = self.samples.save(machine_id, tier, &point).await;
+            if first.is_ok() {
+                first = saved;
+            }
         }
-        Ok(())
+        first
     }
 
     /// Saves the open periods of a machine whose agent disconnected. They stay open, so a quick
@@ -127,10 +136,7 @@ impl History {
             .filter(|((id, _), period)| id == machine_id && period.count > 0)
             .map(|((_, tier), period)| (*tier, period.point()))
             .collect();
-        for (tier, point) in open {
-            self.samples.save(machine_id, tier, &point).await?;
-        }
-        Ok(())
+        self.save_all(machine_id, open).await
     }
 
     /// Drops everything recorded about a removed machine.
