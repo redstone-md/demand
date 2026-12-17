@@ -1,14 +1,29 @@
+import type { LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useActionState, type Action } from "volt-rs/actions";
 
 import { FormField, type FieldProps } from "@/components/forms/form-field";
+import { FormSection } from "@/components/forms/form-section";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+/** A category of fields, shown as a titled section with its fields in a grid. */
+export interface FieldGroup {
+  id: string;
+  title: string;
+  description?: string;
+  icon?: LucideIcon;
+  fields: Omit<FieldProps, "error">[];
+  /** Two columns from the `sm` breakpoint; one column otherwise. */
+  columns?: 1 | 2;
+}
 
 interface ActionFormProps<Input, Output> {
   /** A Rust action; it may redirect on success or return a `{ message }` notice. */
   action: Action<Input, Output>;
-  fields: Omit<FieldProps, "error">[];
+  fields?: Omit<FieldProps, "error">[];
+  /** Sections of fields, for longer forms; rendered before `fields` and `children`. */
+  groups?: FieldGroup[];
   submit: string;
   /** Hidden inputs, such as `next` or a token. */
   hidden?: Record<string, string | undefined>;
@@ -25,7 +40,8 @@ interface ActionFormProps<Input, Output> {
  */
 export function ActionForm<Input, Output>({
   action,
-  fields,
+  fields = [],
+  groups = [],
   submit,
   hidden = {},
   variant = "default",
@@ -46,25 +62,71 @@ export function ActionForm<Input, Output>({
     (dispatch as (formData: FormData) => void)(formData);
   };
   const notice = (state as { message?: string } | null)?.message;
+  // A select keeps its first default after React resets the form, so it is remounted with the typed value.
+  const field = (props: Omit<FieldProps, "error">) => (
+    <FormField
+      key={props.options ? `${props.name}:${typed[props.name] ?? ""}` : props.name}
+      {...props}
+      defaultValue={props.type === "password" || props.type === "file" ? undefined : (typed[props.name] ?? props.defaultValue)}
+      error={error}
+    />
+  );
+  const grouped = groups.length > 0;
+  const shown = new Set([...fields, ...groups.flatMap((group) => group.fields)].map((props) => props.name));
+  // Errors of fields this form does not render, such as an image the egg no longer offers, go above the button.
+  const unplaced = Object.entries(error?.fieldErrors ?? {})
+    .filter(([name]) => !shown.has(name))
+    .flatMap(([, messages]) => messages);
+  const button = (
+    <Button type="submit" variant={variant} disabled={pending} className={block ? "w-full" : "justify-self-start"}>
+      {submit}
+    </Button>
+  );
+  const status = (
+    <>
+      {error && !error.fieldErrors && <p className="text-sm text-danger">{error.message}</p>}
+      {unplaced.map((message) => (
+        <p key={message} className="text-sm text-danger">
+          {message}
+        </p>
+      ))}
+      {notice && !error && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {notice}
+        </p>
+      )}
+    </>
+  );
   return (
     <form action={formAction} className={cn("grid gap-4", className)}>
       {Object.entries(hidden).map(([name, value]) =>
         value === undefined ? null : <input key={name} type="hidden" name={name} value={value} />,
       )}
-      {fields.map((field) => (
-        <FormField
-          key={field.name}
-          {...field}
-          defaultValue={field.type === "password" || field.type === "file" ? undefined : (typed[field.name] ?? field.defaultValue)}
-          error={error}
-        />
-      ))}
-      {children}
-      {error && !error.fieldErrors && <p className="text-sm text-danger">{error.message}</p>}
-      {notice && !error && <p className="text-sm text-muted-foreground">{notice}</p>}
-      <Button type="submit" variant={variant} disabled={pending} className={block ? "w-full" : "justify-self-start"}>
-        {submit}
-      </Button>
+      {grouped && (
+        <div>
+          {groups.map((group) => (
+            <FormSection key={group.id} title={group.title} description={group.description} icon={group.icon}>
+              <div className={cn("grid items-start gap-4", group.columns === 2 && "sm:grid-cols-2")}>
+                {group.fields.map(field)}
+              </div>
+            </FormSection>
+          ))}
+          {children}
+        </div>
+      )}
+      {fields.map(field)}
+      {!grouped && children}
+      {grouped ? (
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
+          {status}
+          {button}
+        </div>
+      ) : (
+        <>
+          {status}
+          {button}
+        </>
+      )}
     </form>
   );
 }

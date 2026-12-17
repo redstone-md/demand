@@ -1,9 +1,9 @@
 import type { PageProps } from "@volt/api";
 import { Gamepad2, Search } from "lucide-react";
 import { useTranslations } from "use-intl";
-import Link from "volt-rs/link";
 
 import { PageHeader } from "@/components/app/page-header";
+import { Pager } from "@/components/app/pager";
 import { EggCard } from "@/components/games/egg-card";
 import { ImportPanel } from "@/components/games/import-panel";
 import { Badge } from "@/components/ui/badge";
@@ -48,21 +48,7 @@ export default function GamesPage({ data }: PageProps<"/games">) {
           </EmptyHeader>
         </Empty>
       )}
-      {data.pages > 1 && (
-        <nav aria-label={t("page", { page: data.page, pages: data.pages })} className="flex items-center justify-end gap-2 text-sm">
-          <span className="text-muted-foreground">{t("page", { page: data.page, pages: data.pages })}</span>
-          {data.page > 1 && (
-            <Button asChild variant="outline" size="sm">
-              <Link href={pageHref(data.page - 1)}>{t("previous")}</Link>
-            </Button>
-          )}
-          {data.page < data.pages && (
-            <Button asChild variant="outline" size="sm">
-              <Link href={pageHref(data.page + 1)}>{t("next")}</Link>
-            </Button>
-          )}
-        </nav>
-      )}
+      <Pager page={data.page} pages={data.pages} href={pageHref} />
     </div>
   );
 }

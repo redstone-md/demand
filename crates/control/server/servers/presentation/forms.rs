@@ -1,0 +1,67 @@
+//! What the create and settings forms need to know about an egg: its images and the variables the owner sets.
+
+use demand_eggs::Egg;
+use voltrs::prelude::*;
+
+use crate::servers::application::{owner_editable, variable_field};
+use crate::servers::domain::ServerVariable;
+
+#[model]
+pub struct ImageChoice {
+    pub label: String,
+    pub reference: String,
+}
+
+#[model]
+pub struct VariableField {
+    /// The form field name, `var.<ENV>`.
+    pub field: String,
+    pub name: String,
+    pub description: String,
+    /// The server's value, or the egg default on a new server.
+    pub value: String,
+    pub required: bool,
+    /// Read-only variables are shown but not sent.
+    pub editable: bool,
+}
+
+#[model]
+pub struct EggForm {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub images: Vec<ImageChoice>,
+    pub variables: Vec<VariableField>,
+}
+
+impl EggForm {
+    /// The form for `egg`, filled with `current` values where the server has them.
+    pub fn new(egg: &Egg, current: &[ServerVariable]) -> Self {
+        let mut variables: Vec<_> = egg.variables.iter().filter(|variable| variable.viewable).collect();
+        variables.sort_by_key(|variable| variable.sort.unwrap_or(i64::MAX));
+        Self {
+            id: egg.id.to_string(),
+            name: egg.name.clone(),
+            description: egg.description.clone(),
+            images: egg
+                .images
+                .iter()
+                .map(|image| ImageChoice { label: image.label.clone(), reference: image.reference.clone() })
+                .collect(),
+            variables: variables
+                .into_iter()
+                .map(|variable| VariableField {
+                    field: variable_field(&variable.env),
+                    name: variable.name.clone(),
+                    description: variable.description.clone(),
+                    value: current
+                        .iter()
+                        .find(|value| value.env == variable.env)
+                        .map_or_else(|| variable.default.clone(), |value| value.value.clone()),
+                    required: variable.rules.iter().any(|rule| rule == "required"),
+                    editable: owner_editable(variable),
+                })
+                .collect(),
+        }
+    }
+}

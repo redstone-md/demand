@@ -1,0 +1,134 @@
+//! Loaders of the server pages: the list, the egg picker and form for a new server, and the tabs of one server.
+
+use voltrs::prelude::*;
+
+use super::forms::EggForm;
+use super::view::ServerView;
+use crate::auth::domain::User;
+use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::games::Games;
+use crate::games::domain::EggSummary;
+use crate::servers::Servers;
+use crate::servers::application::{DEFAULT_MEMORY_MB, MAX_MEMORY_MB, MIN_MEMORY_MB};
+
+const PER_PAGE: u64 = 24;
+const MAX_PAGE: u64 = 1_000_000;
+
+/// Memory bounds the forms show; the server checks them again.
+#[model]
+pub struct MemoryLimits {
+    pub min: u32,
+    pub max: u32,
+    pub default: u32,
+}
+
+const LIMITS: MemoryLimits = MemoryLimits { min: MIN_MEMORY_MB, max: MAX_MEMORY_MB, default: DEFAULT_MEMORY_MB };
+
+#[model]
+struct ServersPage {
+    viewer: User,
+    servers: Vec<ServerView>,
+    total: u64,
+    page: u64,
+    pages: u64,
+}
+
+#[model]
+struct EggPickerPage {
+    viewer: User,
+    eggs: Vec<EggSummary>,
+    query: String,
+    page: u64,
+    pages: u64,
+}
+
+#[model]
+struct NewServerPage {
+    viewer: User,
+    egg: EggForm,
+    memory: MemoryLimits,
+}
+
+#[model]
+struct ServerDetailPage {
+    viewer: User,
+    server: ServerView,
+    /// `None` when the egg left the catalogue; the settings are then read-only.
+    egg: Option<EggForm>,
+    memory: MemoryLimits,
+}
+
+#[model]
+#[derive(Default)]
+struct ListFilter {
+    page: Option<u64>,
+}
+
+#[model]
+#[derive(Default)]
+struct PickerFilter {
+    q: Option<String>,
+    page: Option<u64>,
+}
+
+#[loader("/servers", guard = signed_in)]
+async fn list(ctx: Ctx) -> Result<ServersPage> {
+    let viewer = current_user(&ctx)?;
+    let service = &ctx.state::<Servers>().service;
+    let filter: ListFilter = ctx.query().unwrap_or_default();
+    let mut page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
+    let mut result = service.list(&viewer, (page - 1) * PER_PAGE, PER_PAGE).await?;
+    let pages = result.total.div_ceil(PER_PAGE).max(1);
+    if page > pages {
+        page = pages;
+        result = service.list(&viewer, (page - 1) * PER_PAGE, PER_PAGE).await?;
+    }
+    let servers = result.servers.into_iter().map(ServerView::from).collect();
+    Ok(ServersPage { viewer, servers, total: result.total, page, pages })
+}
+
+#[loader("/servers/new", guard = signed_in)]
+async fn pick(ctx: Ctx) -> Result<EggPickerPage> {
+    let filter: PickerFilter = ctx.query().unwrap_or_default();
+    let query = filter.q.unwrap_or_default();
+    let catalog = &ctx.state::<Games>().catalog;
+    let mut page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
+    let mut result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
+    let pages = result.total.div_ceil(PER_PAGE).max(1);
+    if page > pages {
+        page = pages;
+        result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
+    }
+    Ok(EggPickerPage { viewer: current_user(&ctx)?, eggs: result.eggs, query, page, pages })
+}
+
+#[loader("/servers/new/[egg]", guard = signed_in)]
+async fn new(ctx: Ctx) -> Result<NewServerPage> {
+    let id = ctx.param("egg").unwrap_or_default().to_owned();
+    let egg = ctx.state::<Games>().catalog.egg(&id).await?.ok_or_else(Error::not_found)?;
+    Ok(NewServerPage { viewer: current_user(&ctx)?, egg: EggForm::new(&egg, &[]), memory: LIMITS })
+}
+
+/// The server `id` from the path, with the forms of its egg, for every tab of a server's page.
+async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
+    let viewer = current_user(ctx)?;
+    let id = ctx.param("id").unwrap_or_default().to_owned();
+    let server = ctx.state::<Servers>().service.visible(&viewer, &id).await?;
+    let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?.map(|egg| EggForm::new(&egg, &server.variables));
+    Ok(ServerDetailPage { viewer, server: server.into(), egg, memory: LIMITS })
+}
+
+#[loader("/servers/[id]", guard = signed_in)]
+async fn overview(ctx: Ctx) -> Result<ServerDetailPage> {
+    detail(&ctx).await
+}
+
+#[loader("/servers/[id]/settings", guard = signed_in)]
+async fn settings(ctx: Ctx) -> Result<ServerDetailPage> {
+    detail(&ctx).await
+}
+
+#[loader("/servers/[id]/game", guard = signed_in)]
+async fn game(ctx: Ctx) -> Result<ServerDetailPage> {
+    detail(&ctx).await
+}

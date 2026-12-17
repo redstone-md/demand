@@ -1,8 +1,9 @@
 import { deleteEgg, type EggSummary } from "@volt/api";
-import { Gamepad2, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 
+import { GameIcon } from "@/components/games/game-art";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -12,9 +13,7 @@ export function EggCard({ egg, canManage }: { egg: EggSummary; canManage: boolea
   return (
     <li className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-5">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted" aria-hidden="true">
-          <Gamepad2 className="size-5" />
-        </span>
+        <GameIcon name={egg.name} seed={egg.id} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-semibold">{egg.name}</h2>
           <p className="truncate text-sm text-muted-foreground">{egg.author}</p>

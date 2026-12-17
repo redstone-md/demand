@@ -1,0 +1,38 @@
+import { Gamepad2, LayoutDashboard, SlidersHorizontal } from "lucide-react";
+import { useTranslations } from "use-intl";
+import Link from "volt-rs/link";
+
+import { cn } from "@/lib/utils";
+
+export type ServerTab = "overview" | "settings" | "game";
+
+const TABS = [
+  { id: "overview", path: "", icon: LayoutDashboard },
+  { id: "settings", path: "/settings", icon: SlidersHorizontal },
+  { id: "game", path: "/game", icon: Gamepad2 },
+] as const;
+
+/** The sections of a server's page, as links so each tab has its own address and works without JavaScript. */
+export function ServerTabs({ id, active }: { id: string; active: ServerTab }) {
+  const t = useTranslations("servers.tabs");
+  return (
+    <nav aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto">
+      {TABS.map(({ id: tab, path, icon: Icon }) => (
+        <Link
+          key={tab}
+          href={`/servers/${id}${path}`}
+          aria-current={tab === active ? "page" : undefined}
+          className={cn(
+            "flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition-colors focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+            tab === active
+              ? "border-primary text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Icon className="size-4" aria-hidden="true" />
+          {t(tab)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
