@@ -44,11 +44,18 @@ impl CatalogService {
         Ok(())
     }
 
-    /// Parses `source` as a Pterodactyl or Pelican egg and stores it. A built-in egg is not replaced.
+    /// Parses `source` as a Pterodactyl or Pelican egg and stores it. Only an imported egg is replaced:
+    /// built-in eggs change with a release, and a copy keeps an admin's edits.
     pub async fn import(&self, source: String, by: &User) -> Result<EggSummary> {
         let egg = parse(&source)?;
         if let Some(existing) = self.eggs.get(&egg.id.to_string()).await? {
             writable(&existing.summary)?;
+            if existing.summary.origin == EggOrigin::Copy {
+                return Err(Error::bad_request(format!(
+                    "{} is an edited copy with the same id. Edit it or remove it first.",
+                    existing.summary.name
+                )));
+            }
         }
         self.store(&egg, source, EggOrigin::Imported, by).await
     }

@@ -42,8 +42,9 @@ impl MigrationTrait for AddEggOrigin {
         manager.alter_table(Table::alter().table(Alias::new("eggs")).add_column(column).to_owned()).await
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        let table = Table::alter().table(Alias::new("eggs")).drop_column(Alias::new("origin")).to_owned();
-        manager.alter_table(table).await
+    /// Keeps the column: on databases created after it existed, `CreateEggs` made it, and dropping it here
+    /// would turn every built-in egg and copy into an imported one when `up` runs again.
+    async fn down(&self, _manager: &SchemaManager) -> Result<(), DbErr> {
+        Ok(())
     }
 }
