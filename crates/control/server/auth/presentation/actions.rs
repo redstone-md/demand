@@ -5,6 +5,7 @@ use voltrs::prelude::*;
 use super::cookie::{SessionCookie, local_path};
 use super::guards::{current_session, current_user, signed_in};
 use super::limits::RateLimit;
+use crate::app::Notice;
 use crate::auth::Auth;
 use crate::auth::domain::User;
 
@@ -33,12 +34,6 @@ pub struct ForgotPassword {
 pub struct ResetPassword {
     pub token: String,
     pub password: String,
-}
-
-/// What a form shows after an action that does not redirect.
-#[model]
-pub struct Notice {
-    pub message: String,
 }
 
 #[action]

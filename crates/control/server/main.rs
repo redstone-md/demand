@@ -6,6 +6,7 @@ mod cache;
 mod config;
 mod console;
 mod db;
+mod games;
 mod mail;
 mod modules;
 
