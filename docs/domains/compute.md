@@ -46,7 +46,8 @@ KMS.
 
 `demand-agent` is a static Rust binary (musl, `amd64` and `arm64`) that:
 
-- dials the agent gateway and keeps one gRPC stream open;
+- dials the agent gateway and keeps one gRPC stream open (built);
+- reports the machine's hardware and usage (built);
 - pulls egg images and runs install scripts and game containers;
 - patches config files per `config.files`;
 - streams the console and files while someone watches;
@@ -79,11 +80,45 @@ computing `SERVER_MEMORY`.
 
 ### Enrolment
 
-1. The control plane issues a one-time token bound to an organisation and a
-   machine name.
-2. The agent starts with the token, generates a key pair and sends its public
-   key.
-3. The control plane stores the key; later connections use mutual TLS.
+Implemented in `crates/control/server/machines` and `crates/agent`.
 
-For cloud VMs the token travels in cloud-init user data and expires after
-first use or after 30 minutes.
+1. On **Machines → Add machine** the owner names the machine and gets a
+   command, shown once:
+   `demand-agent join https://host:8443 dmd1_<secret>_<ca-sha256>`.
+   The token works once and expires after one hour; only the SHA-256 of the
+   secret is stored. Unused tokens are listed on the Machines page and can be
+   revoked.
+2. `join` generates an ECDSA P-256 key, connects to the gateway and trusts it
+   only if the certificate chain contains the CA whose SHA-256 the token
+   carries. It sends the secret and a certificate request (`Enrol`).
+3. The gateway spends the token and returns a client certificate for the
+   machine id, signed by the instance's CA, with the CA itself. The agent saves
+   both, with its key (mode `0600`), in `/var/lib/demand-agent`.
+4. `demand-agent run` opens `Connect` with the client certificate. The
+   gateway finds the machine by the certificate's SHA-256, so removing a
+   machine revokes the certificate at once.
+
+The gateway's CA is created on first start and stored in the
+`gateway_authority` table. The server certificate is issued again at every
+start and always names `demand-gateway`: agents check the name against their
+pinned CA, not against the address they dial, so a home server reached by IP
+address needs no public certificate.
+
+For cloud VMs the same command will travel in cloud-init user data.
+
+### Session
+
+| Message | Direction | When |
+|---|---|---|
+| `Hello` | agent → gateway | first message: host name, OS, kernel, architecture, CPUs, memory, disk, runtime, agent version |
+| `Welcome` | gateway → agent | answer to `Hello`, with the heartbeat interval (30 s) |
+| `Heartbeat` | agent → gateway | available memory and disk, load per CPU |
+
+The gateway closes a session after three missed heartbeats and keeps HTTP/2
+keepalives every 30 s. Online state and the latest heartbeat live in memory;
+the database keeps the reported facts and the last connect or disconnect. The
+agent reconnects with backoff from 1 s to 60 s and exits when the gateway
+answers that the machine was removed.
+
+Measured on 2026-12-17: the release agent is 3.3 MB and uses 4.9 MB RSS while
+connected.

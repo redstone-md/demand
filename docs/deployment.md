@@ -6,7 +6,8 @@ Status: planned. Nothing is published yet.
 
 | Artifact | Contents | Platforms |
 |---|---|---|
-| `demand` binary | control plane, gateway, edge, agent; roles chosen by subcommand | Linux `amd64`, `arm64` (musl) |
+| `demand` binary | control plane, gateway, edge | Linux `amd64`, `arm64` (musl) |
+| `demand-agent` binary | the agent, on every game machine | Linux `amd64`, `arm64` (musl) |
 | `ghcr.io/redstone-md/demand` image | the binary, UI assets, SQLite in `/data` | `linux/amd64`, `linux/arm64` |
 
 ## One-click installs

@@ -33,12 +33,13 @@ Not yet translated: sign-in, sign-up, password reset, settings and admin pages.
 
 | Area | Files | Source |
 |---|---|---|
-| App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx`, `sidebar-capacity.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar`; the active link is a brand-coloured pill, machine memory sits above the user |
+| App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx`, `sidebar-capacity.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar`; the active link is a brand-coloured pill, a Machines shortcut sits above the user |
 | Overview | `app/(app)/dashboard/page.tsx`, `components/dashboard/*`, `components/app/bento-tile.tsx` | variant 09 "Bento" of the console design canvas; tiles of domains without a module show their set-up step |
 | Navigation | `lib/nav.ts` | groups by domain; labels are catalogue keys |
-| Domain pages | `app/(app)/{libraries,machines,storage}` | shadcn `empty`; loaders in `server/console` until each domain module lands |
+| Domain pages | `app/(app)/{libraries,storage}` | shadcn `empty`; loaders in `server/console` until each domain module lands |
 | Server pages | `app/(app)/servers/**`, `components/servers/*`, `components/games/game-art.tsx` | header with game banner and icon, route-based tabs; settings use `ActionForm` `groups`, each a `FormSection` (title and text left, fields in a grid right), after the sectioned form layout of shadcn-studio `form-layout-02` (21st) |
 | Game pages | `app/(app)/games/**`, `components/games/*` | `BannerHeader` (game banner, overlapping icon, title row) is shared by server and game pages; `FactList` (pills) and `ValueGrid` (name and value cells) live in `components/app`; the egg editor is a monospace shadcn `textarea` field of `ActionForm` |
+| Machine pages | `app/(app)/machines/**`, `components/machines/*` | cards with status and hardware; the add page shows the join command through `ActionForm`'s `result` render prop; `CopyButton` (`components/app`) after Origin UI's copy button with tooltip (21st) |
 | Landing | `components/site/landing/*` | hero structure from the upstash.com hero (21st Sites), React Bits `ShinyText` and `SpotlightCard` |
 
 ## React Bits
