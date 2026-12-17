@@ -1,0 +1,20 @@
+//! Machine types Demand offers on EC2: burstable and flex types that suit game servers and are cheap
+//! when stopped between sessions. Accounts on the AWS free plan may launch only some of them.
+
+use crate::{Arch, Offer};
+
+pub const OFFERS: &[Offer] = &[
+    Offer { name: "t3.micro", cpus: 2, memory_mb: 1024, arch: Arch::Amd64 },
+    Offer { name: "t3.small", cpus: 2, memory_mb: 2048, arch: Arch::Amd64 },
+    Offer { name: "t3.medium", cpus: 2, memory_mb: 4096, arch: Arch::Amd64 },
+    Offer { name: "t3.large", cpus: 2, memory_mb: 8192, arch: Arch::Amd64 },
+    Offer { name: "c7i-flex.large", cpus: 2, memory_mb: 4096, arch: Arch::Amd64 },
+    Offer { name: "m7i-flex.large", cpus: 2, memory_mb: 8192, arch: Arch::Amd64 },
+    Offer { name: "t4g.small", cpus: 2, memory_mb: 2048, arch: Arch::Arm64 },
+    Offer { name: "t4g.medium", cpus: 2, memory_mb: 4096, arch: Arch::Arm64 },
+    Offer { name: "t4g.large", cpus: 2, memory_mb: 8192, arch: Arch::Arm64 },
+];
+
+pub fn find(name: &str) -> Option<&'static Offer> {
+    OFFERS.iter().find(|offer| offer.name == name)
+}
