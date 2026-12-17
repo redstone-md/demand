@@ -20,7 +20,7 @@ export function CloudQuote({ plan, memory, machine }: { plan: CloudPlan; memory:
   const quote = cheapest(plan.quotes, memoryMb, plan.overheadMb);
   const usd = (value: number) => formatUsd(value, locale);
   return (
-    <div ref={anchor} aria-live="polite">
+    <div ref={anchor}>
       {values.machine === "auto" && (
         <section className="grid gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4">
           <h3 className="flex items-center gap-2 font-semibold">

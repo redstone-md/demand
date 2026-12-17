@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { ActionError } from "volt-rs/actions";
 
 import { Input } from "@/components/ui/input";
@@ -46,12 +47,14 @@ export function FormField({
   disabled,
   error,
 }: FieldProps) {
+  // Unique per instance: a page can hold several forms with fields of the same name.
+  const id = `${useId()}-${name}`;
   const messages = error?.fieldErrors?.[name] ?? [];
-  const hintId = hint ? `${name}-hint` : undefined;
-  const errorIds = messages.map((_, i) => `${name}-error-${i}`);
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorIds = messages.map((_, i) => `${id}-error-${i}`);
   const describedBy = [hintId, ...errorIds].filter(Boolean).join(" ") || undefined;
   const control = {
-    id: name,
+    id,
     name,
     defaultValue,
     required,
@@ -61,7 +64,7 @@ export function FormField({
   };
   return (
     <div className="grid gap-2">
-      <Label htmlFor={name}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       {options ? (
         <NativeSelect {...control}>
           {options.map((option) => (

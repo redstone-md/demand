@@ -14,7 +14,8 @@ export function useFormValues<Name extends string>(initial: Record<Name, string>
         const field = form.elements.namedItem(name);
         next[name] = field instanceof HTMLInputElement || field instanceof HTMLSelectElement ? field.value : "";
       }
-      setValues(next);
+      // Keep the same object when nothing watched changed, so other fields' typing does not re-render.
+      setValues((prev) => (Object.keys(next).every((name) => prev[name as Name] === next[name as Name]) ? prev : next));
     };
     read();
     form.addEventListener("input", read);
