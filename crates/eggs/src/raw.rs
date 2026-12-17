@@ -90,13 +90,14 @@ pub(crate) struct RawVariable {
     pub sort: Option<i64>,
 }
 
-/// Reads JSON when the text looks like a JSON object, YAML otherwise.
+/// Reads JSON when the text looks like a JSON object, YAML otherwise. A `{` may also open a
+/// YAML flow mapping, so JSON that fails falls back to YAML and reports the JSON error if both fail.
 pub(crate) fn read(text: &str) -> Result<RawEgg, EggError> {
-    if text.trim_start().starts_with('{') {
-        serde_json::from_str(text).map_err(|error| EggError::Syntax(error.to_string()))
-    } else {
-        serde_saphyr::from_str(text).map_err(|error| EggError::Syntax(error.to_string()))
+    let yaml = || serde_saphyr::from_str(text).map_err(|error| EggError::Syntax(error.to_string()));
+    if !text.trim_start().starts_with('{') {
+        return yaml();
     }
+    serde_json::from_str(text).or_else(|json| yaml().map_err(|_| EggError::Syntax(json.to_string())))
 }
 
 /// A `config.*` entry: a JSON document in a string, or already a map.

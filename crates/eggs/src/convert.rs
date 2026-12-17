@@ -39,9 +39,10 @@ impl TryFrom<RawEgg> for Egg {
             done: done(&embedded(&raw.config.startup, "config.startup")?),
             stop: Stop::parse(stop.ok_or_else(|| EggError::invalid("config.stop", "missing"))?),
             install: raw.scripts.and_then(|scripts| scripts.installation).and_then(|install| {
+                // Without an image there is no installer to run; the egg then starts from its data as is.
                 let script = install.script.filter(|script| !script.trim().is_empty())?;
                 Some(Install {
-                    image: install.container.unwrap_or_default(),
+                    image: install.container.filter(|image| !image.trim().is_empty())?,
                     entrypoint: install.entrypoint.unwrap_or_else(|| "bash".to_owned()),
                     script: script.replace("\r\n", "\n"),
                 })
@@ -54,17 +55,24 @@ impl TryFrom<RawEgg> for Egg {
     }
 }
 
+/// Named commands of PLCN_v3, else the single `startup`; blank entries are dropped so the
+/// first command, the default, is always runnable.
 fn startup(single: Option<String>, named: &Value) -> Result<Vec<StartupCommand>, EggError> {
-    let commands: Vec<StartupCommand> = match named {
-        Value::Object(map) => {
-            map.iter().map(|(label, command)| StartupCommand { label: label.clone(), command: text(command) }).collect()
-        }
-        _ => single.into_iter().map(|command| StartupCommand { label: DEFAULT_STARTUP.to_owned(), command }).collect(),
+    let named: Vec<StartupCommand> = match named {
+        Value::Object(map) => map
+            .iter()
+            .map(|(label, command)| StartupCommand { label: label.clone(), command: text(command) })
+            .filter(|command| !command.command.trim().is_empty())
+            .collect(),
+        _ => Vec::new(),
     };
-    if commands.iter().all(|command| command.command.trim().is_empty()) {
-        return Err(EggError::invalid("startup", "no start command"));
+    if !named.is_empty() {
+        return Ok(named);
     }
-    Ok(commands)
+    match single.filter(|command| !command.trim().is_empty()) {
+        Some(command) => Ok(vec![StartupCommand { label: DEFAULT_STARTUP.to_owned(), command }]),
+        None => Err(EggError::invalid("startup", "no start command")),
+    }
 }
 
 fn images(value: &Value) -> Vec<Image> {

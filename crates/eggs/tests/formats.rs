@@ -52,3 +52,22 @@ fn unknown_formats_are_refused() {
     let error = Egg::parse(r#"{"meta":{"version":"PTDL_v1"},"name":"Old"}"#).unwrap_err();
     assert_eq!(error.to_string(), r#"unsupported egg format "PTDL_v1""#);
 }
+
+#[test]
+fn blank_or_empty_named_commands_fall_back_to_a_runnable_default() {
+    let egg = |commands: &str| {
+        Egg::parse(&format!(
+            r#"{{"meta":{{"version":"PLCN_v3"}},"name":"Test","startup":"./run","startup_commands":{commands},"config":{{"stop":"stop"}}}}"#
+        ))
+        .unwrap()
+    };
+    assert_eq!(egg("{}").startup[0].command, "./run");
+    let named = egg(r#"{"Broken":" ","Fast":"./fast"}"#);
+    assert_eq!((named.startup.len(), named.startup[0].label.as_str()), (1, "Fast"));
+}
+
+#[test]
+fn a_yaml_flow_mapping_is_read_as_yaml() {
+    let egg = Egg::parse("{meta: {version: PTDL_v2}, name: Flow, startup: ./run, config: {stop: stop}}").unwrap();
+    assert_eq!(egg.name, "Flow");
+}
