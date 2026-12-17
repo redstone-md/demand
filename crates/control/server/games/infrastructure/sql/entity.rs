@@ -23,6 +23,8 @@ pub struct Model {
     #[sea_orm(column_type = "Text")]
     pub source: String,
     pub imported_by: String,
+    /// `builtin`, `imported` or `copy`; added by `AddEggOrigin`.
+    pub origin: String,
     pub updated_at: i64,
 }
 

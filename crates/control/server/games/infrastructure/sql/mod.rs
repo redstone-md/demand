@@ -11,11 +11,11 @@ use sea_orm::{
 use voltrs::Result;
 
 use crate::app::ResultExt;
-use crate::games::domain::{EggPage, EggRecord, EggRepository, EggSummary};
+use crate::games::domain::{EggOrigin, EggPage, EggRecord, EggRepository, EggSummary};
 
 /// The games module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateEggs)]
+    vec![Box::new(migration::CreateEggs), Box::new(migration::AddEggOrigin)]
 }
 
 pub struct SqlEggs {
@@ -40,6 +40,7 @@ impl From<entity::Model> for EggSummary {
             tags: serde_json::from_str(&row.tags).unwrap_or_default(),
             variables: u32::try_from(row.variables).unwrap_or_default(),
             update_url: row.update_url,
+            origin: EggOrigin::parse(&row.origin),
             updated_at: row.updated_at,
         }
     }
@@ -61,6 +62,7 @@ impl EggRepository for SqlEggs {
             update_url: Set(summary.update_url.clone()),
             source: Set(egg.source.clone()),
             imported_by: Set(egg.imported_by.clone()),
+            origin: Set(summary.origin.as_str().into()),
             updated_at: Set(summary.updated_at),
         };
         let mut upsert = OnConflict::column(entity::Column::Id);
@@ -75,6 +77,7 @@ impl EggRepository for SqlEggs {
             entity::Column::UpdateUrl,
             entity::Column::Source,
             entity::Column::ImportedBy,
+            entity::Column::Origin,
             entity::Column::UpdatedAt,
         ]);
         entity::Entity::insert(row).on_conflict(upsert).exec(&self.db).await.or_internal("cannot save the egg")?;
@@ -107,9 +110,12 @@ impl EggRepository for SqlEggs {
         Ok(EggPage { eggs: rows.into_iter().map(EggSummary::from).collect(), total })
     }
 
-    async fn source(&self, id: &str) -> Result<Option<String>> {
+    async fn get(&self, id: &str) -> Result<Option<EggRecord>> {
         let row = entity::Entity::find_by_id(id).one(&self.db).await.or_internal("cannot load the egg")?;
-        Ok(row.map(|row| row.source))
+        Ok(row.map(|row| {
+            let (source, imported_by) = (row.source.clone(), row.imported_by.clone());
+            EggRecord { summary: row.into(), source, imported_by }
+        }))
     }
 
     async fn delete(&self, id: &str) -> Result<()> {

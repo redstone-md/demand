@@ -3,11 +3,14 @@ import type { ActionError } from "volt-rs/actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 
 export interface FieldProps {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "url" | "file" | "number";
+  type?: "text" | "email" | "password" | "url" | "file" | "number" | "textarea";
+  /** Visible lines of a `textarea`. */
+  rows?: number;
   /** File types a `file` input offers, such as `.json,.yaml`. */
   accept?: string;
   /** Turns the field into a select of these values. */
@@ -36,6 +39,7 @@ export function FormField({
   hint,
   min,
   max,
+  rows,
   autoComplete,
   defaultValue,
   required = true,
@@ -66,6 +70,8 @@ export function FormField({
             </NativeSelectOption>
           ))}
         </NativeSelect>
+      ) : type === "textarea" ? (
+        <Textarea {...control} rows={rows} spellCheck={false} className="field-sizing-fixed font-mono text-xs leading-relaxed" />
       ) : (
         <Input {...control} type={type} accept={accept} min={min} max={max} autoComplete={autoComplete} />
       )}

@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
-import { GameBanner, GameIcon } from "@/components/games/game-art";
+import { BannerHeader } from "@/components/games/banner-header";
 import { NewServerForm } from "@/components/servers/server-form";
 import { Button } from "@/components/ui/button";
 
@@ -15,24 +15,23 @@ export default function NewServerFormPage({ data }: PageProps<"/servers/new/[egg
   const { egg } = data;
   return (
     <div className="flex w-full max-w-5xl flex-col gap-6">
-      <header className="overflow-hidden rounded-2xl border bg-card">
-        <GameBanner name={egg.name} seed={egg.id} className="h-20 sm:h-24" />
-        <div className="flex flex-wrap items-end gap-4 px-5 pb-5 sm:px-6">
-          <GameIcon name={egg.name} seed={egg.id} className="-mt-8 size-16 rounded-2xl ring-4 ring-card" />
-          <div className="min-w-0 flex-1 space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{t("formTitle", { game: egg.name })}</h1>
-            <p className="text-sm text-muted-foreground">{t("formLead")}</p>
-          </div>
+      <BannerHeader
+        game={{ name: egg.name, seed: egg.id }}
+        title={t("formTitle", { game: egg.name })}
+        subtitle={t("formLead")}
+        size="sm"
+        actions={
           <Button asChild variant="outline">
             <Link href="/servers/new">
               <ArrowLeft /> {t("change")}
             </Link>
           </Button>
-          {egg.description && (
-            <p className="line-clamp-2 basis-full text-sm leading-relaxed text-muted-foreground">{egg.description}</p>
-          )}
-        </div>
-      </header>
+        }
+      >
+        {egg.description && (
+          <p className="line-clamp-2 pb-5 text-sm leading-relaxed text-muted-foreground">{egg.description}</p>
+        )}
+      </BannerHeader>
       <div className="rounded-2xl border bg-card p-5 sm:p-6">
         <NewServerForm egg={egg} memory={data.memory} />
       </div>

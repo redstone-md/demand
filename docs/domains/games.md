@@ -65,6 +65,31 @@ it, which is how an admin updates one. The table `eggs` keeps the original
 file next to the summary the page shows, so servers are created from the
 exact text that was imported.
 
+Each egg has a page (`/games/[id]`) with its variables, start command, runtime
+images and a shortcut to a new server from it. Hidden variables and their
+defaults show only to admins.
+
+### Built-in eggs
+
+Demand ships 24 eggs in `crates/control/eggs/` (Minecraft Vanilla, Paper,
+Purpur, Fabric, Forge, Bedrock and Velocity, Valheim, Rust, Palworld, Counter-
+Strike 2, TeamSpeak 3, Mumble and others), copied unchanged from
+`pterodactyl/panel` and `pelican-eggs/*`; `eggs/NOTICE.md` lists each file's
+source commit and the MIT notice. They are compiled into the binary and
+upserted on every start, so an update arrives with a Demand release.
+
+| Origin | Set by | Edit | Remove |
+|---|---|---|---|
+| `builtin` | start-up seed | no | no |
+| `imported` | URL or file import | yes | yes |
+| `copy` | **Duplicate** on an egg's page | yes | yes |
+
+An admin changes a built-in egg by duplicating it: the copy gets a new UUID,
+the name `<name> (copy)` and no `meta.update_url`, so imports and updates of
+the original never overwrite it. `/games/[id]/edit` edits the copy's source
+(JSON or YAML) in place; the egg's UUID stays pinned to the stored one. An
+import or seed never replaces an egg of another origin with the same UUID.
+
 ## What Demand takes from an egg
 
 | Egg field | Use |

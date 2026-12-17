@@ -1,5 +1,6 @@
 //! Storage of the games module.
 
+mod builtin;
 #[cfg(feature = "sql")]
 mod sql;
 
@@ -9,6 +10,7 @@ use crate::app::Services;
 use crate::db::Database;
 use crate::games::domain::EggRepository;
 
+pub use builtin::BUILTIN_EGGS;
 #[cfg(feature = "sql")]
 pub use sql::migrations;
 

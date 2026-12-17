@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- 24 built-in eggs (Minecraft, Valheim, Rust, Palworld, Counter-Strike 2,
+  TeamSpeak 3, Mumble and more) seeded on start; they are read-only, and admins
+  duplicate one to edit the copy's source. Each egg has a page with its
+  variables, start command and images. `demand_eggs::with_identity` gives a
+  copy its own UUID and name.
 - Servers in the console: create a server from a catalogue egg with a name,
   runtime image, memory and the egg's variables, then change or delete it.
   A server's page has a banner with the game's icon, a short summary and

@@ -1,17 +1,21 @@
-//! Use cases of the game catalogue: import an egg from text or a URL, list, read and remove eggs.
+//! Use cases of the game catalogue: built-in eggs, import from text or a URL, copies an admin edits,
+//! list, read and remove.
 
 mod fetch;
 
 use std::sync::Arc;
 
-use demand_eggs::{Egg, Format};
+use demand_eggs::{Egg, Format, with_identity};
 use voltrs::{Error, Result};
 
 pub use fetch::{EggFetcher, MAX_EGG_BYTES};
 
 use crate::app::now;
 use crate::auth::domain::User;
-use crate::games::domain::{EggPage, EggRecord, EggRepository, EggSummary};
+use crate::games::domain::{EggOrigin, EggPage, EggRecord, EggRepository, EggSummary};
+
+/// The `imported_by` of built-in eggs.
+const BUILTIN_AUTHOR: &str = "demand";
 
 /// The catalogue of one instance. Importing an egg with a known id replaces it.
 pub struct CatalogService {
@@ -24,12 +28,29 @@ impl CatalogService {
         Self { eggs, fetcher }
     }
 
-    /// Parses `source` as a Pterodactyl or Pelican egg and stores it.
+    /// Stores the eggs that ship with Demand, replacing older built-in versions. An egg an admin imported
+    /// under the same id stays as it is.
+    pub async fn seed(&self, sources: &[&str]) -> Result<()> {
+        for source in sources {
+            let egg = Egg::parse(source).map_err(|error| Error::internal(format!("a built-in egg: {error}")))?;
+            let existing = self.eggs.get(&egg.id.to_string()).await?;
+            if existing.is_some_and(|record| record.summary.origin != EggOrigin::Builtin) {
+                continue;
+            }
+            let summary = summarize(&egg, EggOrigin::Builtin);
+            let record = EggRecord { summary, source: (*source).to_owned(), imported_by: BUILTIN_AUTHOR.into() };
+            self.eggs.save(&record).await?;
+        }
+        Ok(())
+    }
+
+    /// Parses `source` as a Pterodactyl or Pelican egg and stores it. A built-in egg is not replaced.
     pub async fn import(&self, source: String, by: &User) -> Result<EggSummary> {
-        let egg = Egg::parse(&source).map_err(|error| Error::bad_request(format!("not a usable egg: {error}")))?;
-        let summary = summarize(&egg);
-        self.eggs.save(&EggRecord { summary: summary.clone(), source, imported_by: by.id.clone() }).await?;
-        Ok(summary)
+        let egg = parse(&source)?;
+        if let Some(existing) = self.eggs.get(&egg.id.to_string()).await? {
+            writable(&existing.summary)?;
+        }
+        self.store(&egg, source, EggOrigin::Imported, by).await
     }
 
     pub async fn import_url(&self, url: &str, by: &User) -> Result<EggSummary> {
@@ -37,24 +58,72 @@ impl CatalogService {
         self.import(source, by).await
     }
 
+    /// Copies egg `id` under a new id, so an admin can change it; the copy no longer follows upstream updates.
+    pub async fn duplicate(&self, id: &str, by: &User) -> Result<EggSummary> {
+        let original = self.record(id).await?;
+        let name = format!("{} (copy)", original.summary.name);
+        let source = with_identity(&original.source, uuid::Uuid::now_v7(), Some(&name)).map_err(unusable)?;
+        self.store(&parse(&source)?, source, EggOrigin::Copy, by).await
+    }
+
+    /// Replaces the source of an egg that is not built in. The egg keeps its id whatever the text says.
+    pub async fn edit(&self, id: &str, source: &str, by: &User) -> Result<EggSummary> {
+        let current = self.record(id).await?;
+        writable(&current.summary)?;
+        let egg_id = parse(&current.source)?.id;
+        let source = with_identity(source, egg_id, None).map_err(unusable)?;
+        self.store(&parse(&source)?, source, current.summary.origin, by).await
+    }
+
     pub async fn list(&self, query: &str, offset: u64, limit: u64) -> Result<EggPage> {
         self.eggs.list(query, offset, limit).await
     }
 
+    /// The stored egg `id`, or 404.
+    pub async fn record(&self, id: &str) -> Result<EggRecord> {
+        self.eggs.get(id).await?.ok_or_else(Error::not_found)
+    }
+
     /// The parsed egg, for servers created from it.
     pub async fn egg(&self, id: &str) -> Result<Option<Egg>> {
-        match self.eggs.source(id).await? {
-            Some(source) => Egg::parse(&source).map(Some).map_err(|error| Error::internal(error.to_string())),
+        match self.eggs.get(id).await? {
+            Some(record) => Egg::parse(&record.source).map(Some).map_err(|error| Error::internal(error.to_string())),
             None => Ok(None),
         }
     }
 
+    /// Removes an egg that is not built in.
     pub async fn delete(&self, id: &str) -> Result<()> {
+        writable(&self.record(id).await?.summary)?;
         self.eggs.delete(id).await
+    }
+
+    async fn store(&self, egg: &Egg, source: String, origin: EggOrigin, by: &User) -> Result<EggSummary> {
+        let summary = summarize(egg, origin);
+        self.eggs.save(&EggRecord { summary: summary.clone(), source, imported_by: by.id.clone() }).await?;
+        Ok(summary)
     }
 }
 
-fn summarize(egg: &Egg) -> EggSummary {
+fn parse(source: &str) -> Result<Egg> {
+    Egg::parse(source).map_err(unusable)
+}
+
+fn unusable(error: demand_eggs::EggError) -> Error {
+    Error::bad_request(format!("not a usable egg: {error}"))
+}
+
+/// Built-in eggs change only with a Demand release; admins change a copy instead.
+fn writable(summary: &EggSummary) -> Result<()> {
+    match summary.origin {
+        EggOrigin::Builtin => {
+            Err(Error::bad_request(format!("{} is built into Demand. Duplicate it to change it.", summary.name)))
+        }
+        _ => Ok(()),
+    }
+}
+
+fn summarize(egg: &Egg, origin: EggOrigin) -> EggSummary {
     EggSummary {
         id: egg.id.to_string(),
         name: egg.name.clone(),
@@ -65,6 +134,7 @@ fn summarize(egg: &Egg) -> EggSummary {
         tags: egg.tags.clone(),
         variables: u32::try_from(egg.variables.len()).unwrap_or(u32::MAX),
         update_url: egg.update_url.clone(),
+        origin,
         updated_at: now(),
     }
 }

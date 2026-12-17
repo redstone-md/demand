@@ -1,4 +1,4 @@
-//! HTTP side of the games module: the catalogue page and the import and delete actions. Admins import.
+//! The catalogue page and its import and delete actions. Admins import.
 
 use voltrs::prelude::*;
 
@@ -95,7 +95,8 @@ async fn import_egg_file(ctx: Ctx, input: ImportEggFile) -> Result<Notice> {
 async fn delete_egg(ctx: Ctx, input: DeleteEgg) -> Result<()> {
     ctx.state::<Games>().catalog.delete(&input.id).await?;
     ctx.revalidate_path("/games");
-    Ok(())
+    // Also leaves the page of the removed egg.
+    Err(redirect("/games"))
 }
 
 fn imported(egg: &EggSummary) -> Notice {
