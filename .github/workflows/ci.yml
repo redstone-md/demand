@@ -31,4 +31,4 @@ jobs:
         run: npm ci && npm run ui
       - name: Type-check the UI
         working-directory: crates/control
-        run: npm run typecheck
+        run: npx volt sdk && npm run typecheck

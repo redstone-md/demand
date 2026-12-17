@@ -36,7 +36,11 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-From `crates/control`:
+From `crates/control`. `volt sdk` writes the typed `@volt/api` client into `.volt/`, which `volt dev` and `volt build` also do; a fresh clone needs it before the type check:
+
+```bash
+npx volt sdk
+```
 
 ```bash
 npm run typecheck
