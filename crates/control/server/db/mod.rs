@@ -7,7 +7,7 @@ pub mod schema;
 
 use voltrs::{Error, Result};
 
-use crate::app::{Module, ResultExt};
+use crate::app::ResultExt;
 
 #[cfg(feature = "sql")]
 pub use migrator::Migrator;
@@ -18,22 +18,18 @@ pub enum Database {
     /// SQLite, PostgreSQL or MySQL through SeaORM.
     #[cfg(feature = "sql")]
     Sql(sea_orm::DatabaseConnection),
-    #[cfg(feature = "mongodb")]
-    Mongo(mongodb::Database),
 }
 
 impl Database {
-    /// Opens the pool for `url`: `sqlite:`, `postgres:`, `mysql:` or `mongodb:` / `mongodb+srv:`.
+    /// Opens the pool for `url`: `sqlite:`, `postgres:` or `mysql:`.
     pub async fn connect(url: &str) -> Result<Self> {
         let scheme = url.split(':').next().unwrap_or_default();
         match scheme {
-            #[cfg(feature = "mongodb")]
-            "mongodb" | "mongodb+srv" => Self::mongo(url).await,
             #[cfg(feature = "sql")]
             "sqlite" | "postgres" | "postgresql" | "mysql" | "mariadb" => Self::sql(url).await,
             _ => Err(Error::internal(format!(
                 "DATABASE_URL uses `{scheme}:`, but this build has no driver for it; enable its cargo feature \
-                 (sqlite, postgres, mysql or mongodb)"
+                 (sqlite, postgres or mysql)"
             ))),
         }
     }
@@ -49,29 +45,13 @@ impl Database {
         Ok(Self::Sql(sea_orm::Database::connect(options).await.or_internal("cannot connect to the database")?))
     }
 
-    #[cfg(feature = "mongodb")]
-    async fn mongo(url: &str) -> Result<Self> {
-        let client = mongodb::Client::with_uri_str(url).await.or_internal("cannot connect to MongoDB")?;
-        let db = client.default_database().unwrap_or_else(|| client.database("app"));
-        db.run_command(mongodb::bson::doc! { "ping": 1 }).await.or_internal("cannot reach MongoDB")?;
-        Ok(Self::Mongo(db))
-    }
-
-    /// Brings the schema up to date: SQL migrations, or MongoDB indexes.
-    pub async fn prepare(&self, modules: &[Box<dyn Module>]) -> Result<()> {
-        let _ = modules;
+    /// Brings the schema up to date with every module's SQL migrations.
+    pub async fn prepare(&self) -> Result<()> {
         match self {
             #[cfg(feature = "sql")]
             Self::Sql(connection) => {
                 use sea_orm_migration::MigratorTrait;
                 Migrator::up(connection, None).await.or_internal("migrations failed")
-            }
-            #[cfg(feature = "mongodb")]
-            Self::Mongo(db) => {
-                for module in modules {
-                    module.ensure_indexes(db).await?;
-                }
-                Ok(())
             }
         }
     }
@@ -85,8 +65,6 @@ impl Database {
                 sea_orm::DatabaseBackend::MySql => "mysql",
                 _ => "sqlite",
             },
-            #[cfg(feature = "mongodb")]
-            Self::Mongo(_) => "mongodb",
         }
     }
 }

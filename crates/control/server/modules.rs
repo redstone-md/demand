@@ -4,5 +4,5 @@ use crate::app::Module;
 
 /// Every module, in the order their migrations and start hooks run.
 pub fn modules() -> Vec<Box<dyn Module>> {
-    vec![Box::new(crate::auth::AuthModule)]
+    vec![Box::new(crate::auth::AuthModule), Box::new(crate::games::GamesModule)]
 }

@@ -7,6 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Games catalogue in the console (`/games`): admins import Pterodactyl and
+  Pelican eggs by HTTPS link or file upload; everyone browses and searches them.
 - `demand-eggs` crate: parses Pterodactyl `PTDL_v2` and Pelican `PLCN_v1` to
   `PLCN_v3` eggs, JSON or YAML, into one model; stable UUIDs for eggs without
   one; Wings-compatible `{{...}}` placeholders.
@@ -20,3 +22,8 @@ and [Semantic Versioning](https://semver.org/).
 - Cargo workspace, CI workflow, getting-started and configuration docs.
 - Architecture documentation: components, domains, lifecycle, editions,
   deployment, roadmap and the first seven ADRs.
+
+### Removed
+
+- MongoDB support in `crates/control`; SQL only
+  ([ADR 0008](docs/adr/0008-sql-only.md)).

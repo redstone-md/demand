@@ -26,12 +26,6 @@ pub trait Module: Send + Sync {
         Vec::new()
     }
 
-    /// Creates the MongoDB indexes this module relies on; runs on every start and is idempotent.
-    #[cfg(feature = "mongodb")]
-    async fn ensure_indexes(&self, _db: &mongodb::Database) -> voltrs::Result<()> {
-        Ok(())
-    }
-
     /// Adds the module's state, tasks and hooks to the app.
     fn register(&self, app: App, services: &Services) -> App;
 }

@@ -55,7 +55,7 @@ export function ActionForm<Input, Output>({
         <FormField
           key={field.name}
           {...field}
-          defaultValue={field.type === "password" ? undefined : (typed[field.name] ?? field.defaultValue)}
+          defaultValue={field.type === "password" || field.type === "file" ? undefined : (typed[field.name] ?? field.defaultValue)}
           error={error}
         />
       ))}

@@ -1,4 +1,4 @@
-//! SeaORM tables of the auth module. Times are Unix seconds, ids are UUID strings, as in MongoDB.
+//! SeaORM tables of the auth module. Times are Unix seconds, ids are UUID strings.
 
 pub mod user {
     use sea_orm::entity::prelude::*;

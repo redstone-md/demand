@@ -6,7 +6,9 @@ import { Label } from "@/components/ui/label";
 export interface FieldProps {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "url";
+  type?: "text" | "email" | "password" | "url" | "file";
+  /** File types a `file` input offers, such as `.json,.yaml`. */
+  accept?: string;
   autoComplete?: string;
   defaultValue?: string;
   required?: boolean;
@@ -15,7 +17,16 @@ export interface FieldProps {
 }
 
 /** A labelled input with the Rust validation messages for its field. */
-export function FormField({ name, label, type = "text", autoComplete, defaultValue, required = true, error }: FieldProps) {
+export function FormField({
+  name,
+  label,
+  type = "text",
+  accept,
+  autoComplete,
+  defaultValue,
+  required = true,
+  error,
+}: FieldProps) {
   const messages = error?.fieldErrors?.[name] ?? [];
   return (
     <div className="grid gap-2">
@@ -24,6 +35,7 @@ export function FormField({ name, label, type = "text", autoComplete, defaultVal
         id={name}
         name={name}
         type={type}
+        accept={accept}
         autoComplete={autoComplete}
         defaultValue={defaultValue}
         required={required}

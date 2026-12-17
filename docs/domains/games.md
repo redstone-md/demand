@@ -46,6 +46,25 @@ variant seen in the egg repositories:
 clones of the `pelican-eggs/*` repositories parses every egg in them; on
 2026-12-17 all 638 parse.
 
+## Catalogue
+
+The console's **Games** page (`/games`, module `crates/control/server/games`)
+lists the imported eggs: name, author, format, default image and variable
+count, 24 a page, searchable by name or author. Every signed-in user sees it;
+only admins import and remove eggs.
+
+| Import | Rules |
+|---|---|
+| URL | HTTPS only, at most 3 redirects, 15 s, 1 MiB. A `github.com/.../blob/...` link is fetched from `raw.githubusercontent.com`. |
+| File | JSON or YAML upload, at most 1 MiB. |
+
+The egg is parsed with `demand-eggs` before it is stored, so a broken file is
+refused with the parser's message. Eggs are keyed by their UUID (or the
+derived one, see [Overlay](#overlay)): importing the same egg again replaces
+it, which is how an admin updates one. The table `eggs` keeps the original
+file next to the summary the page shows, so servers are created from the
+exact text that was imported.
+
 ## What Demand takes from an egg
 
 | Egg field | Use |

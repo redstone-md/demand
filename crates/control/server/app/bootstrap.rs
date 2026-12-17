@@ -22,7 +22,7 @@ impl Bootstrap {
         if std::env::args().any(|arg| arg == "--emit-sdk") {
             return App::new().run();
         }
-        // The MongoDB driver brings a second TLS backend; use ring for the whole process, like voltrs does.
+        // Several dependencies link rustls; pin ring for the whole process, like voltrs does.
         #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let runtime = match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
@@ -37,7 +37,7 @@ impl Bootstrap {
     async fn serve(self) -> Result<()> {
         let config = Config::from_env()?;
         let db = Database::connect(&config.database_url).await?;
-        db.prepare(&self.modules).await?;
+        db.prepare().await?;
         let cache = Cache::connect(config.redis_url.as_deref()).await?;
         let mailer = Mailer::new(&config)?;
         let names: Vec<&str> = self.modules.iter().map(|module| module.name()).collect();
