@@ -57,7 +57,7 @@ memory, not in the database:
 | Machine offline | its machine has no session |
 | Stopped, Installing, Starting, Online, Stopping, Failed | the phase the agent last reported |
 
-The overview reloads every 3 seconds while the server installs, starts or
+Every tab of a server reloads every 3 seconds while the server installs, starts or
 stops, and every 30 seconds otherwise. A failed start shows the exit code and
 the last console line. Its address is shown as the machine's name and the port.
 

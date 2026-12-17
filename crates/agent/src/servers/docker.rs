@@ -22,6 +22,8 @@ use tokio::io::AsyncWriteExt;
 /// The user Pterodactyl images run as; the data directory belongs to it.
 pub const CONTAINER_USER: u32 = 988;
 const LABEL: &str = "demand.server";
+/// The egg's stop command, kept on the container so a restarted agent stops an adopted server the same way.
+const STOP_LABEL: &str = "demand.stop";
 /// Wings' default; enough for JVM threads, not for a fork bomb.
 const PIDS_LIMIT: i64 = 512;
 
@@ -42,15 +44,18 @@ impl DockerRuntime {
         Some(Self { docker })
     }
 
-    /// Ids of the servers whose containers are running now.
-    pub async fn running(&self) -> Result<Vec<String>> {
+    /// Ids and stop commands of the servers whose containers are running now.
+    pub async fn running(&self) -> Result<Vec<(String, String)>> {
         let filters = HashMap::from([("label", vec![LABEL])]);
         let options = ListContainersOptionsBuilder::new().all(true).filters(&filters).build();
         let containers = self.docker.list_containers(Some(options)).await.context("cannot list containers")?;
         Ok(containers
             .into_iter()
             .filter(|container| container.state == Some(ContainerSummaryStateEnum::RUNNING))
-            .filter_map(|container| container.labels?.remove(LABEL))
+            .filter_map(|container| {
+                let mut labels = container.labels?;
+                Some((labels.remove(LABEL)?, labels.remove(STOP_LABEL).unwrap_or_default()))
+            })
             .collect())
     }
 
@@ -114,7 +119,10 @@ impl DockerRuntime {
             image: Some(spec.image.clone()),
             user: Some(format!("{CONTAINER_USER}:{CONTAINER_USER}")),
             env: Some(environment(spec)),
-            labels: Some(HashMap::from([(LABEL.to_owned(), spec.id.clone())])),
+            labels: Some(HashMap::from([
+                (LABEL.to_owned(), spec.id.clone()),
+                (STOP_LABEL.to_owned(), spec.stop.clone()),
+            ])),
             exposed_ports: Some(ports.to_vec()),
             tty: Some(true),
             open_stdin: Some(true),

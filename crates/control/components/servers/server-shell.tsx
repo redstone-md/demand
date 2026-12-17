@@ -5,11 +5,15 @@ import { useTranslations } from "use-intl";
 
 import { FactList, type Fact } from "@/components/app/fact-list";
 import { BannerHeader } from "@/components/games/banner-header";
+import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
 import { formatMemory } from "@/components/servers/memory";
 import { PowerButtons } from "@/components/servers/power-buttons";
-import { RunBadge } from "@/components/servers/run-badge";
+import { isTransitional, RunBadge, runLabel } from "@/components/servers/run-badge";
 import { ServerTabs, type ServerTab } from "@/components/servers/server-tabs";
 import { highlights, imageLabel } from "@/components/servers/variables";
+
+/** How often a server's pages reload while it installs, starts or stops. */
+const BUSY_REFRESH_SECONDS = 3;
 
 interface ServerShellProps {
   server: ServerView;
@@ -21,6 +25,7 @@ interface ServerShellProps {
 /** The frame of every tab of a server: the game's banner, name, a short summary, the tabs, then the tab. */
 export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
   const t = useTranslations("servers.detail");
+  useAutoRefresh(isTransitional(runLabel(server)) ? BUSY_REFRESH_SECONDS : HEARTBEAT_SECONDS);
   const facts: Fact[] = [
     { id: "memory", icon: MemoryStick, label: t("memory"), value: formatMemory(server.memoryMb) },
     { id: "image", icon: Container, label: t("image"), value: imageLabel(egg, server.image) },

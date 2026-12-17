@@ -122,8 +122,11 @@ impl Supervisor {
     async fn adopt(&self) {
         let Some(runtime) = &self.inner.runtime else { return };
         match runtime.running().await {
-            Ok(ids) => {
-                for id in ids {
+            Ok(servers) => {
+                for (id, stop) in servers {
+                    if !stop.is_empty() {
+                        lock(&self.inner.stops).insert(id.clone(), stop);
+                    }
                     self.report(&id, ServerPhase::Online, "");
                     self.watch(id);
                 }
