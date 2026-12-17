@@ -8,8 +8,9 @@ and [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Machines: add a machine from the console, which shows a one-time
-  `demand-agent join` command; the machine's page shows its status, hardware,
-  memory and disk usage and load, and removing it revokes its certificate.
+  `demand-agent join` command; machines are listed with their OS logo, and a
+  machine's page shows CPU load, memory, disk and uptime, its system and agent
+  details, and removing it revokes its certificate.
 - `demand-agent`: enrols with a token that pins the gateway's CA, then keeps a
   mutual-TLS gRPC session with heartbeats and reconnects with backoff
   (3.3 MB binary, about 5 MB RSS).

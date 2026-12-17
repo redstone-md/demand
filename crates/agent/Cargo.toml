@@ -26,4 +26,5 @@ sha2 = "0.10"
 sysinfo = { version = "0.40", default-features = false, features = ["system", "disk"] }
 tokio = { version = "1", features = ["rt", "macros", "time", "fs", "signal", "net"] }
 tokio-stream = "0.1"
+tower = { version = "0.5", default-features = false, features = ["util"] }
 tonic = { version = "0.14", default-features = false, features = ["channel", "codegen"] }

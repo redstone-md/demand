@@ -113,6 +113,7 @@ fn facts(facts: Facts, agent_version: String) -> MachineFacts {
     MachineFacts {
         hostname: facts.hostname,
         os: facts.os,
+        distribution: facts.distribution,
         kernel: facts.kernel,
         arch: facts.arch,
         cpus: facts.cpus,
@@ -120,6 +121,7 @@ fn facts(facts: Facts, agent_version: String) -> MachineFacts {
         disk_bytes: facts.disk_bytes,
         runtime,
         agent_version,
+        boot_time: i64::try_from(facts.boot_time).unwrap_or_default(),
     }
 }
 

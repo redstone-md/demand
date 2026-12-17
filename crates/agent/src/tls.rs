@@ -14,7 +14,10 @@ use rustls::{ClientConfig, DigitallySignedStruct, RootCertStore, SignatureScheme
 use rustls_pki_types::pem::PemObject;
 use rustls_pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use sha2::{Digest, Sha256};
+use tonic::codegen::http::Uri;
+use tonic::codegen::http::uri::Scheme;
 use tonic::transport::{Channel, Endpoint};
+use tower::{BoxError, Service};
 
 /// Which authority the gateway's certificate must chain to.
 #[derive(Clone, Debug)]
@@ -58,8 +61,26 @@ pub async fn channel(url: &str, trust: Trust, identity: Option<&ClientIdentity>)
         .https_only()
         .enable_http2()
         .wrap_connector(http);
-    let endpoint = Endpoint::from_shared(url.to_owned()).context("the gateway address is not a URL")?;
-    endpoint.connect_with_connector(connector).await.with_context(|| format!("cannot reach the gateway at {url}"))
+    // tonic built with its own TLS (cargo unifies features with the control plane's in a workspace
+    // build) refuses an https endpoint it holds no TLS settings for, so it dials http and this
+    // connector turns the address back to https before the handshake.
+    anyhow::ensure!(url.starts_with("https://"), "the gateway address must start with https://");
+    let target = with_scheme(url.parse().context("the gateway address is not a URL")?, Scheme::HTTP)
+        .map_err(|error| anyhow::anyhow!("the gateway address is not a URL: {error}"))?;
+    let dial = tower::service_fn(move |uri: Uri| {
+        let mut https = connector.clone();
+        async move { https.call(with_scheme(uri, Scheme::HTTPS)?).await }
+    });
+    Endpoint::from(target)
+        .connect_with_connector(dial)
+        .await
+        .with_context(|| format!("cannot reach the gateway at {url}"))
+}
+
+fn with_scheme(uri: Uri, scheme: Scheme) -> Result<Uri, BoxError> {
+    let mut parts = uri.into_parts();
+    parts.scheme = Some(scheme);
+    Ok(Uri::from_parts(parts)?)
 }
 
 /// SHA-256 of a certificate's DER, lowercase hex.

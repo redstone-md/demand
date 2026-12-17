@@ -18,9 +18,12 @@ pub enum MachineRuntime {
 /// What the agent reports when it connects; empty until the first connection.
 #[model]
 #[derive(Clone, Debug, Default, PartialEq)]
+#[serde(default)]
 pub struct MachineFacts {
     pub hostname: String,
     pub os: String,
+    /// The os-release id, such as `ubuntu`; empty on systems without one.
+    pub distribution: String,
     pub kernel: String,
     pub arch: String,
     pub cpus: u32,
@@ -28,6 +31,8 @@ pub struct MachineFacts {
     pub disk_bytes: u64,
     pub runtime: MachineRuntime,
     pub agent_version: String,
+    /// Unix seconds; 0 when unknown.
+    pub boot_time: i64,
 }
 
 /// An enrolled machine as stored.

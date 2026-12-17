@@ -16,3 +16,14 @@ export function formatBytes(bytes: number): string {
 export function formatMoment(seconds: number, locale: string): string {
   return new Date(seconds * 1000).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
+
+/** `273600` → `3d 4h` in the locale's short units; minutes under an hour. */
+export function formatDuration(seconds: number, locale: string): string {
+  const unit = (value: number, name: "day" | "hour" | "minute") =>
+    new Intl.NumberFormat(locale, { style: "unit", unit: name, unitDisplay: "narrow" }).format(value);
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  if (days > 0) return `${unit(days, "day")} ${unit(hours, "hour")}`;
+  if (hours > 0) return `${unit(hours, "hour")} ${unit(Math.floor((seconds % 3600) / 60), "minute")}`;
+  return unit(Math.max(1, Math.floor(seconds / 60)), "minute");
+}

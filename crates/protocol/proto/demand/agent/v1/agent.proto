@@ -50,6 +50,10 @@ message Facts {
   uint64 memory_bytes = 6;
   uint64 disk_bytes = 7;
   Runtime runtime = 8;
+  // The distribution's id from os-release, such as "ubuntu"; empty when unknown.
+  string distribution = 9;
+  // Unix seconds.
+  uint64 boot_time = 10;
 }
 
 // The container runtime the agent picked at start.

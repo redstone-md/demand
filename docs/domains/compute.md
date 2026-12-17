@@ -110,7 +110,7 @@ For cloud VMs the same command will travel in cloud-init user data.
 
 | Message | Direction | When |
 |---|---|---|
-| `Hello` | agent → gateway | first message: host name, OS, kernel, architecture, CPUs, memory, disk, runtime, agent version |
+| `Hello` | agent → gateway | first message: host name, OS and its os-release id, kernel, architecture, CPUs, memory, disk, boot time, runtime, agent version |
 | `Welcome` | gateway → agent | answer to `Hello`, with the heartbeat interval (30 s) |
 | `Heartbeat` | agent → gateway | available memory and disk, load per CPU |
 

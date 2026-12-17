@@ -33,6 +33,8 @@ impl Probe {
             memory_bytes: self.system.total_memory(),
             disk_bytes: self.disk().map(|disk| disk.total_space()).unwrap_or_default(),
             runtime: 0,
+            distribution: System::distribution_id(),
+            boot_time: System::boot_time().unwrap_or_default(),
         };
         facts.set_runtime(runtime());
         facts

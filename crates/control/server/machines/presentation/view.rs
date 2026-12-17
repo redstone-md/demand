@@ -2,6 +2,7 @@
 
 use voltrs::prelude::*;
 
+use crate::app::now;
 use crate::machines::application::MachineState;
 use crate::machines::domain::{EnrolmentToken, MachineFacts};
 
@@ -19,6 +20,8 @@ pub struct MachineView {
     pub disk_available_bytes: Option<u64>,
     /// Load average per CPU from the last heartbeat.
     pub load: Option<f32>,
+    /// Seconds since the machine booted, while connected.
+    pub uptime_seconds: Option<i64>,
 }
 
 impl From<MachineState> for MachineView {
@@ -26,6 +29,8 @@ impl From<MachineState> for MachineView {
         let MachineState { machine, live } = state;
         // A heartbeat has not arrived yet in the first seconds of a connection.
         let reported = live.filter(|status| status.memory_available_bytes > 0);
+        let booted = machine.facts.boot_time;
+        let uptime_seconds = live.filter(|_| booted > 0).map(|_| (now() - booted).max(0));
         Self {
             id: machine.id,
             name: machine.name,
@@ -37,6 +42,7 @@ impl From<MachineState> for MachineView {
             memory_available_bytes: reported.map(|status| status.memory_available_bytes),
             disk_available_bytes: reported.map(|status| status.disk_available_bytes),
             load: reported.map(|status| status.load),
+            uptime_seconds,
         }
     }
 }

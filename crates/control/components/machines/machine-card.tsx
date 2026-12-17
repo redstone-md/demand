@@ -1,9 +1,10 @@
 import type { MachineView } from "@volt/api";
-import { Cpu, HardDrive, MemoryStick, Server } from "lucide-react";
+import { Cpu, HardDrive, MemoryStick } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { formatBytes, formatMoment } from "@/components/machines/format";
+import { OsIcon } from "@/components/machines/os-icon";
 import { MachineStatus } from "@/components/machines/status-badge";
 
 /** One machine in the list: name, host, status, hardware and when it was last online; the card opens it. */
@@ -24,9 +25,7 @@ export function MachineCard({ machine }: { machine: MachineView }) {
         className="flex h-full flex-col gap-4 rounded-2xl border bg-card p-5 transition-colors hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-muted/40" aria-hidden="true">
-            <Server className="size-5 text-muted-foreground" />
-          </span>
+          <OsIcon distribution={facts.distribution} os={facts.os} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-semibold">{machine.name}</h2>
             <p className="truncate text-sm text-muted-foreground">{connected ? `${facts.hostname} · ${facts.os}` : t("waiting")}</p>
