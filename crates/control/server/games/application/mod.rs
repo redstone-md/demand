@@ -17,7 +17,7 @@ use crate::games::domain::{EggOrigin, EggPage, EggRecord, EggRepository, EggSumm
 /// The `imported_by` of built-in eggs.
 const BUILTIN_AUTHOR: &str = "demand";
 
-/// The catalogue of one instance. Importing an egg with a known id replaces it.
+/// The catalogue of one instance. Importing an egg with a known id replaces it, unless that egg is built in or a copy.
 pub struct CatalogService {
     eggs: Arc<dyn EggRepository>,
     fetcher: EggFetcher,
