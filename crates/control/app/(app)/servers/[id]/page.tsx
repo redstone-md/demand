@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
+import { ValueGrid } from "@/components/app/value-grid";
 import { ServerShell } from "@/components/servers/server-shell";
 import { Button } from "@/components/ui/button";
 
@@ -58,16 +59,10 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
           className="lg:col-span-3"
         >
           {variables.length > 0 ? (
-            <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {variables.map((variable) => (
-                <div key={variable.field} className="min-w-0 rounded-lg border bg-muted/40 px-3 py-2">
-                  <dt className="truncate text-xs text-muted-foreground">{variable.name}</dt>
-                  <dd className="truncate font-mono text-sm" title={variable.value}>
-                    {variable.value || "—"}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <ValueGrid
+              className="xl:grid-cols-4"
+              values={variables.map((v) => ({ id: v.field, label: v.name, value: v.value }))}
+            />
           ) : (
             <TileEmpty>{egg ? t("noVariables") : t("eggGone")}</TileEmpty>
           )}

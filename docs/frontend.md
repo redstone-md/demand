@@ -38,6 +38,7 @@ Not yet translated: sign-in, sign-up, password reset, settings and admin pages.
 | Navigation | `lib/nav.ts` | groups by domain; labels are catalogue keys |
 | Domain pages | `app/(app)/{libraries,machines,storage}` | shadcn `empty`; loaders in `server/console` until each domain module lands |
 | Server pages | `app/(app)/servers/**`, `components/servers/*`, `components/games/game-art.tsx` | header with game banner and icon, route-based tabs; settings use `ActionForm` `groups`, each a `FormSection` (title and text left, fields in a grid right), after the sectioned form layout of shadcn-studio `form-layout-02` (21st) |
+| Game pages | `app/(app)/games/**`, `components/games/*` | `BannerHeader` (game banner, overlapping icon, title row) is shared by server and game pages; `FactList` (pills) and `ValueGrid` (name and value cells) live in `components/app`; the egg editor is a monospace shadcn `textarea` field of `ActionForm` |
 | Landing | `components/site/landing/*` | hero structure from the upstash.com hero (21st Sites), React Bits `ShinyText` and `SpotlightCard` |
 
 ## React Bits

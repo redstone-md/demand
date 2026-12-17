@@ -5,7 +5,7 @@ pub mod domain;
 mod infrastructure;
 mod presentation;
 
-use voltrs::App;
+use voltrs::{App, AppHandle};
 
 use crate::app::{Module, Services};
 use application::{CatalogService, EggFetcher};
@@ -30,6 +30,8 @@ impl Module for GamesModule {
 
     fn register(&self, app: App, services: &Services) -> App {
         let fetcher = EggFetcher::new().expect("the HTTP client builds with static settings");
-        app.state(Games { catalog: CatalogService::new(infrastructure::eggs(services), fetcher) })
+        app.state(Games { catalog: CatalogService::new(infrastructure::eggs(services), fetcher) }).on_start(
+            |app: AppHandle| async move { app.state::<Games>().catalog.seed(infrastructure::BUILTIN_EGGS).await },
+        )
     }
 }

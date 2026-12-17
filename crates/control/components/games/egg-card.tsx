@@ -2,22 +2,32 @@ import { deleteEgg, type EggSummary } from "@volt/api";
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
+import Link from "volt-rs/link";
 
 import { GameIcon } from "@/components/games/game-art";
+import { OriginBadge } from "@/components/games/origin-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-/** One egg of the catalogue: name, author, format, default image and its variable count. */
+/** One egg of the catalogue: name, author, origin, default image and its variable count; the card opens it. */
 export function EggCard({ egg, canManage }: { egg: EggSummary; canManage: boolean }) {
   const t = useTranslations("games");
   return (
-    <li className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-5">
+    <li className="relative flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-5 transition-colors hover:border-primary/50">
       <div className="flex items-start gap-3">
         <GameIcon name={egg.name} seed={egg.id} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-semibold">{egg.name}</h2>
+          <h2 className="truncate font-semibold">
+            {/* The link covers the card; the remove button sits above it. */}
+            <Link href={`/games/${egg.id}`} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50">
+              {egg.name}
+            </Link>
+          </h2>
           <p className="truncate text-sm text-muted-foreground">{egg.author}</p>
         </div>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <OriginBadge origin={egg.origin} />
         <Badge variant="secondary" className="font-mono">
           {egg.format}
         </Badge>
@@ -28,8 +38,8 @@ export function EggCard({ egg, canManage }: { egg: EggSummary; canManage: boolea
           {egg.image ?? "—"}
         </span>
         <span className="shrink-0">{t("variables", { count: egg.variables })}</span>
-        {canManage && (
-          <Form action={deleteEgg} className="-my-1 shrink-0">
+        {canManage && egg.origin !== "builtin" && (
+          <Form action={deleteEgg} className="relative z-10 -my-1 shrink-0">
             <input type="hidden" name="id" value={egg.id} />
             <Button
               type="submit"
