@@ -4,6 +4,8 @@
 
 **English** · [Русский](README.ru.md)
 
+[![CI](https://img.shields.io/github/actions/workflow/status/redstone-md/demand/ci.yml?branch=main&label=CI)](https://github.com/redstone-md/demand/actions)
+
 Demand runs game and voice servers only while people play. A server sleeps as
 an encrypted snapshot in your own storage, wakes when a friend connects, and
 shuts down when nobody is online, so free cloud credits or a small VPS last
@@ -16,6 +18,7 @@ or use the hosted version.
 
 - [Features](#features)
 - [Status](#status)
+- [Quick start](#quick-start)
 - [Project structure](#project-structure)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
@@ -34,23 +37,40 @@ or use the hosted version.
 
 ## Status
 
-Design stage. The architecture is in [docs/](docs/); the code comes next,
-following the [roadmap](docs/roadmap.md).
+Early development. The control plane runs (accounts, sign-in, admin area);
+game servers, the agent and the edge come next, following the
+[roadmap](docs/roadmap.md). The architecture is in [docs/](docs/).
+
+## Quick start
+
+Prerequisites: Rust 1.88+, Node.js 22.
+
+```bash
+git clone https://github.com/redstone-md/demand.git
+cd demand/crates/control
+npm install
+npm run ui
+npm run dev
+```
+
+Then open http://localhost:3000. Details: [docs/getting-started.md](docs/getting-started.md).
 
 ## Project structure
 
 ```
 crates/
 ├── control/    # volt.rs app: React UI and Rust domains
-├── agent/      # runs eggs on game machines, players, snapshots
-├── edge/       # stable address, wake on join, TCP/UDP relay
-├── protocol/   # messages between control, agent and edge
-├── providers/  # cloud and storage adapters
-└── saas/       # billing and marketplace, hosted edition only
+├── agent/      # (planned) runs eggs on game machines, players, snapshots
+├── edge/       # (planned) stable address, wake on join, TCP/UDP relay
+├── protocol/   # (planned) messages between control, agent and edge
+├── providers/  # (planned) cloud and storage adapters
+└── saas/       # (planned) billing and marketplace, hosted edition only
 ```
 
 ## Documentation
 
+- [Getting started](docs/getting-started.md)
+- [Configuration](docs/configuration.md)
 - [Architecture](docs/architecture.md)
 - [Editions](docs/editions.md)
 - [Deployment](docs/deployment.md)
@@ -63,8 +83,9 @@ crates/
 
 1. Create a branch: `feature/short-description` ([Conventional Branch](https://conventional-branch.github.io/)).
 2. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `feat(agent): add a2s player query`.
-3. Update `docs/`, `CHANGELOG.md` and both READMEs when behaviour changes.
-4. Open a pull request into `main`.
+3. Run `cargo fmt --all --check`, `cargo clippy --workspace -- -D warnings` and `npm run typecheck` in `crates/control`.
+4. Update `docs/`, `CHANGELOG.md` and both READMEs when behaviour changes.
+5. Open a pull request into `main`.
 
 ## License
 
