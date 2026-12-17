@@ -48,6 +48,7 @@ export function PowerTile({ server, machines }: { server: ServerView; machines: 
             </p>
           )}
           {(label === "offline" || label === "installing") && <TileEmpty>{t("firstStart")}</TileEmpty>}
+          {(label === "online" || isTransitional(label)) && <TileEmpty>{t("killHint")}</TileEmpty>}
         </>
       )}
     </BentoTile>
