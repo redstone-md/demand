@@ -251,8 +251,15 @@ impl MachineService {
     /// Hands a newly connected agent the commands kept while its machine was waking.
     pub async fn deliver_queued(&self, id: &str) {
         let Some(outbound) = self.live.outbound(id) else { return };
-        for message in self.live.take_queued(id) {
-            let _ = outbound.send(Ok(message)).await;
+        let mut queued = self.live.take_queued(id).into_iter();
+        while let Some(message) = queued.next() {
+            if let Err(failed) = outbound.send(Ok(message)).await {
+                // The agent went away: keep the rest for its next connection.
+                for message in failed.0.into_iter().chain(queued) {
+                    self.live.enqueue(id, message);
+                }
+                return;
+            }
         }
     }
 

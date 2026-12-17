@@ -68,16 +68,19 @@ server whose machine is offline leaves its files on that machine.
 
 ### Automatic placement
 
-A server placed automatically has no machine until its first start. Start
-then picks the cheapest x86 machine type, across all of the owner's cloud
-accounts, with room for the server's memory and 512 MiB for the system,
-creates it with a 16 GB disk, and queues the start until the agent enrols.
-Only the owner can make that first start, since the machine is billed to their
-clouds, and one start at a time creates it. The machine sleeps and wakes with
-the server, and deleting the server deletes the machine first: if that fails,
-the server stays so the delete can be retried. Switching an automatic server to a chosen machine keeps the cloud
-machine; delete it from Clouds when its files are no longer needed. A later
-memory increase does not resize the machine yet.
+A server placed automatically has no machine until its first start. Start then
+picks the cheapest x86 machine type, across all of the owner's cloud accounts,
+with room for the server's memory and 512 MiB for the system, creates it with
+a 16 GB disk, and queues the start until the agent enrols. Only the owner can
+make that first start, since the machine is billed to their clouds, and one
+start at a time creates it. The machine sleeps and wakes with the server, and
+deleting the server deletes the machine first: if that fails, the server stays
+so the delete can be retried. Switching an automatic server to a chosen
+machine, or to none, keeps the cloud machine, and so does deleting it while
+another server also runs there; delete the machine from Clouds when its files
+are no longer needed. A server whose machine was already deleted from Clouds
+deletes without error. A later memory increase does not resize the machine
+yet.
 
 The server forms show the machine that would be picked for the memory typed,
 its hourly price while playing, the monthly price of its disk while it sleeps,

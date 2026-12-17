@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use demand_eggs::Egg;
 use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer, control_message};
-use voltrs::{Error, Result};
+use voltrs::{Error, Result, log};
 
 pub use settings::{
     DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT, ServerDraft, owner_editable,
@@ -77,14 +77,15 @@ impl ServerService {
         machines: &MachineService,
     ) -> Result<Server> {
         let egg = present(egg)?;
-        let general = draft.settle(egg)?;
+        let mut general = draft.settle(egg)?;
+        // An automatic server keeps the machine made for it; switching to it starts without one. The
+        // stored record is read again so a machine placed meanwhile is not dropped.
+        let stored = self.servers.get(&server.id).await?.ok_or_else(Error::not_found)?;
+        if general.auto_placed {
+            general.machine_id = stored.machine_id.filter(|_| stored.auto_placed);
+        }
         self.check_placement(&server.owner_id, &server.id, &general, machines).await?;
-        // An automatic server keeps the machine made for it; switching to it starts without one.
-        let machine_id = match general.auto_placed {
-            true if server.auto_placed => server.machine_id.clone(),
-            true => None,
-            false => general.machine_id,
-        };
+        let machine_id = general.machine_id;
         let server = Server {
             name: general.name,
             egg_name: egg.name.clone(),
@@ -132,7 +133,11 @@ impl ServerService {
     pub async fn delete(&self, viewer: &User, server: &Server, machines: &MachineService) -> Result<()> {
         let Some(machine_id) = &server.machine_id else { return self.servers.delete(&server.id).await };
         if server.auto_placed && self.servers.count_on(machine_id).await? <= 1 {
-            machines.release(viewer, machine_id).await?;
+            match machines.release(viewer, machine_id).await {
+                // Already deleted from Clouds.
+                Err(error) if error.status() == voltrs::StatusCode::NOT_FOUND => {}
+                other => other?,
+            }
             return self.servers.delete(&server.id).await;
         }
         self.servers.delete(&server.id).await?;
@@ -177,7 +182,13 @@ impl ServerService {
         let placed = Server { machine_id: Some(machine_id.clone()), updated_at: now(), ..current };
         if let Err(error) = self.servers.update(&placed, SettingsPart::General).await {
             // Unrecorded, the machine would bill with nothing pointing at it.
-            let _ = machines.release(viewer, &machine_id).await;
+            if let Err(cleanup) = machines.release(viewer, &machine_id).await {
+                log::error(&format!(
+                    "machine {machine_id} of server {} left running: {}",
+                    server.id,
+                    cleanup.message()
+                ));
+            }
             return Err(error);
         }
         Ok(machine_id)
@@ -212,7 +223,7 @@ impl ServerService {
         general: &General,
         machines: &MachineService,
     ) -> Result<()> {
-        if general.auto_placed && !machines.can_provision(owner_id).await? {
+        if general.auto_placed && general.machine_id.is_none() && !machines.can_provision(owner_id).await? {
             return Err(Error::validation([("machine", "Connect a cloud account first")]));
         }
         let Some(machine_id) = &general.machine_id else { return Ok(()) };
