@@ -38,8 +38,9 @@ or use the hosted version.
 ## Status
 
 Early development. The control plane runs accounts, the game catalogue and
-server settings; machines enrol with `demand-agent` and stay connected. Running
-games on them, snapshots and the edge come next, following the
+server settings; machines enrol with `demand-agent` and run games in Docker,
+and AWS machines are created from the console, sleep when idle and wake on
+start. Snapshots and the edge come next, following the
 [roadmap](docs/roadmap.md). The architecture is in [docs/](docs/).
 
 ## Quick start
@@ -65,7 +66,7 @@ crates/
 ├── eggs/       # Pterodactyl and Pelican eggs parsed into one model
 ├── edge/       # (planned) stable address, wake on join, TCP/UDP relay
 ├── protocol/   # gRPC schema between the agent and the gateway
-├── providers/  # (planned) cloud and storage adapters
+├── providers/  # cloud adapters: AWS EC2; storage adapters next
 └── saas/       # (planned) billing and marketplace, hosted edition only
 ```
 

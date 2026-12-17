@@ -4,7 +4,7 @@
 
 - Control plane on volt.rs with SQLite, English and Russian UI.
 - Agent with the built-in runtime and the Docker runtime.
-- Own machines and one cloud: GCP (Compute Engine, spot VMs).
+- Own machines and one cloud: AWS EC2 (done: create, sleep and wake on start); spot instances next.
 - Eggs: Minecraft Java (vanilla, Paper, Fabric), TeamSpeak 3.
 - Snapshots to S3-compatible storage and local disk.
 - Sleep on idle, start from the UI, libraries with swap.
@@ -16,7 +16,7 @@
 
 - Edge with `minecraft`, `bedrock` and `first-contact` wake handlers.
 - Google Drive, Dropbox, OneDrive.
-- Second and third clouds: Hetzner, Yandex Cloud; then Azure, AWS, Oracle.
+- More clouds: GCP, Hetzner, Yandex Cloud; then Azure and Oracle.
 - Full egg catalog import with overlays for the most played games.
 - Budgets with credit projection.
 - TrueNAS, CasaOS, Umbrel, Proxmox templates.

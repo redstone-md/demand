@@ -14,12 +14,14 @@ export function runLabel(server: Pick<ServerView, "machineId" | "run">): RunLabe
 }
 
 /** Phases that end on their own; pages refresh quickly while a server is in one. */
-export const isTransitional = (label: RunLabel) => label === "installing" || label === "starting" || label === "stopping";
+export const isTransitional = (label: RunLabel) =>
+  label === "waking" || label === "installing" || label === "starting" || label === "stopping";
 
 const DOT: Record<RunLabel, string> = {
   noMachine: "bg-muted-foreground/50",
   machineOffline: "bg-muted-foreground/50",
   offline: "bg-muted-foreground/50",
+  waking: "bg-primary/60",
   installing: "bg-primary/60",
   starting: "bg-primary/60",
   stopping: "bg-primary/60",

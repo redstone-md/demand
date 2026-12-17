@@ -13,34 +13,87 @@ accounts. The `demand-agent` on each machine runs the games.
 
 ## Provider adapters
 
-Each cloud implements one trait in `crates/providers`:
+Each cloud implements one trait in `crates/providers` (`demand-providers`):
 
 ```rust
 #[async_trait]
 pub trait ComputeProvider: Send + Sync {
-    async fn offers(&self, need: &MachineNeed) -> Result<Vec<Offer>>;   // types, regions, prices
-    async fn create(&self, spec: &VmSpec) -> Result<VmHandle>;          // with cloud-init
+    async fn verify(&self) -> Result<()>;                    // the key works in this region
+    fn offers(&self) -> &'static [Offer];                    // machine types Demand offers
+    async fn create(&self, spec: &VmSpec) -> Result<VmHandle>;
     async fn start(&self, vm: &VmHandle) -> Result<()>;
     async fn stop(&self, vm: &VmHandle) -> Result<()>;
-    async fn delete(&self, vm: &VmHandle) -> Result<()>;
+    async fn delete(&self, vm: &VmHandle) -> Result<()>;     // a VM already gone is not an error
     async fn status(&self, vm: &VmHandle) -> Result<VmStatus>;
 }
 ```
 
-`VmSpec` carries the machine type, region, disk, spot flag and the cloud-init
-script that installs the agent with a one-time enrolment token. Prices come
-from the provider's pricing API where one exists, and from a maintained table
-otherwise.
+`VmSpec` carries the name, machine type, disk size, the first-boot script and
+the Demand machine id. Errors are `Denied` (the key or region is refused),
+`Gone`, `Unsupported` and `Api`.
 
 Order of adapters: see [roadmap.md](../roadmap.md).
 
+### AWS
+
+`provider::aws::Aws` talks to EC2 with `aws-sdk-ec2` and a static key:
+
+- `verify` calls `DescribeInstances`, which free-plan accounts may call; their
+  organisation policy can deny `DescribeRegions` and every region but one.
+- The image is the newest Canonical Ubuntu 24.04 for the type's architecture
+  (`amd64` or `arm64`).
+- Instances join the security group `demand-game-servers` in the default VPC,
+  created on first use, which opens TCP and UDP 1024–65535.
+- The root disk is gp3 and is deleted with the instance; IMDSv2 is required;
+  tags are `Name` and `demand:machine`.
+- Offers: `t3.micro`–`t3.large`, `c7i-flex.large`, `m7i-flex.large`,
+  `t4g.small`–`t4g.large`.
+
+`AWS_ENDPOINT_URL_EC2` points the adapter at another endpoint, such as
+LocalStack. The ignored test `crates/providers/tests/ec2.rs` creates, stops
+and deletes a `t3.micro`:
+
+```bash
+DEMAND_TEST_AWS_KEY_ID=… DEMAND_TEST_AWS_SECRET=… DEMAND_TEST_AWS_REGION=eu-north-1 \
+  cargo test -p demand-providers --test ec2 -- --ignored
+```
+
+### Cloud accounts and machines
+
+The `clouds` module of the control plane (`server/clouds/`) stores accounts
+and the machines it created:
+
+- An account is a provider, a region, an access key id and the secret, sealed
+  with AES-256-GCM under the master key (`MASTER_KEY`, or a key file created
+  with mode 0600 at `MASTER_KEY_FILE`). Without a master key clouds are off.
+  Changing the master key makes stored secrets unreadable.
+- Creating a machine issues an enrolment token, creates the VM with a
+  first-boot script and records the VM under the token's id, which becomes
+  the machine id when the agent enrols. If creation fails, the token is revoked.
+- The first-boot script installs Docker if it is missing, downloads the agent
+  from `AGENT_DOWNLOAD_URL`, runs `demand-agent join` and installs a systemd
+  unit for `demand-agent run`.
+- Removing the machine, or revoking its token before it enrols, deletes the VM.
+
+### Sleep and wake
+
+A cloud machine sleeps while no server runs on it:
+
+- Starting a server on a sleeping machine starts the VM and queues the start
+  command; the server shows *Waking machine*. The gateway hands queued
+  commands to the agent after `Welcome`. Stop cancels a queued start.
+- When the last server on a cloud machine stops or fails, the VM is stopped.
+  Only its disk is billed while it sleeps.
+
+The control plane must be reachable from the cloud: the VM downloads the agent
+from `APP_URL` and dials `GATEWAY_URL`.
+
 ### Credentials
 
-Owners create a narrow role in their cloud and paste its key, following a
-per-provider guide. Keys are encrypted with a per-organisation data key, which
-is encrypted with the instance master key (envelope encryption). Self-hosted
-keeps the master key in a file or an environment variable; SaaS keeps it in a
-KMS.
+Owners create a narrow IAM user in their cloud and paste its key, following
+the guide on the Connect page. Self-hosted keeps the master key in a file or an
+environment variable; SaaS will keep a per-organisation data key sealed by a
+KMS key (envelope encryption).
 
 ## Agent
 

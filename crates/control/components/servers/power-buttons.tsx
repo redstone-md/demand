@@ -28,7 +28,8 @@ export function PowerButtons({ server }: { server: Pick<ServerView, "id" | "mach
       {running
         ? [
             label !== "stopping" && button("stop", <Square />, t("stop"), "default"),
-            button("kill", <Skull />, t("kill"), "outline", "text-danger hover:bg-destructive/15 hover:text-foreground"),
+            label !== "waking" &&
+              button("kill", <Skull />, t("kill"), "outline", "text-danger hover:bg-destructive/15 hover:text-foreground"),
           ]
         : button("start", <Play />, t("start"), "default")}
     </div>

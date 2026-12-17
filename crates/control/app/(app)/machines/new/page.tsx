@@ -1,9 +1,10 @@
 import { addMachine, type JoinCommand, type PageProps } from "@volt/api";
-import { ArrowLeft, Download, KeyRound, Play, Terminal } from "lucide-react";
+import { ArrowLeft, Cloud, Download, KeyRound, Play, Terminal } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { PageHeader } from "@/components/app/page-header";
+import { StepList } from "@/components/app/step-list";
 import { ActionForm } from "@/components/forms/action-form";
 import { CommandBlock } from "@/components/machines/command-block";
 import { formatMoment } from "@/components/machines/format";
@@ -46,11 +47,18 @@ export default function AddMachinePage({ data }: PageProps<"/machines/new">) {
         title={t("title")}
         description={t("lead")}
         actions={
-          <Button asChild variant="outline">
-            <Link href="/machines">
-              <ArrowLeft /> {t("back")}
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link href="/machines">
+                <ArrowLeft /> {t("back")}
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/machines/new/cloud">
+                <Cloud /> {t("inCloud")}
+              </Link>
+            </Button>
+          </>
         }
       />
       <div className="grid items-start gap-3.5 lg:grid-cols-5">
@@ -62,24 +70,7 @@ export default function AddMachinePage({ data }: PageProps<"/machines/new">) {
             result={issued}
           />
         </section>
-        <ol className="grid gap-3.5 lg:col-span-2">
-          {steps.map((step, index) => (
-            <li key={step.id} className="flex gap-3 rounded-2xl border bg-card p-5">
-              <span
-                className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/40 text-sm font-semibold tabular-nums"
-                aria-hidden="true"
-              >
-                {index + 1}
-              </span>
-              <div className="min-w-0 space-y-1">
-                <h2 className="flex items-center gap-2 font-semibold">
-                  <step.icon className="size-4 text-muted-foreground" aria-hidden="true" /> {step.title}
-                </h2>
-                <p className="text-sm leading-relaxed text-muted-foreground">{step.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <StepList steps={steps} className="lg:col-span-2" />
       </div>
     </div>
   );

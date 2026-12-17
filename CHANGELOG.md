@@ -7,6 +7,13 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Clouds: connect an AWS account with an access key, whose secret is sealed
+  with the master key, and create machines in it from the console. A cloud
+  machine installs Docker and the agent on first boot and enrols itself; it
+  sleeps when its last server stops and wakes when a server starts, which the
+  server shows as *Waking machine*. The Clouds page lists accounts and cloud
+  machines with Wake, Sleep and Delete.
+- `demand-providers` crate: the `ComputeProvider` trait and the EC2 adapter.
 - Starting servers: a server is placed on one of its owner's machines with a
   port, and Start, Stop and Kill run it there. The agent installs the game
   with the egg's script, patches `properties` and plain config files, runs the

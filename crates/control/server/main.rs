@@ -3,6 +3,7 @@
 mod app;
 mod auth;
 mod cache;
+mod clouds;
 mod config;
 mod console;
 mod db;

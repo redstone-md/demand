@@ -72,6 +72,7 @@ impl gateway_server::Gateway for Gateway {
         let attached = self.service.connected(&machine.id, &facts, outbound.clone()).await.map_err(status)?;
         let welcome = Welcome { machine_id: machine.id.clone(), heartbeat_seconds: HEARTBEAT_SECONDS };
         let _ = outbound.send(Ok(ControlMessage { body: Some(control_message::Body::Welcome(welcome)) })).await;
+        self.service.deliver_queued(&machine.id).await;
         tokio::spawn(session(self.service.clone(), machine.id, attached, inbound, outbound));
         Ok(Response::new(Box::pin(ReceiverStream::new(receiver))))
     }

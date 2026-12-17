@@ -30,7 +30,9 @@ impl Module for MachinesModule {
 
     #[cfg(feature = "sql")]
     fn migrations(&self) -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-        infrastructure::migrations()
+        let mut migrations = infrastructure::migrations();
+        migrations.extend(crate::clouds::migrations());
+        migrations
     }
 
     fn register(&self, app: App, services: &Services) -> App {
@@ -42,7 +44,10 @@ impl Module for MachinesModule {
             stores.samples,
             services.config.gateway_url.clone(),
         );
-        app.state(Machines { service: Arc::new(service), port: services.config.gateway_port })
+        let service = Arc::new(service);
+        // Clouds power machines, so they are wired here: the fleet wakes cloud machines through them.
+        let app = crate::clouds::register(app, services, service.clone());
+        app.state(Machines { service, port: services.config.gateway_port })
             .task(infrastructure::gateway::run)
             .task(infrastructure::pruning::run)
     }

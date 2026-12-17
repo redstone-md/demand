@@ -1,3 +1,4 @@
+import { cloudsEn } from "./clouds/en";
 import { machinesEn } from "./machines/en";
 import { serversEn } from "./servers/en";
 
@@ -9,6 +10,7 @@ export const en = {
     games: "Games",
     libraries: "Libraries",
     machines: "Machines",
+    clouds: "Clouds",
     storage: "Storage",
     settings: "Settings",
     admin: "Admin",
@@ -89,6 +91,7 @@ export const en = {
     emptyText: "Put several games on one machine sized for the one you play; starting another swaps them.",
   },
   machines: machinesEn,
+  clouds: cloudsEn,
   storage: {
     title: "Storage",
     lead: "Backends for world snapshots taken on every stop.",

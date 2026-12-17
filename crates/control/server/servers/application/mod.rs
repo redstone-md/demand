@@ -140,10 +140,14 @@ impl ServerService {
         machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StopServer(stop)) }).await
     }
 
-    /// Where the server is: `None` without a machine or while the machine is offline.
-    pub fn run(&self, server: &Server, machines: &MachineService) -> Option<ServerRun> {
-        let machine_id = server.machine_id.as_deref()?;
-        machines.live().server_run(machine_id, &server.id).map(|run| run.unwrap_or_else(ServerRun::offline))
+    /// Where the server is: `None` without a machine or while a machine Demand cannot start is offline.
+    /// On a sleeping cloud machine the server is stopped, and Start wakes the machine.
+    pub async fn run(&self, server: &Server, machines: &MachineService) -> Result<Option<ServerRun>> {
+        let Some(machine_id) = server.machine_id.as_deref() else { return Ok(None) };
+        if let Some(run) = machines.live().server_run(machine_id, &server.id) {
+            return Ok(Some(run.unwrap_or_else(ServerRun::offline)));
+        }
+        Ok(machines.can_wake(machine_id).await?.then(ServerRun::offline))
     }
 
     /// The machine must be the owner's, and the port free on it.

@@ -42,8 +42,9 @@ export function PowerTile({ server, machines }: { server: ServerView; machines: 
               {t("failedText", { detail: server.run.detail })}
             </p>
           )}
+          {label === "waking" && <TileEmpty>{t("wakingText")}</TileEmpty>}
           {label === "installing" && <TileEmpty>{t("firstStart")}</TileEmpty>}
-          {(label === "online" || isTransitional(label)) && <TileEmpty>{t("killHint")}</TileEmpty>}
+          {(label === "online" || (isTransitional(label) && label !== "waking")) && <TileEmpty>{t("killHint")}</TileEmpty>}
         </>
       )}
     </BentoTile>

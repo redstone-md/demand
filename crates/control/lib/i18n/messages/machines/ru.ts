@@ -24,6 +24,7 @@ export const machinesRu: typeof machinesEn = {
     title: "Добавить машину",
     lead: "Любая Linux-машина с агентом: VPS, домашний сервер или NAS.",
     back: "Машины",
+    inCloud: "Создать в облаке",
     name: "Название машины",
     nameHint: "Видно в консоли, например «Домашний сервер» или «Hetzner CX22».",
     submit: "Создать команду подключения",

@@ -22,6 +22,7 @@ export const machinesEn = {
     title: "Add a machine",
     lead: "Any Linux machine with the agent: a VPS, a home server or a NAS.",
     back: "Machines",
+    inCloud: "Create in a cloud",
     name: "Machine name",
     nameHint: "Shown in the console, such as Home server or Hetzner CX22.",
     submit: "Create join command",

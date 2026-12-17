@@ -56,6 +56,8 @@ pub struct ProcessUsage {
 #[serde(rename_all = "lowercase")]
 pub enum RunPhase {
     Offline,
+    /// The start waits for its machine, which is being started in its cloud.
+    Waking,
     Installing,
     Starting,
     Online,
@@ -121,6 +123,20 @@ pub trait MachineRepository: Send + Sync {
     /// Stores what the agent reported and when; a removed machine stays removed.
     async fn seen(&self, id: &str, facts: Option<&MachineFacts>, at: i64) -> Result<()>;
     async fn delete(&self, id: &str) -> Result<()>;
+}
+
+/// Powers machines that sleep between sessions, such as cloud instances. Machines it does not know,
+/// such as a home server, are left alone.
+#[async_trait]
+pub trait Waker: Send + Sync {
+    /// Whether Demand can start this machine when it is offline.
+    async fn can_wake(&self, machine_id: &str) -> Result<bool>;
+    /// Starts the machine; false when Demand cannot.
+    async fn wake(&self, machine_id: &str) -> Result<bool>;
+    /// Stops the machine once nothing runs on it.
+    async fn sleep(&self, machine_id: &str) -> Result<()>;
+    /// Deletes what backed a machine that was removed.
+    async fn removed(&self, machine_id: &str) -> Result<()>;
 }
 
 #[async_trait]

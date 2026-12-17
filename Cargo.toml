@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/agent", "crates/control", "crates/eggs", "crates/protocol"]
+members = ["crates/agent", "crates/control", "crates/eggs", "crates/protocol", "crates/providers"]
 
 [profile.release]
 lto = true

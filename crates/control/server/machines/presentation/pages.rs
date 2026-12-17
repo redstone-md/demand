@@ -6,6 +6,8 @@ use super::view::{MachineView, TokenView};
 use crate::app::{now, page_query};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::clouds::Clouds;
+use crate::clouds::presentation::view::CloudMachineView;
 use crate::machines::Machines;
 use crate::machines::application::{HistoryRange, TOKEN_TTL_SECONDS};
 use crate::machines::domain::HistoryPoint;
@@ -31,6 +33,8 @@ struct MachinePage {
     /// The span `history` covers, from `?range=`.
     range: HistoryRange,
     history: Vec<HistoryPoint>,
+    /// The cloud instance behind the machine, if Demand created it in a cloud.
+    cloud: Option<CloudMachineView>,
 }
 
 #[loader("/machines", guard = signed_in)]
@@ -55,5 +59,15 @@ async fn detail(ctx: Ctx) -> Result<MachinePage> {
     let machine: MachineView = service.visible(&viewer, &id).await?.into();
     let range = HistoryRange::parse(page_query(&ctx, "range").as_deref());
     let history = service.history().read(&machine.id, range, now()).await?;
-    Ok(MachinePage { viewer, machine, range, history })
+    let cloud = match &ctx.state::<Clouds>().service {
+        Some(clouds) => match clouds.machine(&viewer, &machine.id).await? {
+            Some((cloud, account)) => {
+                let status = clouds.status(&cloud, &account).await;
+                Some(CloudMachineView::new(cloud, Some(&account), status, true))
+            }
+            None => None,
+        },
+        None => None,
+    };
+    Ok(MachinePage { viewer, machine, range, history, cloud })
 }

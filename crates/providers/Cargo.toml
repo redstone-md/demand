@@ -1,0 +1,16 @@
+[package]
+name = "demand-providers"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Cloud adapters that create, start, stop and delete the machines Demand runs games on."
+publish = false
+
+[dependencies]
+async-trait = "0.1"
+aws-sdk-ec2 = "1.291"
+base64 = "0.22"
+thiserror = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

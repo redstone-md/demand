@@ -13,3 +13,6 @@ crates/control/components/FuzzyText.tsx
 crates/control/components/Grainient.tsx
 crates/control/components/ShinyText.tsx
 crates/control/components/SpotlightCard.tsx
+
+# Agent binaries served to cloud machines; built locally, not committed.
+crates/control/public/downloads/

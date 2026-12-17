@@ -1,11 +1,14 @@
 import { removeMachine, type PageProps } from "@volt/api";
-import { ArrowLeft, Bot, Clock, Cpu, HardDrive, Info, MemoryStick, PlugZap, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Bot, Clock, Cloud, Cpu, HardDrive, Info, MemoryStick, PlugZap, Trash2, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 import Link from "volt-rs/link";
 
 import { BentoTile } from "@/components/app/bento-tile";
 import { DetailList } from "@/components/app/detail-list";
+import { InstanceActions } from "@/components/clouds/instance-actions";
+import { InstanceBadge } from "@/components/clouds/instance-badge";
+import { InstanceDetails } from "@/components/clouds/instance-details";
 import { FormSection } from "@/components/forms/form-section";
 import { formatBytes, formatDuration, formatMoment, formatShare } from "@/components/machines/format";
 import { HistorySection } from "@/components/machines/history-section";
@@ -29,6 +32,7 @@ function usage(total: number, available?: number | null) {
 export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
   const t = useTranslations("machines.detail");
   const machines = useTranslations("machines");
+  const clouds = useTranslations("clouds");
   const locale = useLocale();
   useAutoRefresh(HEARTBEAT_SECONDS);
   const { machine } = data;
@@ -132,6 +136,16 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
           />
         </BentoTile>
       </div>
+
+      {data.cloud && (
+        <BentoTile title={clouds("tile.title")} icon={Cloud}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <InstanceBadge state={data.cloud.state} />
+            <InstanceActions machine={data.cloud} />
+          </div>
+          <InstanceDetails machine={data.cloud} withAccount />
+        </BentoTile>
+      )}
 
       <div className="rounded-2xl border border-destructive/40 bg-card p-5 sm:p-6">
         <FormSection title={t("dangerTitle")} description={t("dangerText")} icon={TriangleAlert}>
