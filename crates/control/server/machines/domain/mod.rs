@@ -1,0 +1,94 @@
+//! Machines: computers that run games through `demand-agent`, and the one-time tokens that enrol them.
+
+use async_trait::async_trait;
+use voltrs::prelude::*;
+
+/// The container runtime an agent reported.
+#[model]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MachineRuntime {
+    /// The agent has not connected yet, or did not say.
+    #[default]
+    Unknown,
+    Docker,
+    Builtin,
+}
+
+/// What the agent reports when it connects; empty until the first connection.
+#[model]
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MachineFacts {
+    pub hostname: String,
+    pub os: String,
+    pub kernel: String,
+    pub arch: String,
+    pub cpus: u32,
+    pub memory_bytes: u64,
+    pub disk_bytes: u64,
+    pub runtime: MachineRuntime,
+    pub agent_version: String,
+}
+
+/// An enrolled machine as stored.
+#[derive(Clone, Debug)]
+pub struct Machine {
+    pub id: String,
+    pub owner_id: String,
+    pub name: String,
+    /// SHA-256 of the client certificate issued at enrolment, hex; the gateway finds the machine by it.
+    pub certificate_sha256: String,
+    pub facts: MachineFacts,
+    /// Unix seconds.
+    pub enrolled_at: i64,
+    /// The last connect or disconnect; `None` before the first connection.
+    pub last_seen_at: Option<i64>,
+}
+
+/// A token that enrols one machine. Only the hash of its secret is stored.
+#[derive(Clone, Debug)]
+pub struct EnrolmentToken {
+    pub id: String,
+    pub owner_id: String,
+    /// The name the machine gets.
+    pub name: String,
+    pub secret_sha256: String,
+    pub created_at: i64,
+    pub expires_at: i64,
+}
+
+/// The gateway's certificate authority, PEM.
+#[derive(Clone, Debug)]
+pub struct StoredAuthority {
+    pub certificate_pem: String,
+    pub key_pem: String,
+}
+
+#[async_trait]
+pub trait MachineRepository: Send + Sync {
+    async fn insert(&self, machine: &Machine) -> Result<()>;
+    async fn get(&self, id: &str) -> Result<Option<Machine>>;
+    async fn by_certificate(&self, sha256: &str) -> Result<Option<Machine>>;
+    async fn list(&self, owner_id: &str) -> Result<Vec<Machine>>;
+    /// Stores what the agent reported and when; a removed machine stays removed.
+    async fn seen(&self, id: &str, facts: Option<&MachineFacts>, at: i64) -> Result<()>;
+    async fn delete(&self, id: &str) -> Result<()>;
+}
+
+#[async_trait]
+pub trait TokenRepository: Send + Sync {
+    async fn insert(&self, token: &EnrolmentToken) -> Result<()>;
+    /// Unexpired tokens of an owner, newest first.
+    async fn pending(&self, owner_id: &str, now: i64) -> Result<Vec<EnrolmentToken>>;
+    async fn get(&self, id: &str) -> Result<Option<EnrolmentToken>>;
+    /// Removes and returns the unexpired token with this secret hash, so it works once even under races.
+    async fn take(&self, secret_sha256: &str, now: i64) -> Result<Option<EnrolmentToken>>;
+    async fn delete(&self, id: &str) -> Result<()>;
+}
+
+#[async_trait]
+pub trait AuthorityRepository: Send + Sync {
+    async fn load(&self) -> Result<Option<StoredAuthority>>;
+    /// Stores the authority unless one exists; returns the one that is stored afterwards.
+    async fn init(&self, authority: &StoredAuthority) -> Result<StoredAuthority>;
+}

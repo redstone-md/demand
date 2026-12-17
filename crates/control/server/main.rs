@@ -7,6 +7,7 @@ mod config;
 mod console;
 mod db;
 mod games;
+mod machines;
 mod mail;
 mod modules;
 mod servers;

@@ -32,6 +32,8 @@ interface ActionFormProps<Input, Output> {
   block?: boolean;
   className?: string;
   children?: ReactNode;
+  /** Shown under the form after a successful action that returns data, such as a command to copy. */
+  result?: (output: Output) => ReactNode;
 }
 
 /**
@@ -48,6 +50,7 @@ export function ActionForm<Input, Output>({
   block = false,
   className,
   children,
+  result,
 }: ActionFormProps<Input, Output>) {
   const [state, dispatch, pending, error] = useActionState(action, null);
   // React resets a form after its action; keeping what was typed lets a failed submit be corrected in place.
@@ -127,6 +130,7 @@ export function ActionForm<Input, Output>({
           {button}
         </>
       )}
+      {state && !error && result?.(state as Output)}
     </form>
   );
 }
