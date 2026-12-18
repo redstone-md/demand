@@ -32,6 +32,7 @@ const ITEMS: Record<string, CrumbLabel> = {
   "/servers": "server",
   "/machines": "machine",
   "/games": "gameItem",
+  "/servers/new": "gameItem",
 };
 
 interface Crumb {
