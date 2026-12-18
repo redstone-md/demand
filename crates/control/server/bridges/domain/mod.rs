@@ -1,0 +1,105 @@
+//! Bridges: a machine of the owner that listens on a public port for one server running elsewhere, relays
+//! players to it, and wakes it when they knock. Optional: a server without a bridge is reached at its
+//! own machine's address.
+
+mod state;
+mod wake;
+
+use async_trait::async_trait;
+use voltrs::prelude::*;
+
+pub use state::bridge_state;
+pub use wake::WakeLimiter;
+
+/// How the bridge reaches the game's machine.
+#[model]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum BridgeMode {
+    /// The bridge dials the game's machine at the address it connects to the gateway from.
+    #[default]
+    Direct,
+    /// The game's machine dials out to the bridge, for a machine behind NAT; TCP only.
+    Tunnel,
+}
+
+/// Which protocols the bridge relays on its port.
+#[model]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum BridgeTransport {
+    #[default]
+    Tcp,
+    Udp,
+    TcpUdp,
+}
+
+impl BridgeMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Direct => "direct",
+            Self::Tunnel => "tunnel",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "direct" => Some(Self::Direct),
+            "tunnel" => Some(Self::Tunnel),
+            _ => None,
+        }
+    }
+}
+
+impl BridgeTransport {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Tcp => "tcp",
+            Self::Udp => "udp",
+            Self::TcpUdp => "tcp_udp",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "tcp" => Some(Self::Tcp),
+            "udp" => Some(Self::Udp),
+            "tcp_udp" => Some(Self::TcpUdp),
+            _ => None,
+        }
+    }
+
+    pub fn has_udp(self) -> bool {
+        matches!(self, Self::Udp | Self::TcpUdp)
+    }
+}
+
+/// One server's bridge, as stored.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bridge {
+    pub server_id: String,
+    /// The owner's machine that listens for players.
+    pub machine_id: String,
+    /// The bridge machine's port players connect to.
+    pub port: u16,
+    pub transport: BridgeTransport,
+    pub mode: BridgeMode,
+    /// The host name or IP players use; `None` takes the address the bridge connects to the gateway from.
+    pub public_host: Option<String>,
+    /// Unix seconds.
+    pub updated_at: i64,
+}
+
+#[async_trait]
+pub trait BridgeRepository: Send + Sync {
+    async fn get(&self, server_id: &str) -> Result<Option<Bridge>>;
+    /// Creates or replaces the bridge of `bridge.server_id`.
+    async fn save(&self, bridge: &Bridge) -> Result<()>;
+    async fn delete(&self, server_id: &str) -> Result<()>;
+    /// Bridges that listen on `machine_id`.
+    async fn on_machine(&self, machine_id: &str) -> Result<Vec<Bridge>>;
+    /// Every bridge, for finding those whose game runs on a machine; servers move between machines.
+    async fn all(&self) -> Result<Vec<Bridge>>;
+    /// The server whose bridge listens on `port` of `machine_id`, if any.
+    async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>>;
+}

@@ -62,6 +62,7 @@ impl gateway_server::Gateway for Gateway {
             .await
             .map_err(status)?
             .ok_or_else(|| Status::permission_denied(REMOVED))?;
+        let address = request.remote_addr().map(|address| address.ip().to_canonical());
         let mut inbound = request.into_inner();
         let hello = match tokio::time::timeout(HELLO_WAIT, inbound.message()).await {
             Ok(Ok(Some(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }))) => hello,
@@ -69,10 +70,11 @@ impl gateway_server::Gateway for Gateway {
         };
         let facts = facts(hello.facts.unwrap_or_default(), hello.agent_version);
         let (outbound, receiver) = mpsc::channel(16);
-        let attached = self.service.connected(&machine.id, &facts, outbound.clone()).await.map_err(status)?;
+        let attached = self.service.connected(&machine.id, &facts, address, outbound.clone()).await.map_err(status)?;
         let welcome = Welcome { machine_id: machine.id.clone(), heartbeat_seconds: HEARTBEAT_SECONDS };
         let _ = outbound.send(Ok(ControlMessage { body: Some(control_message::Body::Welcome(welcome)) })).await;
         self.service.deliver_queued(&machine.id).await;
+        self.service.ready(&machine.id);
         tokio::spawn(session(self.service.clone(), machine.id, attached, inbound, outbound));
         Ok(Response::new(Box::pin(ReceiverStream::new(receiver))))
     }
@@ -119,6 +121,9 @@ async fn session(
                 }
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::BackupUpdate(update)) })) => {
                     service.backup_answered(&id, update);
+                }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::WakeRequest(wake)) })) => {
+                    service.wake_requested(&id, &wake.server_id);
                 }
                 Ok(Some(_)) => {}
                 _ => break,

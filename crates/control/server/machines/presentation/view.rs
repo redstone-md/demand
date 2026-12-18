@@ -26,6 +26,8 @@ pub struct MachineView {
     pub processes: Vec<ProcessUsage>,
     /// Seconds since the machine booted, while connected.
     pub uptime_seconds: Option<i64>,
+    /// How many servers this machine is the bridge of.
+    pub bridge_for: u32,
 }
 
 impl From<MachineState> for MachineView {
@@ -50,6 +52,7 @@ impl From<MachineState> for MachineView {
             cpu: last.as_ref().map(|beat| beat.cpu),
             processes: last.map(|beat| beat.processes).unwrap_or_default(),
             uptime_seconds,
+            bridge_for: 0,
         }
     }
 }

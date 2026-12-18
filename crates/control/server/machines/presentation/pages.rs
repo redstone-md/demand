@@ -6,6 +6,7 @@ use super::view::{MachineView, TokenView};
 use crate::app::{now, page_query};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::bridges::Bridges;
 use crate::clouds::Clouds;
 use crate::clouds::presentation::view::CloudMachineView;
 use crate::machines::Machines;
@@ -41,7 +42,10 @@ struct MachinePage {
 async fn list(ctx: Ctx) -> Result<MachinesPage> {
     let viewer = current_user(&ctx)?;
     let service = &ctx.state::<Machines>().service;
-    let machines = service.list(&viewer).await?.into_iter().map(MachineView::from).collect();
+    let mut machines: Vec<MachineView> = service.list(&viewer).await?.into_iter().map(MachineView::from).collect();
+    for machine in &mut machines {
+        machine.bridge_for = bridge_count(&ctx, &machine.id).await?;
+    }
     let tokens = service.pending(&viewer).await?.into_iter().map(TokenView::from).collect();
     Ok(MachinesPage { viewer, machines, tokens })
 }
@@ -56,7 +60,8 @@ async fn detail(ctx: Ctx) -> Result<MachinePage> {
     let viewer = current_user(&ctx)?;
     let id = ctx.param("id").unwrap_or_default().to_owned();
     let service = &ctx.state::<Machines>().service;
-    let machine: MachineView = service.visible(&viewer, &id).await?.into();
+    let mut machine: MachineView = service.visible(&viewer, &id).await?.into();
+    machine.bridge_for = bridge_count(&ctx, &machine.id).await?;
     let range = HistoryRange::parse(page_query(&ctx, "range").as_deref());
     let history = service.history().read(&machine.id, range, now()).await?;
     let cloud = match &ctx.state::<Clouds>().service {
@@ -70,4 +75,10 @@ async fn detail(ctx: Ctx) -> Result<MachinePage> {
         None => None,
     };
     Ok(MachinePage { viewer, machine, range, history, cloud })
+}
+
+/// How many servers machine `id` is the bridge of.
+async fn bridge_count(ctx: &Ctx, id: &str) -> Result<u32> {
+    let count = ctx.state::<Bridges>().service.count_on(id).await?;
+    Ok(u32::try_from(count).unwrap_or(u32::MAX))
 }
