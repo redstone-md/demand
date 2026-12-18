@@ -159,8 +159,9 @@ fn write(dir: &Dir, path: &str, content: &[u8]) -> Outcome {
 fn make_folder(dir: &Dir, path: &str) -> Outcome {
     let relative = entry(path)?;
     dir.create_dir(&relative).map_err(|error| explain(path, error))?;
-    let folder = dir.open_dir(&relative).map_err(|error| explain(path, error))?;
-    give_to_game(&folder.into_std_file()).map_err(|error| explain(path, error))?;
+    // `open_dir` gives an `O_PATH` handle, which cannot change owners; a read-only open of the folder can.
+    let folder = dir.open(&relative).map_err(|error| explain(path, error))?;
+    give_to_game(&folder.into_std()).map_err(|error| explain(path, error))?;
     Ok(file_reply::Result::Done(true))
 }
 
@@ -246,6 +247,8 @@ mod tests {
         let listed = op(&root, file_request::Op::List(ListFiles { path: String::new() }));
         let file_reply::Result::List(list) = listed else { panic!("root listing failed") };
         assert!(list.entries.iter().all(|entry| entry.kind() == FileKind::Link));
+        let folder = op(&root, file_request::Op::MakeFolder(demand_protocol::v1::MakeFolder { path: "new".into() }));
+        assert_eq!(folder, file_reply::Result::Done(true));
         std::fs::remove_dir_all(&base).unwrap();
     }
 }
