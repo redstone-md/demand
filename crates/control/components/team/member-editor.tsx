@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useServerText } from "@/lib/i18n/server-text";
 
 import { errorText, fieldsOf, type RightsValue } from "./rights";
 import { RightsPicker } from "./rights-picker";
@@ -32,6 +33,7 @@ export function MemberEditor({ member, servers, canGrantOwnership, open, onClose
   const [rights, setRights] = useState<RightsValue>(() => fieldsOf(member.rights));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+  const text = useServerText();
 
   const save = async () => {
     setPending(true);
@@ -41,7 +43,7 @@ export function MemberEditor({ member, servers, canGrantOwnership, open, onClose
       onClose();
       router.refresh();
     } catch (failure) {
-      setError(errorText(failure));
+      setError(text(errorText(failure)));
     } finally {
       setPending(false);
     }
@@ -49,7 +51,7 @@ export function MemberEditor({ member, servers, canGrantOwnership, open, onClose
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl" closeLabel={t("members.close")}>
         <DialogHeader>
           <DialogTitle>{t("members.editTitle", { name: member.name })}</DialogTitle>
           <DialogDescription>{member.email}</DialogDescription>

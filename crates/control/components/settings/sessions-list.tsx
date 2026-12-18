@@ -1,12 +1,15 @@
 import { revokeOtherSessions, revokeSession, type Session } from "@volt/api";
+import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
+import { useLocale } from "volt-rs/navigation";
 
 import { Button } from "@/components/ui/button";
 
-const formatTime = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
-
 export function SessionsList({ sessions, current }: { sessions: Session[]; current: string }) {
+  const t = useTranslations("settings.devices");
+  const locale = useLocale();
+  const formatTime = (seconds: number) =>
+    new Date(seconds * 1000).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
   return (
     <div className="space-y-4">
       <ul className="divide-y rounded-md border text-sm">
@@ -15,14 +18,15 @@ export function SessionsList({ sessions, current }: { sessions: Session[]; curre
             <div className="min-w-0">
               <p className="truncate">{session.userAgent}</p>
               <p className="text-xs text-muted-foreground">
-                Signed in {formatTime(session.createdAt)} UTC{session.id === current && " · this device"}
+                {t("signedIn", { time: formatTime(session.createdAt) })}
+                {session.id === current && ` · ${t("current")}`}
               </p>
             </div>
             {session.id !== current && (
               <Form action={revokeSession}>
                 <input type="hidden" name="id" value={session.id} />
                 <Button type="submit" variant="ghost" size="sm">
-                  Revoke
+                  {t("revoke")}
                 </Button>
               </Form>
             )}
@@ -32,7 +36,7 @@ export function SessionsList({ sessions, current }: { sessions: Session[]; curre
       {sessions.length > 1 && (
         <Form action={revokeOtherSessions}>
           <Button type="submit" variant="outline" size="sm">
-            Sign out other devices
+            {t("revokeOthers")}
           </Button>
         </Form>
       )}
