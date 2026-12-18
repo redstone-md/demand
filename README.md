@@ -34,6 +34,7 @@ or use the hosted version.
 - **Plugins and mods from Modrinth:** search, install with dependencies, update, turn off and remove them from the server's page; each download is checked against its hash.
 - **Backups where you want them:** encrypted restic-compatible snapshots after each stop and on demand, to S3, R2, B2, MinIO, a local disk, Google Drive, Dropbox, OneDrive, Yandex Disk or the included Demand storage; SFTP comes next.
 - **Restore without Demand:** `demand-restore` brings a server's backups back from its recovery kit and your storage, even if the Demand instance or its host is gone.
+- **Team access by invite:** invite friends by link to sign up, with presets from Player to Owner or chosen permissions per server; the account that invited you cannot be removed by you.
 - **Several games, one machine:** keep all worlds, run one at a time, swap to another game when the current one is idle.
 - **Small footprint:** no Docker on dedicated machines; the agent targets 15 MB of RAM, so a 1 vCPU / 1 GB VM is enough.
 - **One-click install:** Unraid, TrueNAS, CasaOS, Umbrel, Proxmox and Docker Compose.

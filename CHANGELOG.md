@@ -7,6 +7,21 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Team access: owners invite people by email on the new Team page with a
+  preset (Player, Operator, Admin, Co-owner, Owner) or custom permissions over
+  servers, machines, clouds, storage, domains and members, for all servers or
+  chosen ones. The single-use link works for 7 days, is emailed when
+  `SMTP_URL` is set and is always shown to copy; pending invites can be
+  renewed or revoked. The link opens a sign-up form with the address locked,
+  or attaches the access to an existing account after sign-in. Members are
+  listed with their access and last visit, and can be edited or removed with
+  effect on their next request. Nobody can remove or change the account that
+  invited them, or the first account. An Owner grant from an instance admin
+  makes the member an instance admin too. Every loader and action checks the
+  member's permission; shared resources are marked with their owner, and
+  actions on someone else's server go to its console log with the member's
+  name. See `docs/domains/identity.md`.
+- Admin: a Registration setting, invite only or open.
 - Bridges: an optional Bridge section in a server's settings makes one of the
   owner's online machines listen on a public port for that server and relay
   TCP, UDP or both to it. The game machine's agent dials out and keeps 1 to 4
@@ -180,6 +195,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Registration is invite only by default: on an instance that already has an
+  account, sign-up and OAuth sign-up of unknown addresses need an invite link.
+  Switch to open registration on the admin page.
 - The top bar of signed-in pages is opaque with a bottom rule and shows the
   current page as breadcrumbs, instead of an empty translucent strip that
   banners scrolled through.

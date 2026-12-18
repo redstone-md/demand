@@ -7,14 +7,14 @@ The control plane reads environment variables. In development, copy
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `3000` | Port of the web UI |
-| `APP_URL` | `http://localhost:3000` | Public origin, used in OAuth callbacks and email links |
+| `APP_URL` | `http://localhost:3000` | Public origin, used in OAuth callbacks, email links and invite links; set it to the address people open, or invite links will not work |
 | `DATABASE_URL` | SQLite file at `data/app.db` | `sqlite://…`, `postgres://…` or `mysql://…`; the matching cargo feature must be compiled in |
 | `REDIS_URL` | unset | Sessions and rate limits in Redis; needs the `redis` feature |
 | `VOLT_SECRET` | unset | 32+ random bytes that encrypt the session cookie; required by `volt start` |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | unset | GitHub sign-in; callback `$APP_URL/auth/github/callback` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | Google sign-in; callback `$APP_URL/auth/google/callback` |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | unset | Discord sign-in; callback `$APP_URL/auth/discord/callback` |
-| `SMTP_URL` | unset | Outgoing email, e.g. `smtps://user:password@smtp.example.com:465`; without it emails go to the log |
+| `SMTP_URL` | unset | Outgoing email, e.g. `smtps://user:password@smtp.example.com:465`; without it emails go to the log, and team invites are only shown as a link to copy |
 | `MAIL_FROM` | `Demand <no-reply@localhost>` | Sender of outgoing email |
 | `TRUST_PROXY` | unset | `1` to read client addresses from `X-Forwarded-For` for rate limits |
 | `GATEWAY_PORT` | `8443` | Port of the agent gateway (gRPC over TLS) |
