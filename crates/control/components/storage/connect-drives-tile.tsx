@@ -1,0 +1,60 @@
+import type { DriveOption } from "@volt/api";
+import { Cloud, CloudCog } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import { BentoTile } from "@/components/app/bento-tile";
+import { Button } from "@/components/ui/button";
+
+interface ConnectDrivesTileProps {
+  drives: DriveOption[];
+  /** Admins see which variables enable a drive that is not set up. */
+  admin: boolean;
+}
+
+/** Consumer clouds connected with OAuth; a drive without an app on this instance is shown disabled. */
+export function ConnectDrivesTile({ drives, admin }: ConnectDrivesTileProps) {
+  const t = useTranslations("storage.drives");
+  const kinds = useTranslations("storage.kinds");
+  return (
+    <BentoTile title={t("title")} icon={CloudCog}>
+      <p className="text-xs leading-relaxed text-muted-foreground">{t("lead")}</p>
+      <ul className="grid gap-2">
+        {drives.map((drive) => {
+          const hintId = `drive-${drive.kind}-hint`;
+          return (
+            <li key={drive.kind} className="grid gap-1 rounded-xl border p-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <Cloud className="size-4 text-muted-foreground" aria-hidden="true" />
+                  {kinds(drive.kind)}
+                </span>
+                {drive.enabled ? (
+                  <Button asChild size="sm" variant="outline">
+                    {/* A full page load: the route redirects to the provider's consent page. */}
+                    <a href={drive.connectPath} aria-label={`${t("connect")}: ${kinds(drive.kind)}`}>
+                      {t("connect")}
+                    </a>
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="outline" disabled aria-describedby={hintId}>
+                    {t("connect")}
+                  </Button>
+                )}
+              </div>
+              {!drive.enabled && (
+                <p id={hintId} className="text-xs text-muted-foreground">
+                  {t("notSetUp")}{" "}
+                  {admin && (
+                    <span className="break-all font-mono">
+                      {t("adminHint", { prefix: drive.envPrefix, uri: drive.redirectUri })}
+                    </span>
+                  )}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </BentoTile>
+  );
+}
