@@ -9,6 +9,7 @@ export const machinesRu: typeof machinesEn = {
   addMachine: "Добавить машину",
   online: "В сети",
   offline: "Не в сети",
+  bridgeFor: "{count, plural, one {Мост для # сервера} other {Мост для # серверов}}",
   waiting: "Ждём подключения агента",
   onlineSince: "В сети с {time}",
   lastSeen: "Был в сети {time}",

@@ -1,3 +1,4 @@
+import { bridgeEn } from "./bridge.en";
 import { consoleEn } from "./console.en";
 
 /** English texts of the server pages. */
@@ -79,6 +80,7 @@ export const serversEn = {
   },
   tabs: { label: "Server sections", overview: "Overview", console: "Console", settings: "Settings", game: "Game", files: "Files", properties: "Properties", plugins: "Plugins", mods: "Mods", backups: "Backups" },
   console: consoleEn,
+  bridge: bridgeEn,
   idle: {
     players: "Players",
     online: "{online} online",

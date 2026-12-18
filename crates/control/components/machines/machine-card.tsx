@@ -5,6 +5,7 @@ import Link from "volt-rs/link";
 
 import { formatBytes, formatMoment } from "@/components/machines/format";
 import { OsIcon } from "@/components/machines/os-icon";
+import { BridgeBadge } from "@/components/machines/bridge-badge";
 import { MachineStatus } from "@/components/machines/status-badge";
 
 /** One machine in the list: name, host, status, hardware and when it was last online; the card opens it. */
@@ -30,7 +31,10 @@ export function MachineCard({ machine }: { machine: MachineView }) {
             <h2 className="truncate font-semibold">{machine.name}</h2>
             <p className="truncate text-sm text-muted-foreground">{connected ? `${facts.hostname} · ${facts.os}` : t("waiting")}</p>
           </div>
-          <MachineStatus online={machine.online} />
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <MachineStatus online={machine.online} />
+            <BridgeBadge count={machine.bridgeFor} />
+          </div>
         </div>
         {connected && (
           <dl className="grid grid-cols-3 gap-2 text-xs">

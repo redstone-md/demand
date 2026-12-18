@@ -7,6 +7,7 @@ export const machinesEn = {
   addMachine: "Add machine",
   online: "Online",
   offline: "Offline",
+  bridgeFor: "{count, plural, one {Bridge for # server} other {Bridge for # servers}}",
   waiting: "Waiting for the agent to connect",
   onlineSince: "Online since {time}",
   lastSeen: "Last seen {time}",
