@@ -5,7 +5,7 @@ use anyhow::Result;
 use rustic_core::repofile::{SnapshotFile, SnapshotId};
 use rustic_core::{KeepOptions, LimitOption, Open, PruneOptions, Repository};
 
-use super::repository::rustic;
+use demand_backup_core::rustic;
 
 /// Forgets what retention drops and prunes when something was forgotten; returns how many were forgotten.
 pub fn apply<S: Open>(repository: &Repository<S>, keep: u32) -> Result<u32> {

@@ -38,6 +38,14 @@ and [Semantic Versioning](https://semver.org/).
   Local disks are read per machine, and a reading older than ten minutes no
   longer refuses a backup. `SnapshotList.repository_bytes` is optional, so
   an older agent's missing size is not taken for an empty repository.
+- `demand-restore`: a standalone tool that restores a server's backups from
+  its recovery kit when the Demand instance or its host is gone. It lists
+  snapshots, restores the chosen one (the latest by default) into an empty
+  folder with progress and checks the restored file count and bytes against
+  the snapshot. Storage credentials are asked at run time and kept in memory:
+  S3 and Demand storage keys, a local folder, or a browser sign-in to a
+  drive with PKCE through a loopback redirect. Runs unattended with `--kit`,
+  `--server`, `--snapshot`, `--out` and a `list` command.
 - Recovery kit: a JSON download per target and per server with the
   repository locations and passwords, and no storage credentials, for
   restoring without Demand.

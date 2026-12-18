@@ -4,16 +4,14 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use demand_backup_core::{SNAPSHOT_ROOT, Store, rustic};
 use demand_protocol::v1::{SnapshotInfo, TakeSnapshot};
 use rustic_core::repofile::SnapshotFile;
 use rustic_core::{BackupOptions, Excludes, FileType, PathList, SnapshotOptions};
 
 use super::progress::Reporter;
-use super::repository::{Store, rustic};
 use super::{retention, verify};
 
-/// Snapshots record the data under this path, so a restore does not depend on where an agent keeps it.
-pub const SNAPSHOT_ROOT: &str = "/data";
 /// Every agent writes the same host name, so the previous snapshot is found as the parent after a server
 /// moves to another machine.
 const HOST: &str = "demand";
