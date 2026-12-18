@@ -78,9 +78,10 @@ ensure_docker() {
             die "or run this script again with --install-docker"
         fi
         say "installing Docker with get.docker.com"
-        fetch https://get.docker.com "$dir/get-docker.sh"
-        sh "$dir/get-docker.sh"
-        rm -f "$dir/get-docker.sh"
+        # Runs inside $dir, after the cd below.
+        fetch https://get.docker.com get-docker.sh
+        sh get-docker.sh
+        rm -f get-docker.sh
     fi
     if ! docker info >/dev/null 2>&1 && has systemctl; then
         systemctl enable --now docker >/dev/null 2>&1 || true
@@ -111,6 +112,8 @@ set_once() {
 umask 077
 mkdir -p "$dir"
 cd "$dir"
+# Absolute from here on, so the messages below name the real folder.
+dir=$(pwd -P)
 ensure_docker
 
 for file in compose.yaml compose.caddy.yaml compose.postgres.yaml .env.example; do
