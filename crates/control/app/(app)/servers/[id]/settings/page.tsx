@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 
 import { TileEmpty } from "@/components/app/bento-tile";
+import { ServerDomainField } from "@/components/domains/server-domain-field";
 import { FormSection } from "@/components/forms/form-section";
 import { BridgeSettingsForm } from "@/components/servers/bridge-form";
 import { GeneralSettingsForm } from "@/components/servers/server-form";
@@ -25,6 +26,11 @@ export default function ServerSettingsPage({ data }: PageProps<"/servers/[id]/se
           <TileEmpty>{t("detail.eggGone")}</TileEmpty>
         )}
       </div>
+      {data.domain && (
+        <div className="rounded-2xl border bg-card p-5 sm:p-6">
+          <ServerDomainField serverId={server.id} panel={data.domain} />
+        </div>
+      )}
       <div className="rounded-2xl border bg-card p-5 sm:p-6">
         <BridgeSettingsForm server={server} panel={data.bridge} machines={data.machines} ports={data.ports} />
       </div>

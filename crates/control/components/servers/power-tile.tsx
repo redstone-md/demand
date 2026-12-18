@@ -8,8 +8,9 @@ import { isTransitional, RunBadge, runLabel } from "@/components/servers/run-bad
 import { SleepCountdown } from "@/components/servers/sleep-countdown";
 import { Button } from "@/components/ui/button";
 
-/** The hero tile of a server: its phase and address, or what to do before it can start. The buttons sit in the header. */
-export function PowerTile({ server, machines }: { server: ServerView; machines: MachineChoice[] }) {
+/** The hero tile of a server: its phase and connect address (its domain, else its public IP, else the machine), or what to do before it can start. The buttons sit in the header. */
+export function PowerTile(props: { server: ServerView; machines: MachineChoice[]; connect?: string | null }) {
+  const { server, machines, connect } = props;
   const t = useTranslations("servers.detail");
   const tIdle = useTranslations("servers.idle");
   const players = server.players;
@@ -35,10 +36,12 @@ export function PowerTile({ server, machines }: { server: ServerView; machines: 
         </>
       ) : (
         <>
-          {server.machineId ? (
+          {connect || server.machineId ? (
             <div className="grid gap-1">
               <p className="text-sm text-muted-foreground">{t("address")}</p>
-              <p className="font-mono text-sm font-medium">{t("addressValue", { machine: name, port: server.port })}</p>
+              <p className="font-mono text-sm font-medium break-all">
+                {connect ?? t("addressValue", { machine: name, port: server.port })}
+              </p>
             </div>
           ) : (
             <TileEmpty>{t("autoText")}</TileEmpty>

@@ -1,4 +1,5 @@
 import { cloudsEn } from "./clouds/en";
+import { domainsEn } from "./domains/en";
 import { machinesEn } from "./machines/en";
 import { propertiesEn } from "./properties/en";
 import { pluginsEn } from "./plugins/en";
@@ -15,6 +16,7 @@ export const en = {
     machines: "Machines",
     clouds: "Clouds",
     storage: "Storage",
+    domains: "Domains",
     settings: "Settings",
     admin: "Admin",
     users: "Users",
@@ -111,6 +113,7 @@ export const en = {
   machines: machinesEn,
   clouds: cloudsEn,
   storage: storageEn,
+  domains: domainsEn,
   games: {
     title: "Games",
     lead: "Eggs from Pterodactyl and Pelican. Every server starts from one.",
