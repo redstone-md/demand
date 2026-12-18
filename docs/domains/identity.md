@@ -47,12 +47,14 @@ Team page with a preset or custom permissions and a server scope.
   email already verified, and the grant is attached.
 - If the address already has an account, the page asks to sign in and returns
   to the invite to accept it.
-- An invite is bound to its address. A visitor signed in with another account
-  sees the address masked (`f…@example.com`) and is offered to sign out and
-  continue; accepting is refused. OAuth through an invite link creates an
+- An invite is bound to its address, and the account's email must be
+  verified. A visitor signed in with another account sees the address masked
+  (`f…@example.com`) and is offered to sign out and continue; accepting is
+  refused. OAuth through an invite link creates an
   account only when the provider's verified email is the invited one.
 
-Accepting a second invite from the same owner replaces the earlier grant.
+An account holds at most one grant from an owner: accepting a second invite
+from the same owner is refused, so a link cannot raise or lower existing access.
 
 ## Permissions
 
@@ -87,12 +89,19 @@ including future ones, or a list of servers; the scope applies to the
 | Custom | the permissions and servers picked |
 
 Co-owner and Owner always cover all servers. Only the owner, or an Owner
-member, can grant Owner, Co-owner or `members.manage`.
+member, can grant Owner, Co-owner or `members.manage`. Anyone else with
+`members.manage` hands out only permissions they hold, on servers they reach,
+and cannot change their own access. An address that already has access to the
+team, or the inviter's own, cannot be invited again: its access changes
+through editing the member, and a second invite link for it is refused.
 
 An Owner grant from an instance admin also makes the member an instance admin
 while the grant exists. This is how two people run one instance. It does not
 pass further: an Owner invited by that member gets the member's resources, not
 instance admin rights, unless the grantor is an admin in their own right.
+Admins by grant use the admin pages but cannot change stored roles or delete
+accounts; otherwise they could make a lasting admin that removing their grant
+would not take back.
 
 ## Inviter protection
 

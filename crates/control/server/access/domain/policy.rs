@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use voltrs::{Error, Result};
 
-use super::{Actor, Capability, Grant, Rights};
+use super::{Actor, Capability, Grant, Rights, Scope};
 
 /// The invite chain of the whole instance and its first account.
 pub struct MemberPolicy<'a> {
@@ -51,15 +51,29 @@ impl<'a> MemberPolicy<'a> {
         if let Some(reason) = self.protection(actor, &existing.grantee_id) {
             return Err(Error::forbidden(reason));
         }
-        ownership(actor, &existing.grantor_id, &existing.rights)
+        if existing.grantee_id == actor.id() && !actor.is_owner_of(&existing.grantor_id) {
+            return Err(Error::forbidden("You cannot change your own access. Ask an owner."));
+        }
+        may_grant(actor, &existing.grantor_id, &existing.rights)
     }
 }
 
-/// Owners and co-owners, and the right to manage members, are handed out and taken back only by owners.
-pub fn ownership(actor: &Actor, owner_id: &str, rights: &Rights) -> Result<()> {
-    let reaches_team = rights.preset.is_ownership() || rights.capabilities.contains(&Capability::MembersManage);
-    if reaches_team && !actor.is_owner_of(owner_id) {
+/// Checks that `actor` may hand out `rights` in the team of `owner_id`. Owners and co-owners, and the right
+/// to manage members, are handed out and taken back only by owners; anyone else hands out at most what they
+/// hold themselves, on the servers they reach.
+pub fn may_grant(actor: &Actor, owner_id: &str, rights: &Rights) -> Result<()> {
+    if actor.is_owner_of(owner_id) {
+        return Ok(());
+    }
+    if rights.preset.is_ownership() || rights.capabilities.contains(&Capability::MembersManage) {
         return Err(Error::forbidden("Only an owner can grant or change owner, co-owner or member management access."));
+    }
+    let within = rights.capabilities.iter().all(|capability| match (&rights.scope, capability.is_server()) {
+        (Scope::Servers { ids }, true) => ids.iter().all(|id| actor.can(owner_id, *capability, Some(id))),
+        _ => actor.can(owner_id, *capability, None),
+    });
+    if !within {
+        return Err(Error::forbidden("You can only give access you have yourself, on the servers you reach."));
     }
     Ok(())
 }

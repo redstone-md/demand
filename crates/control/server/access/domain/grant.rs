@@ -41,6 +41,9 @@ impl Rights {
     }
 }
 
+/// Why an invite cannot add a second grant between the same accounts.
+pub const ALREADY_MEMBER: &str = "You are already a member of this team. Ask an owner to change your access.";
+
 /// Access of the grantee to the resources of the grantor.
 #[derive(Clone, Debug)]
 pub struct Grant {

@@ -8,6 +8,6 @@ mod repositories;
 
 pub use actor::Actor;
 pub use capability::{Capability, Preset};
-pub use grant::{Grant, Invite, Rights, Scope};
-pub use policy::{MemberPolicy, ownership};
+pub use grant::{ALREADY_MEMBER, Grant, Invite, Rights, Scope};
+pub use policy::{MemberPolicy, may_grant};
 pub use repositories::{GrantRepository, InviteRepository};

@@ -3,7 +3,7 @@
 use voltrs::{Error, Result};
 
 use super::AccessService;
-use crate::access::domain::{Actor, Capability, Grant, Invite, Rights, ownership};
+use crate::access::domain::{ALREADY_MEMBER, Actor, Capability, Grant, Invite, Rights, may_grant};
 use crate::app::now;
 use crate::auth::application::secrets::{digest, random_token};
 use crate::auth::application::validation::{Validator, normalize_email};
@@ -28,11 +28,23 @@ impl AccessService {
     /// Invites `email` into the team of `owner_id` with `rights`.
     pub async fn invite(&self, actor: &Actor, owner: &User, email: &str, rights: Rights) -> Result<IssuedInvite> {
         actor.require(&owner.id, Capability::MembersManage, None)?;
-        ownership(actor, &owner.id, &rights)?;
+        may_grant(actor, &owner.id, &rights)?;
         let email = normalize_email(email);
         Validator::default().email(&email).check()?;
         if email == owner.email {
             return Err(Error::validation([("email", "This is the owner's own address.")]));
+        }
+        if email == actor.user.email {
+            return Err(Error::validation([(
+                "email",
+                "This is your own address. Ask an owner to change your access.",
+            )]));
+        }
+        // An invite would replace nothing: a member's access changes only through editing it.
+        if let Some(existing) = self.accounts.by_email(&email).await?
+            && self.grants.for_grantee(&existing.id).await?.iter().any(|grant| grant.grantor_id == owner.id)
+        {
+            return Err(Error::validation([("email", "This person is already a member. Edit their access instead.")]));
         }
         let token = random_token();
         let at = now();
@@ -89,10 +101,13 @@ impl AccessService {
         if invite.grantor_id == user.id {
             return Err(Error::bad_request("This invite is for your own Demand. Send it to the person you invited."));
         }
-        // The link may have been forwarded or leaked: only the invited address can use it.
-        if !invite.is_for(&user.email) {
+        // The link may have been forwarded or leaked: only the invited, verified address can use it.
+        if !invite.is_for(&user.email) || !user.email_verified {
             let to = invite.masked_email();
             return Err(Error::forbidden(format!("This invite is for {to}; sign in with that account.")));
+        }
+        if self.grants.for_grantee(&user.id).await?.iter().any(|grant| grant.grantor_id == invite.grantor_id) {
+            return Err(Error::conflict(ALREADY_MEMBER));
         }
         let invite = self.invites.take(&invite.token_hash).await?.ok_or_else(|| Error::bad_request(INVALID))?;
         let at = now();
@@ -106,7 +121,7 @@ impl AccessService {
             updated_at: at,
             last_seen_at: None,
         };
-        self.grants.upsert(&grant).await?;
+        self.grants.insert(&grant).await?;
         Ok(grant)
     }
 
@@ -115,14 +130,18 @@ impl AccessService {
     pub async fn register(&self, token: &str, name: &str, password: String) -> Result<User> {
         let (invite, _) = self.preview(token).await?.ok_or_else(|| Error::bad_request(INVALID))?;
         let user = self.accounts.register_invited(name, &invite.email, password).await?;
-        self.accept(token, &user).await?;
+        // A link spent or revoked meanwhile must not leave an account behind that no invite allowed.
+        if let Err(error) = self.accept(token, &user).await {
+            self.accounts.delete(&user.id).await?;
+            return Err(error);
+        }
         Ok(user)
     }
 
     async fn managed_invite(&self, actor: &Actor, id: &str) -> Result<Invite> {
         let invite = self.invites.get(id).await?.ok_or_else(Error::not_found)?;
         actor.require(&invite.grantor_id, Capability::MembersManage, None)?;
-        ownership(actor, &invite.grantor_id, &invite.rights)?;
+        may_grant(actor, &invite.grantor_id, &invite.rights)?;
         Ok(invite)
     }
 

@@ -3,11 +3,11 @@
 use async_trait::async_trait;
 use sea_orm::sea_query::Expr;
 use sea_orm::{ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
-use voltrs::Result;
+use voltrs::{Error, Result};
 
 use super::entity::grant;
 use super::rights::RightsColumns;
-use crate::access::domain::{Grant, GrantRepository, Rights};
+use crate::access::domain::{ALREADY_MEMBER, Grant, GrantRepository, Rights};
 use crate::app::ResultExt;
 
 pub struct SqlGrants {
@@ -53,15 +53,15 @@ impl From<grant::Model> for Grant {
 
 #[async_trait]
 impl GrantRepository for SqlGrants {
-    async fn upsert(&self, stored: &Grant) -> Result<()> {
+    async fn insert(&self, stored: &Grant) -> Result<()> {
         let existing = grant::Entity::find()
             .filter(grant::Column::GrantorId.eq(&stored.grantor_id))
             .filter(grant::Column::GranteeId.eq(&stored.grantee_id))
             .one(&self.db)
             .await
             .or_internal("cannot read the grant")?;
-        if let Some(existing) = existing {
-            return self.set_rights(&existing.id, &stored.rights, stored.updated_at).await;
+        if existing.is_some() {
+            return Err(Error::conflict(ALREADY_MEMBER));
         }
         let columns = RightsColumns::from(&stored.rights);
         let row = grant::ActiveModel {
@@ -77,7 +77,8 @@ impl GrantRepository for SqlGrants {
             updated_at: Set(stored.updated_at),
             last_seen_at: Set(stored.last_seen_at),
         };
-        grant::Entity::insert(row).exec(&self.db).await.or_internal("cannot store the grant")?;
+        // The unique index catches a second accept racing this one.
+        grant::Entity::insert(row).exec(&self.db).await.map_err(|_| Error::conflict(ALREADY_MEMBER))?;
         Ok(())
     }
 

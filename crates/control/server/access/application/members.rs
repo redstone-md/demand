@@ -3,7 +3,7 @@
 use voltrs::{Error, Result};
 
 use super::AccessService;
-use crate::access::domain::{Actor, Grant, MemberPolicy, Rights, ownership};
+use crate::access::domain::{Actor, Grant, MemberPolicy, Rights, may_grant};
 use crate::app::now;
 use crate::auth::domain::User;
 
@@ -34,7 +34,7 @@ impl AccessService {
     /// Replaces the rights of a member; the next request of theirs uses them.
     pub async fn update_member(&self, actor: &Actor, grant_id: &str, rights: Rights) -> Result<Grant> {
         let existing = self.managed_grant(actor, grant_id).await?;
-        ownership(actor, &existing.grantor_id, &rights)?;
+        may_grant(actor, &existing.grantor_id, &rights)?;
         self.grants.set_rights(&existing.id, &rights, now()).await?;
         Ok(Grant { rights, ..existing })
     }

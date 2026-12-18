@@ -6,8 +6,8 @@ use super::{Grant, Invite, Rights};
 /// Grants; there is at most one per grantor and grantee.
 #[async_trait]
 pub trait GrantRepository: Send + Sync {
-    /// Stores the grant, replacing the rights of an existing one between the same accounts.
-    async fn upsert(&self, grant: &Grant) -> Result<()>;
+    /// Stores a new grant; a conflict when the same accounts already have one, which only an edit changes.
+    async fn insert(&self, grant: &Grant) -> Result<()>;
     async fn get(&self, id: &str) -> Result<Option<Grant>>;
     async fn for_grantee(&self, grantee_id: &str) -> Result<Vec<Grant>>;
     /// Every grant, to follow invite chains; teams are small.

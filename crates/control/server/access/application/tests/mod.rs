@@ -1,6 +1,7 @@
 //! Access through the real services, over a fresh SQLite file with every module's migrations.
 
 mod invites;
+mod limits;
 mod members;
 
 use std::sync::Arc;
