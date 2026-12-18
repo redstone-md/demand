@@ -14,6 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use demand_protocol::v1::{ConsoleOutput, ServerPhase, ServerSpec, ServerStatus, agent_message};
@@ -26,6 +27,8 @@ use docker::DockerRuntime;
 use files::own;
 use output::Output;
 
+/// How long the console may keep printing after the process exited.
+const DRAIN: Duration = Duration::from_secs(2);
 const NO_RUNTIME: &str = "this machine has no container runtime yet: install Docker, or wait for the built-in runtime";
 
 /// Shared by the session and the tasks that watch servers.
@@ -188,26 +191,28 @@ impl Supervisor {
             let exited = runtime.exited(&id);
             tokio::pin!(console, exited);
             let mut last = String::new();
+            let mut take = |lines: Vec<String>| {
+                for line in lines.iter().map(|line| line.trim()).filter(|line| telling(line)) {
+                    last = line.chars().take(300).collect();
+                    if supervisor.phase(&id) == Some(ServerPhase::Starting)
+                        && done.iter().any(|marker| line.contains(marker.as_str()))
+                    {
+                        supervisor.report(&id, ServerPhase::Online, "");
+                    }
+                }
+                supervisor.printed(&id, lines);
+            };
             let exit = loop {
                 tokio::select! {
                     exit = &mut exited => break exit,
-                    Some(chunk) = console.next() => {
-                        let lines = lock(&supervisor.inner.output).push(&id, &chunk);
-                        if !lines.is_empty() {
-                            let output = ConsoleOutput { id: id.clone(), lines: lines.clone() };
-                            let _ = supervisor.inner.updates.send(agent_message::Body::ConsoleOutput(output));
-                        }
-                        for line in lines.iter().map(|line| line.trim()).filter(|line| telling(line)) {
-                            last = line.chars().take(300).collect();
-                            if supervisor.phase(&id) == Some(ServerPhase::Starting)
-                                && done.iter().any(|marker| line.contains(marker.as_str()))
-                            {
-                                supervisor.report(&id, ServerPhase::Online, "");
-                            }
-                        }
-                    }
+                    Some(chunk) = console.next() => take(lock(&supervisor.inner.output).push(&id, &chunk)),
                 }
             };
+            // The log stream ends soon after the process; its last lines often say why it stopped.
+            while let Ok(Some(chunk)) = tokio::time::timeout(DRAIN, console.next()).await {
+                take(lock(&supervisor.inner.output).push(&id, &chunk));
+            }
+            take(lock(&supervisor.inner.output).flush(&id));
             let _ = runtime.discard(&id).await;
             let stopping = supervisor.phase(&id) == Some(ServerPhase::Stopping);
             match exit {
@@ -218,6 +223,14 @@ impl Supervisor {
                 Err(error) => supervisor.report(&id, ServerPhase::Failed, &format!("{error:#}")),
             }
         });
+    }
+
+    /// Sends lines the server printed to the gateway session.
+    fn printed(&self, id: &str, lines: Vec<String>) {
+        if !lines.is_empty() {
+            let output = ConsoleOutput { id: id.to_owned(), lines };
+            let _ = self.inner.updates.send(agent_message::Body::ConsoleOutput(output));
+        }
     }
 
     /// Whether a stop or a removal came while `run` was installing or preparing; reports it stopped if so.
