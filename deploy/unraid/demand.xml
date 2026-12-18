@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Demand</Name>
+  <Repository>ghcr.io/redstone-md/demand:latest</Repository>
+  <Registry>https://github.com/redstone-md/demand/pkgs/container/demand</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/redstone-md/demand/issues</Support>
+  <Project>https://github.com/redstone-md/demand</Project>
+  <Overview>Demand runs game and voice servers only while people play. A server sleeps when nobody is online and wakes when a friend connects. This container is the control plane: the web console, the database and the gateway that agents connect to. Install the Demand Agent template on every machine that should run games, including this one. Set VOLT_SECRET to the output of: openssl rand -base64 48. The first account you create is the admin.</Overview>
+  <Category>GameServers: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/redstone-md/demand/main/deploy/unraid/demand.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/redstone-md/demand/main/crates/control/public/favicon.svg</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Web UI" Target="8080" Default="8080" Mode="tcp" Description="Port of the web console." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Agent gateway" Target="8443" Default="8443" Mode="tcp" Description="Port agents connect to (gRPC over TLS). Must be reachable from every game machine." Type="Port" Display="always" Required="true" Mask="false">8443</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/demand" Mode="rw" Description="SQLite database and master.key. Back this folder up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/demand</Config>
+  <Config Name="VOLT_SECRET" Target="VOLT_SECRET" Default="" Mode="" Description="Required. 32+ random bytes that encrypt session cookies: openssl rand -base64 48" Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="APP_URL" Target="APP_URL" Default="" Mode="" Description="Address you open in the browser, such as http://192.168.1.10:8080. Used in OAuth callbacks and email links." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="GATEWAY_URL" Target="GATEWAY_URL" Default="" Mode="" Description="Address agents dial, shown in the join command. Empty: the APP_URL host on port 8443." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Owner of the files in Data." Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group of the files in Data." Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+  <Config Name="DATABASE_URL" Target="DATABASE_URL" Default="sqlite:///data/app.db?mode=rwc" Mode="" Description="SQLite in Data by default, or postgres://user:password@host:5432/demand." Type="Variable" Display="advanced" Required="false" Mask="false">sqlite:///data/app.db?mode=rwc</Config>
+  <Config Name="MASTER_KEY" Target="MASTER_KEY" Default="" Mode="" Description="Optional. Base64 of 32 bytes that seal cloud account secrets (openssl rand -base64 32). Empty: Data/master.key is created on first start." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="TRUST_PROXY" Target="TRUST_PROXY" Default="" Mode="" Description="1 when a reverse proxy in front sets X-Forwarded-For." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="SMTP_URL" Target="SMTP_URL" Default="" Mode="" Description="Outgoing email, such as smtps://user:password@smtp.example.com:465. Empty: emails go to the log." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="MAIL_FROM" Target="MAIL_FROM" Default="" Mode="" Description="Sender of outgoing email, such as Demand &lt;no-reply@example.com&gt;." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="AGENT_DOWNLOAD_URL" Target="AGENT_DOWNLOAD_URL" Default="" Mode="" Description="Where cloud machines download the agent; {arch} becomes amd64 or arm64." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="GITHUB_CLIENT_ID" Target="GITHUB_CLIENT_ID" Default="" Mode="" Description="GitHub sign-in. Callback: APP_URL/auth/github/callback" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="GITHUB_CLIENT_SECRET" Target="GITHUB_CLIENT_SECRET" Default="" Mode="" Description="GitHub sign-in secret." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="GOOGLE_CLIENT_ID" Target="GOOGLE_CLIENT_ID" Default="" Mode="" Description="Google sign-in. Callback: APP_URL/auth/google/callback" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="GOOGLE_CLIENT_SECRET" Target="GOOGLE_CLIENT_SECRET" Default="" Mode="" Description="Google sign-in secret." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="DISCORD_CLIENT_ID" Target="DISCORD_CLIENT_ID" Default="" Mode="" Description="Discord sign-in. Callback: APP_URL/auth/discord/callback" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="DISCORD_CLIENT_SECRET" Target="DISCORD_CLIENT_SECRET" Default="" Mode="" Description="Discord sign-in secret." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+</Container>

@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1
+# Agent image: a static `demand-agent` that runs games as sibling containers through the host's
+# Docker socket. Build from the repository root: docker build -f deploy/docker/Dockerfile.agent -t demand-agent .
+
+ARG RUST_IMAGE=rust:1-alpine
+ARG RUNTIME_IMAGE=alpine:3
+
+FROM ${RUST_IMAGE} AS build
+RUN apk add --no-cache musl-dev
+WORKDIR /src
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=demand-agent-target,target=/src/target \
+    cargo build --release --locked -p demand-agent \
+ && cp target/release/demand-agent /demand-agent
+
+FROM ${RUNTIME_IMAGE}
+COPY --from=build /demand-agent /usr/local/bin/demand-agent
+COPY --chmod=755 deploy/docker/agent-entrypoint.sh /usr/local/bin/entrypoint
+# Game data is bind-mounted into game containers by the host daemon, so mount this directory at
+# the same path on the host and in the container.
+ENV DEMAND_AGENT_STATE=/var/lib/demand-agent \
+    DEMAND_AGENT_DATA=/var/lib/demand-agent
+# Root, because the Docker socket is root-equivalent anyway and its group id differs per host.
+ENTRYPOINT ["/usr/local/bin/entrypoint"]
+CMD ["run"]

@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1
+# Control plane image: the `demand` binary, its built UI and SQLite in /data.
+# Build from the repository root: docker build -f deploy/docker/Dockerfile.control -t demand .
+
+ARG RUST_IMAGE=rust:1-bookworm
+ARG NODE_IMAGE=node:22-bookworm-slim
+ARG RUNTIME_IMAGE=debian:bookworm-slim
+
+FROM ${NODE_IMAGE} AS node
+
+FROM ${RUST_IMAGE} AS build
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+WORKDIR /src
+COPY crates/control/package.json crates/control/package-lock.json crates/control/
+RUN --mount=type=cache,target=/root/.npm cd crates/control && npm ci
+COPY . .
+# Extra cargo features on top of the default sqlite and memory; empty for none.
+ARG FEATURES=postgres
+# `npm run ui` downloads the React Bits components, which may not be redistributed as source.
+# `volt build` writes .volt/ and builds the default binary; a second build adds FEATURES.
+RUN --mount=type=cache,target=/root/.npm \
+    --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=demand-control-target,target=/src/target \
+    cd crates/control \
+ && npm run ui \
+ && npm run build \
+ && if [ -n "$FEATURES" ]; then cargo build --release --locked -p demand-control --features "$FEATURES"; fi \
+ && mkdir -p /out/app \
+ && cp /src/target/release/demand /out/demand \
+ && cp -r volt.toml public .volt /out/app/ \
+ && rm -rf /out/app/.volt/types
+
+FROM ${RUNTIME_IMAGE}
+# The build stage's CA bundle: the AWS SDK reads the system roots.
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+RUN groupadd --gid 1000 demand \
+ && useradd --uid 1000 --gid demand --no-create-home --home-dir /data --shell /usr/sbin/nologin demand \
+ && mkdir -p /data && chown demand:demand /data
+COPY --from=build /out/demand /usr/local/bin/demand
+COPY --from=build --chown=demand:demand /out/app /app
+COPY --chmod=755 deploy/docker/control-entrypoint.sh /usr/local/bin/entrypoint
+WORKDIR /app
+ENV VOLT_ROOT=/app \
+    PORT=8080 \
+    GATEWAY_PORT=8443 \
+    DATABASE_URL=sqlite:///data/app.db?mode=rwc \
+    MASTER_KEY_FILE=/data/master.key \
+    PUID=1000 \
+    PGID=1000
+VOLUME /data
+EXPOSE 8080 8443
+ENTRYPOINT ["/usr/local/bin/entrypoint"]
+CMD ["demand"]
