@@ -16,7 +16,6 @@ use demand_protocol::v1::{
 };
 
 use super::Supervisor;
-use super::docker::CONTAINER_USER;
 
 /// Larger files cannot be opened in the browser's editor.
 pub const MAX_READ: u64 = 1 << 20;
@@ -152,7 +151,7 @@ fn write(dir: &Dir, path: &str, content: &[u8]) -> Outcome {
     }
     let mut file = dir.create(&relative).map_err(|error| explain(path, error))?;
     io::Write::write_all(&mut file, content).map_err(|error| explain(path, error))?;
-    give_to_game(&file.into_std()).map_err(|error| explain(path, error))?;
+    give_to_game(dir, &file.into_std()).map_err(|error| explain(path, error))?;
     Ok(file_reply::Result::Done(true))
 }
 
@@ -161,7 +160,7 @@ fn make_folder(dir: &Dir, path: &str) -> Outcome {
     dir.create_dir(&relative).map_err(|error| explain(path, error))?;
     // `open_dir` gives an `O_PATH` handle, which cannot change owners; a read-only open of the folder can.
     let folder = dir.open(&relative).map_err(|error| explain(path, error))?;
-    give_to_game(&folder.into_std()).map_err(|error| explain(path, error))?;
+    give_to_game(dir, &folder.into_std()).map_err(|error| explain(path, error))?;
     Ok(file_reply::Result::Done(true))
 }
 
@@ -184,9 +183,16 @@ fn delete(dir: &Dir, path: &str) -> Outcome {
     Ok(file_reply::Result::Done(true))
 }
 
-/// Files the agent creates as root would be read-only to the game.
-fn give_to_game(file: &std::fs::File) -> io::Result<()> {
-    std::os::unix::fs::fchown(file, Some(CONTAINER_USER), Some(CONTAINER_USER))
+/// Files the agent creates as root would be read-only to the game, so a new entry takes the owner of the
+/// server's data directory, which the agent hands to the game's user before the first start.
+fn give_to_game(dir: &Dir, file: &std::fs::File) -> io::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    let owner = dir.open(".")?.into_std().metadata()?;
+    let created = file.metadata()?;
+    if (created.uid(), created.gid()) == (owner.uid(), owner.gid()) {
+        return Ok(());
+    }
+    std::os::unix::fs::fchown(file, Some(owner.uid()), Some(owner.gid()))
 }
 
 fn kind(meta: &Metadata) -> FileKind {

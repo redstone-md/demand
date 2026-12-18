@@ -105,8 +105,9 @@ The agent resolves each path through a handle on the data directory
 (cap-std, `openat2` with `RESOLVE_BENEATH` on Linux): absolute paths, `..`
 and symbolic links that lead outside it are refused, even a link the game
 creates while the request runs. Links are listed but not followed. Files and
-folders the agent creates belong to the game's user (uid 988). The control
-plane also refuses `.` and `..` parts and names with slashes before asking.
+folders the agent creates take the owner of the data directory, the game's
+user (uid 988). The control plane also refuses `.` and `..` parts and names
+with slashes before asking.
 Listing a server that never started shows an empty folder; a folder shows at
 most 5000 entries.
 
