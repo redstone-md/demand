@@ -74,6 +74,7 @@ Inside `crates/control/server/` code is grouped by domain, each with
 | `compute` | [domains/compute.md](domains/compute.md) |
 | `storage` | [domains/storage.md](domains/storage.md) |
 | `networking` | [domains/networking.md](domains/networking.md) |
+| `domains` | [domains/domains.md](domains/domains.md) |
 | `billing`, `partners` (SaaS) | [domains/billing.md](domains/billing.md) |
 
 Domains talk to each other only through their public module API. Provider

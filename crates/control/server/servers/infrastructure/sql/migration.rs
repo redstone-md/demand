@@ -132,7 +132,7 @@ pub struct AddIdlePolicy;
 
 impl MigrationName for AddIdlePolicy {
     fn name(&self) -> &str {
-        "m20261230_000001_add_server_idle_policy"
+        "m20261231_000001_add_server_idle_policy"
     }
 }
 

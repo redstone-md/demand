@@ -29,7 +29,17 @@ and [Semantic Versioning](https://semver.org/).
 - New columns `servers.idle_policy`, `servers.restore_pending`,
   `machines.auto_placement` and `server_bridges.create_machine`, each in a new
   migration.
-
+- Domains, optional: connect a Cloudflare zone with a Zone:DNS:Edit token
+  (sealed with the master key) and give servers a name in it. Demand keeps
+  an A or AAAA record with a 60 s TTL and no proxying, plus
+  `_minecraft._tcp` SRV records for Minecraft Java, pointed at the server's
+  public address. A reconciler applies only the difference after a save,
+  every 15 s for servers whose address moved and every 5 min for all.
+  Demand changes only records commented `managed by Demand <server id>` and
+  refuses names held by other records. A renamed server keeps its old
+  records until the new ones are applied, a zone's token can be replaced
+  with one for the same zone, and changes run under a lock per server. See
+  `docs/domains/domains.md`.
 - Bridges: an optional Bridge section in a server's settings makes one of the
   owner's online machines listen on a public port for that server and relay
   TCP, UDP or both to it. The game machine's agent dials out and keeps 1 to 4

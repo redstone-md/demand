@@ -50,7 +50,7 @@ pub struct AddAutoPlacement;
 
 impl MigrationName for AddAutoPlacement {
     fn name(&self) -> &str {
-        "m20261230_000002_add_machine_auto_placement"
+        "m20261231_000002_add_machine_auto_placement"
     }
 }
 

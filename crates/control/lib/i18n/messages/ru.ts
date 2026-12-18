@@ -1,4 +1,5 @@
 import { cloudsRu } from "./clouds/ru";
+import { domainsRu } from "./domains/ru";
 import { machinesRu } from "./machines/ru";
 import { propertiesRu } from "./properties/ru";
 import { pluginsRu } from "./plugins/ru";
@@ -17,6 +18,7 @@ export const ru: Messages = {
     machines: "Машины",
     clouds: "Облака",
     storage: "Хранилища",
+    domains: "Домены",
     settings: "Настройки",
     admin: "Админка",
     users: "Пользователи",
@@ -113,6 +115,7 @@ export const ru: Messages = {
   machines: machinesRu,
   clouds: cloudsRu,
   storage: storageRu,
+  domains: domainsRu,
   games: {
     title: "Игры",
     lead: "Яйца Pterodactyl и Pelican. Каждый сервер создаётся из одного из них.",

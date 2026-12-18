@@ -70,7 +70,7 @@ pub struct AddCreateMachine;
 
 impl MigrationName for AddCreateMachine {
     fn name(&self) -> &str {
-        "m20261230_000003_add_bridge_create_machine"
+        "m20261231_000003_add_bridge_create_machine"
     }
 }
 

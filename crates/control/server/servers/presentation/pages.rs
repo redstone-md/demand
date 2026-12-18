@@ -8,6 +8,7 @@ use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::bridges::presentation::view::BridgePanel;
 use crate::clouds::presentation::plan::{CloudPlan, plan};
+use crate::domains::presentation::{DomainPanel, panel as domain_panel};
 use crate::games::Games;
 use crate::games::domain::EggSummary;
 use crate::lifecycle::Lifecycle;
@@ -111,6 +112,8 @@ pub(crate) struct ServerDetailPage {
     /// The server's bridge and where players connect.
     bridge: BridgePanel,
     on_demand: OnDemandPanel,
+    /// The server's name in a DNS zone; `None` when domains are off on this instance.
+    domain: Option<DomainPanel>,
 }
 
 #[model]
@@ -197,6 +200,7 @@ pub(crate) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
         has_backup_target,
         activity: ondemand.activity(&server.id),
     };
+    let domain = domain_panel(ctx, &server).await;
     let server = ServerView::new(server, run, players);
     Ok(ServerDetailPage {
         viewer,
@@ -209,6 +213,7 @@ pub(crate) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
         cloud,
         bridge,
         on_demand,
+        domain,
     })
 }
 

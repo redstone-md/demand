@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
 import { ValueGrid } from "@/components/app/value-grid";
 import { OnDemandTile } from "@/components/servers/on-demand-tile";
+import { joined } from "@/components/servers/bridge-form";
 import { PowerTile } from "@/components/servers/power-tile";
 import { ServerShell } from "@/components/servers/server-shell";
 
@@ -28,7 +29,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
   return (
     <ServerShell server={server} egg={egg} tab="overview">
       <div className="grid items-start gap-3.5 lg:grid-cols-3">
-        <PowerTile server={server} machines={data.machines} />
+        <PowerTile server={server} machines={data.machines} connect={data.domain?.connect ?? (data.bridge.address ? joined(data.bridge.address) : null)} />
         <BentoTile title={t("details")} icon={Info}>
           <dl className="grid gap-2.5 text-sm">
             {details.map(([label, value]) => (
