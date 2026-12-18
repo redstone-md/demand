@@ -30,6 +30,18 @@ export const en = {
     capacityAction: "Add",
     capacityEmpty: "Where your servers run",
   },
+  crumbs: {
+    new: "New",
+    edit: "Edit",
+    cloud: "Cloud machine",
+    settings: "Settings",
+    game: "Game",
+    console: "Console",
+    files: "Files",
+    server: "Server",
+    machine: "Machine",
+    gameItem: "Game",
+  },
   landing: {
     badge: "Open source · self-hosted or cloud",
     title: "Game servers that sleep when nobody plays",

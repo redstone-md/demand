@@ -33,7 +33,7 @@ Not yet translated: sign-in, sign-up, password reset, settings and admin pages.
 
 | Area | Files | Source |
 |---|---|---|
-| App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx`, `sidebar-capacity.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar`; the active link is a brand-coloured pill, a Machines shortcut sits above the user |
+| App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx`, `sidebar-capacity.tsx`, `app-breadcrumbs.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar`; the active link is a brand-coloured pill, a Machines shortcut sits above the user. The top bar is opaque with a bottom rule, as tall as the sidebar's logo row, and shows the page as breadcrumbs (shadcn `breadcrumb`, Origin UI layout): the sidebar section with its icon, then the pages below it from `crumbs` in the catalogue; phones show only the last crumb |
 | Overview | `app/(app)/dashboard/page.tsx`, `components/dashboard/*`, `components/app/bento-tile.tsx` | variant 09 "Bento" of the console design canvas; tiles of domains without a module show their set-up step |
 | Navigation | `lib/nav.ts` | groups by domain; labels are catalogue keys |
 | Domain pages | `app/(app)/{libraries,storage}` | shadcn `empty`; loaders in `server/console` until each domain module lands |

@@ -32,6 +32,18 @@ export const ru: Messages = {
     capacityAction: "Добавить",
     capacityEmpty: "Где работают ваши серверы",
   },
+  crumbs: {
+    new: "Новый",
+    edit: "Редактирование",
+    cloud: "Облачная машина",
+    settings: "Настройки",
+    game: "Игра",
+    console: "Консоль",
+    files: "Файлы",
+    server: "Сервер",
+    machine: "Машина",
+    gameItem: "Игра",
+  },
   landing: {
     badge: "Open source · у себя или в облаке",
     title: "Игровые серверы, которые спят, пока никто не играет",
