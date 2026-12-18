@@ -30,8 +30,9 @@ impl OAuthLinker {
         Self { repos, accounts }
     }
 
-    /// `current` is the signed-in user when the sign-in links a provider from the settings page.
-    pub async fn sign_in(&self, profile: OAuthProfile, current: Option<User>) -> Result<User> {
+    /// `current` is the signed-in user when the sign-in links a provider from the settings page. A new
+    /// account is created only when `may_register`: the instance is open, or the person holds an invite.
+    pub async fn sign_in(&self, profile: OAuthProfile, current: Option<User>, may_register: bool) -> Result<User> {
         if let Some(linked) = self.repos.accounts.find(profile.provider, &profile.id).await? {
             if current.as_ref().is_some_and(|user| user.id != linked.user_id) {
                 return Err(Error::conflict("this account is already linked to another user"));
@@ -45,7 +46,7 @@ impl OAuthLinker {
         }
         let user = match current {
             Some(user) => user,
-            None => self.user_for(&profile).await?,
+            None => self.user_for(&profile, may_register).await?,
         };
         let link = LinkedAccount {
             provider: profile.provider.to_owned(),
@@ -58,7 +59,7 @@ impl OAuthLinker {
     }
 
     /// An existing user with the same verified email, or a new one.
-    async fn user_for(&self, profile: &OAuthProfile) -> Result<User> {
+    async fn user_for(&self, profile: &OAuthProfile, may_register: bool) -> Result<User> {
         let email = profile
             .email
             .as_deref()
@@ -66,6 +67,9 @@ impl OAuthLinker {
             .filter(|_| profile.email_verified)
             .ok_or_else(|| Error::bad_request("your account at this provider has no verified email address"))?;
         let Some(existing) = self.repos.users.by_email(&email).await? else {
+            if !may_register {
+                return Err(Error::forbidden(super::INVITE_ONLY));
+            }
             return self.accounts.create(&profile.name, &email, true, profile.image.clone(), None).await;
         };
         if !existing.email_verified {

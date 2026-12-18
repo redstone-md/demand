@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use voltrs::Result;
 
-use super::{LinkedAccount, Role, Session, Token, TokenPurpose, User, UserPage};
+use super::{LinkedAccount, Registration, Role, Session, Token, TokenPurpose, User, UserPage};
 
 /// Accounts. `create` fails with a 409 when the email is taken.
 #[async_trait]
@@ -18,6 +18,8 @@ pub trait UserRepository: Send + Sync {
     /// Newest first; `query` matches name or email.
     async fn list(&self, query: &str, offset: u64, limit: u64) -> Result<UserPage>;
     async fn count(&self) -> Result<u64>;
+    /// The account created first: it set the instance up.
+    async fn first(&self) -> Result<Option<User>>;
     async fn delete(&self, id: &str) -> Result<()>;
 }
 
@@ -50,4 +52,11 @@ pub trait SessionRepository: Send + Sync {
     async fn revoke(&self, user_id: &str, id: &str) -> Result<()>;
     /// Revokes every session of the user except `keep`.
     async fn revoke_all(&self, user_id: &str, keep: Option<&str>) -> Result<()>;
+}
+
+/// Settings of the whole instance, changed by admins.
+#[async_trait]
+pub trait SettingRepository: Send + Sync {
+    async fn registration(&self) -> Result<Registration>;
+    async fn set_registration(&self, registration: Registration) -> Result<()>;
 }

@@ -7,6 +7,7 @@ use async_trait::async_trait;
 use voltrs::Result;
 
 use super::{KitServer, PolicyDraft, StorageService, Stores, TargetDraft};
+use crate::access::domain::Actor;
 use crate::auth::domain::{Role, User};
 use crate::clouds::application::Sealer;
 use crate::storage::config::ManagedBucket;
@@ -128,7 +129,7 @@ async fn demand_storage_is_offered_to_every_account_and_refuses_backups_once_ful
     memory.record(&managed.id, "server", 100).await.unwrap();
     let error = storage.ensure_room(managed, &server("server")).await.unwrap_err();
     assert!(error.message().contains("connect your own cloud"));
-    assert!(storage.remove_target(&owner(), &managed.id).await.is_err());
+    assert!(storage.remove_target(&Actor::new(owner(), Vec::new()), &managed.id).await.is_err());
 
     let (self_hosted, _) = service(None);
     assert!(self_hosted.targets("account").await.unwrap().is_empty());

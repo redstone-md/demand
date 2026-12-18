@@ -131,6 +131,17 @@ impl UserRepository for SqlUsers {
         user::Entity::find().count(&self.db).await.or_internal("cannot count users")
     }
 
+    async fn first(&self) -> Result<Option<User>> {
+        // Ids are UUIDv7, so they break ties between accounts created in the same second in creation order.
+        let row = user::Entity::find()
+            .order_by_asc(user::Column::CreatedAt)
+            .order_by_asc(user::Column::Id)
+            .one(&self.db)
+            .await
+            .or_internal("cannot load the first user")?;
+        Ok(row.map(User::from))
+    }
+
     async fn delete(&self, id: &str) -> Result<()> {
         user::Entity::delete_by_id(id).exec(&self.db).await.or_internal("cannot delete the user")?;
         Ok(())

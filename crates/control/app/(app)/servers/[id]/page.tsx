@@ -52,7 +52,11 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
         <BentoTile
           title={t("gameTitle")}
           icon={Gamepad2}
-          action={egg ? { href: `/servers/${server.id}/game`, label: t("edit") } : undefined}
+          action={
+            egg && server.capabilities.includes("server.settings")
+              ? { href: `/servers/${server.id}/game`, label: t("edit") }
+              : undefined
+          }
           className="lg:col-span-3"
         >
           {variables.length > 0 ? (

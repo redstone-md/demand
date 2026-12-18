@@ -4,10 +4,13 @@
 use demand_protocol::v1::{FileEntry, FileKind};
 use voltrs::prelude::*;
 
+use super::access::{audit, server_for};
 use super::pages::{ServerDetailPage, detail};
+use crate::access::domain::Capability;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::signed_in;
 use crate::machines::Machines;
+use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
 use crate::servers::application::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
 
@@ -80,11 +83,11 @@ fn page_query(ctx: &Ctx) -> String {
 
 #[loader("/servers/[id]/files", guard = signed_in)]
 async fn files(ctx: Ctx) -> Result<FilesPage> {
-    let detail = detail(&ctx).await?;
+    let detail = detail(&ctx, Capability::ServerFiles).await?;
     let query: FilesQuery = voltrs::form::from_bytes(page_query(&ctx).as_bytes()).unwrap_or_default();
     let path = query.path.unwrap_or_default();
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, ctx.param("id").unwrap_or_default()).await?;
+    let server = server_for(&ctx, ctx.param("id").unwrap_or_default(), Capability::ServerFiles).await?;
     // The page shows without the listing when the machine is offline or refuses the path.
     let folder = match service.list_files(&server, &ctx.state::<Machines>().service, &path).await {
         Ok(folder) => FolderView {
@@ -147,7 +150,7 @@ pub struct RenameEntry {
 #[action(guard = signed_in)]
 async fn read_file(ctx: Ctx, input: FilePath) -> Result<FileText> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerFiles).await?;
     let content = service.read_file(&server, &ctx.state::<Machines>().service, &input.path).await?;
     Ok(FileText { path: input.path, content })
 }
@@ -155,44 +158,49 @@ async fn read_file(ctx: Ctx, input: FilePath) -> Result<FileText> {
 #[action(guard = signed_in)]
 async fn save_file(ctx: Ctx, input: SaveFile) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerFiles).await?;
     let content = input.content.into_bytes();
     service.write_file(&server, &ctx.state::<Machines>().service, &input.path, content, MAX_TEXT).await?;
+    audit(&ctx, &server, ConsoleEvent::Files, &input.path);
     Ok(Notice { message: "Saved.".into() })
 }
 
 #[action(guard = signed_in)]
 async fn upload_file(ctx: Ctx, input: UploadFile) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerFiles).await?;
     let name = clean_name("file", &input.file.filename)?;
     let path = join(&input.folder, &name);
     let content = input.file.bytes.to_vec();
     service.write_file(&server, &ctx.state::<Machines>().service, &path, content, MAX_UPLOAD).await?;
+    audit(&ctx, &server, ConsoleEvent::Files, &path);
     Ok(Notice { message: "Uploaded.".into() })
 }
 
 #[action(guard = signed_in)]
 async fn make_folder(ctx: Ctx, input: NewFolder) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerFiles).await?;
     service.make_folder(&server, &ctx.state::<Machines>().service, &input.folder, &input.name).await?;
+    audit(&ctx, &server, ConsoleEvent::Files, &join(&input.folder, &input.name));
     Ok(Notice { message: "Created.".into() })
 }
 
 #[action(guard = signed_in)]
 async fn rename_file(ctx: Ctx, input: RenameEntry) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerFiles).await?;
     let machines = &ctx.state::<Machines>().service;
     service.rename_file(&server, machines, &input.folder, &input.name, &input.to).await?;
+    audit(&ctx, &server, ConsoleEvent::Files, &join(&input.folder, &input.to));
     Ok(Notice { message: "Renamed.".into() })
 }
 
 #[action(guard = signed_in)]
 async fn delete_file(ctx: Ctx, input: FilePath) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerFiles).await?;
     service.delete_file(&server, &ctx.state::<Machines>().service, &input.path).await?;
+    audit(&ctx, &server, ConsoleEvent::Files, &input.path);
     Ok(Notice { message: "Deleted.".into() })
 }

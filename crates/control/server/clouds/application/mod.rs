@@ -22,7 +22,7 @@ pub use instances::MachineDraft;
 pub use planner::{OVERHEAD_MB, Placement, Quote, choose};
 pub use sealing::Sealer;
 
-use crate::auth::domain::{Role, User};
+use crate::access::domain::{Actor, Capability};
 use crate::clouds::domain::{
     AccountRepository, BudgetRepository, CloudAccount, CloudMachine, CloudMachineRepository, CloudProvider,
     UsageRepository,
@@ -68,23 +68,23 @@ impl CloudService {
         Self { accounts, machines, usage, budgets, sealer, fleet, download_url, endpoint, metering: Default::default() }
     }
 
-    /// The owner's cloud machines with their accounts, newest first.
-    pub async fn machines(&self, owner: &User) -> Result<Vec<(CloudMachine, Option<CloudAccount>)>> {
-        let accounts = self.accounts.list(&owner.id).await?;
-        let machines = self.machines.list(&owner.id).await?;
-        Ok(machines
-            .into_iter()
-            .map(|machine| {
+    /// The cloud machines of the actor and of owners who let them manage clouds, with their accounts.
+    pub async fn machines(&self, actor: &Actor) -> Result<Vec<(CloudMachine, Option<CloudAccount>)>> {
+        let mut found = Vec::new();
+        for owner_id in managed_owners(actor) {
+            let accounts = self.accounts.list(&owner_id).await?;
+            for machine in self.machines.list(&owner_id).await? {
                 let account = accounts.iter().find(|account| account.id == machine.account_id).cloned();
-                (machine, account)
-            })
-            .collect())
+                found.push((machine, account));
+            }
+        }
+        Ok(found)
     }
 
-    /// The cloud machine behind `machine_id`, if the viewer may see it.
-    pub async fn machine(&self, viewer: &User, machine_id: &str) -> Result<Option<(CloudMachine, CloudAccount)>> {
+    /// The cloud machine behind `machine_id`, if the actor may manage its clouds.
+    pub async fn machine(&self, actor: &Actor, machine_id: &str) -> Result<Option<(CloudMachine, CloudAccount)>> {
         let Some(machine) = self.machines.get(machine_id).await? else { return Ok(None) };
-        if !owns(viewer, &machine.owner_id) {
+        if !actor.can(&machine.owner_id, Capability::CloudsManage, None) {
             return Ok(None);
         }
         let account = self.accounts.get(&machine.account_id).await?.ok_or_else(Error::not_found)?;
@@ -104,11 +104,10 @@ impl CloudService {
         Ok(status)
     }
 
-    async fn account(&self, viewer: &User, id: &str) -> Result<CloudAccount> {
-        match self.accounts.get(id).await? {
-            Some(account) if owns(viewer, &account.owner_id) => Ok(account),
-            _ => Err(Error::not_found()),
-        }
+    async fn account(&self, actor: &Actor, id: &str) -> Result<CloudAccount> {
+        let account = self.accounts.get(id).await?.ok_or_else(Error::not_found)?;
+        actor.require(&account.owner_id, Capability::CloudsManage, None)?;
+        Ok(account)
     }
 
     fn provider(&self, account: &CloudAccount) -> Result<Box<dyn ComputeProvider>> {
@@ -153,6 +152,8 @@ fn cloud(error: ProviderError) -> Error {
     Error::bad_request(error.to_string())
 }
 
-fn owns(viewer: &User, owner_id: &str) -> bool {
-    viewer.id == owner_id || viewer.role == Role::Admin
+/// The actor and every owner who lets them manage clouds.
+fn managed_owners(actor: &Actor) -> Vec<String> {
+    let granted = actor.reach(Capability::CloudsManage).map(|grant| grant.grantor_id.clone());
+    std::iter::once(actor.id().to_owned()).chain(granted).collect()
 }

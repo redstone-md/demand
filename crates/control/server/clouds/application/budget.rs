@@ -4,8 +4,8 @@ use time::{Date, Month};
 use voltrs::Result;
 
 use super::{CloudService, invalid};
+use crate::access::domain::Actor;
 use crate::app::now;
-use crate::auth::domain::User;
 use crate::clouds::domain::{Budget, Usage, UsageKind};
 
 const HOUR: i64 = 3_600;
@@ -45,8 +45,8 @@ pub struct Spending {
 
 impl CloudService {
     /// Sets the credits of an account; an empty amount forgets them.
-    pub async fn set_budget(&self, owner: &User, draft: BudgetDraft) -> Result<()> {
-        let account = self.account(owner, &draft.account_id).await?;
+    pub async fn set_budget(&self, actor: &Actor, draft: BudgetDraft) -> Result<()> {
+        let account = self.account(actor, &draft.account_id).await?;
         let credits = draft.credits.trim().replace(',', ".");
         if credits.is_empty() {
             return self.budgets.delete(&account.id).await;

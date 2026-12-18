@@ -18,7 +18,7 @@ use voltrs::{Error, Result};
 pub use reconcile::{endpoint, reachable};
 pub use zones::ZoneUse;
 
-use crate::auth::domain::{Role, User};
+use crate::access::domain::{Actor, Capability};
 use crate::clouds::application::Sealer;
 use crate::domains::domain::{DnsError, DnsProvider, DnsZone, ProviderFactory, ServerDomainRepository, ZoneRepository};
 use crate::servers::domain::PublicAddress;
@@ -81,12 +81,12 @@ impl DomainService {
         Ok(self.providers.open(zone.provider, &token))
     }
 
-    /// The zone if `viewer` owns it or is an admin; others get a 404.
-    async fn visible_zone(&self, viewer: &User, id: &str) -> Result<DnsZone> {
-        match self.zones.get(id).await? {
-            Some(zone) if zone.owner_id == viewer.id || viewer.role == Role::Admin => Ok(zone),
-            _ => Err(Error::not_found()),
-        }
+    /// The zone if `actor` may manage its owner's domains: 404 when they cannot see it, 403 when they only
+    /// lack the permission.
+    async fn visible_zone(&self, actor: &Actor, id: &str) -> Result<DnsZone> {
+        let zone = self.zones.get(id).await?.ok_or_else(Error::not_found)?;
+        actor.require(&zone.owner_id, Capability::DomainsManage, None)?;
+        Ok(zone)
     }
 }
 

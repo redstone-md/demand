@@ -6,6 +6,7 @@ import { useRouter } from "volt-rs/navigation";
 
 import { actionMessage } from "@/components/servers/files/paths";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
+import { OwnerBadge } from "@/components/team/owner-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -47,6 +48,7 @@ export function ZoneCard({ zone }: { zone: ZoneView }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate font-mono font-semibold">{zone.name}</h3>
             <Badge variant="secondary">{t(`providers.${zone.provider}`)}</Badge>
+            <OwnerBadge owner={zone.owner} />
           </div>
           <p className="text-xs text-muted-foreground">{t("servers", { count: zone.servers })}</p>
         </div>

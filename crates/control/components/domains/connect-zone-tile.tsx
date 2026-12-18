@@ -1,4 +1,4 @@
-import { connectDnsZone, listDnsZones, type ZoneChoice } from "@volt/api";
+import { connectDnsZone, listDnsZones, type OwnerChoice, type ZoneChoice } from "@volt/api";
 import { Globe, Loader2, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -6,6 +6,7 @@ import { useRouter } from "volt-rs/navigation";
 
 import { BentoTile } from "@/components/app/bento-tile";
 import { actionMessage } from "@/components/servers/files/paths";
+import { OwnerSelect } from "@/components/team/owners";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,8 +14,9 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 
 const PROVIDER = "cloudflare";
 
-/** Connects a zone in two steps: the token is checked by listing the zones it can edit, then one is picked. */
-export function ConnectZoneTile() {
+/** Connects a zone in two steps: the token is checked by listing the zones it can edit, then one is picked.
+ * `owners` are the accounts the zone can go to, the viewer's first. */
+export function ConnectZoneTile({ owners }: { owners: OwnerChoice[] }) {
   const t = useTranslations("domains.connect");
   const providers = useTranslations("domains.providers");
   const router = useRouter();
@@ -22,6 +24,7 @@ export function ConnectZoneTile() {
   const [token, setToken] = useState("");
   const [zones, setZones] = useState<ZoneChoice[] | null>(null);
   const [zoneId, setZoneId] = useState("");
+  const [owner, setOwner] = useState(owners[0]?.id ?? "");
   const [busy, setBusy] = useState<"verify" | "connect" | null>(null);
   const [error, setError] = useState<string>();
   const zoneSelect = useRef<HTMLSelectElement>(null);
@@ -56,7 +59,7 @@ export function ConnectZoneTile() {
     setBusy("connect");
     setError(undefined);
     try {
-      await connectDnsZone({ provider: PROVIDER, token, zoneId });
+      await connectDnsZone({ owner, provider: PROVIDER, token, zoneId });
       setToken("");
       setZones(null);
       router.refresh();
@@ -69,6 +72,7 @@ export function ConnectZoneTile() {
 
   return (
     <BentoTile title={t("title")} icon={Globe}>
+      <OwnerSelect owners={owners} value={owner} onChange={setOwner} />
       <div className="grid gap-2">
         <Label htmlFor={`${id}-provider`}>{t("provider")}</Label>
         <NativeSelect id={`${id}-provider`} value={PROVIDER} disabled>

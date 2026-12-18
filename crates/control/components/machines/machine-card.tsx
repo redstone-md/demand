@@ -7,6 +7,7 @@ import { formatBytes, formatMoment } from "@/components/machines/format";
 import { OsIcon } from "@/components/machines/os-icon";
 import { BridgeBadge } from "@/components/machines/bridge-badge";
 import { MachineStatus } from "@/components/machines/status-badge";
+import { OwnerBadge } from "@/components/team/owner-badge";
 
 /** One machine in the list: name, host, status, hardware and when it was last online; the card opens it. */
 export function MachineCard({ machine }: { machine: MachineView }) {
@@ -33,6 +34,7 @@ export function MachineCard({ machine }: { machine: MachineView }) {
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             <MachineStatus online={machine.online} />
+            <OwnerBadge owner={machine.owner} />
             <BridgeBadge count={machine.bridgeFor} traffic={machine.bridgeTraffic} />
           </div>
         </div>

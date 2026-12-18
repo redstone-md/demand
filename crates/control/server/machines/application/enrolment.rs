@@ -3,15 +3,15 @@
 use demand_protocol::JoinToken;
 use voltrs::{Error, Result};
 
-use super::{IssuedToken, MAX_NAME, MachineService, TOKEN_TTL_SECONDS, owns};
+use super::{IssuedToken, MAX_NAME, MachineService, TOKEN_TTL_SECONDS};
+use crate::access::domain::{Actor, Capability};
 use crate::app::now;
 use crate::auth::application::secrets::digest;
-use crate::auth::domain::User;
 use crate::machines::domain::{EnrolmentToken, Machine, MachineFacts};
 
 impl MachineService {
-    /// A one-time token that enrols a machine named `name` for `owner`, with the command that uses it.
-    pub async fn issue(&self, owner: &User, name: &str) -> Result<IssuedToken> {
+    /// A one-time token that enrols a machine named `name` for `owner_id`, with the command that uses it.
+    pub async fn issue(&self, owner_id: &str, name: &str) -> Result<IssuedToken> {
         let name = name.trim();
         if name.is_empty() || name.chars().count() > MAX_NAME {
             return Err(Error::validation([("name", format!("Use 1 to {MAX_NAME} characters."))]));
@@ -20,7 +20,7 @@ impl MachineService {
         let created_at = now();
         let token = EnrolmentToken {
             id: uuid::Uuid::now_v7().to_string(),
-            owner_id: owner.id.clone(),
+            owner_id: owner_id.to_owned(),
             name: name.to_owned(),
             secret_sha256: digest(&secret),
             created_at,
@@ -32,21 +32,31 @@ impl MachineService {
         Ok(IssuedToken { token, command: format!("demand-agent join {join}"), join })
     }
 
-    pub async fn pending(&self, owner: &User) -> Result<Vec<EnrolmentToken>> {
-        self.tokens.pending(&owner.id, now()).await
+    /// Unspent tokens of the actor and of owners who let them manage machines.
+    pub async fn pending(&self, actor: &Actor) -> Result<Vec<EnrolmentToken>> {
+        let mut tokens = self.tokens.pending(actor.id(), now()).await?;
+        for grant in actor.reach(Capability::MachinesManage) {
+            tokens.extend(self.tokens.pending(&grant.grantor_id, now()).await?);
+        }
+        Ok(tokens)
     }
 
     /// Deletes an unspent token, and what was made to use it, such as a cloud instance still booting.
-    pub async fn revoke_token(&self, viewer: &User, id: &str) -> Result<()> {
-        match self.tokens.get(id).await? {
-            Some(token) if owns(viewer, &token.owner_id) => {
-                if let Some(waker) = self.waker.get() {
-                    waker.removed(id).await?;
-                }
-                self.tokens.delete(id).await
-            }
-            _ => Err(Error::not_found()),
+    pub async fn revoke_token(&self, actor: &Actor, id: &str) -> Result<()> {
+        let token = self.tokens.get(id).await?.ok_or_else(Error::not_found)?;
+        actor.require(&token.owner_id, Capability::MachinesManage, None)?;
+        self.drop_token(id).await
+    }
+
+    /// Deletes a token already checked by the caller.
+    pub async fn drop_token(&self, id: &str) -> Result<()> {
+        if self.tokens.get(id).await?.is_none() {
+            return Err(Error::not_found());
         }
+        if let Some(waker) = self.waker.get() {
+            waker.removed(id).await?;
+        }
+        self.tokens.delete(id).await
     }
 
     /// Spends the token with this secret and certifies the key in `csr_pem` as a new machine, whose id is

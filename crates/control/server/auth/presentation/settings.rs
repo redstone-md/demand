@@ -4,6 +4,7 @@ use voltrs::prelude::*;
 
 use super::SessionCookie;
 use super::guards::{current_session, current_user, signed_in};
+use crate::access::Access;
 use crate::auth::Auth;
 use crate::auth::domain::{LinkedAccount, Session, User};
 use crate::auth::oauth::ProviderInfo;
@@ -110,6 +111,7 @@ async fn delete_account(ctx: Ctx, input: DeleteAccount) -> Result<()> {
         return Err(Error::validation([("confirm", "Type your email address to confirm")]));
     }
     ctx.state::<Auth>().accounts.delete(&user.id).await?;
+    ctx.state::<Access>().service.forget_user(&user.id).await?;
     SessionCookie::clear(&ctx);
     Err(redirect("/"))
 }

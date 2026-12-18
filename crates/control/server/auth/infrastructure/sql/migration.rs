@@ -1,6 +1,6 @@
 use sea_orm_migration::prelude::*;
 
-use super::entities::{account, session, token, user};
+use super::entities::{account, session, setting, token, user};
 use crate::db::schema::{create_table, drop_tables};
 
 /// Creates the users, OAuth accounts, email tokens and sessions tables from their entities.
@@ -24,5 +24,25 @@ impl MigrationTrait for CreateAuthTables {
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         drop_tables(manager, &["sessions", "auth_tokens", "oauth_accounts", "users"]).await
+    }
+}
+
+/// Adds instance-wide settings, such as who may register.
+pub struct CreateInstanceSettings;
+
+impl MigrationName for CreateInstanceSettings {
+    fn name(&self) -> &str {
+        "m20261218_000002_create_instance_settings"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for CreateInstanceSettings {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        create_table(manager, setting::Entity).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        drop_tables(manager, &["instance_settings"]).await
     }
 }

@@ -43,7 +43,7 @@ export default function DomainsPage({ data }: PageProps<"/domains">) {
               </ul>
             )}
           </section>
-          <ConnectZoneTile />
+          <ConnectZoneTile owners={data.owners} />
         </div>
       )}
     </div>

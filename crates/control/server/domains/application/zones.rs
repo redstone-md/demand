@@ -3,6 +3,7 @@
 use voltrs::{Error, Result};
 
 use super::{DomainService, dns};
+use crate::access::domain::Actor;
 use crate::app::now;
 use crate::auth::domain::User;
 use crate::domains::domain::{DnsProviderKind, DnsZone, DomainStatus, RetiredName, ServerDomain, ZoneInfo, check_zone};
@@ -61,8 +62,8 @@ impl DomainService {
 
     /// Swaps the zone's token, such as after it was rolled or expired. The new token must edit the same
     /// zone at the provider, so it cannot point the connection somewhere else.
-    pub async fn replace_token(&self, viewer: &User, id: &str, token: &str) -> Result<DnsZone> {
-        let zone = self.visible_zone(viewer, id).await?;
+    pub async fn replace_token(&self, actor: &Actor, id: &str, token: &str) -> Result<DnsZone> {
+        let zone = self.visible_zone(actor, id).await?;
         let (kind, token) = checked(zone.provider.as_str(), token)?;
         let zones = self.providers.open(kind, token).zones().await.map_err(dns)?;
         if !zones.iter().any(|found| found.id == zone.zone_id) {
@@ -76,8 +77,8 @@ impl DomainService {
     /// Removes the zone from Demand. While servers have names in it this is refused, unless `purge` asks to
     /// delete their records first; records stay in the zone when that fails, so the remove can be retried.
     /// Names servers gave up in the zone lose their records too. No server's records change meanwhile.
-    pub async fn remove_zone(&self, viewer: &User, id: &str, purge: bool) -> Result<DnsZone> {
-        let zone = self.visible_zone(viewer, id).await?;
+    pub async fn remove_zone(&self, actor: &Actor, id: &str, purge: bool) -> Result<DnsZone> {
+        let zone = self.visible_zone(actor, id).await?;
         let _zones = self.locks.zones().await;
         let users = self.domains.using(&zone.id).await?;
         if !users.is_empty() && !purge {

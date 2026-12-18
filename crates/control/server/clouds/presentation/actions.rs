@@ -2,13 +2,17 @@
 
 use voltrs::prelude::*;
 
+use crate::access::domain::Capability;
+use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::clouds::Clouds;
 use crate::clouds::application::{AccountDraft, BudgetDraft, CloudService, MachineDraft};
 
 #[model]
 pub struct AddCloudAccount {
+    /// The account the keys go to; empty for the viewer's own.
+    pub owner: Option<String>,
     pub provider: String,
     pub name: String,
     pub region: String,
@@ -62,7 +66,8 @@ fn service(ctx: &Ctx) -> Result<std::sync::Arc<CloudService>> {
 
 #[action(guard = signed_in)]
 async fn add_cloud_account(ctx: Ctx, input: AddCloudAccount) -> Result<()> {
-    let owner = current_user(&ctx)?;
+    let actor = current_actor(&ctx)?;
+    let owner = owner_for(&ctx, &actor, input.owner.as_deref(), Capability::CloudsManage).await?;
     let draft = AccountDraft {
         provider: input.provider,
         name: input.name,
@@ -77,22 +82,21 @@ async fn add_cloud_account(ctx: Ctx, input: AddCloudAccount) -> Result<()> {
 
 #[action(guard = signed_in)]
 async fn remove_cloud_account(ctx: Ctx, input: CloudAccountId) -> Result<Notice> {
-    let viewer = current_user(&ctx)?;
-    let account = service(&ctx)?.remove_account(&viewer, &input.id).await?;
+    let account = service(&ctx)?.remove_account(&current_actor(&ctx)?, &input.id).await?;
     ctx.revalidate_path("/clouds");
     Ok(Notice { message: format!("{} removed.", account.name) })
 }
 
 #[action(guard = signed_in)]
 async fn create_cloud_machine(ctx: Ctx, input: CreateCloudMachine) -> Result<()> {
-    let owner = current_user(&ctx)?;
+    let actor = current_actor(&ctx)?;
     let disk_gb = input
         .disk_gb
         .trim()
         .parse()
         .map_err(|_| Error::validation([("diskGb", "Enter a whole number of GB.".to_owned())]))?;
     let draft = MachineDraft { account_id: input.account, name: input.name, machine_type: input.machine_type, disk_gb };
-    service(&ctx)?.create_machine(&owner, draft).await?;
+    service(&ctx)?.create_machine(&actor, draft).await?;
     ctx.revalidate_path("/clouds");
     ctx.revalidate_path("/machines");
     Err(redirect("/clouds"))
@@ -100,9 +104,8 @@ async fn create_cloud_machine(ctx: Ctx, input: CreateCloudMachine) -> Result<()>
 
 #[action(guard = signed_in)]
 async fn power_cloud_machine(ctx: Ctx, input: PowerCloudMachine) -> Result<Notice> {
-    let viewer = current_user(&ctx)?;
     let on = input.action == CloudPower::Start;
-    service(&ctx)?.power(&viewer, &input.id, on).await?;
+    service(&ctx)?.power(&current_actor(&ctx)?, &input.id, on).await?;
     ctx.revalidate_path("/clouds");
     ctx.revalidate_path(&format!("/machines/{}", input.id));
     Ok(Notice { message: if on { "Starting.".into() } else { "Stopping.".into() } })
@@ -110,8 +113,7 @@ async fn power_cloud_machine(ctx: Ctx, input: PowerCloudMachine) -> Result<Notic
 
 #[action(guard = signed_in)]
 async fn delete_cloud_machine(ctx: Ctx, input: CloudMachineId) -> Result<Notice> {
-    let viewer = current_user(&ctx)?;
-    service(&ctx)?.delete_machine(&viewer, &input.id).await?;
+    service(&ctx)?.delete_machine(&current_actor(&ctx)?, &input.id).await?;
     ctx.revalidate_path("/clouds");
     ctx.revalidate_path("/machines");
     Ok(Notice { message: "Machine deleted in the cloud.".into() })
@@ -119,9 +121,8 @@ async fn delete_cloud_machine(ctx: Ctx, input: CloudMachineId) -> Result<Notice>
 
 #[action(guard = signed_in)]
 async fn set_cloud_credits(ctx: Ctx, input: SetCloudCredits) -> Result<Notice> {
-    let owner = current_user(&ctx)?;
     let draft = BudgetDraft { account_id: input.account, credits: input.credits, expires: input.expires };
-    service(&ctx)?.set_budget(&owner, draft).await?;
+    service(&ctx)?.set_budget(&current_actor(&ctx)?, draft).await?;
     ctx.revalidate_path("/clouds");
     Ok(Notice { message: "Credits saved.".into() })
 }

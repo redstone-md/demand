@@ -15,6 +15,14 @@ pub struct ZoneView {
     pub servers: u32,
     /// Unix seconds.
     pub created_at: i64,
+    /// The owner's name when the zone is shared with the viewer; `None` on their own.
+    pub owner: Option<String>,
+}
+
+impl ZoneView {
+    pub fn owned_by(self, owner: Option<String>) -> Self {
+        Self { owner, ..self }
+    }
 }
 
 impl From<ZoneUse> for ZoneView {
@@ -26,6 +34,7 @@ impl From<ZoneUse> for ZoneView {
             provider: zone.provider,
             servers: u32::try_from(item.servers).unwrap_or(u32::MAX),
             created_at: zone.created_at,
+            owner: None,
         }
     }
 }

@@ -67,7 +67,7 @@ Inside `crates/control/server/` code is grouped by domain, each with
 
 | Domain | Page |
 |---|---|
-| `identity`, `organizations` | [domains/identity.md](domains/identity.md) |
+| `auth`, `access` | [domains/identity.md](domains/identity.md) |
 | `games` | [domains/games.md](domains/games.md) |
 | `servers`, `plugins` | [domains/servers.md](domains/servers.md) |
 | `lifecycle` | [domains/lifecycle.md](domains/lifecycle.md) |

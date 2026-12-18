@@ -1,5 +1,5 @@
 //! Actions on the installed jars: the list, installs and their jobs, enable and disable, remove, upload.
-//! Owners and admins of a server may use all of them.
+//! They need the server's files capability.
 
 use voltrs::prelude::*;
 

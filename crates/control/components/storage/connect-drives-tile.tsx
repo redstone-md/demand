@@ -1,25 +1,32 @@
-import type { DriveOption } from "@volt/api";
+import type { DriveOption, OwnerChoice } from "@volt/api";
 import { Cloud, CloudCog } from "lucide-react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { BentoTile } from "@/components/app/bento-tile";
+import { OwnerSelect } from "@/components/team/owners";
 import { Button } from "@/components/ui/button";
 
 interface ConnectDrivesTileProps {
   drives: DriveOption[];
   /** Admins see which variables enable a drive that is not set up. */
   admin: boolean;
+  /** Accounts the drive can be connected to, the viewer's first. */
+  owners: OwnerChoice[];
 }
 
 /** Consumer clouds connected with OAuth; a drive without an app on this instance is shown disabled. */
-export function ConnectDrivesTile({ drives, admin }: ConnectDrivesTileProps) {
+export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTileProps) {
   const t = useTranslations("storage.drives");
   const kinds = useTranslations("storage.kinds");
   // The OAuth callback returns to the Storage page in this locale.
   const locale = useLocale();
+  const [owner, setOwner] = useState(owners[0]?.id ?? "");
+  const query = new URLSearchParams({ locale, ...(owners.length > 1 && { owner }) });
   return (
     <BentoTile title={t("title")} icon={CloudCog}>
       <p className="text-xs leading-relaxed text-muted-foreground">{t("lead")}</p>
+      <OwnerSelect owners={owners} value={owner} onChange={setOwner} />
       <ul className="grid gap-2">
         {drives.map((drive) => {
           const hintId = `drive-${drive.kind}-hint`;
@@ -34,7 +41,7 @@ export function ConnectDrivesTile({ drives, admin }: ConnectDrivesTileProps) {
                   <Button asChild size="sm" variant="outline">
                     {/* A full page load: the route redirects to the provider's consent page. */}
                     <a
-                      href={`${drive.connectPath}?locale=${encodeURIComponent(locale)}`}
+                      href={`${drive.connectPath}?${query}`}
                       aria-label={`${t("connect")}: ${kinds(drive.kind)}`}>
                       {t("connect")}
                     </a>

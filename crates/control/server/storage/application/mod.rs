@@ -32,7 +32,7 @@ pub use snapshots::SnapshotView;
 pub use space::TargetSpace;
 pub use targets::TargetDraft;
 
-use crate::auth::domain::{Role, User};
+use crate::access::domain::{Actor, Capability};
 use crate::clouds::application::Sealer;
 use crate::machines::application::MachineService;
 use crate::storage::config::{ManagedBucket, StorageConfig};
@@ -113,10 +113,17 @@ impl StorageService {
         self.fleet.get().ok_or_else(|| Error::internal("backups are not ready yet"))
     }
 
-    /// The target if the viewer may use it.
-    pub async fn target(&self, viewer: &User, id: &str) -> Result<StorageTarget> {
+    /// The target if the actor may manage it.
+    pub async fn target(&self, actor: &Actor, id: &str) -> Result<StorageTarget> {
+        let target = self.targets.get(id).await?.ok_or_else(Error::not_found)?;
+        actor.require(&target.owner_id, Capability::StorageManage, None)?;
+        Ok(target)
+    }
+
+    /// A target as stored, for a server's recovery kit, whose access the caller checked on the server.
+    pub async fn target_of_server(&self, server: &BackupServer, id: &str) -> Result<StorageTarget> {
         match self.targets.get(id).await? {
-            Some(target) if viewer.id == target.owner_id || viewer.role == Role::Admin => Ok(target),
+            Some(target) if target.owner_id == server.owner_id => Ok(target),
             _ => Err(Error::not_found()),
         }
     }

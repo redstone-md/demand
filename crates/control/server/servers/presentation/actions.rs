@@ -1,5 +1,5 @@
-//! Actions of the server pages: create, save general and game settings, start and stop, delete. Owners and
-//! admins act on a server.
+//! Actions of the server pages: create, save general and game settings, start and stop, delete. Each needs
+//! its capability on the server; owners and instance admins have them all.
 
 use std::collections::BTreeMap;
 
@@ -7,8 +7,11 @@ use demand_eggs::Egg;
 
 use voltrs::prelude::*;
 
+use super::access::{audit, server_for};
+use crate::access::domain::Capability;
+use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::bridges::Bridges;
 use crate::games::Games;
 use crate::lifecycle::Lifecycle;
@@ -22,6 +25,9 @@ use crate::storage::Storage;
 /// The create form. Fields are text because flattened fields skip the form decoder's coercion.
 #[model]
 pub struct CreateServer {
+    /// The account the server goes to; empty for the viewer's own.
+    #[serde(default)]
+    pub owner: String,
     pub egg: String,
     pub name: String,
     #[serde(default)]
@@ -93,7 +99,8 @@ pub struct PowerServer {
 
 #[action(guard = signed_in)]
 async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
-    let owner = current_user(&ctx)?;
+    let actor = current_actor(&ctx)?;
+    let owner = owner_for(&ctx, &actor, Some(&input.owner), Capability::ServerCreateDelete).await?;
     let egg = ctx.state::<Games>().catalog.egg(&input.egg).await?.ok_or_else(Error::not_found)?;
     let general = GeneralDraft {
         name: input.name,
@@ -114,7 +121,7 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
 
 #[action(guard = signed_in)]
 async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
-    let (server, egg) = editable(&ctx, &input.id).await?;
+    let (server, egg) = editable(&ctx, &input.id, Capability::ServerSettings).await?;
     let draft = GeneralDraft {
         name: input.name,
         image: input.image,
@@ -143,23 +150,24 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
     let previous_host = server.machine_id.clone();
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
     ctx.state::<Bridges>().service.server_changed(&server.id, previous_host.as_deref()).await?;
+    audit(&ctx, &server, ConsoleEvent::Settings, "general");
     crate::domains::presentation::refresh_later(&ctx, &server.id);
     saved(&ctx, &server)
 }
 
 #[action(guard = signed_in)]
 async fn update_server_variables(ctx: Ctx, input: UpdateServerVariables) -> Result<Notice> {
-    let (server, egg) = editable(&ctx, &input.id).await?;
+    let (server, egg) = editable(&ctx, &input.id, Capability::ServerSettings).await?;
     let server = ctx.state::<Servers>().service.update_variables(server, egg.as_ref(), &input.fields).await?;
+    audit(&ctx, &server, ConsoleEvent::Settings, "variables");
     saved(&ctx, &server)
 }
 
 #[action(guard = signed_in)]
 async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
     let service = &ctx.state::<Servers>().service;
-    let viewer = current_user(&ctx)?;
-    let server = service.visible(&viewer, &input.id).await?;
-    service.delete(&viewer, &server, &ctx.state::<Machines>().service).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerCreateDelete).await?;
+    service.delete(&server, &ctx.state::<Machines>().service).await?;
     // The server is gone either way; a bridge left behind only keeps its port until the next change.
     if let Err(error) = ctx.state::<Bridges>().service.forget(&server.id, server.machine_id.as_deref()).await {
         voltrs::log::warn(&format!("server {}: bridge kept: {}", server.id, error.message()));
@@ -177,7 +185,7 @@ async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
 
 #[action(guard = signed_in)]
 async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
-    let (server, egg) = editable(&ctx, &input.id).await?;
+    let (server, egg) = editable(&ctx, &input.id, Capability::ServerPower).await?;
     let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
     let viewer = current_user(&ctx)?;
@@ -188,9 +196,12 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
             }
             ctx.state::<Lifecycle>().ondemand.not_releasing(&server.id)?;
             if service.needs_placement(&server, machines).await? {
-                // The machine is billed to the owner's clouds, so only they create it from here.
-                if viewer.id != server.owner_id {
-                    return Err(Error::forbidden("Only the owner can create the machine of an automatic server."));
+                // The machine is billed to the owner's clouds, so only they, or someone managing those clouds,
+                // create it from here.
+                if !current_actor(&ctx)?.can(&server.owner_id, Capability::CloudsManage, None) {
+                    return Err(Error::forbidden(
+                        "Only the owner, or someone managing their clouds, can create the machine of this server.",
+                    ));
                 }
                 ctx.state::<Lifecycle>().ondemand.wake(&server, &viewer.name).await?;
                 ctx.revalidate_path(&format!("/servers/{}", server.id));
@@ -222,9 +233,9 @@ async fn has_backup_target(ctx: &Ctx, server_id: &str) -> Result<bool> {
     }
 }
 
-/// The server `id` if the viewer may change it, with its egg when the catalogue still has it.
-async fn editable(ctx: &Ctx, id: &str) -> Result<(Server, Option<Egg>)> {
-    let server = ctx.state::<Servers>().service.visible(&current_user(ctx)?, id).await?;
+/// The server `id` if the viewer may use `capability` on it, with its egg when the catalogue still has it.
+async fn editable(ctx: &Ctx, id: &str, capability: Capability) -> Result<(Server, Option<Egg>)> {
+    let server = server_for(ctx, id, capability).await?;
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?;
     Ok((server, egg))
 }

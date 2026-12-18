@@ -6,7 +6,7 @@ use std::time::Duration;
 use voltrs::{Error, Result};
 
 use super::{MachineService, MachineState};
-use crate::auth::domain::User;
+use crate::access::domain::Actor;
 
 /// How often a wait looks for the agent.
 const POLL: Duration = Duration::from_secs(2);
@@ -34,8 +34,8 @@ impl MachineService {
     }
 
     /// Offers the machine to automatic placement, or takes it back. Servers already placed there stay.
-    pub async fn set_auto_placement(&self, viewer: &User, id: &str, on: bool) -> Result<()> {
-        let machine = self.visible(viewer, id).await?.machine;
+    pub async fn set_auto_placement(&self, actor: &Actor, id: &str, on: bool) -> Result<()> {
+        let machine = self.authorize(actor, id).await?.machine;
         if on && self.is_cloud(&machine.id).await? {
             return Err(Error::bad_request(
                 "Demand creates and deletes cloud machines itself; offer your own machines.",

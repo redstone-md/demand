@@ -3,6 +3,7 @@
 
 use voltrs::prelude::*;
 
+use crate::access::domain::Capability;
 use crate::app::now_ms;
 use crate::lifecycle::application::IdleService;
 use crate::lifecycle::domain::{Activity, current_count};
@@ -35,6 +36,10 @@ pub struct ServerView {
     pub state: ServerState,
     /// Whether the server loads plugins or mods; `None` for software without extensions.
     pub content: Option<ContentKind>,
+    /// The owner's name when the server is shared with the viewer; `None` on their own.
+    pub owner: Option<String>,
+    /// What the viewer may do on this server, so pages show only what works.
+    pub capabilities: Vec<Capability>,
     /// Unix seconds.
     pub created_at: i64,
     pub updated_at: i64,
@@ -102,6 +107,11 @@ impl PlayersView {
 }
 
 impl ServerView {
+    /// Adds whose the server is and what the viewer may do on it.
+    pub fn for_viewer(self, owner: Option<String>, capabilities: Vec<Capability>) -> Self {
+        Self { owner, capabilities, ..self }
+    }
+
     pub fn new(server: Server, run: Option<ServerRun>, players: Option<PlayersView>) -> Self {
         let content = Software::detect(&server.egg_name).map(Software::kind);
         Self {
@@ -121,6 +131,8 @@ impl ServerView {
             run,
             state: server.state,
             content,
+            owner: None,
+            capabilities: Vec::new(),
             created_at: server.created_at,
             updated_at: server.updated_at,
         }

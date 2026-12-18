@@ -7,11 +7,14 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use voltrs::prelude::*;
 
+use super::access::{audit, server_for};
 use super::pages::{ServerDetailPage, detail};
+use crate::access::domain::Capability;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::signed_in;
 use crate::games::Games;
 use crate::machines::Machines;
+use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
 use crate::servers::application::{PropertiesChanges, java_properties};
 
@@ -24,9 +27,8 @@ struct PropertiesPage {
 
 #[loader("/servers/[id]/properties", guard = signed_in)]
 async fn properties(ctx: Ctx) -> Result<PropertiesPage> {
-    let detail = detail(&ctx).await?;
-    let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, ctx.param("id").unwrap_or_default()).await?;
+    let detail = detail(&ctx, Capability::ServerSettings).await?;
+    let server = server_for(&ctx, ctx.param("id").unwrap_or_default(), Capability::ServerSettings).await?;
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?;
     // Other games have no such tab.
     let mut managed = egg.as_ref().and_then(java_properties).ok_or_else(Error::not_found)?;
@@ -70,7 +72,7 @@ pub struct SaveProperties {
 #[action(guard = signed_in)]
 async fn read_properties(ctx: Ctx, input: ServerRef) -> Result<PropertiesView> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     let file = service.read_properties(&server, &ctx.state::<Machines>().service).await?;
     Ok(PropertiesView {
         exists: file.exists,
@@ -83,12 +85,13 @@ async fn read_properties(ctx: Ctx, input: ServerRef) -> Result<PropertiesView> {
 #[action(guard = signed_in)]
 async fn save_properties(ctx: Ctx, input: SaveProperties) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     let changes = PropertiesChanges {
         hash: input.hash,
         changes: input.changes.into_iter().map(|entry| (entry.key, entry.value)).collect::<BTreeMap<_, _>>(),
         removed: input.removed.into_iter().collect::<BTreeSet<_>>(),
     };
     service.save_properties(&server, &ctx.state::<Machines>().service, changes).await?;
+    audit(&ctx, &server, ConsoleEvent::Settings, "server.properties");
     Ok(Notice { message: "Saved.".into() })
 }

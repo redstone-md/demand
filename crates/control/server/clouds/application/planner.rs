@@ -7,7 +7,6 @@ use demand_providers::aws::OFFERS;
 use voltrs::{Error, Result};
 
 use super::{CloudService, MachineDraft};
-use crate::auth::domain::User;
 use crate::clouds::domain::CloudProvider;
 use crate::machines::domain::{OwnMachine, Provisioner, least_loaded};
 
@@ -84,8 +83,8 @@ impl Provisioner for CloudService {
         Ok(!self.accounts.list(owner_id).await?.is_empty())
     }
 
-    async fn provision(&self, owner: &User, name: &str, memory_mb: u32) -> Result<String> {
-        let quotes = self.affordable(&owner.id).await?;
+    async fn provision(&self, owner_id: &str, name: &str, memory_mb: u32) -> Result<String> {
+        let quotes = self.affordable(owner_id).await?;
         let quote = cheapest(&quotes, memory_mb).ok_or_else(|| {
             Error::bad_request(format!(
                 "No machine type in your clouds has room for {memory_mb} MiB. Lower the memory or connect another cloud."
@@ -97,11 +96,12 @@ impl Provisioner for CloudService {
             machine_type: quote.machine_type.to_owned(),
             disk_gb: AUTO_DISK_GB,
         };
-        self.create_machine(owner, draft).await
+        let account = self.accounts.get(&draft.account_id).await?.ok_or_else(Error::not_found)?;
+        self.create_in(account, draft).await
     }
 
-    async fn release(&self, owner: &User, machine_id: &str) -> Result<()> {
-        self.delete_machine(owner, machine_id).await
+    async fn release(&self, machine_id: &str) -> Result<()> {
+        self.discard_machine(machine_id).await
     }
 }
 

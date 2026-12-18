@@ -190,15 +190,15 @@ function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {
 /** The image travels as a hidden field when the egg offers only one. */
 const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.images[0]?.reference ?? ""));
 
-/** Every setting of a new server, by category, in one form. */
-export function NewServerForm(props: Omit<FormProps, "server">) {
+/** Every setting of a new server, by category, in one form. `owner` is the account it goes to. */
+export function NewServerForm(props: Omit<FormProps, "server"> & { owner: string }) {
   const { egg } = props;
   const t = useTranslations("servers");
   return (
     <ActionForm
       action={createServer}
       groups={[...generalGroups(t, props), ...gameGroup(t, egg)]}
-      hidden={{ egg: egg.id, image: fixedImage(egg) }}
+      hidden={{ egg: egg.id, image: fixedImage(egg), owner: props.owner }}
       submit={t("form.create")}
     >
       {props.cloud && <CloudQuote plan={props.cloud} memory={String(props.memory.default)} machine={placement(props)} />}

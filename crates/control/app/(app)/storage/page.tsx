@@ -53,8 +53,8 @@ export default function StoragePage({ data, searchParams }: PageProps<"/storage"
           )}
         </section>
         <div className="grid gap-3.5">
-          <ConnectDrivesTile drives={data.drives} admin={data.viewer.role === "admin"} />
-          <AddTargetTile />
+          <ConnectDrivesTile drives={data.drives} admin={data.viewer.role === "admin"} owners={data.owners} />
+          <AddTargetTile owners={data.owners} />
         </div>
       </div>
     </div>

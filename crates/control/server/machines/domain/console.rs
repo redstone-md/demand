@@ -34,6 +34,14 @@ pub enum ConsoleEvent {
     Stopping,
     Stopped,
     Failed,
+    /// Someone other than the owner changed settings; the text names what.
+    Settings,
+    /// Someone other than the owner changed files; the text names the path.
+    Files,
+    /// Someone other than the owner started a backup.
+    Backup,
+    /// Someone other than the owner started a restore.
+    Restore,
     /// A step of an on-demand wake; the text names it, such as "restoring the backup".
     Wake,
     /// A step of an on-demand release; the text names it, such as "backing up".

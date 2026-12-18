@@ -3,10 +3,12 @@
 use voltrs::prelude::*;
 
 use super::views::{DomainPanel, ServerDomainView};
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::access::domain::Capability;
+use crate::auth::presentation::guards::signed_in;
 use crate::domains::Domains;
-use crate::servers::Servers;
+use crate::machines::domain::ConsoleEvent;
 use crate::servers::domain::Server;
+use crate::servers::presentation::access::{audit, server_for};
 
 #[model]
 pub struct SaveServerDomain {
@@ -54,17 +56,19 @@ pub fn refresh_later(ctx: &Ctx, server_id: &str) {
 
 #[action(guard = signed_in)]
 async fn save_server_domain(ctx: Ctx, input: SaveServerDomain) -> Result<ServerDomainView> {
-    let server = ctx.state::<Servers>().service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     let service = ctx.state::<Domains>().service()?;
     let (domain, zone) = service.assign(&server.id, &input.zone_id, &input.name).await?;
+    audit(&ctx, &server, ConsoleEvent::Settings, "domain");
     ctx.revalidate_prefix(&format!("/servers/{}", server.id));
     Ok(ServerDomainView::new(domain, &zone))
 }
 
 #[action(guard = signed_in)]
 async fn remove_server_domain(ctx: Ctx, input: RemoveServerDomain) -> Result<crate::app::Notice> {
-    let server = ctx.state::<Servers>().service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     ctx.state::<Domains>().service()?.unassign(&server.id).await?;
+    audit(&ctx, &server, ConsoleEvent::Settings, "domain");
     ctx.revalidate_prefix(&format!("/servers/{}", server.id));
     Ok(crate::app::Notice { message: "Removed the server's records.".to_owned() })
 }

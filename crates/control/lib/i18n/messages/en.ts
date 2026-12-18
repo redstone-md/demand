@@ -5,6 +5,7 @@ import { propertiesEn } from "./properties/en";
 import { pluginsEn } from "./plugins/en";
 import { serversEn } from "./servers/en";
 import { storageEn } from "./storage/en";
+import { teamEn } from "./team/en";
 
 /** English catalogue. The Russian one must have the same shape: `Messages` is derived from this object. */
 export const en = {
@@ -18,6 +19,7 @@ export const en = {
     storage: "Storage",
     domains: "Domains",
     settings: "Settings",
+    team: "Team",
     admin: "Admin",
     users: "Users",
     hosting: "Hosting",
@@ -113,6 +115,7 @@ export const en = {
   machines: machinesEn,
   clouds: cloudsEn,
   storage: storageEn,
+  team: teamEn,
   domains: domainsEn,
   games: {
     title: "Games",

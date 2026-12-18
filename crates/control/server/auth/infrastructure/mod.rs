@@ -8,7 +8,7 @@ mod sql;
 use std::sync::Arc;
 
 use crate::app::Services;
-use crate::auth::domain::{AccountRepository, SessionRepository, TokenRepository, UserRepository};
+use crate::auth::domain::{AccountRepository, SessionRepository, SettingRepository, TokenRepository, UserRepository};
 use crate::cache::Cache;
 use crate::db::Database;
 
@@ -21,6 +21,7 @@ pub struct Repositories {
     pub accounts: Arc<dyn AccountRepository>,
     pub tokens: Arc<dyn TokenRepository>,
     pub sessions: Arc<dyn SessionRepository>,
+    pub settings: Arc<dyn SettingRepository>,
 }
 
 impl Repositories {
@@ -32,6 +33,7 @@ impl Repositories {
                 accounts: Arc::new(sql::SqlAccounts::new(db.clone())),
                 tokens: Arc::new(sql::SqlTokens::new(db.clone())),
                 sessions: Arc::new(sql::SqlSessions::new(db.clone())),
+                settings: Arc::new(sql::SqlSettings::new(db.clone())),
             },
         };
         Self { sessions: session_store(&services.cache).unwrap_or(repositories.sessions), ..repositories }

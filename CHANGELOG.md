@@ -7,6 +7,22 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Team access: owners invite people by email on the new Team page with a
+  preset (Player, Operator, Admin, Co-owner, Owner) or custom permissions over
+  servers, machines, clouds, storage, domains and members, for all servers or
+  chosen ones. The single-use link works for 7 days, is emailed when
+  `SMTP_URL` is set and is always shown to copy; pending invites can be
+  renewed or revoked. The link opens a sign-up form with the address locked,
+  or attaches the access to an existing account after sign-in; only the
+  invited address can accept it. Members are
+  listed with their access and last visit, and can be edited or removed with
+  effect on their next request. Nobody can remove or change the account that
+  invited them, or the first account. An Owner grant from an instance admin
+  makes the member an instance admin too. Every loader and action checks the
+  member's permission; shared resources are marked with their owner, and
+  actions on someone else's server go to its console log with the member's
+  name. See `docs/domains/identity.md`.
+- Admin: a Registration setting, invite only or open.
 - On demand: a per-server idle policy, `sleep` or `release`. `release`, the
   default for automatic servers with a backup target and refused without one,
   stops the idle server, backs it up, waits for the verified snapshot, then
@@ -219,6 +235,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Registration is invite only by default: on an instance that already has an
+  account, sign-up and OAuth sign-up of unknown addresses need an invite link.
+  Switch to open registration on the admin page.
 - Starting an automatic server, by the owner or a bridge, skips clouds whose
   entered credits are used up or expired, and is refused when none is left.
 - A restore writes the egg's installed marker, so the installer no longer runs

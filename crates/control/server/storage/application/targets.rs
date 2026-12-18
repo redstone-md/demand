@@ -6,6 +6,7 @@ use demand_protocol::v1::{BackupRequest, CheckStorage, backup_request, backup_up
 use voltrs::{Error, Result};
 
 use super::{StorageService, invalid};
+use crate::access::domain::Actor;
 use crate::app::now;
 use crate::auth::domain::User;
 use crate::storage::domain::{StorageKind, StorageTarget, TargetSettings};
@@ -93,8 +94,8 @@ impl StorageService {
         Ok(targets)
     }
 
-    pub async fn remove_target(&self, viewer: &User, id: &str) -> Result<StorageTarget> {
-        let target = self.target(viewer, id).await?;
+    pub async fn remove_target(&self, actor: &Actor, id: &str) -> Result<StorageTarget> {
+        let target = self.target(actor, id).await?;
         if target.kind == StorageKind::Managed {
             return Err(Error::bad_request("Demand storage comes with the account and cannot be deleted."));
         }
@@ -107,8 +108,8 @@ impl StorageService {
 
     /// Writes, reads back and deletes a small file in the target from one of the owner's connected machines,
     /// the way snapshots will reach it. Returns that machine's name.
-    pub async fn check_target(&self, viewer: &User, id: &str) -> Result<String> {
-        let target = self.target(viewer, id).await?;
+    pub async fn check_target(&self, actor: &Actor, id: &str) -> Result<String> {
+        let target = self.target(actor, id).await?;
         let fleet = self.fleet()?;
         let machine = fleet
             .owned_by(&target.owner_id)

@@ -9,10 +9,10 @@ import { Button } from "@/components/ui/button";
 
 /** Start, Stop and Kill, each its own tiny form; only the ones that make sense for the current phase are shown.
  * Kill's warning is shown as text in the Power tile. */
-export function PowerButtons({ server }: { server: Pick<ServerView, "id" | "machineId" | "run"> }) {
+export function PowerButtons({ server }: { server: Pick<ServerView, "id" | "machineId" | "run" | "capabilities"> }) {
   const t = useTranslations("servers.detail");
   const label = runLabel(server);
-  if (label === "noMachine" || label === "machineOffline") return null;
+  if (label === "noMachine" || label === "machineOffline" || !server.capabilities.includes("server.power")) return null;
   const running = label === "online" || isTransitional(label);
   const button = (action: Power, icon: ReactNode, text: string, variant: "default" | "outline", className = "") => (
     <Form key={action} action={powerServer} className="max-sm:flex-1">

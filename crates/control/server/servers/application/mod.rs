@@ -28,11 +28,14 @@ pub use claim::{WakeClaim, WakeClaims};
 pub use launch::{check_eula, needs_eula};
 use settings::{General, Settings};
 
+use crate::access::domain::{Actor, Capability, Scope};
 use crate::app::now;
-use crate::auth::domain::{Role, User};
+use crate::auth::domain::User;
 use crate::machines::application::MachineService;
 use crate::machines::domain::{RunPhase, ServerRun};
-use crate::servers::domain::{BridgeDirectory, Server, ServerPage, ServerRepository, ServerState, SettingsPart};
+use crate::servers::domain::{
+    BridgeDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState, SettingsPart,
+};
 
 pub struct ServerService {
     servers: Arc<dyn ServerRepository>,
@@ -137,12 +140,12 @@ impl ServerService {
         Ok(server)
     }
 
-    /// The server if `viewer` owns it or is an admin; others get the same 404 as for a missing server.
-    pub async fn visible(&self, viewer: &User, id: &str) -> Result<Server> {
-        match self.servers.get(id).await? {
-            Some(server) if server.owner_id == viewer.id || viewer.role == Role::Admin => Ok(server),
-            _ => Err(Error::not_found()),
-        }
+    /// The server if `actor` may use `capability` on it: a 404 when they may not see it, a 403 when they
+    /// may see it but not do this.
+    pub async fn authorize(&self, actor: &Actor, id: &str, capability: Capability) -> Result<Server> {
+        let server = self.servers.get(id).await?.ok_or_else(Error::not_found)?;
+        actor.require(&server.owner_id, capability, Some(&server.id))?;
+        Ok(server)
     }
 
     /// The server as stored, whoever owns it, for work Demand does on its own.
@@ -150,17 +153,32 @@ impl ServerService {
         self.servers.get(id).await
     }
 
-    pub async fn list(&self, owner: &User, offset: u64, limit: u64) -> Result<ServerPage> {
-        self.servers.list(&owner.id, offset, limit).await
+    /// The actor's own servers and those other owners granted them, newest first.
+    pub async fn list(&self, actor: &Actor, offset: u64, limit: u64) -> Result<ServerPage> {
+        let mut filters = vec![ServerFilter { owner_id: actor.id().to_owned(), ids: None }];
+        for grant in actor.reach(Capability::ServerView) {
+            let ids = match &grant.rights.scope {
+                Scope::All => None,
+                Scope::Servers { ids } => Some(ids.clone()),
+            };
+            filters.push(ServerFilter { owner_id: grant.grantor_id.clone(), ids });
+        }
+        self.servers.list(&filters, offset, limit).await
+    }
+
+    /// Every server of `owner_id`, for choosing which ones a member reaches.
+    pub async fn owned_by(&self, owner_id: &str) -> Result<Vec<Server>> {
+        let filter = ServerFilter { owner_id: owner_id.to_owned(), ids: None };
+        Ok(self.servers.list(&[filter], 0, MAX_OWNED).await?.servers)
     }
 
     /// Deletes the server, and its data on its machine if the machine is online; an offline machine
     /// keeps the files until it is removed. The cloud machine made for an automatic server goes with it;
     /// an own machine stays. The machine goes first: if that fails, the server stays to retry the delete.
-    pub async fn delete(&self, viewer: &User, server: &Server, machines: &MachineService) -> Result<()> {
+    pub async fn delete(&self, server: &Server, machines: &MachineService) -> Result<()> {
         let Some(machine_id) = &server.machine_id else { return self.servers.delete(&server.id).await };
         if self.owns_machine(server, machine_id, machines).await? {
-            match machines.release(viewer, machine_id).await {
+            match machines.release(machine_id).await {
                 // Already deleted from Clouds.
                 Err(error) if error.status() == voltrs::StatusCode::NOT_FOUND => {}
                 other => other?,
@@ -241,6 +259,9 @@ impl ServerService {
         Ok(())
     }
 }
+
+/// More servers than one account has in practice; the team page lists them all.
+const MAX_OWNED: u64 = 10_000;
 
 const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
 

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { RecoveryKitLink } from "@/components/storage/recovery-kit-link";
 import { SpaceBar } from "@/components/storage/space-bar";
+import { OwnerBadge } from "@/components/team/owner-badge";
 
 type Status = { tone: "ok" | "error"; text: string } | null;
 
@@ -64,6 +65,7 @@ export function TargetCard({ target }: { target: TargetView }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate font-semibold">{target.name}</h3>
             <Badge variant="secondary">{t(`kinds.${target.kind}`)}</Badge>
+            <OwnerBadge owner={target.owner} />
           </div>
           {managed ? (
             <p className="text-xs text-muted-foreground">{t("managedText")}</p>

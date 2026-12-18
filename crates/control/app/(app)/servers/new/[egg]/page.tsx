@@ -5,6 +5,7 @@ import Link from "volt-rs/link";
 
 import { BannerHeader } from "@/components/games/banner-header";
 import { NewServerForm } from "@/components/servers/server-form";
+import { OwnerSwitcher } from "@/components/team/owners";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "New server" };
@@ -32,8 +33,18 @@ export default function NewServerFormPage({ data }: PageProps<"/servers/new/[egg
           <p className="line-clamp-2 pb-5 text-sm leading-relaxed text-muted-foreground">{egg.description}</p>
         )}
       </BannerHeader>
+      <OwnerSwitcher owners={data.owners} current={data.owner} path={`/servers/new/${encodeURIComponent(egg.id)}`} />
       <div className="rounded-2xl border bg-card p-5 sm:p-6">
-        <NewServerForm egg={egg} memory={data.memory} ports={data.ports} idle={data.idle} machines={data.machines} cloud={data.cloud} />
+        <NewServerForm
+          key={data.owner}
+          owner={data.owner}
+          egg={egg}
+          memory={data.memory}
+          ports={data.ports}
+          idle={data.idle}
+          machines={data.machines}
+          cloud={data.cloud}
+        />
       </div>
     </div>
   );

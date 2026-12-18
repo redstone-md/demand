@@ -17,7 +17,9 @@ Code: `crates/control/server/domains/`.
    is sealed with the master key (AES-256-GCM, like cloud keys) and never sent
    back to the browser. *Replace token* on a zone's card swaps in a new token,
    such as after the old one was rolled; it is kept only if it sees the same
-   zone at the provider.
+   zone at the provider. A member with `domains.manage` from the owner sees
+   the owner's zones and can connect one to the owner's account; the server's
+   Domain field needs `server.settings` (see [identity](identity.md)).
 2. **Name a server.** In a server's settings, the *Domain* field takes a zone
    and a name such as `smp` or `play.eu`. The field previews the records and
    shows their status: applied, pending (the machine is offline, so its address

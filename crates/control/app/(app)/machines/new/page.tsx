@@ -8,6 +8,7 @@ import { StepList } from "@/components/app/step-list";
 import { ActionForm } from "@/components/forms/action-form";
 import { CommandBlock } from "@/components/machines/command-block";
 import { formatMoment } from "@/components/machines/format";
+import { useOwnerFields } from "@/components/team/owners";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Add a machine" };
@@ -17,6 +18,7 @@ const RUN_COMMAND = "demand-agent run";
 /** Issues a one-time join command and explains the three steps on the machine. */
 export default function AddMachinePage({ data }: PageProps<"/machines/new">) {
   const t = useTranslations("machines.add");
+  const owner = useOwnerFields(data.owners);
   const locale = useLocale();
   const steps = [
     { id: "install", icon: Download, title: t("installTitle"), text: t("installText") },
@@ -66,7 +68,7 @@ export default function AddMachinePage({ data }: PageProps<"/machines/new">) {
           <ActionForm
             action={addMachine}
             submit={t("submit")}
-            fields={[{ name: "name", label: t("name"), hint: t("nameHint"), required: true }]}
+            fields={[...owner, { name: "name", label: t("name"), hint: t("nameHint"), required: true }]}
             result={issued}
           />
         </section>

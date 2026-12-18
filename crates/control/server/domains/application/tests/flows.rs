@@ -10,6 +10,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::applied;
 use super::fakes::{Fixture, Memory, RECORDS, Target, ZONE, listing, named_a, ok, service, target, unattached};
+use crate::access::domain::Actor;
 use crate::auth::domain::{Role, User};
 use crate::domains::application::ServerDirectory;
 use crate::domains::domain::{DomainStatus, RetiredName};
@@ -75,10 +76,10 @@ async fn a_replaced_token_must_edit_the_same_zone() {
         created_at: 0,
     };
 
-    let error = service.replace_token(&owner, "z1", "other").await.unwrap_err();
+    let error = service.replace_token(&Actor::new(owner.clone(), Vec::new()), "z1", "other").await.unwrap_err();
     assert!(format!("{error:?}").contains("cannot see example.com"), "{error:?}");
     assert_eq!(sealed(), before);
-    service.replace_token(&owner, "z1", "good").await.unwrap();
+    service.replace_token(&Actor::new(owner.clone(), Vec::new()), "z1", "good").await.unwrap();
     assert_ne!(sealed(), before);
 }
 

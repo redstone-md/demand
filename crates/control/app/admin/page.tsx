@@ -1,8 +1,9 @@
-import type { PageProps } from "@volt/api";
-import { Database, HardDrive, Mail, Users } from "lucide-react";
+import { setRegistration, type PageProps } from "@volt/api";
+import { Database, HardDrive, Mail, UserPlus, Users } from "lucide-react";
 
 import { PageHeader } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
+import { ActionForm } from "@/components/forms/action-form";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const metadata = { title: "Admin" };
@@ -30,6 +31,34 @@ export default function AdminPage({ data }: PageProps<"/admin">) {
           </Card>
         ))}
       </div>
+      <Card className="mt-4 max-w-xl">
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            Registration
+            <UserPlus className="size-4" />
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Invite only: new accounts come from invite links, and the first account of an empty instance. Open: anyone
+            can sign up.
+          </p>
+          <ActionForm
+            key={data.registration}
+            action={setRegistration}
+            fields={[
+              {
+                name: "registration",
+                label: "Who can create an account",
+                defaultValue: data.registration,
+                options: [
+                  { value: "invite-only", label: "Invite only" },
+                  { value: "open", label: "Open" },
+                ],
+              },
+            ]}
+            submit="Save"
+          />
+        </CardContent>
+      </Card>
     </>
   );
 }

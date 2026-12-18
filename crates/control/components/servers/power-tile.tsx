@@ -25,6 +25,7 @@ export function PowerTile(props: { server: ServerView; machines: MachineChoice[]
       {label === "noMachine" ? (
         <>
           <TileEmpty>{t("noMachineText")}</TileEmpty>
+          {server.capabilities.includes("server.settings") && (
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link href={`/servers/${server.id}/settings`}>{t("placeIt")}</Link>
@@ -33,6 +34,7 @@ export function PowerTile(props: { server: ServerView; machines: MachineChoice[]
               <Link href="/machines">{t("machines")}</Link>
             </Button>
           </div>
+          )}
         </>
       ) : (
         <>

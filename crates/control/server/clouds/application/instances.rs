@@ -4,9 +4,9 @@ use demand_providers::{VmHandle, VmSpec};
 use voltrs::{Error, Result};
 
 use super::{CloudService, DISK_GB, bootstrap, cloud, invalid, start};
+use crate::access::domain::Actor;
 use crate::app::now;
-use crate::auth::domain::User;
-use crate::clouds::domain::{CloudMachine, UsageKind};
+use crate::clouds::domain::{CloudAccount, CloudMachine, UsageKind};
 
 pub struct MachineDraft {
     pub account_id: String,
@@ -16,10 +16,16 @@ pub struct MachineDraft {
 }
 
 impl CloudService {
-    /// Creates an instance that enrols itself as a machine of `owner` at first boot; returns its machine id.
-    pub async fn create_machine(&self, owner: &User, draft: MachineDraft) -> Result<String> {
+    /// Creates an instance in a cloud account the actor may manage; it enrols itself as a machine of the
+    /// account's owner at first boot. Returns its machine id.
+    pub async fn create_machine(&self, actor: &Actor, draft: MachineDraft) -> Result<String> {
         let account =
-            self.account(owner, &draft.account_id).await.map_err(|_| invalid("account", "Choose an account."))?;
+            self.account(actor, &draft.account_id).await.map_err(|_| invalid("account", "Choose an account."))?;
+        self.create_in(account, draft).await
+    }
+
+    /// Creates the instance in `account`, already checked by the caller.
+    pub(super) async fn create_in(&self, account: CloudAccount, draft: MachineDraft) -> Result<String> {
         let provider = self.provider(&account)?;
         if !provider.offers().iter().any(|offer| offer.name == draft.machine_type) {
             return Err(invalid("machineType", "Choose a machine type."));
@@ -27,7 +33,7 @@ impl CloudService {
         if !DISK_GB.contains(&draft.disk_gb) {
             return Err(invalid("diskGb", &format!("Use {} to {} GB.", DISK_GB.start(), DISK_GB.end())));
         }
-        let issued = self.fleet.issue(owner, &draft.name).await?;
+        let issued = self.fleet.issue(&account.owner_id, &draft.name).await?;
         let spec = VmSpec {
             name: format!("demand {}", issued.token.name),
             machine_type: draft.machine_type.clone(),
@@ -40,13 +46,13 @@ impl CloudService {
         let vm = match created {
             Ok(vm) => vm,
             Err(error) => {
-                let _ = self.fleet.revoke_token(owner, &issued.token.id).await;
+                let _ = self.fleet.drop_token(&issued.token.id).await;
                 return Err(cloud(error));
             }
         };
         let machine = CloudMachine {
             machine_id: issued.token.id,
-            owner_id: owner.id.clone(),
+            owner_id: account.owner_id.clone(),
             account_id: account.id.clone(),
             name: issued.token.name,
             instance_id: vm.0,
@@ -59,7 +65,7 @@ impl CloudService {
             if let Err(cleanup) = provider.delete(&VmHandle(machine.instance_id.clone())).await {
                 voltrs::log::error(&format!("instance {} left running: {cleanup}", machine.instance_id));
             }
-            let _ = self.fleet.revoke_token(owner, &machine.machine_id).await;
+            let _ = self.fleet.drop_token(&machine.machine_id).await;
             return Err(error);
         }
         self.meter_on(&machine, &account, UsageKind::Disk).await;
@@ -68,12 +74,17 @@ impl CloudService {
     }
 
     /// Deletes the instance and its machine, whether or not the agent has enrolled yet.
-    pub async fn delete_machine(&self, viewer: &User, machine_id: &str) -> Result<()> {
-        self.machine(viewer, machine_id).await?.ok_or_else(Error::not_found)?;
-        if self.fleet.get(machine_id).await?.is_some() {
-            return self.fleet.remove(viewer, machine_id).await.map(drop);
+    pub async fn delete_machine(&self, actor: &Actor, machine_id: &str) -> Result<()> {
+        self.machine(actor, machine_id).await?.ok_or_else(Error::not_found)?;
+        self.discard_machine(machine_id).await
+    }
+
+    /// Deletes a machine already checked by the caller, or created for a server that is gone.
+    pub(super) async fn discard_machine(&self, machine_id: &str) -> Result<()> {
+        if let Some(machine) = self.fleet.get(machine_id).await? {
+            return self.fleet.discard(machine).await.map(drop);
         }
-        match self.fleet.revoke_token(viewer, machine_id).await {
+        match self.fleet.drop_token(machine_id).await {
             // The token expired before the agent enrolled: only the instance is left.
             Err(error) if error.status() == voltrs::StatusCode::NOT_FOUND => {
                 crate::machines::domain::Waker::removed(self, machine_id).await
@@ -83,8 +94,8 @@ impl CloudService {
     }
 
     /// Starts or stops the instance by hand.
-    pub async fn power(&self, viewer: &User, machine_id: &str, on: bool) -> Result<()> {
-        let (machine, account) = self.machine(viewer, machine_id).await?.ok_or_else(Error::not_found)?;
+    pub async fn power(&self, actor: &Actor, machine_id: &str, on: bool) -> Result<()> {
+        let (machine, account) = self.machine(actor, machine_id).await?.ok_or_else(Error::not_found)?;
         let provider = self.provider(&account)?;
         let vm = VmHandle(machine.instance_id.clone());
         if on {

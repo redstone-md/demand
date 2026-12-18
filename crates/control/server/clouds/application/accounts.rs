@@ -3,6 +3,7 @@
 use voltrs::{Error, Result};
 
 use super::{CloudService, checked_name, invalid};
+use crate::access::domain::Actor;
 use crate::app::now;
 use crate::auth::domain::User;
 use crate::clouds::domain::{CloudAccount, CloudProvider};
@@ -46,12 +47,17 @@ impl CloudService {
         Ok(account)
     }
 
-    pub async fn accounts(&self, owner: &User) -> Result<Vec<CloudAccount>> {
-        self.accounts.list(&owner.id).await
+    /// The cloud accounts the actor may manage: theirs, then those of owners who granted it.
+    pub async fn accounts(&self, actor: &Actor) -> Result<Vec<CloudAccount>> {
+        let mut accounts = Vec::new();
+        for owner_id in super::managed_owners(actor) {
+            accounts.extend(self.accounts.list(&owner_id).await?);
+        }
+        Ok(accounts)
     }
 
-    pub async fn remove_account(&self, viewer: &User, id: &str) -> Result<CloudAccount> {
-        let account = self.account(viewer, id).await?;
+    pub async fn remove_account(&self, actor: &Actor, id: &str) -> Result<CloudAccount> {
+        let account = self.account(actor, id).await?;
         if self.machines.count_in(&account.id).await? > 0 {
             return Err(Error::bad_request("Delete the machines of this account first."));
         }

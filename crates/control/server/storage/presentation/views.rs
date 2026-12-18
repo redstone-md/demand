@@ -17,9 +17,15 @@ pub struct TargetView {
     pub created_at: i64,
     /// Only the Storage page reads space; other pages leave it out.
     pub space: Option<TargetSpace>,
+    /// The owner's name when the target is shared with the viewer; `None` on their own.
+    pub owner: Option<String>,
 }
 
 impl TargetView {
+    pub fn owned_by(self, owner: Option<String>) -> Self {
+        Self { owner, ..self }
+    }
+
     pub fn new(target: StorageTarget, space: Option<TargetSpace>) -> Self {
         let settings = target.settings;
         let location = match target.kind {
@@ -37,6 +43,7 @@ impl TargetView {
             endpoint: settings.endpoint,
             created_at: target.created_at,
             space,
+            owner: None,
         }
     }
 }

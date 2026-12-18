@@ -6,6 +6,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::applied;
 use super::fakes::{Fixture, RECORDS, ZONE, listing, named_a, ok, service};
+use crate::access::domain::Actor;
 use crate::auth::domain::{Role, User};
 use crate::domains::domain::{DnsProviderKind, DnsZone, DomainStatus, RetiredName, ServerDomain};
 
@@ -76,7 +77,7 @@ async fn removing_the_zone_of_a_pending_rename_gives_the_old_name_back() {
         created_at: 0,
     };
 
-    service.remove_zone(&owner, "z2", true).await.unwrap();
+    service.remove_zone(&Actor::new(owner.clone(), Vec::new()), "z2", true).await.unwrap();
     let back = memory.domains.lock().unwrap()[0].clone();
     assert_eq!((back.zone_id.as_str(), back.name.as_str(), back.status), ("z1", "old", DomainStatus::Pending));
     assert_eq!((back.record_ids.as_slice(), back.retired.len()), (["olda".to_owned()].as_slice(), 0));

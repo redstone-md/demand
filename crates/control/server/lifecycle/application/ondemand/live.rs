@@ -75,7 +75,7 @@ impl Live {
     /// Deletes a cloud machine, waiting out the hold its last backup keeps for a moment after it ends.
     async fn delete(&self, machine_id: &str) -> Result<()> {
         for _ in 0..DELETE_TRIES {
-            match self.machines().release(&self.owner, machine_id).await {
+            match self.machines().release(machine_id).await {
                 Err(error) if error.status() == StatusCode::CONFLICT => tokio::time::sleep(POLL).await,
                 Err(error) if error.status() == StatusCode::NOT_FOUND => return Ok(()),
                 other => return other,
@@ -175,7 +175,7 @@ impl WakeSteps for Live {
                     "server {}: creating a {} machine in {} ({})",
                     server.id, quote.machine_type, quote.account_name, quote.region
                 ));
-                let machine_id = self.machines().provision(&self.owner, &server.name, server.memory_mb).await?;
+                let machine_id = self.machines().provision(&self.owner.id, &server.name, server.memory_mb).await?;
                 Placed { machine_id, created: true, reused: false }
             }
             None => {
