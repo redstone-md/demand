@@ -3,7 +3,7 @@
 pub mod application;
 pub mod domain;
 mod infrastructure;
-mod oauth;
+pub(crate) mod oauth;
 pub mod presentation;
 
 use std::sync::Arc;
@@ -24,10 +24,12 @@ pub struct Auth {
     pub providers: OAuthProviders,
 }
 
-/// Read access to accounts for other modules, such as listing the members of a team.
-#[allow(dead_code, reason = "for modules built on this template")]
-pub fn users(services: &Services) -> Arc<dyn domain::UserRepository> {
-    Repositories::new(services).users
+/// Accounts for other modules, such as registering the person who opened an invite.
+pub fn accounts(services: &Services) -> Arc<AccountService> {
+    let repos = Arc::new(Repositories::new(services));
+    let recovery =
+        Arc::new(RecoveryService::new(repos.clone(), services.mailer.clone(), services.config.app_url.clone()));
+    Arc::new(AccountService::new(repos, recovery))
 }
 
 pub struct AuthModule;

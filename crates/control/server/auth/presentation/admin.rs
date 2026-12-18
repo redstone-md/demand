@@ -2,10 +2,11 @@
 
 use voltrs::prelude::*;
 
-use super::guards::{admin, current_user, signed_in};
+use super::guards::{admin, current_actor, current_user, signed_in};
+use crate::access::Access;
 use crate::app::Services;
 use crate::auth::Auth;
-use crate::auth::domain::{Role, User};
+use crate::auth::domain::{Registration, Role, User};
 
 const PER_PAGE: u64 = 20;
 
@@ -13,6 +14,7 @@ const PER_PAGE: u64 = 20;
 struct AdminOverview {
     viewer: User,
     users: u64,
+    registration: Registration,
     database: String,
     cache: String,
     mail: String,
@@ -46,12 +48,18 @@ pub struct DeleteUser {
     pub id: String,
 }
 
+#[model]
+pub struct SetRegistration {
+    pub registration: Registration,
+}
+
 #[loader("/admin", guard = signed_in, guard = admin)]
 async fn overview(ctx: Ctx) -> Result<AdminOverview> {
     let services = ctx.state::<Services>();
     Ok(AdminOverview {
         viewer: current_user(&ctx)?,
         users: ctx.state::<Auth>().accounts.count().await?,
+        registration: ctx.state::<Auth>().accounts.registration().await?,
         database: services.db.kind().into(),
         cache: services.cache.kind().into(),
         mail: services.mailer.kind().into(),
@@ -75,7 +83,15 @@ async fn users(ctx: Ctx) -> Result<AdminUsers> {
 }
 
 #[action(guard = signed_in, guard = admin)]
+async fn set_registration(ctx: Ctx, input: SetRegistration) -> Result<()> {
+    ctx.state::<Auth>().accounts.set_registration(input.registration).await?;
+    ctx.revalidate_prefix("/admin");
+    Ok(())
+}
+
+#[action(guard = signed_in, guard = admin)]
 async fn set_user_role(ctx: Ctx, input: SetRole) -> Result<()> {
+    protect(&ctx, &input.id).await?;
     ctx.state::<Auth>().accounts.set_role(&current_user(&ctx)?, &input.id, input.role).await?;
     ctx.revalidate_prefix("/admin");
     Ok(())
@@ -86,7 +102,19 @@ async fn delete_user(ctx: Ctx, input: DeleteUser) -> Result<()> {
     if current_user(&ctx)?.id == input.id {
         return Err(Error::bad_request("delete your own account from the settings page"));
     }
+    protect(&ctx, &input.id).await?;
     ctx.state::<Auth>().accounts.delete(&input.id).await?;
+    ctx.state::<Access>().service.forget_user(&input.id).await?;
     ctx.revalidate_prefix("/admin");
     Ok(())
+}
+
+/// Admins, including those made admin by an Owner grant, cannot act against the first account or the
+/// accounts that invited them.
+async fn protect(ctx: &Ctx, target_id: &str) -> Result<()> {
+    let actor = current_actor(ctx)?;
+    match ctx.state::<Access>().service.protection(&actor, target_id).await? {
+        Some(reason) => Err(Error::forbidden(reason)),
+        None => Ok(()),
+    }
 }

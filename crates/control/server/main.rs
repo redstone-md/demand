@@ -1,5 +1,6 @@
 //! Server entry: connects the database and cache, runs migrations, then serves the app.
 
+mod access;
 mod app;
 mod auth;
 mod bridges;

@@ -6,6 +6,7 @@ use crate::app::Module;
 pub fn modules() -> Vec<Box<dyn Module>> {
     vec![
         Box::new(crate::auth::AuthModule),
+        Box::new(crate::access::AccessModule),
         Box::new(crate::games::GamesModule),
         Box::new(crate::servers::ServersModule),
         Box::new(crate::machines::MachinesModule),

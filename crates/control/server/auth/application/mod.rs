@@ -5,9 +5,9 @@ mod oauth;
 mod recovery;
 pub mod secrets;
 mod sessions;
-mod validation;
+pub mod validation;
 
-pub use accounts::AccountService;
+pub use accounts::{AccountService, INVITE_ONLY};
 pub use oauth::{OAuthLinker, OAuthProfile};
 pub use recovery::RecoveryService;
 pub use sessions::{SESSION_TTL, SessionService};

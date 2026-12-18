@@ -64,6 +64,30 @@ pub struct Session {
     pub expires_at: i64,
 }
 
+/// Who may create an account. The first account can always be created, so a new instance can be set up.
+#[model]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum Registration {
+    /// Only people with a valid invite link.
+    #[default]
+    InviteOnly,
+    Open,
+}
+
+impl Registration {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::InviteOnly => "invite-only",
+            Self::Open => "open",
+        }
+    }
+
+    pub fn parse(value: &str) -> Self {
+        if value == "open" { Self::Open } else { Self::InviteOnly }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TokenPurpose {
     VerifyEmail,

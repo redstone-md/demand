@@ -13,6 +13,8 @@ use crate::auth::oauth::ProviderInfo;
 struct AuthPage {
     providers: Vec<ProviderInfo>,
     error: Option<String>,
+    /// Whether someone without an invite may sign up: the instance is open, or has no account yet.
+    may_register: bool,
 }
 
 #[model]
@@ -56,7 +58,12 @@ async fn auth_page(ctx: &Ctx) -> Result<AuthPage> {
     if resolve(ctx).await?.is_some() {
         return Err(redirect("/dashboard"));
     }
-    Ok(AuthPage { providers: ctx.state::<Auth>().providers.list(), error: ctx.query_param("error") })
+    let auth = ctx.state::<Auth>();
+    Ok(AuthPage {
+        providers: auth.providers.list(),
+        error: ctx.query_param("error"),
+        may_register: auth.accounts.may_register().await?,
+    })
 }
 
 #[loader("/dashboard", guard = signed_in)]

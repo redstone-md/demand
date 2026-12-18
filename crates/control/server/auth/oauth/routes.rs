@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use voltrs::prelude::*;
 use voltrs::serde_json;
 
+use crate::access::Access;
 use crate::app::ResultExt;
 use crate::auth::Auth;
 use crate::auth::presentation::SessionCookie;
@@ -20,9 +21,13 @@ struct Pending {
     next: String,
     /// Linking a provider to the signed-in account from the settings page.
     link: bool,
+    /// The token of the invite link the sign-in started from: it allows a new account and is accepted after.
+    #[serde(default)]
+    invite: Option<String>,
 }
 
-/// `?next=/path` opens that page after signing in; `?link=1` adds the provider to the current account.
+/// `?next=/path` opens that page after signing in; `?link=1` adds the provider to the current account;
+/// `?invite=<token>` signs up or in through an invite link and accepts it.
 #[get("/auth/[provider]")]
 async fn start(ctx: Ctx) -> Result<Response> {
     let auth = ctx.state::<Auth>();
@@ -35,6 +40,7 @@ async fn start(ctx: Ctx) -> Result<Response> {
         verifier: authorization.verifier,
         next: crate::auth::presentation::local_path(next.as_deref(), "/dashboard"),
         link: ctx.query_param("link").is_some(),
+        invite: ctx.query_param("invite").filter(|token| !token.is_empty()),
     };
     let value = serde_json::to_string(&pending).or_internal("cannot encode the OAuth state")?;
     // Lax, not Strict: the provider sends the browser back with a cross-site top-level GET.
@@ -75,11 +81,23 @@ async fn finish(ctx: &Ctx, pending: Option<Pending>) -> Result<String> {
     let profile = auth.providers.complete(provider, code, pending.verifier).await?;
     if pending.link {
         let (_, current) = resolve(ctx).await?.ok_or_else(|| Error::unauthorized("sign in to link an account"))?;
-        auth.linker.sign_in(profile, Some(current)).await?;
+        auth.linker.sign_in(profile, Some(current), false).await?;
         ctx.revalidate_path("/settings");
         return Ok("/settings".into());
     }
-    let user = auth.linker.sign_in(profile, None).await?;
+    let access = &ctx.state::<Access>().service;
+    let invited = match &pending.invite {
+        Some(token) => access.preview(token).await?.is_some(),
+        None => false,
+    };
+    let may_register = invited || auth.accounts.may_register().await?;
+    let user = auth.linker.sign_in(profile, None, may_register).await?;
+    if let Some(token) = pending.invite.as_deref().filter(|_| invited) {
+        // The sign-in stands even if the grant does not, such as an owner opening their own invite.
+        if let Err(error) = access.accept(token, &user).await {
+            voltrs::log::warn(&format!("invite not accepted by {}: {}", user.id, error.message()));
+        }
+    }
     let secret = auth.sessions.start(&user, ctx.header("user-agent").unwrap_or("unknown")).await?;
     SessionCookie::set(ctx, secret)?;
     Ok(pending.next)

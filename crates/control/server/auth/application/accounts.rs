@@ -6,8 +6,11 @@ use super::recovery::RecoveryService;
 use super::secrets::{hash_password, verify_password};
 use super::validation::{Validator, normalize_email};
 use crate::app::now;
-use crate::auth::domain::{Role, User, UserPage};
+use crate::auth::domain::{Registration, Role, User, UserPage};
 use crate::auth::infrastructure::Repositories;
+
+/// Why sign-up is refused while the instance takes only invited people.
+pub const INVITE_ONLY: &str = "This Demand is invite-only. Ask its owner for an invite link.";
 
 /// Registration, password sign-in, profile changes and account removal.
 pub struct AccountService {
@@ -21,13 +24,48 @@ impl AccountService {
     }
 
     /// Creates an account and emails a verification link. The first account becomes the admin, so nothing is
-    /// seeded with known credentials.
+    /// seeded with known credentials; after it, the instance may accept only invited people.
     pub async fn register(&self, name: &str, email: &str, password: String) -> Result<User> {
+        if !self.may_register().await? {
+            return Err(Error::forbidden(INVITE_ONLY));
+        }
         let email = normalize_email(email);
         Validator::default().name(name).email(&email).password("password", &password).check()?;
         let user = self.create(name.trim(), &email, false, None, Some(password)).await?;
         self.recovery.send_verification(&user).await?;
         Ok(user)
+    }
+
+    /// Creates the account of someone who opened an invite: the link reached `email`, so it is verified.
+    pub async fn register_invited(&self, name: &str, email: &str, password: String) -> Result<User> {
+        Validator::default().name(name).password("password", &password).check()?;
+        self.create(name.trim(), &normalize_email(email), true, None, Some(password)).await
+    }
+
+    /// Whether someone without an invite may create an account now.
+    pub async fn may_register(&self) -> Result<bool> {
+        Ok(self.registration().await? == Registration::Open || self.repos.users.count().await? == 0)
+    }
+
+    pub async fn registration(&self) -> Result<Registration> {
+        self.repos.settings.registration().await
+    }
+
+    pub async fn set_registration(&self, registration: Registration) -> Result<()> {
+        self.repos.settings.set_registration(registration).await
+    }
+
+    /// The account created first, which set the instance up.
+    pub async fn first(&self) -> Result<Option<User>> {
+        self.repos.users.first().await
+    }
+
+    pub async fn find(&self, id: &str) -> Result<Option<User>> {
+        self.repos.users.by_id(id).await
+    }
+
+    pub async fn by_email(&self, email: &str) -> Result<Option<User>> {
+        self.repos.users.by_email(&normalize_email(email)).await
     }
 
     /// Creates a user row; shared with OAuth sign-up, where the password is `None`.

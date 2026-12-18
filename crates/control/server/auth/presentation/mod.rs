@@ -8,4 +8,5 @@ pub mod limits;
 mod pages;
 mod settings;
 
+pub use actions::start_session;
 pub use cookie::{SessionCookie, local_path};
