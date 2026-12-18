@@ -1,7 +1,7 @@
 # Self-hosted Demand: the control plane, optional PostgreSQL and an optional agent.
 #   cp .env.example .env    # then set VOLT_SECRET and APP_URL
 #   docker compose up -d                          # control plane with SQLite
-#   COMPOSE_PROFILES=postgres docker compose up -d  # with PostgreSQL
+#   docker compose -f compose.yaml -f compose.postgres.yaml up -d  # with PostgreSQL
 #   COMPOSE_PROFILES=agent docker compose up -d     # with an agent on this host
 # `build:` lets `docker compose build` make the images from this checkout.
 name: demand
@@ -37,25 +37,6 @@ services:
       - ${DEMAND_GATEWAY_PORT:-8443}:8443
     volumes:
       - ${DEMAND_DATA:-demand-data}:/data
-    depends_on:
-      postgres:
-        condition: service_healthy
-        required: false
-
-  postgres:
-    image: postgres:17-alpine
-    profiles: [postgres]
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: demand
-      POSTGRES_DB: demand
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
-    volumes:
-      - demand-postgres:/var/lib/postgresql/data
-    healthcheck:
-      test: [CMD, pg_isready, -U, demand]
-      interval: 5s
-      retries: 10
 
   # Runs game servers on this host as sibling containers. The data directory is mounted at the
   # same path inside and outside, because the host daemon bind-mounts it into game containers.
@@ -79,4 +60,3 @@ services:
 
 volumes:
   demand-data:
-  demand-postgres:

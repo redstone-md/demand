@@ -48,9 +48,10 @@ docker compose up -d
 Open `APP_URL` (default http://localhost:8080). The first account is the
 admin. `.env.example` lists every variable with its default.
 
-- **PostgreSQL:** set `COMPOSE_PROFILES=postgres`, `POSTGRES_PASSWORD`
-  (`openssl rand -hex 24`) and
-  `DATABASE_URL=postgres://demand:<password>@postgres:5432/demand`.
+- **PostgreSQL:** set `POSTGRES_PASSWORD` (`openssl rand -hex 24`) and add
+  `-f compose.yaml -f compose.postgres.yaml` to every `docker compose`
+  command. The override starts PostgreSQL and points `DATABASE_URL` at it;
+  without the password Compose stops with a hint.
 - **Agent on the same host:** in the console open Machines → Add machine,
   copy the token into `DEMAND_JOIN_TOKEN`, add `agent` to
   `COMPOSE_PROFILES` (for example `COMPOSE_PROFILES=agent`) and run

@@ -22,11 +22,11 @@
   <DonateLink/>
   <Requires/>
   <Config Name="Web UI" Target="8080" Default="8080" Mode="tcp" Description="Port of the web console." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
-  <Config Name="Agent gateway" Target="8443" Default="8443" Mode="tcp" Description="Port agents connect to (gRPC over TLS). Must be reachable from every game machine." Type="Port" Display="always" Required="true" Mask="false">8443</Config>
+  <Config Name="Agent gateway" Target="8443" Default="8443" Mode="tcp" Description="Port agents connect to (gRPC over TLS). Must be reachable from every game machine. If you change the host port, set GATEWAY_URL to match." Type="Port" Display="always" Required="true" Mask="false">8443</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/demand" Mode="rw" Description="SQLite database and master.key. Back this folder up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/demand</Config>
   <Config Name="VOLT_SECRET" Target="VOLT_SECRET" Default="" Mode="" Description="Required. 32+ random bytes that encrypt session cookies: openssl rand -base64 48" Type="Variable" Display="always" Required="true" Mask="true"/>
   <Config Name="APP_URL" Target="APP_URL" Default="" Mode="" Description="Address you open in the browser, such as http://192.168.1.10:8080. Used in OAuth callbacks and email links." Type="Variable" Display="always" Required="true" Mask="false"/>
-  <Config Name="GATEWAY_URL" Target="GATEWAY_URL" Default="" Mode="" Description="Address agents dial, shown in the join command. Empty: the APP_URL host on port 8443." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="GATEWAY_URL" Target="GATEWAY_URL" Default="" Mode="" Description="Address agents dial, shown in the join command, such as https://192.168.1.10:9443. Empty: the APP_URL host on port 8443, so set it when the Agent gateway host port is not 8443." Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Owner of the files in Data." Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group of the files in Data." Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
   <Config Name="DATABASE_URL" Target="DATABASE_URL" Default="sqlite:///data/app.db?mode=rwc" Mode="" Description="SQLite in Data by default, or postgres://user:password@host:5432/demand." Type="Variable" Display="advanced" Required="false" Mask="false">sqlite:///data/app.db?mode=rwc</Config>

@@ -10,8 +10,8 @@ and [Semantic Versioning](https://semver.org/).
 - Self-hosted packaging in `deploy/`: Dockerfiles for the control plane
   (non-root, data in `/data`, SQLite and PostgreSQL) and the agent (static,
   enrols from `DEMAND_GATEWAY` and `DEMAND_JOIN_TOKEN`), a Compose file with
-  `postgres` and `agent` profiles and `.env.example`, and Unraid templates for
-  both. Images are not published yet.
+  an `agent` profile, a PostgreSQL override and `.env.example`, and Unraid
+  templates for both. Images are not published yet.
 - Server console: a Console tab with the server's last 500 lines, updated
   every second, and a command field while the server runs. The agent streams
   the output without terminal colours and sends its kept lines again after a
