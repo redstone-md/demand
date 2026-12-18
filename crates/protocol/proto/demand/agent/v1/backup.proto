@@ -39,6 +39,8 @@ message S3Location {
   string root = 4;
   string access_key_id = 5;
   string secret_access_key = 6;
+  // Set with temporary keys from STS, as Demand storage sends them; empty for an owner's long-lived keys.
+  string session_token = 7;
 }
 
 // A folder on the machine itself, such as a mounted NAS share; absolute.
@@ -117,8 +119,9 @@ message SnapshotList {
   // Newest first.
   repeated SnapshotInfo snapshots = 1;
   // Size of the repository's packs; 0 when it does not exist yet. The control plane lists snapshots after
-  // every job and sums this for storage usage and quotas.
-  uint64 repository_bytes = 2;
+  // every job and sums this for storage usage and quotas. Unset by agents older than this field, so control
+  // keeps the last reading instead of taking it for an empty repository.
+  optional uint64 repository_bytes = 2;
   // Space of a local folder's disk; unset for cloud storage, whose API the control plane asks itself.
   DiskSpace space = 3;
 }

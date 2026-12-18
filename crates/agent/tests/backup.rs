@@ -85,7 +85,7 @@ fn a_snapshot_restores_the_files_it_saved() {
     assert_eq!(first.bytes, 13 + 50_000);
     assert!(updates.iter().any(|update| matches!(update, backup_update::Body::Progress(p) if p.stage == "verify")));
     let listed = scratch.list();
-    assert!(listed.repository_bytes > 0, "the list reports the repository's size for usage");
+    assert!(listed.repository_bytes.is_some_and(|bytes| bytes > 0), "the list reports the repository's size for usage");
     assert!(listed.space.is_some_and(|space| space.total_bytes >= space.free_bytes));
 
     write(&data.join("server.properties"), "motd=Changed\n");

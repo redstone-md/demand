@@ -23,9 +23,11 @@ impl StorageService {
         let target_id = self.policies.get(&server.id).await?.and_then(|policy| policy.target_id);
         let target = self.targets.get(target_id.as_deref().unwrap_or_default()).await?;
         let target = target.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
-        if matches!(request, JobRequest::Snapshot) {
-            self.ensure_room(&target, &server.id).await?;
-        }
+        // Held by the job until it ends, so concurrent backups to one Demand storage count each other.
+        let reservation = match request {
+            JobRequest::Snapshot => self.ensure_room(&target, server).await?,
+            JobRequest::Restore(_) => None,
+        };
         let kind = match request {
             JobRequest::Snapshot => BackupJobKind::Snapshot,
             JobRequest::Restore(_) => BackupJobKind::Restore,
@@ -41,6 +43,7 @@ impl StorageService {
                 log::info(&format!("backup job of server {server_id} failed: {}", error.message()));
             }
             me.jobs.finish(id, &outcome);
+            drop(reservation);
             drop(hold);
         });
         Ok(job)

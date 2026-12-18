@@ -8,6 +8,7 @@ mod kit;
 mod managed;
 mod observer;
 mod policy;
+mod reserve;
 pub mod runner;
 mod snapshots;
 mod space;
@@ -36,6 +37,7 @@ use crate::machines::application::MachineService;
 use crate::storage::config::{ManagedBucket, StorageConfig};
 use crate::storage::domain::{PolicyRepository, StorageKind, StorageTarget, TargetRepository, UsageRepository};
 use crate::storage::oauth::{DriveApp, DriveApps};
+use crate::storage::sts::Issuer;
 
 /// A server as backups see it.
 #[derive(Clone, Debug)]
@@ -59,6 +61,8 @@ pub struct StorageService {
     sealer: Sealer,
     drives: DriveApps,
     managed: Option<ManagedBucket>,
+    /// Issues each account's keys to the managed bucket; set exactly when `managed` is.
+    issuer: Option<Issuer>,
     access: access::Tokens,
     spaces: space::Known,
     /// Set at start, once the machines module exists.
@@ -67,6 +71,7 @@ pub struct StorageService {
     /// One job runs per server at a time.
     queues: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     snapshots: snapshots::Known,
+    reservations: reserve::Reservations,
     me: Weak<StorageService>,
 }
 
@@ -84,6 +89,7 @@ impl StorageService {
             usage: stores.usage,
             sealer,
             drives,
+            issuer: managed.as_ref().map(Issuer::new),
             managed,
             access: access::Tokens::default(),
             spaces: space::Known::default(),
@@ -91,6 +97,7 @@ impl StorageService {
             jobs: jobs::Jobs::default(),
             queues: Mutex::default(),
             snapshots: snapshots::Known::default(),
+            reservations: reserve::Reservations::default(),
             me: me.clone(),
         })
     }
@@ -125,11 +132,12 @@ impl StorageService {
                 root: join(&settings.prefix, server_id),
                 access_key_id: settings.access_key_id.clone(),
                 secret_access_key: self.secret(target)?,
+                session_token: String::new(),
             }),
             StorageKind::Local => {
                 backup_repository::Location::Local(LocalLocation { path: join(&settings.path, server_id) })
             }
-            StorageKind::Managed => backup_repository::Location::S3(self.managed_location(target, server_id)?),
+            StorageKind::Managed => backup_repository::Location::S3(self.managed_location(target, server_id).await?),
             drive => backup_repository::Location::Oauth(OAuthLocation {
                 service: drive.as_str().to_owned(),
                 root: join(&settings.prefix, server_id),

@@ -36,6 +36,7 @@ impl Bucket {
             root: format!("{prefix}/{}", std::process::id()),
             access_key_id: env("ACCESS_KEY_ID"),
             secret_access_key: env("SECRET_ACCESS_KEY"),
+            session_token: env("SESSION_TOKEN"),
         };
         assert!(!location.bucket.is_empty(), "set DEMAND_TEST_S3_BUCKET and the other DEMAND_TEST_S3_* variables");
         let scratch = std::env::temp_dir().join(format!("demand-backup-s3-{}", std::process::id()));

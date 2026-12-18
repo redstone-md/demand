@@ -7,6 +7,7 @@ pub mod domain;
 mod infrastructure;
 mod oauth;
 mod presentation;
+mod sts;
 
 use std::path::Path;
 use std::sync::Arc;

@@ -64,6 +64,9 @@ fn s3_options(s3: &S3Location) -> BTreeMap<String, String> {
     if !s3.endpoint.is_empty() {
         options.insert("endpoint".into(), s3.endpoint.trim_end_matches('/').to_owned());
     }
+    if !s3.session_token.is_empty() {
+        options.insert("session_token".into(), s3.session_token.clone());
+    }
     options
 }
 

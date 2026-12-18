@@ -27,8 +27,9 @@ The control plane reads environment variables. In development, copy
 | `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET` | unset | Dropbox backups; redirect `$APP_URL/storage/oauth/dropbox/callback` |
 | `ONEDRIVE_CLIENT_ID`, `ONEDRIVE_CLIENT_SECRET` | unset | OneDrive backups; redirect `$APP_URL/storage/oauth/onedrive/callback` |
 | `YANDEX_DISK_CLIENT_ID`, `YANDEX_DISK_CLIENT_SECRET` | unset | Yandex Disk backups; redirect `$APP_URL/storage/oauth/yandex-disk/callback` |
-| `DEMAND_STORAGE_BUCKET` | unset | Bucket of the managed "Demand storage"; with the two keys below, every account gets it. See [storage](domains/storage.md#demand-storage) |
-| `DEMAND_STORAGE_ACCESS_KEY_ID`, `DEMAND_STORAGE_SECRET_ACCESS_KEY` | unset | Keys of that bucket |
+| `DEMAND_STORAGE_BUCKET` | unset | Bucket of the managed "Demand storage"; with the keys and role below, every account gets it. See [storage](domains/storage.md#demand-storage) |
+| `DEMAND_STORAGE_ACCESS_KEY_ID`, `DEMAND_STORAGE_SECRET_ACCESS_KEY` | unset | Operator keys that may assume the role below; they never leave control |
+| `DEMAND_STORAGE_ROLE_ARN` | unset | Role control assumes through STS for each account's one-hour keys; required, or Demand storage is off. See [keys per account](domains/storage.md#keys-per-account) |
 | `DEMAND_STORAGE_ENDPOINT` | unset | S3 endpoint of that bucket; empty for Amazon S3 |
 | `DEMAND_STORAGE_REGION` | unset | Region of that bucket; empty means `us-east-1` |
 | `DEMAND_STORAGE_QUOTA_GB` | `5` | Space per account in Demand storage, in GiB |

@@ -73,6 +73,10 @@ impl UsageRepository for Memory {
     async fn total(&self, target_id: &str) -> Result<u64> {
         Ok(self.usage.lock().unwrap().iter().filter(|((t, _), _)| t == target_id).map(|(_, b)| b).sum())
     }
+    async fn forget(&self, server_id: &str) -> Result<()> {
+        self.usage.lock().unwrap().retain(|(_, s), _| s != server_id);
+        Ok(())
+    }
 }
 
 fn service(managed: Option<ManagedBucket>) -> (Arc<StorageService>, Arc<Memory>) {
@@ -96,6 +100,10 @@ fn owner() -> User {
     }
 }
 
+fn server(id: &str) -> super::BackupServer {
+    super::BackupServer { id: id.into(), owner_id: "account".into(), machine_id: None }
+}
+
 fn bucket() -> ManagedBucket {
     ManagedBucket {
         endpoint: "http://127.0.0.1:9100".into(),
@@ -103,6 +111,7 @@ fn bucket() -> ManagedBucket {
         bucket: "demand".into(),
         access_key_id: "operator".into(),
         secret_access_key: "operator-secret".into(),
+        role_arn: "arn:aws:iam::000000000000:role/demand-storage".into(),
         quota_bytes: 100,
     }
 }
@@ -112,16 +121,29 @@ async fn demand_storage_is_offered_to_every_account_and_refuses_backups_once_ful
     let (storage, memory) = service(Some(bucket()));
     let targets = storage.targets("account").await.unwrap();
     let managed = targets.first().filter(|t| t.kind == StorageKind::Managed).expect("Demand storage comes first");
-    assert_eq!(storage.managed_location(managed, "server").unwrap().root, "account/server");
-    assert!(storage.ensure_room(managed, "server").await.is_ok());
+    assert!(storage.ensure_room(managed, &server("server")).await.is_ok());
 
     memory.record(&managed.id, "server", 100).await.unwrap();
-    let error = storage.ensure_room(managed, "server").await.unwrap_err();
+    let error = storage.ensure_room(managed, &server("server")).await.unwrap_err();
     assert!(error.message().contains("connect your own cloud"));
     assert!(storage.remove_target(&owner(), &managed.id).await.is_err());
 
     let (self_hosted, _) = service(None);
     assert!(self_hosted.targets("account").await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn running_backups_hold_their_estimate_in_demand_storage_until_they_end() {
+    let (storage, _) = service(Some(bucket()));
+    let managed = storage.targets("account").await.unwrap().remove(0);
+    let snapshot = super::SnapshotView { id: "s".into(), time: 0, files: 1, bytes: 60, added_bytes: 60 };
+    for id in ["a", "b"] {
+        storage.snapshots.lists.insert(id.into(), vec![snapshot.clone()]);
+    }
+    let first = storage.ensure_room(&managed, &server("a")).await.unwrap();
+    assert!(storage.ensure_room(&managed, &server("b")).await.is_err(), "60 + 60 bytes exceed the 100 byte quota");
+    drop(first);
+    assert!(storage.ensure_room(&managed, &server("b")).await.is_ok());
 }
 
 #[tokio::test]

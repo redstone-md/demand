@@ -41,7 +41,9 @@ impl StorageService {
                 .filter(|keep| (1..=MAX_KEEP).contains(keep))
                 .ok_or_else(|| invalid("keepSnapshots", &format!("Keep 1 to {MAX_KEEP} snapshots.")))?,
         };
-        let sealed_password = match self.policies.get(&server.id).await? {
+        let stored = self.policies.get(&server.id).await?;
+        let moved = stored.as_ref().is_some_and(|stored| stored.target_id != target_id);
+        let sealed_password = match stored {
             Some(stored) => stored.sealed_password,
             None => self.sealer.seal(&new_password())?,
         };
@@ -54,8 +56,17 @@ impl StorageService {
             updated_at: now(),
         };
         self.policies.save(&policy).await?;
+        if moved {
+            self.usage.forget(&server.id).await?;
+        }
         self.snapshots.forget(&server.id);
         Ok(policy)
+    }
+
+    /// Forgets a deleted server's usage and snapshot list; its repository is left in the storage.
+    pub async fn forget_server(&self, server_id: &str) -> Result<()> {
+        self.snapshots.forget(server_id);
+        self.usage.forget(server_id).await
     }
 
     /// The repository password, for restoring with the restic or rustic CLI without Demand.

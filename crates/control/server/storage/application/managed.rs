@@ -44,17 +44,20 @@ impl StorageService {
         Ok(())
     }
 
-    /// The bucket and folder of a server's repository. The agent gets the bucket's keys: S3 has no
-    /// per-prefix credentials without STS, which is not used yet (see docs/domains/storage.md).
-    pub(super) fn managed_location(&self, target: &StorageTarget, server_id: &str) -> Result<S3Location> {
-        let bucket = self.managed.as_ref().ok_or_else(|| Error::bad_request(NOT_OFFERED))?;
+    /// The bucket and folder of a server's repository, with keys STS issued for the account's folder only:
+    /// account owners control their agents, so the operator's keys must never reach one.
+    pub(super) async fn managed_location(&self, target: &StorageTarget, server_id: &str) -> Result<S3Location> {
+        let (bucket, issuer) =
+            self.managed.as_ref().zip(self.issuer.as_ref()).ok_or_else(|| Error::bad_request(NOT_OFFERED))?;
+        let keys = issuer.scoped(&target.owner_id).await?;
         Ok(S3Location {
             endpoint: bucket.endpoint.clone(),
             region: bucket.region.clone(),
             bucket: bucket.bucket.clone(),
             root: super::join(&target.owner_id, server_id),
-            access_key_id: bucket.access_key_id.clone(),
-            secret_access_key: bucket.secret_access_key.clone(),
+            access_key_id: keys.access_key_id,
+            secret_access_key: keys.secret_access_key,
+            session_token: keys.session_token,
         })
     }
 

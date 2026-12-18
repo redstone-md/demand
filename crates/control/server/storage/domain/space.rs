@@ -28,9 +28,11 @@ impl Space {
 #[async_trait]
 pub trait UsageRepository: Send + Sync {
     async fn record(&self, target_id: &str, server_id: &str, bytes: u64) -> Result<()>;
-    /// The sum over the target's repositories, including those of servers that moved to other storage:
-    /// their data stays in the target.
+    /// The sum over the target's repositories that servers still back up to.
     async fn total(&self, target_id: &str) -> Result<u64>;
+    /// Drops the server's readings, once it is deleted or backs up elsewhere: a repository nobody reports on
+    /// again would otherwise hold its quota forever.
+    async fn forget(&self, server_id: &str) -> Result<()>;
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 //! Storage settings from the environment: OAuth apps of cloud drives, and the operator's managed bucket.
 
-use voltrs::{Error, Result};
+use voltrs::{Error, Result, log};
 
 use crate::config::{OAuthCredentials, credentials, var};
 use crate::storage::domain::StorageKind;
@@ -25,6 +25,8 @@ pub struct ManagedBucket {
     pub bucket: String,
     pub access_key_id: String,
     pub secret_access_key: String,
+    /// The role control assumes for each account's short-lived keys; the operator's keys never leave control.
+    pub role_arn: String,
     pub quota_bytes: u64,
 }
 
@@ -45,6 +47,11 @@ impl ManagedBucket {
         ) else {
             return Ok(None);
         };
+        // Without a role every agent would need the bucket's own keys, which reach every account's folder.
+        let Some(role_arn) = var("DEMAND_STORAGE_ROLE_ARN") else {
+            log::warn("Demand storage is off: set DEMAND_STORAGE_ROLE_ARN so agents get keys for one account only");
+            return Ok(None);
+        };
         let quota_gb = match var("DEMAND_STORAGE_QUOTA_GB") {
             Some(text) => text
                 .trim()
@@ -58,6 +65,7 @@ impl ManagedBucket {
             bucket,
             access_key_id,
             secret_access_key,
+            role_arn,
             quota_bytes: quota_gb.saturating_mul(GB),
         }))
     }

@@ -47,4 +47,13 @@ impl UsageRepository for SqlUsage {
             .or_internal("cannot read the storage usage")?;
         Ok(rows.iter().map(|row| u64::try_from(row.bytes).unwrap_or_default()).sum())
     }
+
+    async fn forget(&self, server_id: &str) -> Result<()> {
+        usage::Entity::delete_many()
+            .filter(usage::Column::ServerId.eq(server_id))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot clear the storage usage")?;
+        Ok(())
+    }
 }
