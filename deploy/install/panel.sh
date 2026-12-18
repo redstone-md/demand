@@ -107,6 +107,8 @@ set_once() {
     grep -q "^$1=." .env || set_var "$1" "$2"
 }
 
+# .env holds secrets: keep every file this script writes private to root.
+umask 077
 mkdir -p "$dir"
 cd "$dir"
 ensure_docker
@@ -116,7 +118,6 @@ for file in compose.yaml compose.caddy.yaml compose.postgres.yaml .env.example; 
 done
 
 [ -f .env ] || cp .env.example .env
-chmod 600 .env
 set_once VOLT_SECRET "$(secret 48)"
 set_var DEMAND_DOMAIN "$domain"
 set_var APP_URL "https://$domain"
@@ -126,6 +127,7 @@ if [ "$postgres" = 1 ] || grep -q '^COMPOSE_FILE=.*compose.postgres.yaml' .env; 
     files=$files:compose.postgres.yaml
 fi
 set_var COMPOSE_FILE "$files"
+chmod 600 .env
 
 docker compose pull --quiet
 docker compose up -d --remove-orphans
