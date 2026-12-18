@@ -124,7 +124,12 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
                   <span className={cn("flex min-w-0 items-center gap-1.5", removed && "line-through")}>
                     {isChanged(draft, key) && <span className="size-1.5 shrink-0 rounded-full bg-link"><span className="sr-only">{t("changed")}</span></span>}
                     <span className="truncate" title={key}>{key}</span>
-                    {locked && <Lock className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only">{t("managed")}</span>}
+                    {locked && (
+                      <>
+                        <Lock className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <span className="sr-only">{t("managed")}</span>
+                      </>
+                    )}
                   </span>
                   {mobile && <div className="mt-1.5">{input}</div>}
                 </TableCell>
