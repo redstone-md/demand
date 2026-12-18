@@ -2,7 +2,7 @@
 
 use std::net::{IpAddr, Ipv4Addr};
 
-use voltrs::{Error, Result};
+use voltrs::{Error, Result, log};
 
 use super::reconcile::{Outcome, record};
 use super::{DomainService, Target};
@@ -23,7 +23,7 @@ impl DomainService {
 
     /// Gives the server `name` in zone `zone_id` and applies its records at once. A name held by a record
     /// Demand did not create is refused and changes nothing. A previous name loses its records only once
-    /// the new one is accepted.
+    /// the new one is applied, or waits for the machine's address.
     pub async fn assign(&self, server_id: &str, zone_id: &str, name: &str) -> Result<ServerDomain> {
         let target = self.target(server_id).await?;
         let zone = match self.zones.get(zone_id).await? {
@@ -46,12 +46,7 @@ impl DomainService {
 
         let previous = self.domains.get(server_id).await?;
         let same = previous.as_ref().is_some_and(|old| old.zone_id == zone.id && old.name == name);
-        if let Some(old) = previous.as_ref().filter(|_| !same)
-            && let Some(old_zone) = self.zones.get(&old.zone_id).await?
-        {
-            self.release(&old_zone, old, &target.services).await?;
-        }
-        let mut domain = match previous.filter(|_| same) {
+        let mut domain = match previous.clone().filter(|_| same) {
             Some(domain) => domain,
             None => ServerDomain {
                 server_id: server_id.to_owned(),
@@ -64,14 +59,30 @@ impl DomainService {
                 updated_at: now(),
             },
         };
+        // The new name is applied first: the old one keeps its records until the new one works.
         let outcome = self.apply(&zone, &mut domain, &target).await;
-        if let Outcome::Conflict(message) = &outcome {
-            // Created between the check and the change; the new name is not kept.
-            return Err(Error::validation([("name", message.clone())]));
+        let refused = match &outcome {
+            // Created between the check and the change.
+            Outcome::Conflict(message) => Some(Error::validation([("name", message.clone())])),
+            Outcome::Failed(message) if !same => Some(Error::bad_request(message.clone())),
+            _ => None,
+        };
+        if let Some(error) = refused {
+            if !same && let Err(cleanup) = self.release(&zone, &domain, &target.services).await {
+                log::warn(&format!("server {server_id}: records of the refused name kept: {}", cleanup.message()));
+            }
+            return Err(error);
         }
         record(&mut domain, outcome);
         domain.updated_at = now();
         self.domains.save(&domain).await?;
+        if let Some(old) = previous.filter(|_| !same)
+            && let Some(old_zone) = self.zones.get(&old.zone_id).await?
+            && let Err(error) = self.release(&old_zone, &old, &target.services).await
+        {
+            // The new name stands; the old records carry the marker, so the operator can find them.
+            log::warn(&format!("server {server_id}: records of {} kept: {}", old.name, error.message()));
+        }
         Ok(domain)
     }
 

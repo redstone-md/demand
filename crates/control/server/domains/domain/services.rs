@@ -11,13 +11,14 @@ const MINECRAFT_JAVA: &str = "_minecraft._tcp";
 /// The SRV services of the egg's game: those its `srv:` tags name, or `_minecraft._tcp` for Minecraft Java
 /// servers and proxies. Other games get A or AAAA records only. Bedrock clients do not look up SRV.
 pub fn srv_services(egg: &Egg) -> Vec<String> {
-    let tagged: Vec<String> = egg
-        .tags
-        .iter()
-        .filter_map(|tag| tag.strip_prefix(SRV_TAG))
-        .map(|service| service.trim().to_ascii_lowercase())
-        .filter(|service| valid_service(service))
-        .collect();
+    let mut tagged: Vec<String> = Vec::new();
+    let services = egg.tags.iter().filter_map(|tag| tag.strip_prefix(SRV_TAG));
+    for service in services.map(|service| service.trim().to_ascii_lowercase()) {
+        // Tags differing only in case name one service; a repeat would create its record twice.
+        if valid_service(&service) && !tagged.contains(&service) {
+            tagged.push(service);
+        }
+    }
     if !tagged.is_empty() {
         return tagged;
     }

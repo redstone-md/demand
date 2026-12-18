@@ -29,11 +29,15 @@ const WAITING: &str = "Waiting for the machine to connect; the records follow it
 
 impl DomainService {
     /// One pass over every server with a name. `full` compares with the provider even when the address
-    /// did not move; otherwise only servers whose address changed are touched.
+    /// did not move; otherwise only servers whose address changed are touched. A server that fails is
+    /// logged and the pass goes on, so one broken zone does not stall every other server.
     pub async fn reconcile_all(&self, full: bool) -> Result<()> {
         let _changing = self.changing.lock().await;
         for domain in self.domains.all().await? {
-            self.reconcile(domain, full).await?;
+            let server_id = domain.server_id.clone();
+            if let Err(error) = self.reconcile(domain, full).await {
+                log::warn(&format!("server {server_id}: DNS records not reconciled: {}", error.message()));
+            }
         }
         Ok(())
     }

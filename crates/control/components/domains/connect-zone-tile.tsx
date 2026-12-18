@@ -1,6 +1,6 @@
 import { connectDnsZone, listDnsZones, type ZoneChoice } from "@volt/api";
 import { Globe, Loader2, Search } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
@@ -24,6 +24,12 @@ export function ConnectZoneTile() {
   const [zoneId, setZoneId] = useState("");
   const [busy, setBusy] = useState<"verify" | "connect" | null>(null);
   const [error, setError] = useState<string>();
+  const zoneSelect = useRef<HTMLSelectElement>(null);
+  const errorId = `${id}-error`;
+  // After the check, keyboard and screen reader users land on the picker that just appeared.
+  useEffect(() => {
+    if (zones && zones.length > 0) zoneSelect.current?.focus();
+  }, [zones]);
 
   const verify = async () => {
     setBusy("verify");
@@ -71,7 +77,8 @@ export function ConnectZoneTile() {
           type="password"
           autoComplete="off"
           value={token}
-          aria-describedby={`${id}-token-hint`}
+          aria-invalid={error && zones === null ? true : undefined}
+          aria-describedby={[`${id}-token-hint`, error && zones === null ? errorId : ""].filter(Boolean).join(" ")}
           onChange={(event) => {
             setToken(event.target.value);
             setZones(null);
@@ -94,7 +101,14 @@ export function ConnectZoneTile() {
         <>
           <div className="grid gap-2">
             <Label htmlFor={`${id}-zone`}>{t("zone")}</Label>
-            <NativeSelect id={`${id}-zone`} value={zoneId} onChange={(event) => setZoneId(event.target.value)}>
+            <NativeSelect
+              ref={zoneSelect}
+              id={`${id}-zone`}
+              value={zoneId}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onChange={(event) => setZoneId(event.target.value)}
+            >
               {zones.map((zone) => (
                 <NativeSelectOption key={zone.id} value={zone.id}>
                   {zone.name}
@@ -109,7 +123,7 @@ export function ConnectZoneTile() {
         </>
       )}
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p id={errorId} role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

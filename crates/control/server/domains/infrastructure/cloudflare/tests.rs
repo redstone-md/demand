@@ -111,3 +111,30 @@ async fn a_token_without_permission_is_reported_as_denied() {
     let error = client(&server).zones().await.unwrap_err();
     assert!(matches!(error, DnsError::Denied(message) if message.contains("9109")));
 }
+
+#[tokio::test]
+async fn records_on_later_pages_are_read() {
+    let server = MockServer::start().await;
+    let record = |id: &str, ip: &str| json!({ "id": id, "type": "A", "name": "smp.example.com", "content": ip, "ttl": 60, "proxied": false });
+    let page = |page: u32, records: Value| {
+        ResponseTemplate::new(200).set_body_json(json!({
+            "success": true, "errors": [], "result": records,
+            "result_info": { "page": page, "total_pages": 2 }
+        }))
+    };
+    for (number, answer) in
+        [("1", page(1, json!([record("one", "1.1.1.1")]))), ("2", page(2, json!([record("two", "1.0.0.1")])))]
+    {
+        Mock::given(method("GET"))
+            .and(path(format!("/zones/{ZONE}/dns_records")))
+            .and(query_param("name", "smp.example.com"))
+            .and(query_param("page", number))
+            .respond_with(answer)
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+    let records = client(&server).records(ZONE, "smp.example.com").await.unwrap();
+    let ids: Vec<&str> = records.iter().map(|record| record.id.as_str()).collect();
+    assert_eq!(ids, ["one", "two"]);
+}

@@ -11,4 +11,5 @@ test("lists an address record and the game's SRV records under the chosen name",
   assert.deepEqual(previewRecords("valheim", "example.com", "2001:db8::1", 2456, []), [
     { type: "AAAA", name: "valheim.example.com", value: "2001:db8::1" },
   ]);
+  assert.deepEqual(previewRecords("smp", "example.com", null, 25565, []), [{ type: "A/AAAA", name: "smp.example.com", value: null }]);
 });

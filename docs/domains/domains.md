@@ -50,9 +50,10 @@ connects to the gateway from (`LiveStatus.address`), with the server's port;
 its host is `None` while the machine is offline. Bridges answer first for
 servers behind one, with the bridge's address and port.
 
-Addresses players cannot reach are not published: private, loopback,
-link-local and carrier-grade NAT ranges set the domain to error, and so does a
-host name in place of an IP. A machine on the same LAN as the panel therefore
+Only global unicast addresses are published. Private, loopback, link-local,
+carrier-grade NAT, documentation, multicast and reserved ranges set the domain
+to error, and so does a host name in place of an IP. An IPv4 address mapped
+into IPv6 is judged as IPv4. A machine on the same LAN as the panel therefore
 cannot get a record.
 
 ## Reconciler
@@ -88,6 +89,9 @@ the server last ran.
   an error that names it. Other records at the name, such as `TXT`, are left
   alone. Records of another server are treated the same way.
 - Two servers cannot take the same name in a zone.
+- A new name is applied before the old one's records are deleted; if the new
+  one fails, the old name keeps its records.
+- A server that fails in a reconciler pass is logged and the pass goes on.
 - The zone apex and wildcards cannot be taken.
 - Removing a zone that servers use is refused, unless the owner confirms
   deleting their records with it.

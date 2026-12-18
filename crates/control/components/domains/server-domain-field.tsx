@@ -31,7 +31,8 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
   const [zoneId, setZoneId] = useState(current?.zoneId ?? panel.zones[0]?.id ?? "");
   const [name, setName] = useState(current?.name ?? "");
   const [busy, setBusy] = useState<"save" | "remove" | null>(null);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<{ text?: string; name: boolean }>();
+  const errorId = `${id}-error`;
   const zone = panel.zones.find((choice) => choice.id === zoneId);
   const records = zone && name.trim() ? previewRecords(name, zone.name, panel.ip ?? null, panel.port, panel.services) : [];
 
@@ -43,7 +44,8 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
       else await removeServerDomain({ id: serverId });
       router.refresh();
     } catch (failure) {
-      setError(actionMessage(failure, "name"));
+      const fields = (failure as { fieldErrors?: Record<string, string[]> } | null)?.fieldErrors;
+      setError({ text: actionMessage(failure, "name"), name: Boolean(fields?.name?.length) });
     } finally {
       setBusy(null);
     }
@@ -68,8 +70,8 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
                 value={name}
                 autoComplete="off"
                 spellCheck={false}
-                aria-describedby={`${id}-name-hint`}
-                aria-invalid={error ? true : undefined}
+                aria-describedby={[`${id}-name-hint`, error?.name ? errorId : ""].filter(Boolean).join(" ")}
+                aria-invalid={error?.name ? true : undefined}
                 onChange={(event) => setName(event.target.value)}
               />
               <p id={`${id}-name-hint`} className="text-xs text-muted-foreground">
@@ -110,9 +112,9 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
               {current.message && <span className={current.status === "error" ? "text-danger" : "text-muted-foreground"}>{current.message}</span>}
             </div>
           )}
-          {error && (
-            <p role="alert" className="text-sm text-danger">
-              {error}
+          {error?.text && (
+            <p id={errorId} role="alert" className="text-sm text-danger">
+              {error.text}
             </p>
           )}
           <div className="flex flex-wrap gap-2">

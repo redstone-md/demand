@@ -114,8 +114,31 @@ fn names_and_addresses_are_checked() {
     for bad in ["", "-smp", "smp_1", "*.smp", "a..b"] {
         assert!(check_name(bad).is_err(), "{bad} should be refused");
     }
-    assert!(publishable(ip("8.8.8.8")));
-    for private in ["10.0.0.5", "192.168.1.2", "127.0.0.1", "100.64.1.1", "fd00::1", "fe80::1"] {
+    for public in ["8.8.8.8", "1.1.1.1", "2606:4700::1111", "::ffff:8.8.8.8"] {
+        assert!(publishable(ip(public)), "{public} is reachable");
+    }
+    let unreachable = [
+        "10.0.0.5",
+        "192.168.1.2",
+        "127.0.0.1",
+        "100.64.1.1",
+        "0.0.0.0",
+        "255.255.255.255",
+        "224.0.0.1",
+        "240.0.0.1",
+        "192.0.2.1",
+        "198.51.100.1",
+        "203.0.113.7",
+        "::",
+        "::1",
+        "fd00::1",
+        "fc00::1",
+        "fe80::1",
+        "ff02::1",
+        "2001:db8::1",
+        "::ffff:192.168.1.2",
+    ];
+    for private in unreachable {
         assert!(!publishable(ip(private)), "{private} is not reachable from the internet");
     }
 }

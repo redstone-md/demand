@@ -15,8 +15,10 @@ pub const API: &str = "https://api.cloudflare.com/client/v4";
 /// Zones are listed 50 at a time; an account with more than 1000 is not one Demand serves.
 const ZONES_PER_PAGE: u32 = 50;
 const MAX_ZONE_PAGES: u32 = 20;
-/// A name holds a handful of records; 100 is the most Cloudflare returns per page.
+/// 100 is the most Cloudflare returns per page; a name rarely holds more, but every page is read so a
+/// record on a later one is never taken for missing.
 const RECORDS_PER_PAGE: u32 = 100;
+const MAX_RECORD_PAGES: u32 = 50;
 
 pub struct Cloudflare {
     http: reqwest::Client,
@@ -32,6 +34,27 @@ impl Cloudflare {
 
     fn request(&self, method: Method, path: &str) -> RequestBuilder {
         self.http.request(method, format!("{}{path}", self.base)).bearer_auth(&self.token)
+    }
+
+    /// Every item of a listing, page by page until `result_info` says it was the last, at most `max_pages`.
+    async fn pages<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        filter: &[(&str, &str)],
+        per_page: u32,
+        max_pages: u32,
+    ) -> Result<Vec<T>, DnsError> {
+        let mut items = Vec::new();
+        for page in 1..=max_pages {
+            let paging = [("per_page", per_page.to_string()), ("page", page.to_string())];
+            let request = self.request(Method::GET, path).query(filter).query(&paging);
+            let (batch, info): (Vec<T>, _) = self.send(request).await?;
+            items.extend(batch);
+            if info.is_none_or(|info| info.page >= info.total_pages) {
+                break;
+            }
+        }
+        Ok(items)
     }
 
     /// Sends the request and returns the result of a successful answer.
@@ -63,23 +86,13 @@ impl Cloudflare {
 #[async_trait]
 impl DnsProvider for Cloudflare {
     async fn zones(&self) -> Result<Vec<ZoneInfo>, DnsError> {
-        let mut zones = Vec::new();
-        for page in 1..=MAX_ZONE_PAGES {
-            let request = self.request(Method::GET, "/zones").query(&[("per_page", ZONES_PER_PAGE), ("page", page)]);
-            let (batch, info): (Vec<Zone>, _) = self.send(request).await?;
-            zones.extend(batch.into_iter().map(|zone| ZoneInfo { id: zone.id, name: zone.name }));
-            if info.is_none_or(|info| info.page >= info.total_pages) {
-                break;
-            }
-        }
-        Ok(zones)
+        let zones: Vec<Zone> = self.pages("/zones", &[], ZONES_PER_PAGE, MAX_ZONE_PAGES).await?;
+        Ok(zones.into_iter().map(|zone| ZoneInfo { id: zone.id, name: zone.name }).collect())
     }
 
     async fn records(&self, zone_id: &str, name: &str) -> Result<Vec<ExistingRecord>, DnsError> {
         let path = format!("/zones/{}/dns_records", segment(zone_id)?);
-        let per_page = RECORDS_PER_PAGE.to_string();
-        let request = self.request(Method::GET, &path).query(&[("name", name), ("per_page", per_page.as_str())]);
-        let (records, _): (Vec<Record>, _) = self.send(request).await?;
+        let records: Vec<Record> = self.pages(&path, &[("name", name)], RECORDS_PER_PAGE, MAX_RECORD_PAGES).await?;
         Ok(records.into_iter().map(ExistingRecord::from).collect())
     }
 

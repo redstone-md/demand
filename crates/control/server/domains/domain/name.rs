@@ -1,6 +1,6 @@
 //! Rules for the names Demand writes: plain hostnames under a zone, and addresses players can reach.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use voltrs::{Error, Result};
 
@@ -39,29 +39,52 @@ pub fn fqdn(name: &str, zone: &str) -> Result<String> {
     Ok(full)
 }
 
-/// Whether players on the internet can reach the address. A machine on the same network as the panel
-/// connects from a private address, which a public record would only break.
+/// Whether players on the internet can reach the address: global unicast only. A machine on the same
+/// network as the panel connects from a private address, which a public record would only break.
 pub fn publishable(ip: IpAddr) -> bool {
     match ip {
-        IpAddr::V4(ip) => {
-            let [a, b, ..] = ip.octets();
-            // 100.64.0.0/10 is carrier-grade NAT: shared, never reachable from outside.
-            let shared = a == 100 && (64..128).contains(&b);
-            !(ip.is_private()
-                || ip.is_loopback()
-                || ip.is_link_local()
-                || ip.is_unspecified()
-                || ip.is_broadcast()
-                || ip.is_documentation()
-                || shared)
-        }
-        IpAddr::V6(ip) => {
-            let first = ip.segments()[0];
-            let unique_local = first & 0xfe00 == 0xfc00;
-            let link_local = first & 0xffc0 == 0xfe80;
-            !(ip.is_loopback() || ip.is_unspecified() || unique_local || link_local)
-        }
+        IpAddr::V4(ip) => global_v4(ip),
+        // An IPv4 client of a dual-stack listener shows up mapped into IPv6; it is judged as itself.
+        IpAddr::V6(ip) => match ip.to_ipv4_mapped() {
+            Some(v4) => global_v4(v4),
+            None => global_v6(ip),
+        },
     }
+}
+
+/// IPv4 ranges inside 1.0.0.0 to 223.255.255.255 (unicast, before multicast and the reserved 240/4) that
+/// are not routed on the internet.
+const NOT_GLOBAL_V4: [(Ipv4Addr, u8); 11] = [
+    (Ipv4Addr::new(10, 0, 0, 0), 8),
+    (Ipv4Addr::new(100, 64, 0, 0), 10),
+    (Ipv4Addr::new(127, 0, 0, 0), 8),
+    (Ipv4Addr::new(169, 254, 0, 0), 16),
+    (Ipv4Addr::new(172, 16, 0, 0), 12),
+    (Ipv4Addr::new(192, 0, 0, 0), 24),
+    (Ipv4Addr::new(192, 0, 2, 0), 24),
+    (Ipv4Addr::new(192, 168, 0, 0), 16),
+    (Ipv4Addr::new(198, 18, 0, 0), 15),
+    (Ipv4Addr::new(198, 51, 100, 0), 24),
+    (Ipv4Addr::new(203, 0, 113, 0), 24),
+];
+
+fn global_v4(ip: Ipv4Addr) -> bool {
+    let unicast = (1..=223).contains(&ip.octets()[0]);
+    let inside = |&(net, prefix): &(Ipv4Addr, u8)| {
+        let mask = u32::MAX << (32 - u32::from(prefix));
+        u32::from(ip) & mask == u32::from(net)
+    };
+    unicast && !NOT_GLOBAL_V4.iter().any(inside)
+}
+
+/// Global unicast is 2000::/3, less the documentation block 2001:db8::/32 and the protocol assignments of
+/// 2001::/23; this leaves out loopback, unique-local, link-local and multicast.
+fn global_v6(ip: Ipv6Addr) -> bool {
+    let [first, second, ..] = ip.segments();
+    let global_unicast = first & 0xe000 == 0x2000;
+    let documentation = first == 0x2001 && second == 0x0db8;
+    let protocol = first == 0x2001 && second < 0x0200;
+    global_unicast && !documentation && !protocol
 }
 
 fn valid_label(label: &str) -> bool {
