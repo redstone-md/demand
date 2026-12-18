@@ -84,29 +84,60 @@ start with at least 30 minutes left.
 
 ## Demand storage
 
-When the operator sets `DEMAND_STORAGE_BUCKET` and its keys, every account
-gets a target named "Demand storage", listed first on the Storage page and
-offered by default on a server's Backups tab until the server's settings are
-saved. It cannot be deleted. Repositories live at
-`<bucket>/<account id>/<server id>`. Self-hosted instances without these
-variables have no such target.
+When the operator sets `DEMAND_STORAGE_BUCKET`, its keys and
+`DEMAND_STORAGE_ROLE_ARN`, every account gets a target named "Demand
+storage", listed first on the Storage page and offered by default on a
+server's Backups tab until the server's settings are saved. It cannot be
+deleted. Repositories live at `<bucket>/<account id>/<server id>`. Without
+these variables there is no such target; with the bucket but no role, control
+logs at start why Demand storage is off.
 
 Each account may use `DEMAND_STORAGE_QUOTA_GB` (default 5). Usage is the sum
 of the repository sizes the agent reports: after every job the control plane
 lists the server's snapshots, and the agent adds the size of the repository's
-packs. Sizes are stored per target and server in `storage_usage`, and a
-server that moves to other storage still counts until its old repository is
-removed by hand. A backup is refused once the account's usage reaches the
-quota, or when the server's largest known snapshot addition would not fit;
-the error and the Storage page suggest keeping fewer snapshots or connecting
-the user's own cloud.
+packs. Sizes are stored per target and server in `storage_usage`. A server's
+sizes are dropped when it is deleted or moves to other storage; its old
+repository stays in the bucket uncounted. An agent too old to report the size
+leaves the last recorded one. A backup is refused once the account's usage
+reaches the quota, or when the server's largest known snapshot addition would
+not fit. Backups that are running hold their estimate until they end, so two
+servers of one account cannot both pass the check against the same free
+space. The error and the Storage page suggest keeping fewer snapshots or
+connecting the user's own cloud.
 
-Known limit: the agent receives the bucket's keys, not credentials scoped to
-the account's prefix. Without STS, S3 has no short-lived per-prefix
-credentials; a machine could read or delete other accounts' repositories.
-Their contents stay encrypted with per-server passwords the machine does not
-have. Scoped credentials (STS `AssumeRole` with a session policy, or R2
-temporary credentials) are planned.
+### Keys per account
+
+Account owners control their agents, so the bucket's own keys never leave
+control. For each job, check and snapshot list, control calls STS
+`AssumeRole` on `DEMAND_STORAGE_ROLE_ARN` with the operator's keys and an
+inline session policy, and sends the agent only the temporary access key,
+secret and session token. The session policy allows `s3:GetObject`,
+`s3:PutObject`, `s3:DeleteObject` and `s3:AbortMultipartUpload` on
+`arn:aws:s3:::<bucket>/<account id>/*`, and `s3:ListBucket` on the bucket
+only for the `s3:prefix` `<account id>/*`. AWS grants the intersection of the
+role's policy and the session policy, so the keys reach one account's folder
+whatever the role allows. They last one hour; a job that runs longer fails
+when they expire.
+
+Setup on AWS:
+
+1. A role whose policy allows the actions above on the bucket and its
+   objects, for example `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`,
+   `s3:AbortMultipartUpload` on `arn:aws:s3:::<bucket>/*` and
+   `s3:ListBucket` on `arn:aws:s3:::<bucket>`.
+2. A trust policy on that role that lets the operator's IAM user assume it:
+   `{"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::<account>:user/<user>"}, "Action": "sts:AssumeRole"}`.
+3. A policy on that user allowing `sts:AssumeRole` on the role's ARN. Its
+   access keys go in `DEMAND_STORAGE_ACCESS_KEY_ID` and
+   `DEMAND_STORAGE_SECRET_ACCESS_KEY`, the role's ARN in
+   `DEMAND_STORAGE_ROLE_ARN`.
+
+With `DEMAND_STORAGE_ENDPOINT` set, STS is called on that endpoint. MinIO
+serves `AssumeRole` there: the keys must belong to a MinIO user (not the root
+user) whose policy covers the bucket, `DEMAND_STORAGE_ROLE_ARN` may be any
+ARN-shaped value such as `arn:aws:iam::minio:role/demand` (MinIO ignores it),
+and the session policy narrows the user's rights the same way. Services
+without STS, such as Cloudflare R2, cannot back Demand storage.
 
 ## Space
 
@@ -116,18 +147,21 @@ minutes and dropped after each job:
 | Kind | Source |
 |---|---|
 | Google Drive | `about.get` `storageQuota` (`limit`, `usage`); no limit on unlimited plans |
-| Dropbox | `users/get_space_usage` (`used`, `allocation.allocated`) |
+| Dropbox | `users/get_space_usage`: `allocation.allocated` with `used` for a personal account; for a team, the team's `allocated` and `used`, or the member's cap when it leaves less room |
 | OneDrive | `GET /me/drive` `quota` (`total`, `used`, `remaining`) |
 | Yandex Disk | `GET /v1/disk` (`total_space`, `used_space`) |
 | S3 | no quota; only the size of Demand's repositories |
-| Local disk | the disk under the folder, as the agent reports it with each snapshot list |
+| Local disk | the disk under the folder on each machine, as its agent reports it with each snapshot list; the page shows the machine with the least free space |
 | Demand storage | the account's usage out of its quota |
 
 The control plane calls the drive APIs itself with an access token. Every
 target also shows what Demand's repositories take. Before a backup the
 control plane refuses when the known free space is lower than the largest
 amount any known snapshot of the server added; without such an estimate, or
-without a known free space, it does not check.
+without a known free space, it does not check. For a local folder only the
+reading of the server's own machine counts, and only if it is under ten
+minutes old: space freed since an older reading would otherwise never be
+seen, because a refused backup never lists again.
 
 ### S3 settings
 
