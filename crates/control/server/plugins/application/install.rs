@@ -13,6 +13,9 @@ use super::{PluginJob, PluginService, Target};
 use crate::machines::application::MachineService;
 use crate::plugins::domain::{Platform, Project, Version, default_version, safe_file_name};
 
+/// Upper bound on dependencies resolved for one install, against cycles and runaway trees.
+const MAX_DEPENDENCIES: usize = 32;
+
 /// The largest file an install fetches.
 pub const MAX_DOWNLOAD: u64 = 256 << 20;
 /// How long the agent may take to fetch one file.
@@ -72,7 +75,7 @@ impl PluginService {
         let chosen = self.chosen(&project, request.version.as_deref(), platform).await?;
         let mut plan = vec![chosen.clone()];
         if request.dependencies {
-            plan.extend(self.dependencies_of(&chosen, platform).await);
+            plan.extend(self.dependencies_of(&chosen, platform).await?);
         }
         let installed = self.installed(target, machines).await?;
         let mut added = 0;
@@ -130,24 +133,40 @@ impl PluginService {
         Ok(chosen)
     }
 
-    /// Required dependencies that can be installed automatically, one per project. A dependency that cannot
-    /// be looked up is logged and skipped.
-    pub(super) async fn dependencies_of(&self, version: &Version, platform: &Platform) -> Vec<Version> {
+    /// Required dependencies, transitive ones included, one version per project. Fails when one cannot be
+    /// resolved, so a project is never installed without a library it needs.
+    async fn dependencies_of(&self, version: &Version, platform: &Platform) -> Result<Vec<Version>> {
         let mut found: Vec<Version> = Vec::new();
-        for dependency in version.required() {
-            let Some(project_id) = dependency.project_id.as_deref() else { continue };
-            if project_id == version.project_id || found.iter().any(|known| known.project_id == project_id) {
-                continue;
-            }
-            match self.dependency_version(project_id, dependency.version_id.as_deref(), platform).await {
-                Ok(Some(resolved)) => found.push(resolved),
-                Ok(None) => {
-                    log::warn(&format!("dependency {project_id} has no version for {}", platform.software.label()))
+        let mut index = 0;
+        loop {
+            let parent = if index == 0 { version } else { &found[index - 1] };
+            let mut next = Vec::new();
+            for dependency in parent.required() {
+                let Some(project_id) = dependency.project_id.as_deref() else { continue };
+                let known = project_id == version.project_id
+                    || found.iter().chain(&next).any(|known: &Version| known.project_id == project_id);
+                if known {
+                    continue;
                 }
-                Err(error) => log::warn(&format!("dependency {project_id} lookup failed: {}", error.message())),
+                if found.len() + next.len() >= MAX_DEPENDENCIES {
+                    return Err(Error::bad_request(
+                        "This project needs too many dependencies to install them automatically.",
+                    ));
+                }
+                let resolved = self.dependency_version(project_id, dependency.version_id.as_deref(), platform).await?;
+                next.push(resolved.ok_or_else(|| {
+                    Error::bad_request(format!(
+                        "A required dependency ({project_id}) has no version for {}.",
+                        platform.software.label()
+                    ))
+                })?);
             }
+            found.extend(next);
+            if index == found.len() {
+                return Ok(found);
+            }
+            index += 1;
         }
-        found
     }
 
     /// The pinned version if it runs here, else the newest compatible one.

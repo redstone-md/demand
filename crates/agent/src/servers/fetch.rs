@@ -196,17 +196,15 @@ fn finish(
         let _ = dir.remove_file(temp);
         return Err(message);
     }
-    if let Some(old) = replace.filter(|old| *old != target)
-        && let Err(error) = dir.remove_file(old)
-        && error.kind() != std::io::ErrorKind::NotFound
-    {
-        let _ = dir.remove_file(temp);
-        return Err(explain(path, error));
-    }
+    // The new file goes in first, so a failure never leaves the server with neither version.
     dir.rename(temp, dir, target).map_err(|error| {
         let _ = dir.remove_file(temp);
         explain(path, error)
-    })
+    })?;
+    match replace.filter(|old| *old != target).map(|old| dir.remove_file(old)) {
+        Some(Err(error)) if error.kind() != std::io::ErrorKind::NotFound => Err(explain(path, error)),
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]

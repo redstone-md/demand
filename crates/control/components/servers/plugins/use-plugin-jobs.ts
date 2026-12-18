@@ -31,7 +31,8 @@ export function usePluginJobs(serverId: string, onFinished: (job: PluginJob) => 
     // Jobs that ended before the page opened are not reported again.
     void pluginJobs({ id: serverId }).then(({ jobs: initial }) => {
       for (const job of initial) if (job.state !== "running") seen.current.add(job.id);
-      setJobs(initial);
+      // A job started while this request was in flight is kept.
+      setJobs((current) => [...initial, ...current.filter((job) => !initial.some((known) => known.id === job.id))]);
     });
   }, [serverId]);
 
