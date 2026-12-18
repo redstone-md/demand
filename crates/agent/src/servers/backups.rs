@@ -40,10 +40,10 @@ impl Supervisor {
         lock(&self.inner.backups).contains(id)
     }
 
-    /// Marks the server busy, unless the request only checks the storage; refused while the server runs or
-    /// another request holds it. Returns whether it was marked.
+    /// Marks the server busy, unless the request only reads the storage, which is safe beside a job;
+    /// refused while the server runs or another request holds it. Returns whether it was marked.
     fn claim(&self, request: &BackupRequest) -> Result<bool> {
-        if matches!(request.op, Some(backup_request::Op::Check(_))) {
+        if matches!(request.op, Some(backup_request::Op::Check(_) | backup_request::Op::List(_))) {
             return Ok(false);
         }
         self.data(&request.server_id)?;
