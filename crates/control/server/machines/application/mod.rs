@@ -194,10 +194,16 @@ impl MachineService {
     }
 
     /// Records a new session: what the agent reported, and that the machine is online.
-    pub async fn connected(&self, id: &str, facts: &MachineFacts, outbound: Outbound) -> Result<Attached> {
+    pub async fn connected(
+        &self,
+        id: &str,
+        facts: &MachineFacts,
+        address: Option<std::net::IpAddr>,
+        outbound: Outbound,
+    ) -> Result<Attached> {
         let at = now();
         self.machines.seen(id, Some(facts), at).await?;
-        let attached = self.live.attach(id, at, facts, outbound);
+        let attached = self.live.attach(id, at, facts, address, outbound);
         // `remove` deletes the row before it kicks, so a row seen after attaching means a later
         // removal will find this session; a missing one means the removal already ran.
         if self.machines.get(id).await?.is_none() {

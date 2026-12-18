@@ -1,6 +1,7 @@
 //! Use cases of servers: create one from an egg, change its settings, list, read and delete, and start
 //! and stop it on its machine.
 
+mod address;
 mod claim;
 mod console;
 mod files;

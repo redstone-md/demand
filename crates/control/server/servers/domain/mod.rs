@@ -1,5 +1,9 @@
 //! Servers: game worlds created from an egg, with the owner's choices for its image, memory and variables.
 
+mod address;
+
+pub use address::PublicAddress;
+
 use async_trait::async_trait;
 use voltrs::prelude::*;
 

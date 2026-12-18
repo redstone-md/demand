@@ -6,6 +6,7 @@ mod players;
 pub use players::OnlineServer;
 
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -40,6 +41,9 @@ pub struct LiveStatus {
     disk_total: u64,
     /// `None` until the first heartbeat of this connection.
     pub last: Option<Heartbeat>,
+    /// The address this connection came from, as the gateway saw it: the machine's public address unless
+    /// it shares a private network with the control plane.
+    pub address: Option<IpAddr>,
 }
 
 impl LiveStatus {
@@ -90,10 +94,18 @@ pub struct Attached {
 
 impl Live {
     /// Registers a connection of machine `id`, closing an older one.
-    pub fn attach(&self, id: &str, since: i64, facts: &MachineFacts, outbound: Outbound) -> Attached {
+    pub fn attach(
+        &self,
+        id: &str,
+        since: i64,
+        facts: &MachineFacts,
+        address: Option<IpAddr>,
+        outbound: Outbound,
+    ) -> Attached {
         let serial = self.serials.fetch_add(1, Ordering::Relaxed);
         let (kick, kicked) = oneshot::channel();
-        let status = LiveStatus { since, memory_total: facts.memory_bytes, disk_total: facts.disk_bytes, last: None };
+        let (memory_total, disk_total) = (facts.memory_bytes, facts.disk_bytes);
+        let status = LiveStatus { since, memory_total, disk_total, last: None, address };
         let old = self.lock().insert(
             id.to_owned(),
             Entry {
