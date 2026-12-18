@@ -29,10 +29,16 @@ impl From<DnsError> for Stop {
 }
 
 impl DomainService {
-    /// Brings the server's records in `zone` to what `target` asks for and notes their ids in `domain`. The
-    /// row is saved after each record created, and a failed save stops the change, so no id is lost to a
-    /// later failure or a crash.
-    pub(super) async fn apply(&self, zone: &DnsZone, domain: &mut ServerDomain, target: &Target) -> Outcome {
+    /// Brings the server's records in `zone` to what `target` asks for and notes their ids in `domain`. Each
+    /// created id is saved at once, and a failed save stops the change: on `domain`'s own row, or, for a name
+    /// not yet accepted, on `journal`, the stored row that lists that name as records to delete.
+    pub(super) async fn apply(
+        &self,
+        zone: &DnsZone,
+        domain: &mut ServerDomain,
+        target: &Target,
+        journal: Option<&mut ServerDomain>,
+    ) -> Outcome {
         let Some(address) = target.address.as_ref() else { return Outcome::Waiting(WAITING.to_owned()) };
         let Some(host) = address.host.as_deref() else { return Outcome::Waiting(WAITING.to_owned()) };
         let Some(ip) = host_ip(host) else {
@@ -50,7 +56,7 @@ impl DomainService {
             Err(error) => return Outcome::Failed(error.message().to_owned()),
         };
         let wanted = desired(&name, ip, port, &target.services);
-        match self.write(zone, domain, &name, &wanted, &target.services).await {
+        match self.write(zone, domain, &name, &wanted, &target.services, journal).await {
             Ok(ids) => {
                 domain.record_ids = ids;
                 domain.applied_address = Some(SocketAddr::new(ip, port).to_string());
@@ -71,6 +77,7 @@ impl DomainService {
         host: &str,
         wanted: &[DesiredRecord],
         services: &[String],
+        mut journal: Option<&mut ServerDomain>,
     ) -> std::result::Result<Vec<String>, Stop> {
         let provider = self.provider(zone).map_err(|error| DnsError::Rejected(error.message().to_owned()))?;
         let provider = provider.as_ref();
@@ -99,10 +106,19 @@ impl DomainService {
         for record in &plan.create {
             let id = provider.create(&zone.zone_id, record, &comment).await?;
             ids.push(id.clone());
-            domain.record_ids.push(id);
+            domain.record_ids.push(id.clone());
             // Nothing more is written once an id cannot be stored; the record still carries the marker,
             // so a later pass finds it by name.
-            self.domains.save(domain).await.map_err(|error| Stop::Store(error.message().to_owned()))?;
+            let row = match journal.as_deref_mut() {
+                Some(row) => {
+                    let entry =
+                        row.retired.iter_mut().find(|old| old.zone_id == domain.zone_id && old.name == domain.name);
+                    entry.into_iter().for_each(|entry| entry.record_ids.push(id.clone()));
+                    &*row
+                }
+                None => &*domain,
+            };
+            self.domains.save(row).await.map_err(|error| Stop::Store(error.message().to_owned()))?;
         }
         for id in &plan.delete {
             if self.still_ours(provider, zone, id, &domain.server_id).await? {
@@ -112,7 +128,7 @@ impl DomainService {
         Ok(ids)
     }
 
-    async fn still_ours(
+    pub(super) async fn still_ours(
         &self,
         provider: &dyn DnsProvider,
         zone: &DnsZone,

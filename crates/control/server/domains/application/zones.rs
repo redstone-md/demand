@@ -5,7 +5,7 @@ use voltrs::{Error, Result};
 use super::{DomainService, dns};
 use crate::app::now;
 use crate::auth::domain::User;
-use crate::domains::domain::{DnsProviderKind, DnsZone, RetiredName, ZoneInfo, check_zone};
+use crate::domains::domain::{DnsProviderKind, DnsZone, DomainStatus, RetiredName, ServerDomain, ZoneInfo, check_zone};
 
 /// Longer than any provider's tokens; bounds what is sealed and stored.
 const MAX_TOKEN: usize = 512;
@@ -88,9 +88,14 @@ impl DomainService {
             )));
         }
         for domain in &users {
-            self.release_all(Some(&zone), domain, &[]).await?;
-            self.domains.delete(&domain.server_id).await?;
+            for name in std::iter::once(domain.retire())
+                .chain(domain.retired.iter().filter(|name| name.zone_id == zone.id).cloned())
+            {
+                self.release(&zone, &domain.server_id, &name, &[]).await?;
+            }
+            self.fall_back(domain).await?;
         }
+        // Only this zone's records are touched: names in other zones keep theirs.
         for mut domain in self.domains.all().await? {
             let (here, others): (Vec<RetiredName>, _) =
                 std::mem::take(&mut domain.retired).into_iter().partition(|name| name.zone_id == zone.id);
@@ -101,10 +106,41 @@ impl DomainService {
             for name in &here {
                 self.release(&zone, &domain.server_id, name, &[]).await?;
             }
-            self.domains.save(&domain).await?;
+            if domain.is_cleanup() && domain.retired.is_empty() {
+                self.domains.delete(&domain.server_id).await?;
+            } else {
+                self.domains.save(&domain).await?;
+            }
         }
         self.zones.delete(&zone.id).await?;
         Ok(zone)
+    }
+}
+
+impl DomainService {
+    /// After a server's name in a removed zone lost its records: a name it is leaving in another zone, whose
+    /// records still exist, becomes its name again, for the reconciler to apply. Without one the row goes.
+    async fn fall_back(&self, domain: &ServerDomain) -> Result<()> {
+        let mut others: Vec<RetiredName> =
+            domain.retired.iter().filter(|name| name.zone_id != domain.zone_id).cloned().collect();
+        let Some(back) = others.pop() else { return self.domains.delete(&domain.server_id).await };
+        let restored = ServerDomain {
+            server_id: domain.server_id.clone(),
+            zone_id: back.zone_id.clone(),
+            name: back.name.clone(),
+            record_ids: back.record_ids.clone(),
+            applied_address: None,
+            status: DomainStatus::Pending,
+            message: None,
+            retired: others.clone(),
+            updated_at: now(),
+        };
+        if self.domains.save(&restored).await.is_ok() {
+            return Ok(());
+        }
+        // Another server took the name meanwhile: its records are only deleted.
+        others.push(back);
+        self.domains.save(&ServerDomain::cleanup(&domain.server_id, others, now())).await
     }
 }
 

@@ -96,10 +96,16 @@ server. Removing a zone waits for every running change and holds new ones
 back, and a save reads its zone under the server's lock, so no record is
 written into a zone that is being removed.
 
-A new name is stored, as pending, before its first record is written, and
-each record id is stored as soon as the provider returns it; when an id
-cannot be stored, the change stops there and reports an error. A crash or a
-failure halfway through therefore never loses a record Demand created.
+Before its first record is written, a new name is stored only as records to
+delete, next to the previous name; it becomes the server's name once the
+change succeeds and that save is accepted. Each record id is stored as soon
+as the provider returns it; when an id cannot be stored, the change stops
+there and reports an error. A failure halfway through therefore leaves the
+previous name in place and the new name's records queued for deletion. A
+crash in the moment between a create and the save of its id loses that id:
+the address record is still found by its name, and so are SRV records while
+the game's services are known, but an SRV record of a deleted server can be
+left behind and must then be removed by hand; it carries the marker.
 
 ## Safety
 
@@ -110,18 +116,23 @@ failure halfway through therefore never loses a record Demand created.
   `CNAME` at the host, or an `SRV` or `CNAME` at an SRV name) is refused with
   an error that names it. Other records at the name, such as `TXT`, are left
   alone. Records of another server are treated the same way.
-- Two servers cannot take the same name in a zone.
+- Two servers cannot take the same name in a zone; a unique index on zone and
+  name enforces it, also for two servers saved at the same moment.
 - A new name is applied before the old one's records are deleted. The old
   name is kept on the row as given up until the new one is applied, which may
   wait for the machine to connect; then its records are deleted, and a delete
   that fails is retried by the next pass. If the new name is refused, the old
-  one stays the server's name with its records, and any record already
-  created for the refused name is deleted. When that delete fails, the
-  record is kept on the row as a given-up name for the next pass; a server
-  that had no name before gets a row with no current name, which only waits
-  for that delete and is never applied.
+  one stays the server's name with its records, and the records this attempt
+  created for the refused name are deleted; records a name had before, such
+  as a name the server is taking back, are left alone. When that delete
+  fails, the records stay queued on the row for the next pass; a server that
+  had no name before gets a row with no current name, which only waits for
+  that delete and is never applied.
+- Removing a zone deletes only that zone's records. A server moving to a name
+  in the removed zone gets its previous name, in another zone, back, with the
+  records it still has there.
 - Right before Demand updates or deletes a record it reads it again and skips
-  it when the marker is gone.
+  it when it is gone or the marker is gone; a failed read stops the change.
 - A server that fails in a reconciler pass is logged and the pass goes on.
 - The zone apex and wildcards cannot be taken.
 - Removing a zone that servers use is refused, unless the owner confirms

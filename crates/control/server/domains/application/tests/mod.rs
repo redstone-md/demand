@@ -2,6 +2,7 @@
 
 mod fakes;
 mod flows;
+mod returns;
 
 use serde_json::json;
 use wiremock::matchers::{method, path};

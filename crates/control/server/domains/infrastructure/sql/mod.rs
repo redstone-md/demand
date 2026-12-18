@@ -4,9 +4,9 @@ mod entity;
 mod migration;
 
 use async_trait::async_trait;
-use sea_orm::sea_query::OnConflict;
+use sea_orm::SqlErr;
 use sea_orm::{ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
-use voltrs::Result;
+use voltrs::{Error, Result};
 
 use entity::{server_domain, zone};
 
@@ -154,22 +154,22 @@ impl ServerDomainRepository for SqlServerDomains {
             retired: Set(serde_json::to_string(&value.retired).or_internal("cannot encode retired names")?),
             updated_at: Set(value.updated_at),
         };
-        let columns = [
-            server_domain::Column::ZoneId,
-            server_domain::Column::Name,
-            server_domain::Column::RecordIds,
-            server_domain::Column::AppliedAddress,
-            server_domain::Column::Status,
-            server_domain::Column::Message,
-            server_domain::Column::Retired,
-            server_domain::Column::UpdatedAt,
-        ];
-        server_domain::Entity::insert(row)
-            .on_conflict(OnConflict::column(server_domain::Column::ServerId).update_columns(columns).to_owned())
-            .exec(&self.db)
+        // Not an upsert: MySQL's form would update the row of another server holding the same name.
+        let exists = server_domain::Entity::find_by_id(&value.server_id)
+            .one(&self.db)
             .await
-            .or_internal("cannot save the server domain")?;
-        Ok(())
+            .or_internal("cannot load the server domain")?;
+        let saved = match exists {
+            Some(_) => server_domain::Entity::update(row).exec(&self.db).await.map(drop),
+            None => server_domain::Entity::insert(row).exec(&self.db).await.map(drop),
+        };
+        match saved {
+            Ok(()) => Ok(()),
+            Err(error) if matches!(error.sql_err(), Some(SqlErr::UniqueConstraintViolation(_))) => {
+                Err(Error::validation([("name", "Another server already uses this name.".to_owned())]))
+            }
+            Err(error) => Err(error).or_internal("cannot save the server domain"),
+        }
     }
 
     async fn delete(&self, server_id: &str) -> Result<()> {

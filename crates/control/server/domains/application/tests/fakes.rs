@@ -59,6 +59,13 @@ impl ServerDomainRepository for Memory {
     }
     async fn save(&self, domain: &ServerDomain) -> Result<()> {
         let mut domains = self.domains.lock().unwrap();
+        // The unique index on zone and name.
+        if domains
+            .iter()
+            .any(|old| old.server_id != domain.server_id && old.zone_id == domain.zone_id && old.name == domain.name)
+        {
+            return Err(voltrs::Error::validation([("name", "Another server already uses this name.".to_owned())]));
+        }
         domains.retain(|old| old.server_id != domain.server_id);
         domains.push(domain.clone());
         Ok(())

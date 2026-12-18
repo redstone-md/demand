@@ -34,7 +34,14 @@ impl DomainService {
             let server_id = domain.server_id;
             let _server = self.locks.server(&server_id).await;
             // Read again under the lock: an owner may have changed or removed it meanwhile.
-            let Some(domain) = self.domains.get(&server_id).await? else { continue };
+            let domain = match self.domains.get(&server_id).await {
+                Ok(Some(domain)) => domain,
+                Ok(None) => continue,
+                Err(error) => {
+                    log::warn(&format!("server {server_id}: DNS row not read: {}", error.message()));
+                    continue;
+                }
+            };
             if let Err(error) = self.reconcile(domain, full).await {
                 log::warn(&format!("server {server_id}: DNS records not reconciled: {}", error.message()));
             }
@@ -54,6 +61,11 @@ impl DomainService {
 
     /// One server's pass; the caller holds the server's lock.
     async fn reconcile(&self, mut domain: ServerDomain, full: bool) -> Result<()> {
+        if domain.is_cleanup() {
+            // Only records to delete, by their ids: no live server is needed.
+            self.release_all(None, &domain, &[]).await?;
+            return self.domains.delete(&domain.server_id).await;
+        }
         let zone = self.zones.get(&domain.zone_id).await?;
         let Some(target) = self.directory()?.target(&domain.server_id).await? else {
             // The server was deleted: its records go with it.
@@ -78,7 +90,7 @@ impl DomainService {
             return Ok(());
         }
         let before = domain.clone();
-        let outcome = self.apply(&zone, &mut domain, &target).await;
+        let outcome = self.apply(&zone, &mut domain, &target, None).await;
         record(&mut domain, outcome);
         if domain.status == DomainStatus::Applied {
             self.clear_retired(&mut domain, &target.services).await;

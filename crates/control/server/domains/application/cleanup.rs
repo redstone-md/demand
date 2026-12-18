@@ -4,7 +4,7 @@
 use voltrs::{Result, log};
 
 use super::DomainService;
-use crate::domains::domain::{DnsZone, Ownership, RetiredName, ServerDomain, fqdn, names, ownership};
+use crate::domains::domain::{DnsZone, RetiredName, ServerDomain, fqdn, names};
 
 impl DomainService {
     /// Deletes the records of `name`: those noted in `ids`, and any at the name the server created and did
@@ -18,18 +18,26 @@ impl DomainService {
     ) -> Result<()> {
         let provider = self.provider(zone)?;
         let host = fqdn(&name.name, &zone.name)?;
-        let mut found = Vec::new();
-        for id in &name.record_ids {
-            found.extend(provider.record(&zone.zone_id, id).await.map_err(super::dns)?);
-        }
+        let mut ids = name.record_ids.clone();
         for name in names(&host, services) {
-            found.extend(provider.records(&zone.zone_id, &name).await.map_err(super::dns)?);
+            let found = provider.records(&zone.zone_id, &name).await.map_err(super::dns)?;
+            ids.extend(found.into_iter().map(|record| record.id));
         }
-        let mut deleted = Vec::new();
-        for record in found.iter().filter(|record| ownership(record, server_id) == Ownership::Ours) {
-            if !deleted.contains(&record.id) {
-                provider.delete(&zone.zone_id, &record.id).await.map_err(super::dns)?;
-                deleted.push(record.id.clone());
+        self.delete_ours(zone, server_id, &ids).await
+    }
+
+    /// Deletes each record of `ids` that still carries the server's marker. Every record is read again right
+    /// before its delete, so one taken over or removed meanwhile is skipped; a failed read stops the cleanup.
+    pub(super) async fn delete_ours(&self, zone: &DnsZone, server_id: &str, ids: &[String]) -> Result<()> {
+        let provider = self.provider(zone)?;
+        let mut done: Vec<&String> = Vec::new();
+        for id in ids {
+            if done.contains(&id) {
+                continue;
+            }
+            done.push(id);
+            if self.still_ours(provider.as_ref(), zone, id, server_id).await.map_err(super::dns)? {
+                provider.delete(&zone.zone_id, id).await.map_err(super::dns)?;
             }
         }
         Ok(())

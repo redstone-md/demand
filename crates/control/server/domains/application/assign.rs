@@ -6,7 +6,9 @@ use super::apply::ip_or_unspecified;
 use super::reconcile::{Outcome, record};
 use super::{DomainService, Target};
 use crate::app::now;
-use crate::domains::domain::{DnsZone, DomainStatus, ServerDomain, check_name, check_record_names, desired, fqdn};
+use crate::domains::domain::{
+    DnsZone, DomainStatus, RetiredName, ServerDomain, check_name, check_record_names, desired, fqdn,
+};
 
 impl DomainService {
     /// The server's name and its zone, if it has one.
@@ -43,82 +45,97 @@ impl DomainService {
         self.claimed(&zone, server_id, &desired(&host, ip, port, &target.services)).await?;
 
         let previous = self.domains.get(server_id).await?;
-        let same = previous.as_ref().is_some_and(|old| old.zone_id == zone.id && old.name == name);
-        let mut domain = match previous.clone() {
-            Some(domain) if same => domain,
-            previous => {
-                let mut retired = previous.as_ref().map(|old| old.retired.clone()).unwrap_or_default();
-                retired.extend(previous.as_ref().filter(|old| !old.is_cleanup()).map(ServerDomain::retire));
-                retired.retain(|old| old.zone_id != zone.id || old.name != name);
-                let domain = ServerDomain {
-                    server_id: server_id.to_owned(),
-                    zone_id: zone.id.clone(),
-                    name,
-                    record_ids: Vec::new(),
-                    applied_address: None,
-                    status: DomainStatus::Pending,
-                    message: None,
-                    retired,
-                    updated_at: now(),
-                };
-                self.domains.save(&domain).await?;
-                domain
+        if let Some(mut domain) = previous.clone().filter(|old| old.zone_id == zone.id && old.name == name) {
+            let outcome = self.apply(&zone, &mut domain, &target, None).await;
+            let conflict = match &outcome {
+                Outcome::Conflict(message) => Some(Error::validation([("name", message.clone())])),
+                _ => None,
+            };
+            record(&mut domain, outcome);
+            if domain.status == DomainStatus::Applied {
+                self.clear_retired(&mut domain, &target.services).await;
             }
+            domain.updated_at = now();
+            self.domains.save(&domain).await?;
+            return match conflict {
+                Some(error) => Err(error),
+                None => Ok((domain, zone)),
+            };
+        }
+
+        // Until the new name is accepted, the stored row keeps the previous assignment and lists the new name
+        // only as records to delete, so nothing that fails below can leave it applied by a later pass.
+        let mut journal = previous.clone().unwrap_or_else(|| ServerDomain::cleanup(server_id, Vec::new(), now()));
+        let matching = |old: &RetiredName| old.zone_id == zone.id && old.name == name;
+        // A name the server gave up and takes back keeps the ids of the records it still has.
+        let kept: Vec<String> =
+            journal.retired.iter().find(|old| matching(old)).map(|old| old.record_ids.clone()).unwrap_or_default();
+        if !journal.retired.iter().any(matching) {
+            journal.retired.push(RetiredName { zone_id: zone.id.clone(), name: name.clone(), record_ids: Vec::new() });
+        }
+        self.domains.save(&journal).await?;
+
+        let mut retired: Vec<RetiredName> = journal.retired.iter().filter(|old| !matching(old)).cloned().collect();
+        retired.extend(previous.as_ref().filter(|old| !old.is_cleanup()).map(ServerDomain::retire));
+        let mut domain = ServerDomain {
+            server_id: server_id.to_owned(),
+            zone_id: zone.id.clone(),
+            name: name.clone(),
+            record_ids: kept.clone(),
+            applied_address: None,
+            status: DomainStatus::Pending,
+            message: None,
+            retired,
+            updated_at: now(),
         };
-        let outcome = self.apply(&zone, &mut domain, &target).await;
+        let outcome = self.apply(&zone, &mut domain, &target, Some(&mut journal)).await;
         let refused = match &outcome {
             // Created between the check and the change.
             Outcome::Conflict(message) => Some(Error::validation([("name", message.clone())])),
-            Outcome::Failed(message) if !same => Some(Error::bad_request(message.clone())),
+            Outcome::Failed(message) => Some(Error::bad_request(message.clone())),
             _ => None,
         };
         record(&mut domain, outcome);
-        if domain.status == DomainStatus::Applied {
-            self.clear_retired(&mut domain, &target.services).await;
-        }
         domain.updated_at = now();
-        match refused {
-            Some(error) if !same => {
-                self.restore(&zone, domain, previous, &target).await?;
-                Err(error)
-            }
-            Some(error) => {
-                self.domains.save(&domain).await?;
-                Err(error)
-            }
-            None => {
-                self.domains.save(&domain).await?;
-                Ok((domain, zone))
-            }
-        }
+        // Accepted only once this save is: then the new name is the server's.
+        let error = match refused {
+            Some(error) => error,
+            None => match self.domains.save(&domain).await {
+                Ok(()) => {
+                    if domain.status == DomainStatus::Applied {
+                        self.clear_retired(&mut domain, &target.services).await;
+                        domain.updated_at = now();
+                        self.domains.save(&domain).await?;
+                    }
+                    return Ok((domain, zone));
+                }
+                Err(error) => error,
+            },
+        };
+        let created: Vec<String> = domain.record_ids.iter().filter(|id| !kept.contains(id)).cloned().collect();
+        self.roll_back(&zone, server_id, previous, &created, &name).await;
+        Err(error)
     }
 
-    /// Puts back the assignment a refused rename replaced. The refused name's records are deleted now; when
-    /// that fails they are kept on the row as a retired name: of the previous assignment, or of a row with no
-    /// current name when there was none, so a later pass deletes them and the refused name is never applied.
-    async fn restore(
+    /// Deletes the records this attempt created for a refused name, never those it had before, and puts the
+    /// previous row back. When that fails the stored journal stays, so a later pass deletes them.
+    async fn roll_back(
         &self,
         zone: &DnsZone,
-        refused: ServerDomain,
+        server_id: &str,
         previous: Option<ServerDomain>,
-        target: &Target,
-    ) -> Result<()> {
-        let server_id = &refused.server_id;
-        let cleanup = self.release(zone, server_id, &refused.retire(), &target.services).await;
-        if let Err(error) = &cleanup {
-            log::warn(&format!("server {server_id}: records of refused {} kept: {}", refused.name, error.message()));
-        }
-        match (previous, cleanup) {
-            (Some(previous), Ok(())) => self.domains.save(&previous).await,
-            (None, Ok(())) => self.domains.delete(server_id).await,
-            (Some(mut previous), Err(_)) => {
-                previous.retired.push(refused.retire());
-                self.domains.save(&previous).await
+        created: &[String],
+        name: &str,
+    ) {
+        let restored = async {
+            self.delete_ours(zone, server_id, created).await?;
+            match previous {
+                Some(previous) => self.domains.save(&previous).await,
+                None => self.domains.delete(server_id).await,
             }
-            (None, Err(_)) => {
-                let retired = vec![refused.retire()];
-                self.domains.save(&ServerDomain::cleanup(server_id, retired, now())).await
-            }
+        };
+        if let Err(error) = restored.await {
+            log::warn(&format!("server {server_id}: records of refused {name} kept for cleanup: {}", error.message()));
         }
     }
 
