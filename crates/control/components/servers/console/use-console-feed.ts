@@ -1,0 +1,78 @@
+import { readConsole, type ServerRun } from "@volt/api";
+import { useEffect, useState } from "react";
+
+import { ConsoleBuffer } from "./console-buffer";
+
+/** How often the console asks for new lines while the tab is visible. */
+const POLL_MS = 1000;
+/** Waits after failed polls, in order; the last one repeats. */
+const BACKOFF_MS = [1000, 2000, 5000, 10000];
+
+/** What the console knows about the server besides its lines. */
+export interface FeedState {
+  /** Whether the machine is connected. */
+  online: boolean;
+  /** The last poll failed; polls go on with a growing wait. */
+  reconnecting: boolean;
+  run: ServerRun | null | undefined;
+  /** Unix milliseconds since the server has been online. */
+  onlineSince?: number | null;
+  /** Unix milliseconds of the machine's last report. */
+  contactAt?: number | null;
+}
+
+const sameRun = (a: ServerRun | null | undefined, b: ServerRun | null | undefined) =>
+  a?.phase === b?.phase && a?.detail === b?.detail;
+
+/** Polls a server's console once a second into a buffer of its own; a new server gets a new buffer. */
+export function useConsoleFeed(serverId: string, initialRun: ServerRun | null | undefined) {
+  const [buffer, setBuffer] = useState(() => new ConsoleBuffer());
+  const [state, setState] = useState<FeedState>({ online: true, reconnecting: false, run: initialRun });
+
+  useEffect(() => {
+    const own = new ConsoleBuffer();
+    setBuffer(own);
+    let cursor: { session: number; next: number } | null = null;
+    let failures = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const poll = async () => {
+      if (document.visibilityState === "visible") {
+        try {
+          const view = await readConsole({ id: serverId, session: cursor?.session, next: cursor?.next });
+          if (stopped) return;
+          cursor = { session: view.session, next: view.next };
+          failures = 0;
+          if (view.reset) own.replace(view.lines);
+          else own.append(view.lines);
+          setState((shown) => {
+            const next: FeedState = {
+              online: view.online,
+              reconnecting: false,
+              run: sameRun(shown.run, view.run) ? shown.run : view.run,
+              onlineSince: view.onlineSince,
+              contactAt: view.contactAt,
+            };
+            const same = (Object.keys(next) as (keyof FeedState)[]).every((key) => next[key] === shown[key]);
+            return same ? shown : next;
+          });
+        } catch {
+          if (stopped) return;
+          // The next answer replaces the buffer, so lines missed meanwhile are not stitched in wrongly.
+          cursor = null;
+          failures++;
+          setState((shown) => (shown.reconnecting ? shown : { ...shown, reconnecting: true }));
+        }
+      }
+      const wait = failures === 0 ? POLL_MS : BACKOFF_MS[Math.min(failures, BACKOFF_MS.length) - 1];
+      if (!stopped) timer = setTimeout(poll, wait);
+    };
+    void poll();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [serverId]);
+
+  return { buffer, ...state };
+}

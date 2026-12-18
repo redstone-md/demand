@@ -1,3 +1,5 @@
+import { consoleEn } from "./console.en";
+
 /** English texts of the server pages. */
 export const serversEn = {
   title: "Servers",
@@ -74,18 +76,7 @@ export const serversEn = {
     delete: "Delete server",
   },
   tabs: { label: "Server sections", overview: "Overview", console: "Console", settings: "Settings", game: "Game", files: "Files" },
-  console: {
-    label: "Server console",
-    empty: "Nothing printed yet. Start the server to see its output here.",
-    offline: "The machine is offline, so there is no console.",
-    noMachine: "Choose a machine for this server in its settings first.",
-    command: "Command",
-    placeholder: "Type a command, such as say hello",
-    send: "Send",
-    stopped: "Start the server to type commands.",
-    starting: "Commands work once the server is online.",
-    follow: "Jump to the latest line",
-  },
+  console: consoleEn,
   files: {
     label: "Server files",
     root: "Files",

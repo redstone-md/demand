@@ -1,3 +1,4 @@
+import { consoleRu } from "./console.ru";
 import type { serversEn } from "./en";
 
 /** Russian texts of the server pages; the same shape as the English ones. */
@@ -76,18 +77,7 @@ export const serversRu: typeof serversEn = {
     delete: "Удалить сервер",
   },
   tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", settings: "Настройки", game: "Игра", files: "Файлы" },
-  console: {
-    label: "Консоль сервера",
-    empty: "Пока ничего не выведено. Запустите сервер, чтобы увидеть его вывод.",
-    offline: "Машина не в сети, поэтому консоли нет.",
-    noMachine: "Сначала выберите машину для сервера в настройках.",
-    command: "Команда",
-    placeholder: "Введите команду, например say hello",
-    send: "Отправить",
-    stopped: "Запустите сервер, чтобы вводить команды.",
-    starting: "Команды можно вводить, когда сервер будет в сети.",
-    follow: "К последней строке",
-  },
+  console: consoleRu,
   files: {
     label: "Файлы сервера",
     root: "Файлы",
