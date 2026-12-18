@@ -35,8 +35,11 @@ export function LiveConsole({ server }: { server: ServerView }) {
           if (stopped) return;
           cursor = { session: view.session, next: view.next };
           setOnline(view.online);
-          setRun(view.run);
-          setLines((shown) => (view.reset ? view.lines : [...shown, ...view.lines]).slice(-KEPT));
+          setRun((shown) => (shown?.phase === view.run?.phase && shown?.detail === view.run?.detail ? shown : view.run));
+          // An idle console keeps its array, so a thousand lines are not rendered again every second.
+          if (view.reset || view.lines.length > 0) {
+            setLines((shown) => (view.reset ? view.lines : [...shown, ...view.lines]).slice(-KEPT));
+          }
         } catch {
           // A failed poll is retried on the next tick.
         }
@@ -51,8 +54,14 @@ export function LiveConsole({ server }: { server: ServerView }) {
   }, [server.id]);
 
   const label = runLabel({ ...server, run });
-  const running = label === "online" || label === "starting";
-  const hint = !server.machineId ? t("noMachine") : !online ? t("offline") : t("stopped");
+  const running = label === "online";
+  const hint = !server.machineId
+    ? t("noMachine")
+    : !online
+      ? t("offline")
+      : label === "starting"
+        ? t("starting")
+        : t("stopped");
   const error = send.error instanceof Error ? (send.fieldErrors?.command?.[0] ?? send.error.message) : undefined;
 
   return (

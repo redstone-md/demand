@@ -85,6 +85,7 @@ export const serversRu: typeof serversEn = {
     placeholder: "Введите команду, например say hello",
     send: "Отправить",
     stopped: "Запустите сервер, чтобы вводить команды.",
+    starting: "Команды можно вводить, когда сервер будет в сети.",
     follow: "К последней строке",
   },
   sections: {

@@ -64,9 +64,8 @@ the last console line. Its address is shown as the machine's name and the port.
 
 ### Console
 
-The **Console** tab shows the last lines the server printed and, while it
-starts or runs, takes one-line commands (`send_console`, up to 1000
-characters). The agent strips terminal colours, keeps the last 500 lines of
+The **Console** tab shows the last lines the server printed and, while it is
+online, takes one-line commands (`send_console`, up to 1000 characters). The agent strips terminal colours, keeps the last 500 lines of
 each server and sends them to the gateway as `ConsoleOutput`; commands reach it
 as `ConsoleInput` and are written to the container's stdin.
 
@@ -76,8 +75,11 @@ server-sent events only to its dev server, so the browser polls
 `read_console` every second while the tab is visible, passing the session and
 line number of its last answer. A new agent session restarts the numbering:
 the agent sends its kept lines again and the browser replaces what it shows.
-Nothing is written to disk; lines printed while the machine was offline are
-lost.
+The agent queues at most 64 messages for the session and drops the rest: a
+reconnect or a slow gateway costs live lines, not agent memory, and the next
+session gets the kept lines. The gateway keeps lines only for servers the
+agent reported. Nothing is written to disk; lines printed while the machine
+was offline are lost.
 
 Changes to the image, memory, port and game settings apply at the next start.
 Moving a server to another machine does not move its files, and deleting a

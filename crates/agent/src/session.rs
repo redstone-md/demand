@@ -10,7 +10,7 @@ use tokio_stream::wrappers::ReceiverStream;
 use tonic::Code;
 
 use crate::facts::Probe;
-use crate::servers::Supervisor;
+use crate::servers::{Feeds, Supervisor};
 use crate::state::StateDir;
 use crate::tls;
 
@@ -31,13 +31,13 @@ enum Ended {
 pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
     let (enrolment, identity, trust) = state.load().await?;
     let mut probe = Probe::new(data_dir)?;
-    let (supervisor, mut updates) = Supervisor::new(data_dir).await;
+    let (supervisor, mut feeds) = Supervisor::new(data_dir).await;
     let mut retry = FIRST_RETRY;
     log(&format!("machine {} ({}), gateway {}", enrolment.machine_name, enrolment.machine_id, enrolment.gateway));
     loop {
         let started = tokio::time::Instant::now();
         let ended = match tls::channel(&enrolment.gateway, trust.clone(), Some(&identity)).await {
-            Ok(channel) => session(GatewayClient::new(channel), &mut probe, &supervisor, &mut updates).await,
+            Ok(channel) => session(GatewayClient::new(channel), &mut probe, &supervisor, &mut feeds).await,
             Err(error) => Ended::Lost(format!("{error:#}")),
         };
         match ended {
@@ -58,7 +58,7 @@ async fn session(
     mut client: GatewayClient<tonic::transport::Channel>,
     probe: &mut Probe,
     supervisor: &Supervisor,
-    updates: &mut mpsc::UnboundedReceiver<agent_message::Body>,
+    feeds: &mut Feeds,
 ) -> Ended {
     let (outbound, receiver) = mpsc::channel(16);
     let hello = Hello { agent_version: env!("CARGO_PKG_VERSION").to_owned(), facts: Some(probe.facts()) };
@@ -79,9 +79,9 @@ async fn session(
         Err(status) => return ended(status),
     };
     // Updates queued while disconnected are already in the statuses and lines sent here.
-    while updates.try_recv().is_ok() {}
+    while feeds.updates.try_recv().is_ok() {}
     let statuses = supervisor.statuses().into_iter().map(agent_message::Body::ServerStatus);
-    let consoles = supervisor.consoles().into_iter().map(agent_message::Body::ConsoleOutput);
+    let consoles = supervisor.consoles(&mut feeds.console).into_iter().map(agent_message::Body::ConsoleOutput);
     for body in statuses.chain(consoles) {
         let _ = outbound.send(AgentMessage { body: Some(body) }).await;
     }
@@ -94,7 +94,13 @@ async fn session(
                     return Ended::Lost("the session closed".into());
                 }
             }
-            Some(body) = updates.recv() => {
+            Some(body) = feeds.updates.recv() => {
+                if outbound.send(AgentMessage { body: Some(body) }).await.is_err() {
+                    return Ended::Lost("the session closed".into());
+                }
+            }
+            Some(output) = feeds.console.recv() => {
+                let body = agent_message::Body::ConsoleOutput(output);
                 if outbound.send(AgentMessage { body: Some(body) }).await.is_err() {
                     return Ended::Lost("the session closed".into());
                 }

@@ -1,5 +1,5 @@
 import { ArrowDown } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -27,6 +27,7 @@ export function ConsolePanel(props: ConsolePanelProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(true);
   const [command, setCommand] = useState("");
+  const errorId = useId();
 
   useEffect(() => {
     const view = scroller.current;
@@ -42,7 +43,9 @@ export function ConsolePanel(props: ConsolePanelProps) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!command.trim() || pending) return;
-    if (await onSubmit(command)) setCommand("");
+    const sent = command;
+    // Typing goes on while a command is sent; only the sent text is cleared.
+    if (await onSubmit(sent)) setCommand((current) => (current === sent ? "" : current));
     follow();
   };
 
@@ -57,7 +60,7 @@ export function ConsolePanel(props: ConsolePanelProps) {
           const view = event.currentTarget;
           setPinned(view.scrollHeight - view.scrollTop - view.clientHeight < PINNED);
         }}
-        className="h-[60vh] min-h-72 overflow-y-auto p-4 leading-5 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="h-[60vh] min-h-72 overflow-y-auto p-4 leading-5 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
       >
         {lines.length === 0 ? (
           <p className="font-sans text-sm text-muted-foreground">{empty}</p>
@@ -96,11 +99,12 @@ export function ConsolePanel(props: ConsolePanelProps) {
               onChange={(event) => setCommand(event.target.value)}
               aria-label={prompt.label}
               aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
               placeholder={prompt.placeholder}
               maxLength={1000}
               spellCheck={false}
               autoComplete="off"
-              className="h-9 min-w-0 flex-1 bg-transparent text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
+              className="h-9 min-w-0 flex-1 bg-transparent text-base text-foreground md:text-xs placeholder:text-muted-foreground focus-visible:outline-none"
             />
             <Button type="submit" size="sm" disabled={pending || !command.trim()} className="font-sans">
               {prompt.send}
@@ -109,7 +113,7 @@ export function ConsolePanel(props: ConsolePanelProps) {
         ) : (
           <p className="py-2 font-sans text-sm text-muted-foreground">{hint}</p>
         )}
-        {error && <p className="pb-1 font-sans text-sm text-danger">{error}</p>}
+        {error && <p id={errorId} className="pb-1 font-sans text-sm text-danger">{error}</p>}
       </div>
     </section>
   );

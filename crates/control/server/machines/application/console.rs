@@ -5,8 +5,8 @@ use std::collections::VecDeque;
 
 /// Lines kept per server; the agent keeps as many and sends them again on reconnect.
 const KEPT: usize = 500;
-/// Lines taken from one agent message; the agent never sends more.
-pub const MAX_BATCH: usize = 500;
+/// Lines taken from one agent message, the newest.
+const MAX_BATCH: usize = 500;
 /// Characters kept of one line.
 const LINE_CHARS: usize = 1000;
 
@@ -30,8 +30,9 @@ pub struct ConsoleSlice {
 }
 
 impl ConsoleLog {
-    pub fn append(&mut self, lines: impl IntoIterator<Item = String>) {
-        for line in lines.into_iter().take(MAX_BATCH) {
+    pub fn append(&mut self, lines: Vec<String>) {
+        let skip = lines.len().saturating_sub(MAX_BATCH);
+        for line in lines.into_iter().skip(skip) {
             if self.lines.len() == KEPT {
                 self.lines.pop_front();
             }
@@ -64,10 +65,10 @@ mod tests {
     #[test]
     fn sends_only_new_lines_and_resets_when_lines_were_dropped() {
         let mut log = ConsoleLog::default();
-        log.append((0..KEPT).map(|n| n.to_string()));
+        log.append((0..KEPT).map(|n| n.to_string()).collect());
         let all = log.since(7, None);
         assert!(all.reset && all.lines.len() == KEPT);
-        log.append(["new".to_owned()]);
+        log.append(vec!["new".to_owned()]);
         let next = log.since(7, Some((7, all.next)));
         assert_eq!((next.reset, next.lines), (false, vec!["new".to_owned()]));
         // Line 0 was dropped to make room, so a browser that stopped before it starts over.

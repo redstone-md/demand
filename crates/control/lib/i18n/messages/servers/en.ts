@@ -83,6 +83,7 @@ export const serversEn = {
     placeholder: "Type a command, such as say hello",
     send: "Send",
     stopped: "Start the server to type commands.",
+    starting: "Commands work once the server is online.",
     follow: "Jump to the latest line",
   },
   sections: {

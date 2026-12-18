@@ -117,7 +117,10 @@ impl Live {
     /// Adds console lines of a server, sent on connection `serial`.
     pub fn console_output(&self, id: &str, serial: u64, server_id: &str, lines: Vec<String>) {
         let mut entries = self.lock();
-        if let Some(entry) = entries.get_mut(id).filter(|entry| entry.serial == serial) {
+        // Only servers the agent reported, so an agent cannot make the control plane keep logs for any id.
+        if let Some(entry) =
+            entries.get_mut(id).filter(|entry| entry.serial == serial && entry.servers.contains_key(server_id))
+        {
             entry.consoles.entry(server_id.to_owned()).or_default().append(lines);
         }
     }

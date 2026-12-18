@@ -2,6 +2,10 @@
 
 use std::collections::{HashMap, VecDeque};
 
+use demand_protocol::v1::ConsoleOutput;
+
+use super::{Supervisor, lock};
+
 /// Lines kept per server.
 const KEPT: usize = 500;
 /// Longer lines are cut, so one runaway line cannot fill a message.
@@ -25,14 +29,15 @@ impl Server {
             if self.lines.len() == KEPT {
                 self.lines.pop_front();
             }
-            self.lines.push_back(line.clone());
+            self.lines.push_back(shown(line));
         }
         lines
     }
 }
 
 impl Output {
-    /// Adds a chunk of console output and returns the lines it completed, without terminal colours.
+    /// Adds a chunk of console output and returns the lines it completed, without terminal colours and
+    /// uncut, so a readiness marker late in a long line still matches; what is kept is cut.
     pub fn push(&mut self, id: &str, chunk: &str) -> Vec<String> {
         let server = self.servers.entry(id.to_owned()).or_default();
         server.partial.push_str(chunk);
@@ -69,26 +74,50 @@ impl Output {
     }
 }
 
-/// Drops ANSI escape sequences and carriage returns, and cuts the line to `LINE_CHARS`.
+impl Supervisor {
+    /// Records console output and sends the lines it completed to the gateway session, under the output
+    /// lock so a new session's snapshot and the queue never overlap. Returns the lines uncut.
+    pub(super) fn print(&self, id: &str, record: impl FnOnce(&mut Output) -> Vec<String>) -> Vec<String> {
+        let mut output = lock(&self.inner.output);
+        let lines = record(&mut output);
+        if !lines.is_empty() {
+            let shown = lines.iter().map(|line| shown(line)).collect();
+            let _ = self.inner.console.try_send(ConsoleOutput { id: id.to_owned(), lines: shown });
+        }
+        lines
+    }
+}
+
+/// A line as the console shows it: cut to `LINE_CHARS`.
+pub fn shown(line: &str) -> String {
+    line.chars().take(LINE_CHARS).collect()
+}
+
+/// Drops ANSI escape sequences, carriage returns and other control characters.
 fn clean(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
     let mut chars = line.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
-            '\u{1b}' => {
-                // CSI sequences end with a letter; other escapes are two characters long.
-                if chars.next_if_eq(&'[').is_some() {
-                    while chars.next().is_some_and(|c| !c.is_ascii_alphabetic()) {}
-                } else {
-                    chars.next();
+            '\u{1b}' => match chars.next() {
+                // CSI: parameter and intermediate bytes, then one final byte from @ to ~.
+                Some('[') => while chars.next().is_some_and(|c| !('@'..='~').contains(&c)) {},
+                // OSC, such as a window title: ends with BEL or ESC \.
+                Some(']') => {
+                    while let Some(c) = chars.next() {
+                        if c == '\u{7}' || (c == '\u{1b}' && chars.next_if_eq(&'\\').is_some()) {
+                            break;
+                        }
+                    }
                 }
-            }
+                _ => {}
+            },
             '\r' => {}
             c if c.is_control() && c != '\t' => {}
             c => out.push(c),
         }
     }
-    out.chars().take(LINE_CHARS).collect()
+    out
 }
 
 #[cfg(test)]
@@ -101,6 +130,7 @@ mod tests {
         assert!(output.push("a", "\u{1b}[32m[INFO] Don").is_empty());
         assert_eq!(output.push("a", "e (3.2s)!\u{1b}[0m\r\n> "), vec!["[INFO] Done (3.2s)!"]);
         assert_eq!(output.flush("a"), vec!["> "]);
+        assert_eq!(clean("\u{1b}]0;title\u{7}x\u{1b}[200~y"), "xy");
         assert_eq!(output.kept(), vec![("a".to_owned(), vec!["[INFO] Done (3.2s)!".to_owned(), "> ".to_owned()])]);
     }
 }

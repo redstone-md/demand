@@ -10,7 +10,7 @@ use crate::servers::domain::Server;
 
 /// Longer commands are refused; the agent refuses them too.
 const MAX_COMMAND: usize = 1000;
-const STOPPED: &str = "The server is not running: start it to type commands.";
+const STOPPED: &str = "The server is not online: commands work once it has started.";
 
 impl ServerService {
     /// The console after `after`, a session and line number from the previous slice; `None` while the
@@ -30,12 +30,12 @@ impl ServerService {
         if command.is_empty() {
             return Err(Error::validation([("command", "Type a command")]));
         }
-        if command.len() > MAX_COMMAND || command.contains(['\n', '\r']) {
+        if command.chars().count() > MAX_COMMAND || command.contains(['\n', '\r']) {
             return Err(Error::validation([("command", "Commands are one line of up to 1000 characters")]));
         }
         let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
         let running = match machines.live().server_run(machine_id, &server.id) {
-            Some(run) => run.is_some_and(|run| matches!(run.phase, RunPhase::Starting | RunPhase::Online)),
+            Some(run) => run.is_some_and(|run| run.phase == RunPhase::Online),
             None => return Err(Error::bad_request(OFFLINE)),
         };
         if !running || machines.live().outbound(machine_id).is_none() {

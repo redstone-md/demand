@@ -64,11 +64,12 @@ impl Supervisor {
 
     /// Writes `line` to a running server's console.
     pub fn input(&self, id: String, line: String) {
-        if line.len() > MAX_INPUT || line.contains(['\n', '\r']) {
+        if line.chars().count() > MAX_INPUT || line.contains(['\n', '\r']) {
             log(&format!("server {id}: refused console input of {} bytes", line.len()));
             return;
         }
-        if !matches!(self.phase(&id), Some(ServerPhase::Starting | ServerPhase::Online)) {
+        // While starting, the container may not exist yet; the control plane accepts commands only online.
+        if self.phase(&id) != Some(ServerPhase::Online) {
             return;
         }
         let supervisor = self.clone();

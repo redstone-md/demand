@@ -27,6 +27,8 @@ use docker::DockerRuntime;
 use files::own;
 use output::Output;
 
+/// Console messages waiting for the gateway session before new ones are dropped.
+const CONSOLE_BACKLOG: usize = 64;
 /// How long the console may keep printing after the process exited.
 const DRAIN: Duration = Duration::from_secs(2);
 const NO_RUNTIME: &str = "this machine has no container runtime yet: install Docker, or wait for the built-in runtime";
@@ -48,14 +50,23 @@ struct Inner {
     /// Deleted servers, whose late reports from a watcher or a start are dropped.
     removed: Mutex<HashSet<String>>,
     output: Mutex<Output>,
-    /// Statuses and console lines for the gateway session.
+    /// Statuses for the gateway session.
     updates: mpsc::UnboundedSender<agent_message::Body>,
+    /// Console lines; bounded, since a new session gets the kept lines instead of a backlog.
+    console: mpsc::Sender<ConsoleOutput>,
+}
+
+/// What the supervisor reports, for the gateway session.
+pub struct Feeds {
+    pub updates: mpsc::UnboundedReceiver<agent_message::Body>,
+    pub console: mpsc::Receiver<ConsoleOutput>,
 }
 
 impl Supervisor {
     /// Connects to the runtime and adopts servers that were running before the agent started.
-    pub async fn new(data_dir: &Path) -> (Self, mpsc::UnboundedReceiver<agent_message::Body>) {
+    pub async fn new(data_dir: &Path) -> (Self, Feeds) {
         let (updates, receiver) = mpsc::unbounded_channel();
+        let (console, console_receiver) = mpsc::channel(CONSOLE_BACKLOG);
         let runtime = DockerRuntime::connect().await;
         if runtime.is_none() {
             log("no Docker daemon found; servers cannot start on this machine yet");
@@ -69,10 +80,11 @@ impl Supervisor {
             removed: Mutex::default(),
             output: Mutex::default(),
             updates,
+            console,
         };
         let supervisor = Self { inner: Arc::new(inner) };
         supervisor.adopt().await;
-        (supervisor, receiver)
+        (supervisor, Feeds { updates: receiver, console: console_receiver })
     }
 
     /// Every server's last status, for a new session.
@@ -80,9 +92,11 @@ impl Supervisor {
         lock(&self.inner.statuses).values().cloned().collect()
     }
 
-    /// Every server's recent console lines, for a new session.
-    pub fn consoles(&self) -> Vec<ConsoleOutput> {
-        lock(&self.inner.output).kept().into_iter().map(|(id, lines)| ConsoleOutput { id, lines }).collect()
+    /// Every server's kept lines for a new session; dropping the queue under the output lock sends none twice.
+    pub fn consoles(&self, queued: &mut mpsc::Receiver<ConsoleOutput>) -> Vec<ConsoleOutput> {
+        let output = lock(&self.inner.output);
+        while queued.try_recv().is_ok() {}
+        output.kept().into_iter().map(|(id, lines)| ConsoleOutput { id, lines }).collect()
     }
 
     pub fn start(&self, spec: ServerSpec) {
@@ -200,19 +214,18 @@ impl Supervisor {
                         supervisor.report(&id, ServerPhase::Online, "");
                     }
                 }
-                supervisor.printed(&id, lines);
             };
             let exit = loop {
                 tokio::select! {
                     exit = &mut exited => break exit,
-                    Some(chunk) = console.next() => take(lock(&supervisor.inner.output).push(&id, &chunk)),
+                    Some(chunk) = console.next() => take(supervisor.print(&id, |output| output.push(&id, &chunk))),
                 }
             };
             // The log stream ends soon after the process; its last lines often say why it stopped.
             while let Ok(Some(chunk)) = tokio::time::timeout(DRAIN, console.next()).await {
-                take(lock(&supervisor.inner.output).push(&id, &chunk));
+                take(supervisor.print(&id, |output| output.push(&id, &chunk)));
             }
-            take(lock(&supervisor.inner.output).flush(&id));
+            take(supervisor.print(&id, |output| output.flush(&id)));
             let _ = runtime.discard(&id).await;
             let stopping = supervisor.phase(&id) == Some(ServerPhase::Stopping);
             match exit {
@@ -223,14 +236,6 @@ impl Supervisor {
                 Err(error) => supervisor.report(&id, ServerPhase::Failed, &format!("{error:#}")),
             }
         });
-    }
-
-    /// Sends lines the server printed to the gateway session.
-    fn printed(&self, id: &str, lines: Vec<String>) {
-        if !lines.is_empty() {
-            let output = ConsoleOutput { id: id.to_owned(), lines };
-            let _ = self.inner.updates.send(agent_message::Body::ConsoleOutput(output));
-        }
     }
 
     /// Whether a stop or a removal came while `run` was installing or preparing; reports it stopped if so.
