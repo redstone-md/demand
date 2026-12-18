@@ -6,7 +6,7 @@ use voltrs::serde_json;
 
 use crate::access::domain::Capability;
 use crate::access::presentation::owners::owner_for;
-use crate::app::ResultExt;
+use crate::app::{ResultExt, localized, plain_locale};
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::storage::Storage;
 
@@ -44,7 +44,7 @@ async fn connect(ctx: Ctx) -> Result<Response> {
         user_id: current_user(&ctx)?.id,
         owner_id: owner_for(&ctx, &current_actor(&ctx)?, ctx.query_param("owner").as_deref(), STORAGE).await?.id,
         name: ctx.query_param("name").unwrap_or_default().chars().take(120).collect(),
-        locale: locale(ctx.query_param("locale").as_deref()),
+        locale: plain_locale(ctx.query_param("locale").as_deref()),
     };
     let value = serde_json::to_string(&pending).or_internal("cannot encode the OAuth state")?;
     // Lax, not Strict: the provider sends the browser back with a cross-site top-level GET.
@@ -58,7 +58,7 @@ async fn connect(ctx: Ctx) -> Result<Response> {
 async fn callback(ctx: Ctx) -> Result<Response> {
     let pending = ctx.private_cookie(PENDING_COOKIE).and_then(|value| serde_json::from_str::<Pending>(&value).ok());
     ctx.remove_cookie(PENDING_COOKIE);
-    let page = storage_page(pending.as_ref().map_or("", |pending| pending.locale.as_str()));
+    let page = localized(pending.as_ref().map_or("", |pending| pending.locale.as_str()), "/storage");
     let location = match finish(&ctx, pending).await {
         Ok(name) => format!("{page}?connected={}", encode(&name)),
         Err(error) => format!("{page}?error={}", encode(error.message())),
@@ -88,32 +88,6 @@ async fn finish(ctx: &Ctx, pending: Option<Pending>) -> Result<String> {
     Ok(target.name)
 }
 
-/// A locale code such as `ru` or `pt-br`, or empty. Anything else is dropped, so the return path built from it
-/// stays a relative path on this site.
-fn locale(text: Option<&str>) -> String {
-    let text = text.unwrap_or_default();
-    let valid = (2..=10).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'-');
-    if valid { text.to_owned() } else { String::new() }
-}
-
-fn storage_page(locale: &str) -> String {
-    if locale.is_empty() { "/storage".to_owned() } else { format!("/{locale}/storage") }
-}
-
 fn encode(text: &str) -> String {
     url::form_urlencoded::byte_serialize(text.as_bytes()).collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_a_plain_locale_shapes_the_return_path() {
-        assert_eq!(storage_page(&locale(Some("ru"))), "/ru/storage");
-        assert_eq!(storage_page(&locale(None)), "/storage");
-        for hostile in ["/evil.example", "ru/../x", "//evil", "RU", "ru?x=1"] {
-            assert_eq!(storage_page(&locale(Some(hostile))), "/storage", "{hostile}");
-        }
-    }
 }
