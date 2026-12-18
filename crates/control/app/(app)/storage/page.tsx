@@ -3,6 +3,7 @@ import { HardDrive } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { PageHeader } from "@/components/app/page-header";
+import { ServerError } from "@/components/app/server-error";
 import { AddTargetTile } from "@/components/storage/add-target-tile";
 import { ConnectDrivesTile } from "@/components/storage/connect-drives-tile";
 import { TargetCard } from "@/components/storage/target-card";
@@ -24,11 +25,7 @@ export default function StoragePage({ data, searchParams }: PageProps<"/storage"
           {t("connected", { name: connected })}
         </p>
       )}
-      {error && (
-        <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      <ServerError message={error} />
       <div className="grid items-start gap-3.5 lg:grid-cols-3">
         <section className="grid gap-3.5 lg:col-span-2" aria-labelledby="storage-targets">
           <h2 id="storage-targets" className="font-semibold">

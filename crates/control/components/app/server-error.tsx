@@ -5,5 +5,5 @@ import { cn } from "@/lib/utils";
 export function ServerError({ message, className }: { message?: string; className?: string }) {
   const text = useServerText();
   if (!message) return null;
-  return <p className={cn("rounded-md border border-destructive/40 p-3 text-sm text-danger", className)}>{text(message)}</p>;
+  return <p role="alert" className={cn("rounded-md border border-destructive/40 p-3 text-sm text-danger", className)}>{text(message)}</p>;
 }

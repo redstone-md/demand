@@ -61,5 +61,10 @@ export const errorsEn = {
     accessSaved: "Access saved.",
     validationFailed: "Validation failed",
     memberRemoved: "Member removed.",
+    driveExpired: "The connection took too long or was started elsewhere. Try again.",
+    driveOtherAccount: "The connection was started by another account. Try again.",
+    driveMismatch: "The answer belongs to another connection attempt. Try again.",
+    driveCancelled: "The connection was cancelled.",
+    driveMalformed: "The address holds no authorization code.",
   },
 };
