@@ -98,12 +98,13 @@ pub(super) async fn finish(
     if pending.user_id != actor.id() {
         return Err(Problem::OtherAccount);
     }
-    if consent.error.is_some() {
-        return Err(Problem::Cancelled);
-    }
     // A bare code carries no state; the cookie and the PKCE verifier still tie it to this browser's attempt.
+    // Checked before a cancellation, so an answer from another attempt cannot clear this one.
     if !consent.bare && consent.state.as_deref() != Some(pending.state.as_str()) {
         return Err(Problem::Mismatch);
+    }
+    if consent.error.is_some() {
+        return Err(Problem::Cancelled);
     }
     let code = consent.code.ok_or(Problem::Malformed)?;
     let connect = async {

@@ -115,7 +115,7 @@ pub struct DriveConnected {
 }
 
 /// Finishes the connection in progress with a pasted address. The pending cookie stays while the paste can
-/// still be corrected, and goes once the provider's answer has been used.
+/// still be corrected, and goes on success or a cancellation from this attempt.
 #[action(guard = signed_in)]
 async fn finish_drive(ctx: Ctx, input: FinishDrive) -> Result<DriveConnected> {
     let invalid = |problem: Problem| Error::validation([("url", problem.code())]);
@@ -126,10 +126,8 @@ async fn finish_drive(ctx: Ctx, input: FinishDrive) -> Result<DriveConnected> {
             forget(&ctx);
             Ok(DriveConnected { name })
         }
-        Err(Problem::Other(error)) => {
-            forget(&ctx);
-            Err(error)
-        }
+        // A code the provider refused may just be a bad paste: the attempt stays open for a corrected one.
+        Err(Problem::Other(error)) => Err(error),
         Err(problem @ Problem::Cancelled) => {
             forget(&ctx);
             Err(invalid(problem))

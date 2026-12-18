@@ -51,6 +51,8 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
                         target: "_blank",
                         rel: "noopener noreferrer",
                         onClick: () => setPasting(drive.kind),
+                        // A middle click opens the tab without a click event.
+                        onAuxClick: (event: { button: number }) => event.button === 1 && setPasting(drive.kind),
                       })}>
                       {t("connect")}
                     </a>

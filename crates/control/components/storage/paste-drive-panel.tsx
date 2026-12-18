@@ -1,5 +1,5 @@
 import { finishDrive } from "@volt/api";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useActionState } from "volt-rs/actions";
 import { useTranslations } from "use-intl";
 
@@ -16,6 +16,8 @@ type ProblemCode = (typeof PROBLEMS)[number];
 export function PasteDrivePanel({ drive, onClose }: { drive: string; onClose: () => void }) {
   const t = useTranslations("storage.drives.paste");
   const id = `${useId()}-url`;
+  // Controlled, so a refused paste stays in the field to be corrected.
+  const [url, setUrl] = useState("");
   const [state, dispatch, pending, error] = useActionState(finishDrive, null);
   const codes = error?.fieldErrors?.url ?? [];
   const problems = codes.map((code) =>
@@ -26,7 +28,7 @@ export function PasteDrivePanel({ drive, onClose }: { drive: string; onClose: ()
   return (
     <form action={dispatch as (formData: FormData) => void} className="grid gap-2 rounded-lg bg-muted/40 p-3">
       <input type="hidden" name="drive" value={drive} />
-      <ol className="grid list-decimal gap-1 pl-4 text-xs leading-relaxed text-muted-foreground">
+      <ol className="list-decimal space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
         <li>{t("allow")}</li>
         <li>{t("copy")}</li>
       </ol>
@@ -36,6 +38,8 @@ export function PasteDrivePanel({ drive, onClose }: { drive: string; onClose: ()
       <Input
         id={id}
         name="url"
+        value={url}
+        onChange={(event) => setUrl(event.target.value)}
         required
         autoComplete="off"
         spellCheck={false}
