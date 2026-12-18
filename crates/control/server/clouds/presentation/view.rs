@@ -14,6 +14,8 @@ pub struct AccountView {
     /// The last characters of the access key id, to tell keys apart.
     pub key_hint: String,
     pub created_at: i64,
+    /// The owner's name when the account is shared with the viewer; `None` on their own.
+    pub owner: Option<String>,
 }
 
 impl From<CloudAccount> for AccountView {
@@ -26,6 +28,7 @@ impl From<CloudAccount> for AccountView {
             region: account.region,
             key_hint: format!("…{tail}"),
             created_at: account.created_at,
+            owner: None,
         }
     }
 }
@@ -72,6 +75,8 @@ pub struct CloudMachineView {
     /// Why the state is unknown.
     pub error: Option<String>,
     pub created_at: i64,
+    /// The owner's name when the machine is shared with the viewer; `None` on their own.
+    pub owner: Option<String>,
 }
 
 impl CloudMachineView {
@@ -99,6 +104,7 @@ impl CloudMachineView {
             enrolled,
             error,
             created_at: machine.created_at,
+            owner: None,
         }
     }
 }

@@ -30,6 +30,8 @@ pub struct MachineView {
     pub bridge_for: u32,
     /// What its links to game machines carry, from the last heartbeat, while it serves a bridge.
     pub bridge_traffic: Option<BridgeTraffic>,
+    /// The owner's name when the machine is shared with the viewer; `None` on their own.
+    pub owner: Option<String>,
 }
 
 impl From<MachineState> for MachineView {
@@ -56,6 +58,7 @@ impl From<MachineState> for MachineView {
             processes: last.map(|beat| beat.processes).unwrap_or_default(),
             uptime_seconds,
             bridge_for: 0,
+            owner: None,
         }
     }
 }
@@ -67,10 +70,12 @@ pub struct TokenView {
     pub name: String,
     pub created_at: i64,
     pub expires_at: i64,
+    /// The owner's name when the token is for a shared account.
+    pub owner: Option<String>,
 }
 
 impl From<EnrolmentToken> for TokenView {
     fn from(token: EnrolmentToken) -> Self {
-        Self { id: token.id, name: token.name, created_at: token.created_at, expires_at: token.expires_at }
+        Self { id: token.id, name: token.name, created_at: token.created_at, expires_at: token.expires_at, owner: None }
     }
 }

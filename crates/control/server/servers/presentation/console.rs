@@ -2,8 +2,10 @@
 
 use voltrs::prelude::*;
 
+use super::access::server_for;
 use super::pages::{ServerDetailPage, detail};
 use super::view::PlayersView;
+use crate::access::domain::Capability;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::lifecycle::Lifecycle;
@@ -13,7 +15,7 @@ use crate::servers::Servers;
 
 #[loader("/servers/[id]/console", guard = signed_in)]
 async fn console(ctx: Ctx) -> Result<ServerDetailPage> {
-    detail(&ctx).await
+    detail(&ctx, Capability::ServerConsole).await
 }
 
 /// Where the browser's console stopped: the session and next line of the last answer.
@@ -53,7 +55,7 @@ pub struct SendConsole {
 async fn read_console(ctx: Ctx, input: ReadConsole) -> Result<ConsoleView> {
     let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerConsole).await?;
     let after = input.session.zip(input.next);
     let run = service.run(&server, machines).await?;
     let players = PlayersView::of(&server, machines, &ctx.state::<Lifecycle>().idle);
@@ -87,7 +89,7 @@ async fn read_console(ctx: Ctx, input: ReadConsole) -> Result<ConsoleView> {
 async fn send_console(ctx: Ctx, input: SendConsole) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
     let viewer = current_user(&ctx)?;
-    let server = service.visible(&viewer, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerConsole).await?;
     service.command(&server, &input.command, &viewer.name, &ctx.state::<Machines>().service).await?;
     Ok(Notice { message: "Sent.".into() })
 }

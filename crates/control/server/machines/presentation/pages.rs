@@ -3,9 +3,11 @@
 use voltrs::prelude::*;
 
 use super::view::{MachineView, TokenView};
+use crate::access::domain::Capability;
+use crate::access::presentation::owners::{OwnerChoice, OwnerNames, owner_choices};
 use crate::app::{now, page_query};
 use crate::auth::domain::User;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::clouds::Clouds;
 use crate::clouds::presentation::view::CloudMachineView;
@@ -23,6 +25,8 @@ struct MachinesPage {
 #[model]
 struct AddMachinePage {
     viewer: User,
+    /// Accounts the machine can be added to, the viewer's first.
+    owners: Vec<OwnerChoice>,
     /// How long a token works, in minutes.
     token_minutes: i64,
 }
@@ -40,32 +44,46 @@ struct MachinePage {
 
 #[loader("/machines", guard = signed_in)]
 async fn list(ctx: Ctx) -> Result<MachinesPage> {
-    let viewer = current_user(&ctx)?;
+    let actor = current_actor(&ctx)?;
     let service = &ctx.state::<Machines>().service;
-    let mut machines: Vec<MachineView> = service.list(&viewer).await?.into_iter().map(MachineView::from).collect();
-    for machine in &mut machines {
+    let mut names = OwnerNames::default();
+    let mut machines = Vec::new();
+    for state in service.list(&actor).await? {
+        let owner = names.of(&ctx, &actor, &state.machine.owner_id).await?;
+        let mut machine = MachineView::from(state);
         machine.bridge_for = bridge_count(&ctx, &machine.id).await?;
+        machine.owner = owner;
+        machines.push(machine);
     }
-    let tokens = service.pending(&viewer).await?.into_iter().map(TokenView::from).collect();
-    Ok(MachinesPage { viewer, machines, tokens })
+    let mut tokens = Vec::new();
+    for token in service.pending(&actor).await? {
+        let owner = names.of(&ctx, &actor, &token.owner_id).await?;
+        tokens.push(TokenView { owner, ..TokenView::from(token) });
+    }
+    Ok(MachinesPage { viewer: actor.user, machines, tokens })
 }
 
 #[loader("/machines/new", guard = signed_in)]
 async fn add(ctx: Ctx) -> Result<AddMachinePage> {
-    Ok(AddMachinePage { viewer: current_user(&ctx)?, token_minutes: TOKEN_TTL_SECONDS / 60 })
+    let actor = current_actor(&ctx)?;
+    let owners = owner_choices(&ctx, &actor, Capability::MachinesManage).await?;
+    Ok(AddMachinePage { viewer: actor.user, owners, token_minutes: TOKEN_TTL_SECONDS / 60 })
 }
 
 #[loader("/machines/[id]", guard = signed_in)]
 async fn detail(ctx: Ctx) -> Result<MachinePage> {
-    let viewer = current_user(&ctx)?;
+    let actor = current_actor(&ctx)?;
     let id = ctx.param("id").unwrap_or_default().to_owned();
     let service = &ctx.state::<Machines>().service;
-    let mut machine: MachineView = service.visible(&viewer, &id).await?.into();
+    let state = service.authorize(&actor, &id).await?;
+    let owner = OwnerNames::default().of(&ctx, &actor, &state.machine.owner_id).await?;
+    let mut machine = MachineView::from(state);
+    machine.owner = owner;
     machine.bridge_for = bridge_count(&ctx, &machine.id).await?;
     let range = HistoryRange::parse(page_query(&ctx, "range").as_deref());
     let history = service.history().read(&machine.id, range, now()).await?;
     let cloud = match &ctx.state::<Clouds>().service {
-        Some(clouds) => match clouds.machine(&viewer, &machine.id).await? {
+        Some(clouds) => match clouds.machine(&actor, &machine.id).await? {
             Some((cloud, account)) => {
                 let status = clouds.status(&cloud, &account).await;
                 Some(CloudMachineView::new(cloud, Some(&account), status, true))
@@ -74,7 +92,7 @@ async fn detail(ctx: Ctx) -> Result<MachinePage> {
         },
         None => None,
     };
-    Ok(MachinePage { viewer, machine, range, history, cloud })
+    Ok(MachinePage { viewer: actor.user, machine, range, history, cloud })
 }
 
 /// How many servers machine `id` is the bridge of.

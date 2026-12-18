@@ -4,11 +4,14 @@ use serde::{Deserialize, Serialize};
 use voltrs::prelude::*;
 use voltrs::serde_json;
 
+use crate::access::domain::Capability;
+use crate::access::presentation::owners::owner_for;
 use crate::app::ResultExt;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::storage::Storage;
 
 const PENDING_COOKIE: &str = "storage_oauth_pending";
+const STORAGE: Capability = Capability::StorageManage;
 
 /// The connection in progress, in an encrypted cookie: it binds the callback to the browser and the account
 /// that started it, and carries the PKCE verifier.
@@ -18,13 +21,16 @@ struct Pending {
     state: String,
     verifier: String,
     user_id: String,
+    /// The account the drive goes to: the user's own, or one that lets them manage its storage.
+    #[serde(default)]
+    owner_id: String,
     name: String,
     /// The page's locale, to come back to the same language; empty for the default.
     #[serde(default)]
     locale: String,
 }
 
-/// `?name=` names the new target; the provider's own name is used when it is empty. `?locale=` is the page's
+/// `?owner=` adds the drive to an account that lets the viewer manage its storage. `?name=` names the new target; the provider's own name is used when it is empty. `?locale=` is the page's
 /// locale, so the callback returns to the Storage page in the same language.
 #[get("/storage/oauth/[drive]", guard = signed_in)]
 async fn connect(ctx: Ctx) -> Result<Response> {
@@ -36,6 +42,7 @@ async fn connect(ctx: Ctx) -> Result<Response> {
         state: authorization.state,
         verifier: authorization.verifier,
         user_id: current_user(&ctx)?.id,
+        owner_id: owner_for(&ctx, &current_actor(&ctx)?, ctx.query_param("owner").as_deref(), STORAGE).await?.id,
         name: ctx.query_param("name").unwrap_or_default().chars().take(120).collect(),
         locale: locale(ctx.query_param("locale").as_deref()),
     };
@@ -63,9 +70,9 @@ async fn callback(ctx: Ctx) -> Result<Response> {
 async fn finish(ctx: &Ctx, pending: Option<Pending>) -> Result<String> {
     let expired = || Error::bad_request("The connection took too long or was started elsewhere. Try again.");
     let pending = pending.ok_or_else(expired)?;
-    let owner = current_user(ctx)?;
+    let actor = current_actor(ctx)?;
     let state_matches = ctx.query_param("state").as_deref() == Some(pending.state.as_str());
-    if pending.drive != ctx.param("drive").unwrap_or_default() || pending.user_id != owner.id || !state_matches {
+    if pending.drive != ctx.param("drive").unwrap_or_default() || pending.user_id != actor.id() || !state_matches {
         return Err(expired());
     }
     if ctx.query_param("error").is_some() {
@@ -74,6 +81,8 @@ async fn finish(ctx: &Ctx, pending: Option<Pending>) -> Result<String> {
     let code = ctx.query_param("code").ok_or_else(expired)?;
     let storage = ctx.state::<Storage>().service()?;
     let kind = storage.drive_kind(&pending.drive).ok_or_else(Error::not_found)?;
+    // Checked again: access to the owner may have been taken away during the round trip.
+    let owner = owner_for(ctx, &actor, Some(&pending.owner_id), STORAGE).await?;
     let target = storage.connect_drive(&owner, kind, &pending.name, code, pending.verifier).await?;
     ctx.revalidate_path("/storage");
     Ok(target.name)

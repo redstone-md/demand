@@ -3,10 +3,12 @@
 use voltrs::prelude::*;
 
 use super::views::{BackupSettingsView, TargetView};
+use crate::access::domain::Capability;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::signed_in;
 use crate::machines::Machines;
 use crate::servers::Servers;
+use crate::servers::presentation::access::server_for;
 use crate::servers::presentation::pages::{ServerDetailPage, detail};
 use crate::storage::Storage;
 use crate::storage::application::{BackupServer, MAX_KEEP, PolicyDraft, SnapshotView};
@@ -49,7 +51,7 @@ pub struct BackupPassword {
 
 #[loader("/servers/[id]/backups", guard = signed_in)]
 async fn backups(ctx: Ctx) -> Result<BackupsPage> {
-    let detail = detail(&ctx).await?;
+    let detail = detail(&ctx, Capability::ServerBackups).await?;
     let server = backup_server(&ctx, ctx.param("id").unwrap_or_default()).await?;
     let storage = ctx.state::<Storage>().service()?;
     let policy = storage.policy(&server.id).await?;
@@ -90,16 +92,16 @@ async fn server_backup_password(ctx: Ctx, input: super::jobs::BackupServerId) ->
     Ok(BackupPassword { password })
 }
 
-/// The server `id` if the viewer may see it, as backups need it.
+/// The server `id` if the viewer may manage its backups, as backups need it.
 pub async fn backup_server(ctx: &Ctx, id: &str) -> Result<BackupServer> {
-    let server = ctx.state::<Servers>().service.visible(&current_user(ctx)?, id).await?;
+    let server = server_for(ctx, id, Capability::ServerBackups).await?;
     Ok(BackupServer { id: server.id, owner_id: server.owner_id, machine_id: server.machine_id })
 }
 
 /// Whether the server is stopped on a connected machine, as a snapshot or restore needs.
 pub async fn stopped(ctx: &Ctx, id: &str) -> Result<bool> {
     let servers = &ctx.state::<Servers>().service;
-    let server = servers.visible(&current_user(ctx)?, id).await?;
+    let server = server_for(ctx, id, Capability::ServerBackups).await?;
     let machines = &ctx.state::<Machines>().service;
     let connected = server.machine_id.as_deref().is_some_and(|machine| machines.live().outbound(machine).is_some());
     let run = servers.run(&server, machines).await?;

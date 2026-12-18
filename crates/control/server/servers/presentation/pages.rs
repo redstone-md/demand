@@ -4,8 +4,11 @@ use voltrs::prelude::*;
 
 use super::forms::EggForm;
 use super::view::{PlayersView, ServerView};
+use crate::access::domain::Capability;
+use crate::access::presentation::owners::{OwnerChoice, OwnerNames, owner_choices, owner_for};
+use crate::app::page_query;
 use crate::auth::domain::User;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::bridges::presentation::view::BridgePanel;
 use crate::clouds::presentation::plan::{CloudPlan, plan};
 use crate::games::Games;
@@ -86,6 +89,9 @@ struct EggPickerPage {
 #[model]
 struct NewServerPage {
     viewer: User,
+    /// Whose account the server goes to, from `?owner=`, and the accounts the viewer may create in.
+    owner: String,
+    owners: Vec<OwnerChoice>,
     egg: EggForm,
     memory: MemoryLimits,
     ports: PortLimits,
@@ -104,7 +110,7 @@ pub(crate) struct ServerDetailPage {
     memory: MemoryLimits,
     ports: PortLimits,
     idle: IdleLimits,
-    /// The server owner's machines.
+    /// The server owner's machines; empty unless the viewer may change the settings.
     machines: Vec<MachineChoice>,
     cloud: Option<CloudPlan>,
     /// The server's bridge and where players connect.
@@ -126,23 +132,26 @@ struct PickerFilter {
 
 #[loader("/servers", guard = signed_in)]
 async fn list(ctx: Ctx) -> Result<ServersPage> {
-    let viewer = current_user(&ctx)?;
+    let actor = current_actor(&ctx)?;
     let service = &ctx.state::<Servers>().service;
     let filter: ListFilter = ctx.query().unwrap_or_default();
     let mut page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
-    let mut result = service.list(&viewer, (page - 1) * PER_PAGE, PER_PAGE).await?;
+    let mut result = service.list(&actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
     let pages = result.total.div_ceil(PER_PAGE).max(1);
     if page > pages {
         page = pages;
-        result = service.list(&viewer, (page - 1) * PER_PAGE, PER_PAGE).await?;
+        result = service.list(&actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
     }
     let machines = &ctx.state::<Machines>().service;
+    let mut names = OwnerNames::default();
     let mut servers = Vec::with_capacity(result.servers.len());
     for server in result.servers {
         let run = service.run(&server, machines).await?;
-        servers.push(ServerView::new(server, run, None));
+        let owner = names.of(&ctx, &actor, &server.owner_id).await?;
+        let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
+        servers.push(ServerView::new(server, run, None).for_viewer(owner, capabilities));
     }
-    Ok(ServersPage { viewer, servers, total: result.total, page, pages })
+    Ok(ServersPage { viewer: actor.user, servers, total: result.total, page, pages })
 }
 
 #[loader("/servers/new", guard = signed_in)]
@@ -164,42 +173,60 @@ async fn pick(ctx: Ctx) -> Result<EggPickerPage> {
 async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let id = ctx.param("egg").unwrap_or_default().to_owned();
     let egg = ctx.state::<Games>().catalog.egg(&id).await?.ok_or_else(Error::not_found)?;
-    let viewer = current_user(&ctx)?;
-    let machines = machine_choices(&ctx, &viewer.id).await?;
-    let cloud = plan(&ctx, &viewer.id).await?;
+    let actor = current_actor(&ctx)?;
+    let owner = owner_for(&ctx, &actor, page_query(&ctx, "owner").as_deref(), Capability::ServerCreateDelete).await?;
+    let machines = machine_choices(&ctx, &owner.id).await?;
+    let cloud = plan(&ctx, &owner.id).await?;
     let egg = EggForm::new(&egg, &[]);
-    Ok(NewServerPage { viewer, egg, memory: LIMITS, ports: PORTS, idle: IDLE, machines, cloud })
+    let owners = owner_choices(&ctx, &actor, Capability::ServerCreateDelete).await?;
+    let viewer = actor.user;
+    Ok(NewServerPage {
+        viewer,
+        owner: owner.id,
+        owners,
+        egg,
+        memory: LIMITS,
+        ports: PORTS,
+        idle: IDLE,
+        machines,
+        cloud,
+    })
 }
 
-/// The server `id` from the path, with the forms of its egg, for every tab of a server's page.
-pub(crate) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
-    let viewer = current_user(ctx)?;
+/// The server `id` from the path, with the forms of its egg, for every tab of a server's page. The viewer
+/// needs `capability` on it; the forms carry the owner's machines only when they may change the settings.
+pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDetailPage> {
+    let actor = current_actor(ctx)?;
     let id = ctx.param("id").unwrap_or_default().to_owned();
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&viewer, &id).await?;
+    let server = service.authorize(&actor, &id, capability).await?;
+    let owner = OwnerNames::default().of(ctx, &actor, &server.owner_id).await?;
+    let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
+    let settings = capabilities.contains(&Capability::ServerSettings);
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?.map(|egg| EggForm::new(&egg, &server.variables));
-    // An admin places a server on its owner's machines, not on their own.
-    let machines = machine_choices(ctx, &server.owner_id).await?;
+    // Members and admins place a server on its owner's machines, not on their own.
+    let machines = if settings { machine_choices(ctx, &server.owner_id).await? } else { Vec::new() };
     let fleet = &ctx.state::<Machines>().service;
     let run = service.run(&server, fleet).await?;
-    let cloud = plan(ctx, &server.owner_id).await?;
+    let cloud = if settings { plan(ctx, &server.owner_id).await? } else { None };
     let players = PlayersView::of(&server, fleet, &ctx.state::<Lifecycle>().idle);
     let bridge = BridgePanel::of(ctx, &server).await?;
-    let server = ServerView::new(server, run, players);
+    let server = ServerView::new(server, run, players).for_viewer(owner, capabilities);
+    let viewer = actor.user;
     Ok(ServerDetailPage { viewer, server, egg, memory: LIMITS, ports: PORTS, idle: IDLE, machines, cloud, bridge })
 }
 
 #[loader("/servers/[id]", guard = signed_in)]
 async fn overview(ctx: Ctx) -> Result<ServerDetailPage> {
-    detail(&ctx).await
+    detail(&ctx, Capability::ServerView).await
 }
 
 #[loader("/servers/[id]/settings", guard = signed_in)]
 async fn settings(ctx: Ctx) -> Result<ServerDetailPage> {
-    detail(&ctx).await
+    detail(&ctx, Capability::ServerSettings).await
 }
 
 #[loader("/servers/[id]/game", guard = signed_in)]
 async fn game(ctx: Ctx) -> Result<ServerDetailPage> {
-    detail(&ctx).await
+    detail(&ctx, Capability::ServerSettings).await
 }

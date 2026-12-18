@@ -5,6 +5,9 @@ use voltrs::prelude::*;
 use super::backups::{backup_server, stopped};
 use crate::auth::presentation::guards::signed_in;
 use crate::machines::Machines;
+use crate::machines::domain::ConsoleEvent;
+use crate::servers::Servers;
+use crate::servers::presentation::access::audit;
 use crate::storage::Storage;
 use crate::storage::application::{BackupJob, JobRequest};
 
@@ -52,6 +55,11 @@ async fn run(ctx: &Ctx, id: &str, request: JobRequest) -> Result<BackupJob> {
         return Err(Error::bad_request("Stop the server and make sure its machine is online first."));
     }
     let machine_id = server.machine_id.as_deref().unwrap_or_default();
+    let event = if matches!(request, JobRequest::Snapshot) { ConsoleEvent::Backup } else { ConsoleEvent::Restore };
     let hold = ctx.state::<Machines>().service.hold(machine_id);
-    ctx.state::<Storage>().service()?.enqueue(&server, request, hold).await
+    let job = ctx.state::<Storage>().service()?.enqueue(&server, request, hold).await?;
+    if let Some(full) = ctx.state::<Servers>().service.find(&server.id).await? {
+        audit(ctx, &full, event, "");
+    }
+    Ok(job)
 }

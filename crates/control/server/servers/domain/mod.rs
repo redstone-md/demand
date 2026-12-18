@@ -66,7 +66,14 @@ pub struct Server {
     pub updated_at: i64,
 }
 
-/// One page of an owner's servers, newest first.
+/// Servers of one owner a list includes: all of them, or only `ids`.
+#[derive(Clone, Debug)]
+pub struct ServerFilter {
+    pub owner_id: String,
+    pub ids: Option<Vec<String>>,
+}
+
+/// One page of servers, newest first.
 pub struct ServerPage {
     pub servers: Vec<Server>,
     pub total: u64,
@@ -87,7 +94,8 @@ pub trait ServerRepository: Send + Sync {
     /// Writes one part of the settings and the egg name; a server deleted meanwhile is a 404, not re-created.
     async fn update(&self, server: &Server, part: SettingsPart) -> Result<()>;
     async fn get(&self, id: &str) -> Result<Option<Server>>;
-    async fn list(&self, owner_id: &str, offset: u64, limit: u64) -> Result<ServerPage>;
+    /// Servers matching any of `filters`; no filters match nothing.
+    async fn list(&self, filters: &[ServerFilter], offset: u64, limit: u64) -> Result<ServerPage>;
     async fn delete(&self, id: &str) -> Result<()>;
     /// The server that has `port` on `machine_id`, if any.
     async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>>;

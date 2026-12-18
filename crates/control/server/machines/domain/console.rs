@@ -34,6 +34,14 @@ pub enum ConsoleEvent {
     Stopping,
     Stopped,
     Failed,
+    /// Someone other than the owner changed settings; the text names what.
+    Settings,
+    /// Someone other than the owner changed files; the text names the path.
+    Files,
+    /// Someone other than the owner started a backup.
+    Backup,
+    /// Someone other than the owner started a restore.
+    Restore,
 }
 
 impl ConsoleEvent {

@@ -4,13 +4,15 @@
 use voltrs::prelude::*;
 
 use super::views::PlatformView;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::access::domain::Capability;
+use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::machines::Machines;
 use crate::plugins::Plugins;
 use crate::plugins::application::Target;
 use crate::plugins::domain::Software;
 use crate::servers::Servers;
 use crate::servers::application::MAX_UPLOAD;
+use crate::servers::presentation::access::server_for;
 use crate::servers::presentation::pages::{ServerDetailPage, detail};
 
 /// Servers offered instead when this one cannot load extensions.
@@ -37,14 +39,14 @@ struct PluginsPage {
 
 #[loader("/servers/[id]/plugins", guard = signed_in)]
 async fn plugins(ctx: Ctx) -> Result<PluginsPage> {
-    let detail = detail(&ctx).await?;
-    let viewer = current_user(&ctx)?;
+    let detail = detail(&ctx, Capability::ServerFiles).await?;
+    let actor = current_actor(&ctx)?;
     let servers = &ctx.state::<Servers>().service;
-    let server = servers.visible(&viewer, ctx.param("id").unwrap_or_default()).await?;
+    let server = servers.authorize(&actor, ctx.param("id").unwrap_or_default(), Capability::ServerFiles).await?;
     let platform = ctx.state::<Plugins>().service.platform(&server, &ctx.state::<Machines>().service).await;
     let mut alternatives = Vec::new();
     if platform.is_none() {
-        for other in servers.list(&viewer, 0, ALTERNATIVES).await?.servers {
+        for other in servers.list(&actor, 0, ALTERNATIVES).await?.servers {
             if let Some(software) = Software::detect(&other.egg_name).filter(|_| other.id != server.id) {
                 alternatives.push(ServerLink { id: other.id, name: other.name, software: software.label().into() });
             }
@@ -58,8 +60,8 @@ async fn plugins(ctx: Ctx) -> Result<PluginsPage> {
     })
 }
 
-/// The server `id` as the target of a plugin operation, if the viewer may see it.
+/// The server `id` as the target of a plugin operation, if the viewer may manage its files.
 pub async fn target_of(ctx: &Ctx, id: &str) -> Result<Target> {
-    let server = ctx.state::<Servers>().service.visible(&current_user(ctx)?, id).await?;
+    let server = server_for(ctx, id, Capability::ServerFiles).await?;
     ctx.state::<Plugins>().service.target(&server, &ctx.state::<Machines>().service).await
 }

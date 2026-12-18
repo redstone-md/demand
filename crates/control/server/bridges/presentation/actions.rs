@@ -1,12 +1,14 @@
-//! The bridge form of a server's settings. Owners and admins set it, on the owner's machines.
+//! The bridge form of a server's settings. It needs the server's settings capability and uses the owner's machines.
 
 use voltrs::prelude::*;
 
+use crate::access::domain::Capability;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::signed_in;
 use crate::bridges::Bridges;
 use crate::bridges::application::BridgeDraft;
-use crate::servers::Servers;
+use crate::machines::domain::ConsoleEvent;
+use crate::servers::presentation::access::{audit, server_for};
 
 /// Fields are text, checked by the service; an empty machine turns the bridge off.
 #[model]
@@ -29,7 +31,7 @@ pub struct UpdateServerBridge {
 
 #[action(guard = signed_in)]
 async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Notice> {
-    let server = ctx.state::<Servers>().service.visible(&current_user(&ctx)?, &input.id).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     let draft = BridgeDraft {
         machine: input.machine,
         port: input.port,
@@ -39,6 +41,7 @@ async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Not
         public_host: input.public_host,
     };
     let bridge = ctx.state::<Bridges>().service.configure(&server, draft).await?;
+    audit(&ctx, &server, ConsoleEvent::Settings, "bridge");
     for tab in ["", "/settings"] {
         ctx.revalidate_path(&format!("/servers/{}{tab}", server.id));
     }

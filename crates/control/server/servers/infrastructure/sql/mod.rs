@@ -6,13 +6,13 @@ mod migration;
 use async_trait::async_trait;
 use sea_orm::sea_query::Expr;
 use sea_orm::{
-    ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
+    ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
     QuerySelect,
 };
 use voltrs::{Error, Result};
 
 use crate::app::ResultExt;
-use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState, SettingsPart};
+use crate::servers::domain::{Server, ServerFilter, ServerPage, ServerRepository, ServerState, SettingsPart};
 
 /// The servers module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
@@ -120,8 +120,19 @@ impl ServerRepository for SqlServers {
         Ok(row.map(Server::from))
     }
 
-    async fn list(&self, owner_id: &str, offset: u64, limit: u64) -> Result<ServerPage> {
-        let select = entity::Entity::find().filter(entity::Column::OwnerId.eq(owner_id));
+    async fn list(&self, filters: &[ServerFilter], offset: u64, limit: u64) -> Result<ServerPage> {
+        if filters.is_empty() {
+            return Ok(ServerPage { servers: Vec::new(), total: 0 });
+        }
+        let mut any = Condition::any();
+        for filter in filters {
+            let mut owned = Condition::all().add(entity::Column::OwnerId.eq(filter.owner_id.as_str()));
+            if let Some(ids) = &filter.ids {
+                owned = owned.add(entity::Column::Id.is_in(ids.iter().cloned()));
+            }
+            any = any.add(owned);
+        }
+        let select = entity::Entity::find().filter(any);
         let total = select.clone().count(&self.db).await.or_internal("cannot count servers")?;
         let rows = select
             .order_by_desc(entity::Column::CreatedAt)

@@ -2,12 +2,16 @@
 
 use voltrs::prelude::*;
 
+use crate::access::domain::Capability;
+use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::machines::Machines;
 
 #[model]
 pub struct AddMachine {
+    /// The account the machine joins; empty for the viewer's own.
+    pub owner: Option<String>,
     pub name: String,
 }
 
@@ -31,8 +35,9 @@ pub struct RemoveMachine {
 
 #[action(guard = signed_in)]
 async fn add_machine(ctx: Ctx, input: AddMachine) -> Result<JoinCommand> {
-    let owner = current_user(&ctx)?;
-    let issued = ctx.state::<Machines>().service.issue(&owner, &input.name).await?;
+    let actor = current_actor(&ctx)?;
+    let owner = owner_for(&ctx, &actor, input.owner.as_deref(), Capability::MachinesManage).await?;
+    let issued = ctx.state::<Machines>().service.issue(&owner.id, &input.name).await?;
     ctx.revalidate_path("/machines");
     Ok(JoinCommand {
         message: format!("Run this on {} as root.", issued.token.name),
@@ -43,16 +48,14 @@ async fn add_machine(ctx: Ctx, input: AddMachine) -> Result<JoinCommand> {
 
 #[action(guard = signed_in)]
 async fn revoke_token(ctx: Ctx, input: RevokeToken) -> Result<Notice> {
-    let viewer = current_user(&ctx)?;
-    ctx.state::<Machines>().service.revoke_token(&viewer, &input.id).await?;
+    ctx.state::<Machines>().service.revoke_token(&current_actor(&ctx)?, &input.id).await?;
     ctx.revalidate_path("/machines");
     Ok(Notice { message: "Token revoked.".into() })
 }
 
 #[action(guard = signed_in)]
 async fn remove_machine(ctx: Ctx, input: RemoveMachine) -> Result<()> {
-    let viewer = current_user(&ctx)?;
-    let machine = ctx.state::<Machines>().service.remove(&viewer, &input.id).await?;
+    let machine = ctx.state::<Machines>().service.remove(&current_actor(&ctx)?, &input.id).await?;
     ctx.revalidate_path("/machines");
     ctx.revalidate_path(&format!("/machines/{}", machine.id));
     Err(redirect("/machines"))

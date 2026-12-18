@@ -27,8 +27,8 @@ pub use observer::AgentObserver;
 use requests::Requests;
 pub use stops::{Hold, StopObserver};
 
+use crate::access::domain::{Actor, Capability};
 use crate::app::now;
-use crate::auth::domain::{Role, User};
 use crate::machines::domain::{
     AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, Provisioner, SampleRepository,
     TokenRepository, Waker,
@@ -127,17 +127,17 @@ impl MachineService {
     }
 
     /// Creates a machine for a server of `memory_mb`, in the cheapest place that fits it.
-    pub async fn provision(&self, owner: &User, name: &str, memory_mb: u32) -> Result<String> {
+    pub async fn provision(&self, owner_id: &str, name: &str, memory_mb: u32) -> Result<String> {
         let provisioner = self.provisioner.get().ok_or_else(|| Error::bad_request(NO_CLOUD))?;
-        provisioner.provision(owner, name, memory_mb).await
+        provisioner.provision(owner_id, name, memory_mb).await
     }
 
     /// Deletes a machine created for a server. Without clouds it fails, so the server is kept and its
     /// paid machine is not forgotten.
-    pub async fn release(&self, owner: &User, id: &str) -> Result<()> {
+    pub async fn release(&self, id: &str) -> Result<()> {
         self.not_held(id)?;
         let provisioner = self.provisioner.get().ok_or_else(|| Error::internal("cloud machines are unavailable"))?;
-        provisioner.release(owner, id).await
+        provisioner.release(id).await
     }
 
     /// Whether Demand can start this offline machine.
@@ -160,9 +160,13 @@ impl MachineService {
         &self.history
     }
 
-    /// The owner's machines, by name.
-    pub async fn list(&self, owner: &User) -> Result<Vec<MachineState>> {
-        self.owned_by(&owner.id).await
+    /// The actor's machines, then those of owners who let them manage machines, each owner's by name.
+    pub async fn list(&self, actor: &Actor) -> Result<Vec<MachineState>> {
+        let mut machines = self.owned_by(actor.id()).await?;
+        for grant in actor.reach(Capability::MachinesManage) {
+            machines.extend(self.owned_by(&grant.grantor_id).await?);
+        }
+        Ok(machines)
     }
 
     /// The machines of user `owner_id`, by name.
@@ -171,17 +175,22 @@ impl MachineService {
         Ok(machines.into_iter().map(|machine| self.state(machine)).collect())
     }
 
-    pub async fn visible(&self, viewer: &User, id: &str) -> Result<MachineState> {
-        match self.machines.get(id).await? {
-            Some(machine) if owns(viewer, &machine.owner_id) => Ok(self.state(machine)),
-            _ => Err(Error::not_found()),
-        }
+    /// The machine if the actor may manage it.
+    pub async fn authorize(&self, actor: &Actor, id: &str) -> Result<MachineState> {
+        let machine = self.machines.get(id).await?.ok_or_else(Error::not_found)?;
+        actor.require(&machine.owner_id, Capability::MachinesManage, None)?;
+        Ok(self.state(machine))
     }
 
     /// Deletes the machine and closes its connection; its certificate stops working at once. What backs
     /// it, such as a cloud instance, is deleted first, so a failure there leaves the machine to retry.
-    pub async fn remove(&self, viewer: &User, id: &str) -> Result<Machine> {
-        let machine = self.visible(viewer, id).await?.machine;
+    pub async fn remove(&self, actor: &Actor, id: &str) -> Result<Machine> {
+        let machine = self.authorize(actor, id).await?.machine;
+        self.discard(machine).await
+    }
+
+    /// Deletes a machine already checked by the caller.
+    pub async fn discard(&self, machine: Machine) -> Result<Machine> {
         self.not_held(&machine.id)?;
         if let Some(waker) = self.waker.get() {
             waker.removed(&machine.id).await?;
@@ -283,10 +292,6 @@ impl MachineService {
         let live = self.live.status(&machine.id);
         MachineState { machine, live }
     }
-}
-
-fn owns(viewer: &User, owner_id: &str) -> bool {
-    viewer.id == owner_id || viewer.role == Role::Admin
 }
 
 const NO_CLOUD: &str = "Connect a cloud account to place servers automatically.";

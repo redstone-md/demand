@@ -5,8 +5,10 @@ use voltrs::prelude::*;
 
 use super::plan::SpendingView;
 use super::view::{AccountView, CloudMachineView, OfferView};
+use crate::access::domain::Capability;
+use crate::access::presentation::owners::{OwnerChoice, OwnerNames, owner_choices};
 use crate::auth::domain::User;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::clouds::Clouds;
 use crate::clouds::application::DISK_GB;
 
@@ -24,6 +26,8 @@ struct CloudsPage {
 #[model]
 struct AddAccountPage {
     viewer: User,
+    /// Accounts the cloud keys can be added to, the viewer's first.
+    owners: Vec<OwnerChoice>,
     regions: Vec<String>,
 }
 
@@ -47,34 +51,49 @@ const DEFAULT_DISK_GB: u32 = 16;
 
 #[loader("/clouds", guard = signed_in)]
 async fn list(ctx: Ctx) -> Result<CloudsPage> {
-    let viewer = current_user(&ctx)?;
+    let actor = current_actor(&ctx)?;
     let service = ctx.state::<Clouds>().service.clone().ok_or_else(|| Error::internal(DISABLED))?;
-    let accounts = service.accounts(&viewer).await?;
+    let mut names = OwnerNames::default();
+    let mut accounts = Vec::new();
+    for account in service.accounts(&actor).await? {
+        let owner = names.of(&ctx, &actor, &account.owner_id).await?;
+        accounts.push(AccountView { owner, ..AccountView::from(account) });
+    }
     let mut machines = Vec::new();
-    for (machine, account) in service.machines(&viewer).await? {
+    for (machine, account) in service.machines(&actor).await? {
         let status = match &account {
             Some(account) => service.status(&machine, account).await,
             None => Err(Error::not_found()),
         };
         let enrolled = service.enrolled(&machine.machine_id).await?;
-        machines.push(CloudMachineView::new(machine, account.as_ref(), status, enrolled));
+        let owner = names.of(&ctx, &actor, &machine.owner_id).await?;
+        machines.push(CloudMachineView { owner, ..CloudMachineView::new(machine, account.as_ref(), status, enrolled) });
     }
-    let spending = service.spending(&viewer.id).await?.into();
-    Ok(CloudsPage { viewer, accounts: accounts.into_iter().map(AccountView::from).collect(), machines, spending })
+    // Spending is the viewer's own: budgets of shared accounts belong to their owners' totals.
+    let spending = service.spending(actor.id()).await?.into();
+    Ok(CloudsPage { viewer: actor.user, accounts, machines, spending })
 }
 
 #[loader("/clouds/new", guard = signed_in)]
 async fn add(ctx: Ctx) -> Result<AddAccountPage> {
-    Ok(AddAccountPage { viewer: current_user(&ctx)?, regions: REGIONS.iter().map(|region| (*region).into()).collect() })
+    let actor = current_actor(&ctx)?;
+    let owners = owner_choices(&ctx, &actor, Capability::CloudsManage).await?;
+    let regions = REGIONS.iter().map(|region| (*region).into()).collect();
+    Ok(AddAccountPage { viewer: actor.user, owners, regions })
 }
 
 #[loader("/machines/new/cloud", guard = signed_in)]
 async fn new_machine(ctx: Ctx) -> Result<NewCloudMachinePage> {
-    let viewer = current_user(&ctx)?;
+    let actor = current_actor(&ctx)?;
     let service = ctx.state::<Clouds>().service.clone().ok_or_else(|| Error::internal(DISABLED))?;
-    let accounts = service.accounts(&viewer).await?.into_iter().map(AccountView::from).collect();
+    let mut names = OwnerNames::default();
+    let mut accounts = Vec::new();
+    for account in service.accounts(&actor).await? {
+        let owner = names.of(&ctx, &actor, &account.owner_id).await?;
+        accounts.push(AccountView { owner, ..AccountView::from(account) });
+    }
     Ok(NewCloudMachinePage {
-        viewer,
+        viewer: actor.user,
         accounts,
         offers: OFFERS.iter().map(OfferView::from).collect(),
         disk: DiskLimits { min: *DISK_GB.start(), max: *DISK_GB.end(), default: DEFAULT_DISK_GB },

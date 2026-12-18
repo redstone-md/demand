@@ -27,8 +27,20 @@ impl ServerService {
 
     /// Writes a power action of `actor` into the server's console, so everyone watching sees who did it.
     pub fn note(&self, server: &Server, machines: &MachineService, event: ConsoleEvent, actor: &str) {
+        self.note_detail(server, machines, event, "", actor);
+    }
+
+    /// As `note`, with a detail such as the file that changed.
+    pub fn note_detail(
+        &self,
+        server: &Server,
+        machines: &MachineService,
+        event: ConsoleEvent,
+        detail: &str,
+        actor: &str,
+    ) {
         if let Some(machine_id) = server.machine_id.as_deref() {
-            let line = ConsoleLine::system(now_ms(), event, String::new(), Some(actor));
+            let line = ConsoleLine::system(now_ms(), event, detail.to_owned(), Some(actor));
             machines.live().console_note(machine_id, &server.id, line);
         }
     }
