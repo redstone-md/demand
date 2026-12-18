@@ -13,6 +13,15 @@ use crate::machines::domain::RunPhase;
 use crate::servers::application::WakeClaim;
 use crate::servers::domain::Server;
 
+/// How a start is followed: how often, for how long, and how long the agent may stay silent.
+#[derive(Clone, Copy, Debug)]
+pub struct Follow {
+    pub every: Duration,
+    pub limit: Duration,
+    /// With no phase reported after the start for this long, the start went nowhere.
+    pub silence: Duration,
+}
+
 /// Where a wake put the server.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Placed {
@@ -38,8 +47,7 @@ pub trait WakeSteps: Send + Sync {
     async fn start(&self, server: &Server) -> Result<()>;
     /// The server's phase as its machine reports it.
     fn phase(&self, server: &Server) -> Option<RunPhase>;
-    /// How often, and for how long, the start is followed.
-    fn follow(&self) -> (Duration, Duration);
+    fn follow(&self) -> Follow;
     fn note(&self, server: &Server, stage: Stage, detail: &str);
 }
 
@@ -85,17 +93,25 @@ async fn run<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Res
 
 /// Records installing and starting as the agent reports them, until the server is online.
 async fn follow<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Result<()> {
-    let (every, limit) = steps.follow();
-    let mut seen = RunPhase::Starting;
+    let Follow { every, limit, silence } = steps.follow();
+    let started = tokio::time::Instant::now();
+    let mut seen = None;
     let online = tokio::time::timeout(limit, async {
         loop {
             match steps.phase(server) {
                 Some(RunPhase::Online) => return Ok(()),
                 Some(RunPhase::Failed) => return Err(Error::bad_request("The server failed to start.")),
-                Some(phase @ (RunPhase::Installing | RunPhase::Starting)) if phase != seen => {
-                    seen = phase;
-                    let stage = if phase == RunPhase::Installing { Stage::Installing } else { Stage::Starting };
-                    journal.enter(&server.id, stage);
+                Some(phase @ (RunPhase::Installing | RunPhase::Starting)) => {
+                    if seen != Some(phase) {
+                        let stage = if phase == RunPhase::Installing { Stage::Installing } else { Stage::Starting };
+                        journal.enter(&server.id, stage);
+                    }
+                    seen = Some(phase);
+                }
+                _ if seen.is_none() && started.elapsed() >= silence => {
+                    return Err(Error::bad_request(
+                        "The machine did not report the server starting; check that its agent is up to date.",
+                    ));
                 }
                 _ => {}
             }

@@ -9,7 +9,7 @@ use voltrs::{Error, Result};
 
 use super::journal::Journal;
 use super::release::{ReleaseSteps, release};
-use super::wake::{Placed, WakeSteps, wake};
+use super::wake::{Follow, Placed, WakeSteps, wake};
 use crate::lifecycle::domain::Stage;
 use crate::machines::domain::RunPhase;
 use crate::servers::application::WakeClaims;
@@ -102,8 +102,8 @@ impl WakeSteps for Fake {
     fn phase(&self, _: &Server) -> Option<RunPhase> {
         self.calls().contains(&"start").then_some(RunPhase::Online)
     }
-    fn follow(&self) -> (Duration, Duration) {
-        (Duration::from_millis(1), Duration::from_secs(5))
+    fn follow(&self) -> Follow {
+        Follow { every: Duration::from_millis(1), limit: Duration::from_secs(5), silence: Duration::from_secs(1) }
     }
     fn note(&self, _: &Server, _: Stage, _: &str) {}
 }

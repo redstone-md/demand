@@ -7,7 +7,7 @@ use demand_protocol::v1::{ControlMessage, RemoveServer, control_message};
 use voltrs::{AppHandle, Error, Result, StatusCode, log};
 
 use super::release::ReleaseSteps;
-use super::wake::{Placed, WakeSteps};
+use super::wake::{Follow, Placed, WakeSteps};
 use crate::app::now_ms;
 use crate::auth::domain::User;
 use crate::bridges::Bridges;
@@ -31,6 +31,8 @@ const STOP_LIMIT: Duration = Duration::from_secs(5 * 60);
 const BOOT_LIMIT: Duration = Duration::from_secs(15 * 60);
 /// Pulling the image and the first install of a large modpack.
 const START_LIMIT: Duration = Duration::from_secs(20 * 60);
+/// A start the agent says nothing about for this long went nowhere.
+const SILENCE_LIMIT: Duration = Duration::from_secs(2 * 60);
 /// The job's hold on the machine ends just after the job; a delete waits that long at most.
 const DELETE_TRIES: u32 = 10;
 
@@ -224,8 +226,8 @@ impl WakeSteps for Live {
         Some(self.machines().live().server_run(machine_id, &server.id)??.phase)
     }
 
-    fn follow(&self) -> (Duration, Duration) {
-        (POLL, START_LIMIT)
+    fn follow(&self) -> Follow {
+        Follow { every: POLL, limit: START_LIMIT, silence: SILENCE_LIMIT }
     }
 
     fn note(&self, server: &Server, stage: Stage, detail: &str) {
