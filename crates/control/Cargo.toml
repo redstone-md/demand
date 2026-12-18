@@ -22,6 +22,8 @@ sql = ["dep:sea-orm", "dep:sea-orm-migration"]
 [dependencies]
 voltrs = "0.0.6"
 async-trait = "0.1"
+# sigv4a is off: STS is signed with plain SigV4, and it would pull in a P-256 stack.
+aws-sdk-sts = { version = "1.134", default-features = false, features = ["default-https-client", "rt-tokio"] }
 demand-eggs = { path = "../eggs" }
 demand-providers = { path = "../providers" }
 aes-gcm = "0.10"

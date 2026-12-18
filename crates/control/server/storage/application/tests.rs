@@ -1,0 +1,171 @@
+//! Demand storage and recovery kits through the service, over in-memory stores.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use async_trait::async_trait;
+use voltrs::Result;
+
+use super::{KitServer, PolicyDraft, StorageService, Stores, TargetDraft};
+use crate::auth::domain::{Role, User};
+use crate::clouds::application::Sealer;
+use crate::storage::config::ManagedBucket;
+use crate::storage::domain::{
+    BackupPolicy, PolicyRepository, StorageKind, StorageTarget, TargetRepository, UsageRepository,
+};
+use crate::storage::oauth::DriveApps;
+
+#[derive(Default)]
+struct Memory {
+    targets: Mutex<HashMap<String, StorageTarget>>,
+    policies: Mutex<HashMap<String, BackupPolicy>>,
+    usage: Mutex<HashMap<(String, String), u64>>,
+}
+
+#[async_trait]
+impl TargetRepository for Memory {
+    async fn insert(&self, target: &StorageTarget) -> Result<()> {
+        self.targets.lock().unwrap().insert(target.id.clone(), target.clone());
+        Ok(())
+    }
+    async fn get(&self, id: &str) -> Result<Option<StorageTarget>> {
+        Ok(self.targets.lock().unwrap().get(id).cloned())
+    }
+    async fn list(&self, owner_id: &str) -> Result<Vec<StorageTarget>> {
+        Ok(self.targets.lock().unwrap().values().filter(|t| t.owner_id == owner_id).cloned().collect())
+    }
+    async fn delete(&self, id: &str) -> Result<()> {
+        self.targets.lock().unwrap().remove(id);
+        Ok(())
+    }
+    async fn set_secret(&self, id: &str, sealed_secret: &str) -> Result<()> {
+        if let Some(target) = self.targets.lock().unwrap().get_mut(id) {
+            target.sealed_secret = Some(sealed_secret.to_owned());
+        }
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl PolicyRepository for Memory {
+    async fn get(&self, server_id: &str) -> Result<Option<BackupPolicy>> {
+        Ok(self.policies.lock().unwrap().get(server_id).cloned())
+    }
+    async fn save(&self, policy: &BackupPolicy) -> Result<()> {
+        self.policies.lock().unwrap().insert(policy.server_id.clone(), policy.clone());
+        Ok(())
+    }
+    async fn count_using(&self, target_id: &str) -> Result<u64> {
+        Ok(self.using(target_id).await?.len() as u64)
+    }
+    async fn using(&self, target_id: &str) -> Result<Vec<BackupPolicy>> {
+        let policies = self.policies.lock().unwrap();
+        Ok(policies.values().filter(|p| p.target_id.as_deref() == Some(target_id)).cloned().collect())
+    }
+}
+
+#[async_trait]
+impl UsageRepository for Memory {
+    async fn record(&self, target_id: &str, server_id: &str, bytes: u64) -> Result<()> {
+        self.usage.lock().unwrap().insert((target_id.into(), server_id.into()), bytes);
+        Ok(())
+    }
+    async fn total(&self, target_id: &str) -> Result<u64> {
+        Ok(self.usage.lock().unwrap().iter().filter(|((t, _), _)| t == target_id).map(|(_, b)| b).sum())
+    }
+    async fn forget(&self, server_id: &str) -> Result<()> {
+        self.usage.lock().unwrap().retain(|(_, s), _| s != server_id);
+        Ok(())
+    }
+}
+
+fn service(managed: Option<ManagedBucket>) -> (Arc<StorageService>, Arc<Memory>) {
+    let memory = Arc::new(Memory::default());
+    let stores = Stores { targets: memory.clone(), policies: memory.clone(), usage: memory.clone() };
+    let key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    let sealer = Sealer::load(Some(key), std::path::Path::new("unused")).expect("a valid key");
+    let drives = DriveApps::new(Vec::new(), "http://localhost");
+    (StorageService::with_drives(stores, sealer, drives, managed), memory)
+}
+
+fn owner() -> User {
+    User {
+        id: "account".into(),
+        name: "Owner".into(),
+        email: "owner@example.com".into(),
+        email_verified: true,
+        image: None,
+        role: Role::Member,
+        created_at: 0,
+    }
+}
+
+fn server(id: &str) -> super::BackupServer {
+    super::BackupServer { id: id.into(), owner_id: "account".into(), machine_id: None }
+}
+
+fn bucket() -> ManagedBucket {
+    ManagedBucket {
+        endpoint: "http://127.0.0.1:9100".into(),
+        region: String::new(),
+        bucket: "demand".into(),
+        access_key_id: "operator".into(),
+        secret_access_key: "operator-secret".into(),
+        role_arn: "arn:aws:iam::000000000000:role/demand-storage".into(),
+        quota_bytes: 100,
+    }
+}
+
+#[tokio::test]
+async fn demand_storage_is_offered_to_every_account_and_refuses_backups_once_full() {
+    let (storage, memory) = service(Some(bucket()));
+    let targets = storage.targets("account").await.unwrap();
+    let managed = targets.first().filter(|t| t.kind == StorageKind::Managed).expect("Demand storage comes first");
+    assert!(storage.ensure_room(managed, &server("server")).await.is_ok());
+
+    memory.record(&managed.id, "server", 100).await.unwrap();
+    let error = storage.ensure_room(managed, &server("server")).await.unwrap_err();
+    assert!(error.message().contains("connect your own cloud"));
+    assert!(storage.remove_target(&owner(), &managed.id).await.is_err());
+
+    let (self_hosted, _) = service(None);
+    assert!(self_hosted.targets("account").await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn running_backups_hold_their_estimate_in_demand_storage_until_they_end() {
+    let (storage, _) = service(Some(bucket()));
+    let managed = storage.targets("account").await.unwrap().remove(0);
+    let snapshot = super::SnapshotView { id: "s".into(), time: 0, files: 1, bytes: 60, added_bytes: 60 };
+    for id in ["a", "b"] {
+        storage.snapshots.lists.insert(id.into(), vec![snapshot.clone()]);
+    }
+    let first = storage.ensure_room(&managed, &server("a")).await.unwrap();
+    assert!(storage.ensure_room(&managed, &server("b")).await.is_err(), "60 + 60 bytes exceed the 100 byte quota");
+    drop(first);
+    assert!(storage.ensure_room(&managed, &server("b")).await.is_ok());
+}
+
+#[tokio::test]
+async fn a_recovery_kit_holds_repository_passwords_and_no_storage_secret() {
+    let (storage, _) = service(None);
+    let draft = TargetDraft {
+        kind: "s3".into(),
+        name: "R2".into(),
+        bucket: "games".into(),
+        prefix: "demand".into(),
+        access_key_id: "key".into(),
+        secret: "s3-secret".into(),
+        ..TargetDraft::default()
+    };
+    let target = storage.add_target(&owner(), draft).await.unwrap();
+    let server = super::BackupServer { id: "s1".into(), owner_id: "account".into(), machine_id: None };
+    let policy = PolicyDraft { target_id: target.id.clone(), keep_snapshots: String::new(), after_stop: true };
+    storage.save_policy(&server, policy).await.unwrap();
+
+    let servers = [KitServer { id: "s1".into(), name: "Survival".into() }];
+    let kit = serde_json::to_string(&storage.recovery_kit(&target, &servers).await.unwrap()).unwrap();
+    let password = storage.password("s1").await.unwrap();
+    assert!(kit.contains(&password) && kit.contains("\"repository\":\"demand/s1\""));
+    assert!(!kit.contains("s3-secret") && !kit.contains("accessKey"));
+}

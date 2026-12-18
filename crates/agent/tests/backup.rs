@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex};
 
 use demand_agent::backup::{Emit, execute};
 use demand_protocol::v1::{
-    BackupRepository, BackupRequest, ListSnapshots, LocalLocation, RestoreSnapshot, SnapshotInfo, TakeSnapshot,
-    backup_repository, backup_request, backup_update,
+    BackupRepository, BackupRequest, ListSnapshots, LocalLocation, RestoreSnapshot, SnapshotInfo, SnapshotList,
+    TakeSnapshot, backup_repository, backup_request, backup_update,
 };
 
 struct Scratch(PathBuf);
@@ -51,9 +51,9 @@ impl Scratch {
         }
     }
 
-    fn list(&self) -> Vec<SnapshotInfo> {
+    fn list(&self) -> SnapshotList {
         match self.run(backup_request::Op::List(ListSnapshots {})).0 {
-            backup_update::Body::Snapshots(list) => list.snapshots,
+            backup_update::Body::Snapshots(list) => list,
             other => panic!("list failed: {other:?}"),
         }
     }
@@ -76,7 +76,7 @@ fn a_snapshot_restores_the_files_it_saved() {
     write(&data.join("server.properties"), "motd=Friends\n");
     write(&data.join("world/region/r.0.0.mca"), &"chunk".repeat(10_000));
     write(&data.join("session.lock"), "busy");
-    assert!(scratch.list().is_empty());
+    assert!(scratch.list().snapshots.is_empty());
 
     let (result, updates) =
         scratch.run(backup_request::Op::Snapshot(TakeSnapshot { keep_snapshots: 10, exclude: vec!["*.lock".into()] }));
@@ -84,6 +84,9 @@ fn a_snapshot_restores_the_files_it_saved() {
     assert_eq!(first.files, 2);
     assert_eq!(first.bytes, 13 + 50_000);
     assert!(updates.iter().any(|update| matches!(update, backup_update::Body::Progress(p) if p.stage == "verify")));
+    let listed = scratch.list();
+    assert!(listed.repository_bytes.is_some_and(|bytes| bytes > 0), "the list reports the repository's size for usage");
+    assert!(listed.space.is_some_and(|space| space.total_bytes >= space.free_bytes));
 
     write(&data.join("server.properties"), "motd=Changed\n");
     write(&data.join("griefed.txt"), "x");
@@ -105,7 +108,7 @@ fn retention_keeps_the_newest_snapshots() {
         taken.push(scratch.snapshot(2));
     }
     assert_eq!(taken.iter().map(|info| info.forgotten).collect::<Vec<_>>(), [0, 0, 1]);
-    let kept: Vec<String> = scratch.list().into_iter().map(|info| info.id).collect();
+    let kept: Vec<String> = scratch.list().snapshots.into_iter().map(|info| info.id).collect();
     assert_eq!(kept, [taken[2].id.clone(), taken[1].id.clone()]);
 
     let (result, _) = scratch.run(backup_request::Op::Restore(RestoreSnapshot::default()));

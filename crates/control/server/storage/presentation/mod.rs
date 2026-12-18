@@ -2,5 +2,6 @@
 
 mod backups;
 mod jobs;
+mod kit;
 mod targets;
 mod views;

@@ -2,40 +2,18 @@
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use voltrs::prelude::*;
+use voltrs::Result;
 
 use crate::machines::domain::RunPhase;
 
+mod kind;
+mod space;
+
+pub use kind::StorageKind;
+pub use space::{Space, UsageRepository};
+
 /// Snapshots kept per server when the owner does not choose.
 pub const DEFAULT_KEEP: u32 = 10;
-
-/// A kind of storage. Google Drive, Dropbox, OneDrive and SFTP come later as further kinds.
-#[model]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum StorageKind {
-    /// Amazon S3 or an S3-compatible service: R2, B2, MinIO, Wasabi, Yandex Object Storage.
-    S3,
-    /// A folder on the machine that runs the server, such as a mounted NAS share.
-    Local,
-}
-
-impl StorageKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::S3 => "s3",
-            Self::Local => "local",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "s3" => Some(Self::S3),
-            "local" => Some(Self::Local),
-            _ => None,
-        }
-    }
-}
 
 /// The public settings of a target, stored as JSON; each kind reads its own fields.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,7 +22,7 @@ pub struct TargetSettings {
     pub endpoint: String,
     pub region: String,
     pub bucket: String,
-    /// The folder in the bucket that holds one repository per server.
+    /// The folder in the bucket or drive that holds one repository per server.
     pub prefix: String,
     pub access_key_id: String,
     /// The local folder that holds one repository per server.
@@ -89,6 +67,8 @@ pub trait TargetRepository: Send + Sync {
     /// An owner's targets, by name.
     async fn list(&self, owner_id: &str) -> Result<Vec<StorageTarget>>;
     async fn delete(&self, id: &str) -> Result<()>;
+    /// Replaces the sealed secret, such as a refresh token the provider rotated.
+    async fn set_secret(&self, id: &str, sealed_secret: &str) -> Result<()>;
 }
 
 #[async_trait]
@@ -98,6 +78,8 @@ pub trait PolicyRepository: Send + Sync {
     async fn save(&self, policy: &BackupPolicy) -> Result<()>;
     /// How many servers back up to the target.
     async fn count_using(&self, target_id: &str) -> Result<u64>;
+    /// The settings of every server that backs up to the target.
+    async fn using(&self, target_id: &str) -> Result<Vec<BackupPolicy>>;
 }
 
 #[cfg(test)]

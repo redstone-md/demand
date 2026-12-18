@@ -7,6 +7,29 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Cloud drives for backups: Google Drive, Dropbox, OneDrive and Yandex Disk
+  connect from the Storage page with OAuth 2.0 and PKCE. Refresh tokens are
+  sealed with the master key; agents get a short-lived access token per job.
+  Each drive needs the operator's app in `<DRIVE>_CLIENT_ID` and
+  `<DRIVE>_CLIENT_SECRET`; without them it is shown disabled.
+- Demand storage: with `DEMAND_STORAGE_BUCKET`, its keys and
+  `DEMAND_STORAGE_ROLE_ARN` set, every account gets a built-in target under
+  `<bucket>/<account id>/` with a quota (`DEMAND_STORAGE_QUOTA_GB`, default
+  5). Agents never get the bucket's keys: control assumes the role through
+  STS with a session policy for the account's folder and sends one-hour
+  keys with a session token (`S3Location.session_token`). Backups are
+  refused once the quota is full, counting backups still running, with a
+  hint to connect the user's own cloud. A deleted or moved server stops
+  counting.
+- Storage space: each target on the Storage page shows used and free space
+  from the drive's API, the local disk or the Demand storage quota, and what
+  Demand's repositories take; a backup that is known not to fit is refused.
+  Local disks are read per machine, and a reading older than ten minutes no
+  longer refuses a backup. `SnapshotList.repository_bytes` is optional, so
+  an older agent's missing size is not taken for an empty repository.
+- Recovery kit: a JSON download per target and per server with the
+  repository locations and passwords, and no storage credentials, for
+  restoring without Demand.
 - Backups: a Storage page to add S3-compatible or local-disk targets, test
   them and remove them, with secrets sealed by the master key; a Backups tab
   on each server to pick a target, the number of snapshots to keep (default

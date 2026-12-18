@@ -23,6 +23,16 @@ The control plane reads environment variables. In development, copy
 | `MASTER_KEY_FILE` | `data/master.key` | Master key file, created with mode 0600 on first start when `MASTER_KEY` is unset |
 | `AGENT_DOWNLOAD_URL` | `$APP_URL/downloads/demand-agent-linux-{arch}` | Where cloud machines download the agent; `{arch}` becomes `amd64` or `arm64`. Put the binaries in `crates/control/public/downloads/` to serve them from the console |
 | `AWS_ENDPOINT_URL_EC2` | unset | EC2 endpoint for testing, such as LocalStack's `http://localhost:4566` |
+| `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` | unset | Google Drive backups; redirect `$APP_URL/storage/oauth/gdrive/callback`. See [storage](domains/storage.md#cloud-drives) |
+| `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET` | unset | Dropbox backups; redirect `$APP_URL/storage/oauth/dropbox/callback` |
+| `ONEDRIVE_CLIENT_ID`, `ONEDRIVE_CLIENT_SECRET` | unset | OneDrive backups; redirect `$APP_URL/storage/oauth/onedrive/callback` |
+| `YANDEX_DISK_CLIENT_ID`, `YANDEX_DISK_CLIENT_SECRET` | unset | Yandex Disk backups; redirect `$APP_URL/storage/oauth/yandex-disk/callback` |
+| `DEMAND_STORAGE_BUCKET` | unset | Bucket of the managed "Demand storage"; with the keys and role below, every account gets it. See [storage](domains/storage.md#demand-storage) |
+| `DEMAND_STORAGE_ACCESS_KEY_ID`, `DEMAND_STORAGE_SECRET_ACCESS_KEY` | unset | Operator keys that may assume the role below; they never leave control |
+| `DEMAND_STORAGE_ROLE_ARN` | unset | Role control assumes through STS for each account's one-hour keys; required, or Demand storage is off. See [keys per account](domains/storage.md#keys-per-account) |
+| `DEMAND_STORAGE_ENDPOINT` | unset | S3 endpoint of that bucket; empty for Amazon S3 |
+| `DEMAND_STORAGE_REGION` | unset | Region of that bucket; empty means `us-east-1` |
+| `DEMAND_STORAGE_QUOTA_GB` | `5` | Space per account in Demand storage, in GiB |
 
 ### Container images
 

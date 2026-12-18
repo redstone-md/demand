@@ -2,9 +2,12 @@
 //! jobs the server's agent runs against that storage. See `docs/domains/storage.md`.
 
 pub mod application;
+pub mod config;
 pub mod domain;
 mod infrastructure;
+mod oauth;
 mod presentation;
+mod sts;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -54,7 +57,7 @@ impl Module for StorageModule {
             }
         };
         let stores = infrastructure::repositories(services);
-        let service = StorageService::new(stores.targets, stores.policies, sealer);
+        let service = StorageService::new(stores, sealer, &config.storage, &config.app_url);
         let started = service.clone();
         app.state(Storage { service: Some(service) }).on_start(move |app| {
             let service = started.clone();

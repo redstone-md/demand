@@ -14,6 +14,7 @@ import { PasswordReveal } from "@/components/servers/backups/password-reveal";
 import { SnapshotTable } from "@/components/servers/backups/snapshot-table";
 import { useBackups } from "@/components/servers/backups/use-backups";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
+import { RecoveryKitLink } from "@/components/storage/recovery-kit-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -114,6 +115,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPane
         {configured && (
           <BentoTile>
             <PasswordReveal serverId={server.id} />
+            <RecoveryKitLink href={`/api/servers/${encodeURIComponent(server.id)}/recovery-kit`} id={`server-${server.id}`} />
           </BentoTile>
         )}
       </div>

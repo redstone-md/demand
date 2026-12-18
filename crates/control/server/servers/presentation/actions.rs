@@ -128,6 +128,12 @@ async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
     let viewer = current_user(&ctx)?;
     let server = service.visible(&viewer, &input.id).await?;
     service.delete(&viewer, &server, &ctx.state::<Machines>().service).await?;
+    if let Some(storage) = &ctx.state::<Storage>().service {
+        // The server is already gone, so the delete stands; a row left behind is logged for the operator.
+        if let Err(error) = storage.forget_server(&server.id).await {
+            voltrs::log::warn(&format!("server {}: storage usage kept: {}", server.id, error.message()));
+        }
+    }
     ctx.revalidate_path("/servers");
     Err(redirect("/servers"))
 }

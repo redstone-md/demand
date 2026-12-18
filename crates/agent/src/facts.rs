@@ -8,6 +8,7 @@ use demand_protocol::v1::{Facts, Heartbeat, Runtime};
 use sysinfo::{CpuRefreshKind, Disks, MemoryRefreshKind, RefreshKind, System};
 
 use crate::processes;
+use demand_agent::disks::disk_of;
 
 const DOCKER_SOCKET: &str = "/var/run/docker.sock";
 const CGROUP_V2: &str = "/sys/fs/cgroup/cgroup.controllers";
@@ -66,12 +67,8 @@ impl Probe {
         }
     }
 
-    /// The disk mounted at the longest prefix of the data directory.
     fn disk(&self) -> Option<&sysinfo::Disk> {
-        self.disks
-            .iter()
-            .filter(|disk| self.data_dir.starts_with(disk.mount_point()))
-            .max_by_key(|disk| disk.mount_point().as_os_str().len())
+        disk_of(&self.disks, &self.data_dir)
     }
 }
 

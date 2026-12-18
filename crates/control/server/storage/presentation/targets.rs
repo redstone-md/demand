@@ -7,12 +7,14 @@ use crate::app::Notice;
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::storage::Storage;
-use crate::storage::application::TargetDraft;
+use crate::storage::application::{DriveOption, TargetDraft};
 
 #[model]
 struct StoragePage {
     viewer: User,
     targets: Vec<TargetView>,
+    /// Every drive, with whether this instance can connect it.
+    drives: Vec<DriveOption>,
 }
 
 #[model]
@@ -36,8 +38,13 @@ pub struct StorageTargetId {
 #[loader("/storage", guard = signed_in)]
 async fn storage(ctx: Ctx) -> Result<StoragePage> {
     let viewer = current_user(&ctx)?;
-    let targets = ctx.state::<Storage>().service()?.targets(&viewer.id).await?;
-    Ok(StoragePage { viewer, targets: targets.into_iter().map(TargetView::from).collect() })
+    let storage = ctx.state::<Storage>().service()?;
+    let mut targets = Vec::new();
+    for target in storage.targets(&viewer.id).await? {
+        let space = storage.space(&target).await?;
+        targets.push(TargetView::new(target, Some(space)));
+    }
+    Ok(StoragePage { viewer, targets, drives: storage.drive_options() })
 }
 
 #[action(guard = signed_in)]

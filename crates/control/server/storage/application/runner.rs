@@ -20,9 +20,14 @@ impl StorageService {
     /// Queues a job on the server's machine; `hold` keeps that machine awake until the job ends.
     pub async fn enqueue(&self, server: &BackupServer, request: JobRequest, hold: Hold) -> Result<BackupJob> {
         let machine_id = server.machine_id.clone().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
-        if self.policies.get(&server.id).await?.and_then(|policy| policy.target_id).is_none() {
-            return Err(Error::bad_request(NO_STORAGE));
-        }
+        let target_id = self.policies.get(&server.id).await?.and_then(|policy| policy.target_id);
+        let target = self.targets.get(target_id.as_deref().unwrap_or_default()).await?;
+        let target = target.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
+        // Held by the job until it ends, so concurrent backups to one Demand storage count each other.
+        let reservation = match request {
+            JobRequest::Snapshot => self.ensure_room(&target, server).await?,
+            JobRequest::Restore(_) => None,
+        };
         let kind = match request {
             JobRequest::Snapshot => BackupJobKind::Snapshot,
             JobRequest::Restore(_) => BackupJobKind::Restore,
@@ -38,6 +43,7 @@ impl StorageService {
                 log::info(&format!("backup job of server {server_id} failed: {}", error.message()));
             }
             me.jobs.finish(id, &outcome);
+            drop(reservation);
             drop(hold);
         });
         Ok(job)
@@ -67,7 +73,7 @@ impl StorageService {
                 backup_request::Op::Restore(RestoreSnapshot { snapshot_id: id.clone().unwrap_or_default() })
             }
         };
-        let repository = self.repository(&target, server_id, password)?;
+        let repository = self.repository(&target, server_id, password).await?;
         let message = BackupRequest {
             request_id: 0,
             server_id: server_id.to_owned(),

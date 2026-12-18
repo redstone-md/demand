@@ -1,5 +1,5 @@
 import { checkStorageTarget, deleteStorageTarget, type TargetView } from "@volt/api";
-import { Cloud, HardDrive, Loader2, PlugZap, Trash2 } from "lucide-react";
+import { Cloud, HardDrive, Loader2, PlugZap, ShieldCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
@@ -7,10 +7,13 @@ import { useRouter } from "volt-rs/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
+import { RecoveryKitLink } from "@/components/storage/recovery-kit-link";
+import { SpaceBar } from "@/components/storage/space-bar";
 
 type Status = { tone: "ok" | "error"; text: string } | null;
 
-/** One storage target: where it writes, a connection test run from one of the owner's machines, and delete. */
+/** One storage target: where it writes, its space, a connection test run from one of the owner's machines, the
+ * recovery kit, and delete. Demand storage comes with the account and cannot be deleted. */
 export function TargetCard({ target }: { target: TargetView }) {
   const t = useTranslations("storage");
   const locale = useLocale();
@@ -20,7 +23,8 @@ export function TargetCard({ target }: { target: TargetView }) {
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
-  const Icon = target.kind === "s3" ? Cloud : HardDrive;
+  const Icon = target.kind === "local" ? HardDrive : target.kind === "managed" ? ShieldCheck : Cloud;
+  const managed = target.kind === "managed";
   const added = new Date(target.createdAt * 1000).toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
 
   const check = async () => {
@@ -61,10 +65,16 @@ export function TargetCard({ target }: { target: TargetView }) {
             <h3 className="truncate font-semibold">{target.name}</h3>
             <Badge variant="secondary">{t(`kinds.${target.kind}`)}</Badge>
           </div>
-          <p className="truncate font-mono text-xs text-muted-foreground">{target.location}</p>
+          {managed ? (
+            <p className="text-xs text-muted-foreground">{t("managedText")}</p>
+          ) : (
+            <p className="truncate font-mono text-xs text-muted-foreground">{target.location}</p>
+          )}
           {target.endpoint && <p className="truncate font-mono text-xs text-muted-foreground">{target.endpoint}</p>}
         </div>
       </div>
+      {target.space && <SpaceBar space={target.space} kind={target.kind} />}
+      <RecoveryKitLink href={`/api/storage/${encodeURIComponent(target.id)}/recovery-kit`} id={`target-${target.id}`} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-4">
         <span className="text-xs text-muted-foreground">{t("added", { date: added })}</span>
         <div className="flex gap-2">
@@ -72,9 +82,11 @@ export function TargetCard({ target }: { target: TargetView }) {
             {checking ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlugZap />}
             {checking ? t("checking") : t("check")}
           </Button>
-          <Button size="sm" variant="ghost" className="text-danger hover:bg-destructive/15" onClick={() => setConfirm(true)}>
-            <Trash2 /> {t("remove")}
-          </Button>
+          {!managed && (
+            <Button size="sm" variant="ghost" className="text-danger hover:bg-destructive/15" onClick={() => setConfirm(true)}>
+              <Trash2 /> {t("remove")}
+            </Button>
+          )}
         </div>
       </div>
       {status && (

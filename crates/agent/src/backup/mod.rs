@@ -43,7 +43,15 @@ fn run(request: &BackupRequest, data: &Path, cache: &Path, emit: Emit) -> Result
             backup_update::Body::Done(true)
         }
         backup_request::Op::List(_) => {
-            backup_update::Body::Snapshots(SnapshotList { snapshots: restore::list(store()?)? })
+            let store = store()?;
+            let backend = store.backend.clone();
+            // A first backup that failed before its snapshot still left packs, so existence decides, not
+            // the snapshot count; an absent location is not listed at all.
+            let exists = store.exists()?;
+            let snapshots = restore::list(store)?;
+            let repository_bytes = if exists { repository::size(backend.as_ref())? } else { 0 };
+            let space = repository::space(repository);
+            backup_update::Body::Snapshots(SnapshotList { snapshots, repository_bytes: Some(repository_bytes), space })
         }
         backup_request::Op::Check(_) => {
             repository::check(repository)?;
