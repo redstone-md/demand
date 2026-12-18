@@ -69,6 +69,12 @@ and [Semantic Versioning](https://semver.org/).
 - Architecture documentation: components, domains, lifecycle, editions,
   deployment, roadmap and the first seven ADRs.
 
+### Changed
+
+- The top bar of signed-in pages is opaque with a bottom rule and shows the
+  current page as breadcrumbs, instead of an empty translucent strip that
+  banners scrolled through.
+
 ### Fixed
 
 - First boot of cloud machines: the Docker installer is downloaded before it

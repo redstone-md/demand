@@ -1,0 +1,99 @@
+import { Fragment } from "react";
+import { useTranslations } from "use-intl";
+import Link from "volt-rs/link";
+import { useI18n, usePathname } from "volt-rs/navigation";
+
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import type { Messages } from "@/lib/i18n/messages";
+import type { NavGroup, NavLink } from "@/lib/nav";
+
+type CrumbLabel = keyof Messages["crumbs"];
+
+/** Path words that name a page below a section. */
+const WORDS: Record<string, CrumbLabel> = {
+  new: "new",
+  edit: "edit",
+  cloud: "cloud",
+  settings: "settings",
+  game: "game",
+  console: "console",
+  files: "files",
+};
+
+/** What an id segment stands for, by the section it is under. */
+const ITEMS: Record<string, CrumbLabel> = {
+  "/servers": "server",
+  "/machines": "machine",
+  "/games": "gameItem",
+};
+
+interface Crumb {
+  href: string;
+  label: string;
+  icon?: NavLink["icon"];
+}
+
+/** The current page as a trail: the sidebar section it belongs to, then the pages below it. */
+export function AppBreadcrumbs({ groups }: { groups: NavGroup[] }) {
+  const nav = useTranslations("nav");
+  const t = useTranslations("crumbs");
+  const { locales } = useI18n();
+  const segments = usePathname().split("/").filter(Boolean);
+  if (locales.includes(segments[0] ?? "")) segments.shift();
+  const path = `/${segments.join("/")}`;
+
+  const links = groups.flatMap((group) => group.links);
+  const section = links
+    .filter((link) => path === link.href || path.startsWith(`${link.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  if (!section) return null;
+
+  const crumbs: Crumb[] = [{ href: section.href, label: nav(section.label), icon: section.icon }];
+  let href = section.href;
+  for (const segment of path.slice(section.href.length).split("/").filter(Boolean)) {
+    const parent = href;
+    href = `${href}/${segment}`;
+    const word = WORDS[segment];
+    const item = ITEMS[parent];
+    if (word) crumbs.push({ href, label: t(word) });
+    else if (item) crumbs.push({ href, label: t(item) });
+  }
+
+  return (
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="flex-nowrap">
+        {crumbs.map((crumb, index) => {
+          const last = index === crumbs.length - 1;
+          const Icon = crumb.icon;
+          const content = (
+            <>
+              {Icon && <Icon className="size-4" aria-hidden="true" />}
+              <span className="truncate">{crumb.label}</span>
+            </>
+          );
+          return (
+            <Fragment key={crumb.href}>
+              {index > 0 && <BreadcrumbSeparator className="max-sm:hidden" />}
+              <BreadcrumbItem className={last ? "min-w-0" : "max-sm:hidden"}>
+                {last ? (
+                  <BreadcrumbPage className="flex min-w-0 items-center gap-2 font-medium">{content}</BreadcrumbPage>
+                ) : (
+                  <BreadcrumbLink asChild className="flex items-center gap-2">
+                    <Link href={crumb.href}>{content}</Link>
+                  </BreadcrumbLink>
+                )}
+              </BreadcrumbItem>
+            </Fragment>
+          );
+        })}
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+}
