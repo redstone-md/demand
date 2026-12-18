@@ -177,6 +177,15 @@ impl ServerRepository for SqlServers {
         Ok(rows.into_iter().map(Server::from).collect())
     }
 
+    async fn restore_pending(&self) -> Result<Vec<Server>> {
+        let rows = entity::Entity::find()
+            .filter(entity::Column::RestorePending.eq(true))
+            .all(&self.db)
+            .await
+            .or_internal("cannot list the servers awaiting a restore")?;
+        Ok(rows.into_iter().map(Server::from).collect())
+    }
+
     async fn delete(&self, id: &str) -> Result<()> {
         entity::Entity::delete_by_id(id).exec(&self.db).await.or_internal("cannot delete the server")?;
         Ok(())

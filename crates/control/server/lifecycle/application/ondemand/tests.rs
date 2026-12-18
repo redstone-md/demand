@@ -15,16 +15,36 @@ use crate::machines::domain::RunPhase;
 use crate::servers::application::WakeClaims;
 use crate::servers::domain::{Server, ServerState};
 
+type Calls = Arc<Mutex<Vec<&'static str>>>;
+
 #[derive(Default)]
 struct Fake {
-    calls: Mutex<Vec<&'static str>>,
+    calls: Calls,
     cloud: bool,
+    /// Another server uses the same cloud machine.
+    shared: bool,
+    /// The agent never reports the start.
+    silent: bool,
     backup_fails: bool,
     /// Holds `place` until notified, so a second wake can try meanwhile.
     gate: Option<Arc<Notify>>,
 }
 
+/// A machine hold that writes down when it ends.
+struct Guard(Calls);
+
+impl Drop for Guard {
+    fn drop(&mut self) {
+        self.0.lock().unwrap().push("unhold");
+    }
+}
+
 impl Fake {
+    fn guard(&self) -> Guard {
+        self.call("hold");
+        Guard(self.calls.clone())
+    }
+
     fn call(&self, name: &'static str) {
         self.calls.lock().unwrap().push(name);
     }
@@ -46,8 +66,11 @@ impl ReleaseSteps for Fake {
         self.call("backup");
         if self.backup_fails { Err(Error::bad_request("Google Drive answered 429: rate limited")) } else { Ok(()) }
     }
-    async fn is_cloud(&self, _: &str) -> Result<bool> {
-        Ok(self.cloud)
+    async fn may_delete(&self, _: &Server, _: &str) -> Result<bool> {
+        Ok(self.cloud && !self.shared)
+    }
+    async fn still_stopped(&self, _: &Server, _: &str) -> Result<bool> {
+        Ok(true)
     }
     async fn delete_machine(&self, _: &Server, _: &str) -> Result<()> {
         self.call("delete_machine");
@@ -66,14 +89,16 @@ impl ReleaseSteps for Fake {
 
 #[async_trait]
 impl WakeSteps for Fake {
-    type Guard = ();
-    fn hold(&self, _: &str) {}
+    type Guard = Guard;
+    fn hold(&self, _: &str) -> Guard {
+        self.guard()
+    }
     async fn place(&self, _: &Server) -> Result<Placed> {
         self.call("place");
         if let Some(gate) = &self.gate {
             gate.notified().await;
         }
-        Ok(Placed { machine_id: "new-vm".into(), created: true })
+        Ok(Placed { machine_id: "new-vm".into(), created: true, reused: false })
     }
     async fn wait_ready(&self, _: &str) -> Result<()> {
         self.call("wait_ready");
@@ -82,7 +107,7 @@ impl WakeSteps for Fake {
     async fn has_backup(&self, _: &Server) -> Result<bool> {
         Ok(true)
     }
-    async fn restore(&self, server: &Server, _: ()) -> Result<()> {
+    async fn restore(&self, server: &Server, _: Guard) -> Result<()> {
         assert_eq!(server.machine_id.as_deref(), Some("new-vm"), "the restore goes to the new machine");
         self.call("restore");
         Ok(())
@@ -95,15 +120,18 @@ impl WakeSteps for Fake {
         self.call("undo");
         Ok(())
     }
+    fn rest(&self, _: &str) {
+        self.call("rest");
+    }
     async fn start(&self, _: &Server) -> Result<()> {
         self.call("start");
         Ok(())
     }
     fn phase(&self, _: &Server) -> Option<RunPhase> {
-        self.calls().contains(&"start").then_some(RunPhase::Online)
+        (!self.silent && self.calls().contains(&"start")).then_some(RunPhase::Online)
     }
     fn follow(&self) -> Follow {
-        Follow { every: Duration::from_millis(1), limit: Duration::from_secs(5), silence: Duration::from_secs(1) }
+        Follow { every: Duration::from_millis(1), limit: Duration::from_secs(5), silence: Duration::from_millis(50) }
     }
     fn note(&self, _: &Server, _: Stage, _: &str) {}
 }
@@ -152,6 +180,13 @@ async fn a_verified_backup_lets_the_cloud_machine_go_with_its_disk() {
 }
 
 #[tokio::test]
+async fn a_cloud_machine_another_server_uses_is_kept_and_only_freed() {
+    let fake = Fake { cloud: true, shared: true, ..Fake::default() };
+    release(&fake, &Journal::default(), &server(Some("vm"))).await.unwrap();
+    assert_eq!(fake.calls(), ["stop", "backup", "free_slot", "unassign"]);
+}
+
+#[tokio::test]
 async fn an_own_machine_is_never_deleted_only_freed() {
     let fake = Fake { cloud: false, ..Fake::default() };
     release(&fake, &Journal::default(), &server(Some("home-box"))).await.unwrap();
@@ -174,8 +209,23 @@ async fn a_knock_on_a_released_server_provisions_restores_and_starts_once() {
     assert!(claims.take("s1").is_none(), "a second knock while the machine is created gets no wake");
     gate.notify_one();
     running.await.unwrap().unwrap();
-    assert_eq!(fake.calls(), ["place", "wait_ready", "restore", "restored", "start"]);
+    // The restore's hold ends with the job; the wake's own hold keeps the machine up until the agent reports.
+    assert_eq!(
+        fake.calls(),
+        ["place", "hold", "wait_ready", "hold", "restore", "unhold", "restored", "start", "unhold"]
+    );
     let stages: Vec<Stage> = journal.get("s1").unwrap().stages.iter().map(|time| time.stage).collect();
     assert_eq!(stages, [Stage::CreatingMachine, Stage::RestoringBackup, Stage::Starting, Stage::Online]);
     assert!(claims.take("s1").is_some(), "the claim ends with the wake");
+}
+
+#[tokio::test]
+async fn a_start_the_agent_never_reports_gives_the_new_machine_back() {
+    let fake = Fake { silent: true, ..Fake::default() };
+    let claim = WakeClaims::default().take("s1").unwrap();
+    let error = wake(&fake, &Journal::default(), claim, &server(None)).await.unwrap_err();
+    assert!(error.message().contains("did not report"));
+    assert_eq!(fake.calls().last(), Some(&"undo"), "the created machine goes, after its hold ended");
+    let calls = fake.calls();
+    assert_eq!(calls[calls.len() - 2], "unhold");
 }

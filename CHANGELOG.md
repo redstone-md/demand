@@ -16,7 +16,9 @@ and [Semantic Versioning](https://semver.org/).
   machine or the cheapest affordable cloud machine, wait for the agent,
   restore the latest snapshot, start. One wake runs per server; stages are
   timed in the console and an On demand tile. A wake cut short by a restart is
-  redone on the same machine before the server starts. See
+  redone on the same machine before the server starts. Release applies only
+  to automatic servers and deletes a cloud machine only when no other server
+  uses it; every start is refused while a release runs. See
   `docs/domains/lifecycle.md`.
 - Bridges: **Create a machine when a player connects**, off by default, lets
   a knock run that wake; Minecraft players see "Starting — rejoin in about N

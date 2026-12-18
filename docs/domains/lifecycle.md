@@ -170,8 +170,11 @@ Each server has an idle policy, set in its settings under Sleep:
 | `sleep` | stop; a cloud machine sleeps (`warm`), its disk is billed | servers on a chosen machine, or without a backup target |
 | `release` | stop, back up, verify, then delete the cloud machine and its disk (`cold`) | automatic servers with a backup target |
 
-`release` is refused without a backup target, and a server whose target is
-removed falls back to `sleep`. The Stop button always means `sleep`: release
+`release` is refused without a backup target and for a server on a chosen
+machine, whose start does not place it again; a server whose target is
+removed, or that moves to a chosen machine, falls back to `sleep`. A released
+server moved to a chosen machine is marked `restore_pending`, so its next
+start restores the backup there before the game runs. The Stop button always means `sleep`: release
 happens only when the idle clock stops the server.
 
 ### Release
@@ -181,9 +184,11 @@ happens only when the idle clock stops the server.
 3. Back up and wait for the job, including its verify stage. When the
    after-stop snapshot is already running, release waits for that job instead
    of starting a second one.
-4. On a cloud machine Demand created: delete the VM with its disk. On one of
-   the owner's own machines: remove the server's files, the machine stays.
-   Own machines are never deleted.
+4. Check that the server is still stopped; a start that slipped in keeps
+   the machine. On a cloud machine Demand created for this server, with no
+   other server on it: delete the VM with its disk. Otherwise (an own machine,
+   or a cloud machine another server uses): remove the server's files, the
+   machine stays. Own machines are never deleted.
 5. Clear the server's machine, so the next start places it again.
 
 Each step is written to the server's console as a `release` event and shown,
@@ -216,10 +221,15 @@ default ([bridges.md](bridges.md#wake-on-connect)).
    the agent reports `Online` (up to 20 minutes).
 
 One wake runs per server: a second knock or click while one is in flight is
-answered "already being started", and a wake is refused while a release of the
-same server runs. Nothing restores into a machine whose agent has not
-connected. If placement, boot or restore fails, the machine just created is
-deleted (an own machine is only unassigned) and the error is shown.
+answered "already being started". While a release of the server runs, every
+start is refused: the Start button, a bridge knock and a wake. Placements of
+one owner run one at a time, so two wakes never count the same free memory on
+an own machine. Nothing restores into a machine whose agent has not
+connected, and the wake holds the machine awake from boot until the agent
+reports the start, so the end of the restore job does not put it to sleep.
+If placement, boot or restore fails, or the agent never reports the start,
+the machine just created is deleted (an own machine is only unassigned, a
+machine that was already the server's sleeps) and the error is shown.
 
 The planner is provider-agnostic: it compares quotes from every connected
 cloud adapter, so GCP or another provider joins without changes here.
@@ -255,7 +265,8 @@ more than a minute is left; the client retries.
 | VM never connects, restore fails | the new machine is deleted, the server stays without a machine, error shown |
 | The agent reports nothing within 2 minutes of the start | the wake fails with "did not report the server starting" instead of waiting 20 minutes; the machine stays assigned |
 | Minecraft EULA not accepted | the wake is refused before any machine is created |
-| Control plane restarts mid-wake or mid-release | the in-memory task and stage history are lost. A release cut short leaves the machine assigned and sleeping, billed as `sleep`, until the server next runs and idles, or the owner deletes the machine from Clouds. A wake leaves its machine marked `restore_pending`, so the next Start or knock wakes again on that machine and restores before starting, never starting an empty world |
+| Control plane stops between creating a cloud machine and storing it on the server | the VM is left with no server pointing at it and is billed; it shows on the Clouds page, delete it there |
+| Control plane restarts mid-wake or mid-release | the in-memory task and stage history are lost. A release cut short leaves the machine assigned and sleeping, billed as `sleep`, until the server next runs and idles, or the owner deletes the machine from Clouds. A wake leaves its machine marked `restore_pending`: a minute after the restart that machine is put to sleep if it is a cloud machine made for the server alone, and the next Start or knock wakes again on it and restores before starting, never starting an empty world |
 | Drive token expires during a long job | the job fails as above; see [storage.md](storage.md#cloud-drives) |
 
 ### Walkthrough: a $2 VPS, Google Drive and AWS credits

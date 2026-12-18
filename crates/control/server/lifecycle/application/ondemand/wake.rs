@@ -26,8 +26,10 @@ pub struct Follow {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Placed {
     pub machine_id: String,
-    /// A cloud machine created for this wake, deleted again if the wake fails before the start.
+    /// A cloud machine made for this server alone, deleted again if the wake fails before the server starts.
     pub created: bool,
+    /// The machine was already the server's, as after a wake cut short; a failed wake leaves it assigned.
+    pub reused: bool,
 }
 
 #[async_trait]
@@ -42,8 +44,10 @@ pub trait WakeSteps: Send + Sync {
     async fn restore(&self, server: &Server, guard: Self::Guard) -> Result<()>;
     /// Records that the machine now holds the server's data, so a later start needs no wake.
     async fn restored(&self, server: &Server) -> Result<()>;
-    /// Gives back a placement whose wake failed.
+    /// Gives back a placement whose wake failed before the server started.
     async fn undo(&self, server: &Server, placed: &Placed) -> Result<()>;
+    /// Lets a kept machine sleep again once nothing runs on it.
+    fn rest(&self, machine_id: &str);
     async fn start(&self, server: &Server) -> Result<()>;
     /// The server's phase as its machine reports it.
     fn phase(&self, server: &Server) -> Option<RunPhase>;
@@ -71,6 +75,8 @@ async fn run<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Res
     journal.enter(&server.id, Stage::CreatingMachine);
     let placed = steps.place(server).await?;
     let server = Server { machine_id: Some(placed.machine_id.clone()), ..server.clone() };
+    // Keeps the machine awake between the restore's end and the agent's first report of the start.
+    let mut hold = Some(steps.hold(&placed.machine_id));
     let prepared = async {
         steps.wait_ready(&placed.machine_id).await?;
         steps.note(&server, Stage::CreatingMachine, "");
@@ -81,18 +87,40 @@ async fn run<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Res
         steps.restored(&server).await
     };
     if let Err(error) = prepared.await {
-        if let Err(undo) = steps.undo(&server, &placed).await {
-            log::error(&format!("server {}: wake left machine {}: {}", server.id, placed.machine_id, undo.message()));
-        }
+        drop(hold.take());
+        give_back(steps, &server, &placed).await;
         return Err(error);
     }
     enter(&server, Stage::Starting);
-    steps.start(&server).await?;
-    follow(steps, journal, &server).await
+    let started = match steps.start(&server).await {
+        Ok(()) => follow(steps, journal, &server, &mut hold).await,
+        Err(error) => Err(error),
+    };
+    // Never heard of after the start: nothing runs there, so the machine must not stay up and billed.
+    if started.is_err() && hold.take().is_some() {
+        if placed.created {
+            give_back(steps, &server, &placed).await;
+        } else {
+            steps.rest(&placed.machine_id);
+        }
+    }
+    started
 }
 
-/// Records installing and starting as the agent reports them, until the server is online.
-async fn follow<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Result<()> {
+async fn give_back<S: WakeSteps>(steps: &S, server: &Server, placed: &Placed) {
+    if let Err(undo) = steps.undo(server, placed).await {
+        log::error(&format!("server {}: wake left machine {}: {}", server.id, placed.machine_id, undo.message()));
+    }
+}
+
+/// Records installing and starting as the agent reports them, until the server is online. The wake's hold
+/// goes with the first report: from then on the server itself keeps the machine awake.
+async fn follow<S: WakeSteps>(
+    steps: &S,
+    journal: &Journal,
+    server: &Server,
+    hold: &mut Option<S::Guard>,
+) -> Result<()> {
     let Follow { every, limit, silence } = steps.follow();
     let started = tokio::time::Instant::now();
     // The journal already shows Starting from the start request; a stage is entered only when it changes.
@@ -101,10 +129,17 @@ async fn follow<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> 
     let online = tokio::time::timeout(limit, async {
         loop {
             match steps.phase(server) {
-                Some(RunPhase::Online) => return Ok(()),
-                Some(RunPhase::Failed) => return Err(Error::bad_request("The server failed to start.")),
+                Some(RunPhase::Online) => {
+                    drop(hold.take());
+                    return Ok(());
+                }
+                Some(RunPhase::Failed) => {
+                    drop(hold.take());
+                    return Err(Error::bad_request("The server failed to start."));
+                }
                 Some(phase @ (RunPhase::Installing | RunPhase::Starting)) => {
                     heard = true;
+                    drop(hold.take());
                     let now = if phase == RunPhase::Installing { Stage::Installing } else { Stage::Starting };
                     if now != stage {
                         stage = now;

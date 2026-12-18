@@ -54,6 +54,22 @@ impl MachineService {
         Ok(self.machines.get(id).await?.is_some() || self.can_wake(id).await?)
     }
 
+    /// Starts a sleeping cloud machine again; a connected or own machine needs nothing.
+    pub async fn rouse(&self, id: &str) -> Result<()> {
+        if self.live.outbound(id).is_some() {
+            return Ok(());
+        }
+        if let Some(waker) = self.waker.get() {
+            waker.wake(id).await?;
+        }
+        Ok(())
+    }
+
+    /// Lets a machine sleep again if nothing runs on it or holds it.
+    pub fn rest(&self, id: &str) {
+        self.sleep_if_idle(id);
+    }
+
     /// Waits until the machine's agent is connected, for at most `limit`.
     pub async fn wait_connected(&self, id: &str, limit: Duration) -> Result<()> {
         let waited = tokio::time::timeout(limit, async {

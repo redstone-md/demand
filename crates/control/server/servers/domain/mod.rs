@@ -104,4 +104,6 @@ pub trait ServerRepository: Send + Sync {
     async fn count_on(&self, machine_id: &str) -> Result<u64>;
     /// The servers placed on the machine.
     async fn on_machine(&self, machine_id: &str) -> Result<Vec<Server>>;
+    /// The servers a wake placed but has not restored yet.
+    async fn restore_pending(&self) -> Result<Vec<Server>>;
 }

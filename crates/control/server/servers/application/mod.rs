@@ -20,8 +20,8 @@ use voltrs::{Error, Result};
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
 pub use properties::{PropertiesChanges, java_properties};
 pub use settings::{
-    DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB,
-    MIN_PORT, ServerDraft, owner_editable, variable_field,
+    AUTO_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB,
+    MIN_MEMORY_MB, MIN_PORT, ServerDraft, owner_editable, variable_field,
 };
 
 pub use claim::{WakeClaim, WakeClaims};
@@ -94,6 +94,11 @@ impl ServerService {
         // An automatic server keeps the machine made for it; switching to it starts without one. The
         // stored record is read again so a machine placed meanwhile is not dropped.
         let stored = self.servers.get(&server.id).await?.ok_or_else(Error::not_found)?;
+        // A released automatic server's data is only in its backup: moved to a chosen machine, its next start
+        // restores there first. A wake in flight keeps its own mark.
+        let released = stored.auto_placed && stored.machine_id.is_none();
+        let restore_pending =
+            stored.restore_pending || (released && !general.auto_placed && general.machine_id.is_some());
         if general.auto_placed {
             general.machine_id = stored.machine_id.filter(|_| stored.auto_placed);
         }
@@ -110,6 +115,7 @@ impl ServerService {
             idle_after: general.idle_after,
             idle_policy: general.idle_policy,
             eula_accepted: general.eula_accepted,
+            restore_pending,
             updated_at: now(),
             ..server
         };
@@ -153,7 +159,7 @@ impl ServerService {
     /// an own machine stays. The machine goes first: if that fails, the server stays to retry the delete.
     pub async fn delete(&self, viewer: &User, server: &Server, machines: &MachineService) -> Result<()> {
         let Some(machine_id) = &server.machine_id else { return self.servers.delete(&server.id).await };
-        if server.auto_placed && self.servers.count_on(machine_id).await? <= 1 && machines.is_cloud(machine_id).await? {
+        if self.owns_machine(server, machine_id, machines).await? {
             match machines.release(viewer, machine_id).await {
                 // Already deleted from Clouds.
                 Err(error) if error.status() == voltrs::StatusCode::NOT_FOUND => {}

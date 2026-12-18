@@ -8,7 +8,8 @@ mod release;
 mod tests;
 mod wake;
 
-use std::sync::{Arc, OnceLock, Weak};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
 use voltrs::{AppHandle, Error, Result, log};
 
@@ -18,15 +19,21 @@ use live::Live;
 use crate::auth::Auth;
 use crate::games::Games;
 use crate::lifecycle::domain::Activity;
+use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::application::{WakeClaims, check_eula};
 use crate::servers::domain::{IdlePolicy, Server};
 use crate::storage::Storage;
 
+/// How long after start the unfinished wakes are swept.
+const SWEEP_AFTER: std::time::Duration = std::time::Duration::from_secs(60);
+
 pub struct OnDemandService {
     journal: Journal,
     /// Servers being released; a wake waits until the release ends.
     releasing: WakeClaims,
+    /// One placement at a time per owner, so two wakes never count the same free memory.
+    placing: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     /// Set at start: the other modules' services are read through it.
     app: OnceLock<AppHandle>,
     me: Weak<OnDemandService>,
@@ -37,13 +44,15 @@ impl OnDemandService {
         Arc::new_cyclic(|me| Self {
             journal: Journal::default(),
             releasing: WakeClaims::default(),
+            placing: Mutex::default(),
             app: OnceLock::new(),
             me: me.clone(),
         })
     }
 
     pub fn attach(&self, app: AppHandle) {
-        let _ = self.app.set(app);
+        let _ = self.app.set(app.clone());
+        tokio::spawn(sweep(app));
     }
 
     /// The latest wake or release of the server, with its stages.
@@ -67,13 +76,19 @@ impl OnDemandService {
         Ok(IdlePolicy::effective(server.idle_policy, server.auto_placed, has_target))
     }
 
+    /// Refuses a start while the server is being released: its machine may be deleted under it.
+    pub fn not_releasing(&self, server_id: &str) -> Result<()> {
+        if self.releasing.held(server_id) {
+            return Err(Error::conflict("This server is being backed up and released; start it when that ends."));
+        }
+        Ok(())
+    }
+
     /// Wakes a server that has to be placed first, in the background. Refused while another wake of the
     /// same server runs, so two knocks or clicks never create two machines.
     pub async fn wake(&self, server: &Server, actor: &str) -> Result<()> {
         let app = self.app()?.clone();
-        if self.releasing.held(&server.id) {
-            return Err(Error::conflict("This server is being backed up and released; start it when that ends."));
-        }
+        self.not_releasing(&server.id)?;
         let egg = app.state::<Games>().catalog.egg(&server.egg_id).await?;
         if let Some(egg) = &egg {
             check_eula(server, egg)?;
@@ -111,7 +126,9 @@ impl OnDemandService {
 
     async fn live(&self, app: AppHandle, server: &Server, actor: &str) -> Result<Live> {
         let owner = app.state::<Auth>().accounts.find(&server.owner_id).await?.ok_or_else(Error::not_found)?;
-        Ok(Live { app, owner, actor: actor.to_owned() })
+        let placing =
+            self.placing.lock().unwrap_or_else(PoisonError::into_inner).entry(owner.id.clone()).or_default().clone();
+        Ok(Live { app, owner, actor: actor.to_owned(), placing })
     }
 
     fn app(&self) -> Result<&AppHandle> {
@@ -120,5 +137,25 @@ impl OnDemandService {
 
     fn me(&self) -> Result<Arc<OnDemandService>> {
         self.me.upgrade().ok_or_else(|| Error::internal("the lifecycle is shutting down"))
+    }
+}
+
+/// After a restart, a wake cut short left its machine up with nothing on it: let it sleep. The server keeps
+/// its mark, so its next start restores before it runs.
+async fn sweep(app: AppHandle) {
+    // Agents reconnect and the clouds attach first; a machine whose agent reports a running server stays up.
+    tokio::time::sleep(SWEEP_AFTER).await;
+    let servers = &app.state::<Servers>().service;
+    let pending = match servers.restore_pending().await {
+        Ok(pending) => pending,
+        Err(error) => return log::error(&format!("cannot list unfinished wakes: {}", error.message())),
+    };
+    let machines = &app.state::<Machines>().service;
+    for server in &pending {
+        let Some(machine_id) = server.machine_id.as_deref() else { continue };
+        // Only a cloud machine made for this server alone; a shared one is left to its other servers.
+        if servers.owns_machine(server, machine_id, machines).await.unwrap_or(false) {
+            machines.rest(machine_id);
+        }
     }
 }

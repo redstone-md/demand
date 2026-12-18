@@ -15,7 +15,7 @@ use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
-use crate::servers::application::{GeneralDraft, ServerDraft};
+use crate::servers::application::{AUTO_MACHINE, GeneralDraft, ServerDraft};
 use crate::servers::domain::{IdlePolicy, Server};
 use crate::storage::Storage;
 
@@ -125,11 +125,19 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         idle_policy: input.idle_policy,
         eula: input.eula,
     };
-    if draft.idle_policy.trim() == IdlePolicy::Release.as_str() && !has_backup_target(&ctx, &server.id).await? {
-        return Err(Error::validation([(
-            "idlePolicy",
-            "Choose a storage on the Backups tab first: release deletes the machine",
-        )]));
+    if draft.idle_policy.trim() == IdlePolicy::Release.as_str() {
+        if draft.machine.trim() != AUTO_MACHINE {
+            return Err(Error::validation([(
+                "idlePolicy",
+                "Release needs automatic placement: a chosen machine is not placed again at the next start",
+            )]));
+        }
+        if !has_backup_target(&ctx, &server.id).await? {
+            return Err(Error::validation([(
+                "idlePolicy",
+                "Choose a storage on the Backups tab first: release deletes the machine",
+            )]));
+        }
     }
     let machines = &ctx.state::<Machines>().service;
     let previous_host = server.machine_id.clone();
@@ -178,6 +186,7 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
             if ctx.state::<Storage>().service.as_ref().is_some_and(|storage| storage.busy(&server.id)) {
                 return Err(Error::conflict("A backup or restore of this server is running; start it when it ends."));
             }
+            ctx.state::<Lifecycle>().ondemand.not_releasing(&server.id)?;
             if service.needs_placement(&server, machines).await? {
                 // The machine is billed to the owner's clouds, so only they create it from here.
                 if viewer.id != server.owner_id {

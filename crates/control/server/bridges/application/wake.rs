@@ -40,6 +40,10 @@ impl BridgeService {
             log::info(&format!("server {server_id} not woken: a backup or restore is running"));
             return Ok(());
         }
+        if self.app()?.state::<Lifecycle>().ondemand.not_releasing(server_id).is_err() {
+            log::info(&format!("server {server_id} not woken: it is being released"));
+            return Ok(());
+        }
         let action = knock(servers.needs_placement(&server, &machines).await?, bridge.create_machine);
         if action == Knock::Refuse {
             log::info(&format!("server {server_id} not woken: it has no machine and its bridge may not create one"));

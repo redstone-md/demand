@@ -1,5 +1,6 @@
 //! The steps of a wake and a release, done through the other modules' services.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -41,6 +42,8 @@ pub struct Live {
     pub app: AppHandle,
     pub owner: User,
     pub actor: String,
+    /// The owner's placement lock: two wakes must not both count the same free memory on an own machine.
+    pub placing: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Live {
@@ -109,8 +112,13 @@ impl ReleaseSteps for Live {
         storage.backup_and_wait(&Self::backup_server(server), guard).await
     }
 
-    async fn is_cloud(&self, machine_id: &str) -> Result<bool> {
-        self.machines().is_cloud(machine_id).await
+    async fn may_delete(&self, server: &Server, machine_id: &str) -> Result<bool> {
+        self.servers().owns_machine(server, machine_id, self.machines()).await
+    }
+
+    async fn still_stopped(&self, server: &Server, machine_id: &str) -> Result<bool> {
+        let run = self.machines().live().server_run(machine_id, &server.id).flatten();
+        Ok(run.is_none_or(|run| matches!(run.phase, RunPhase::Offline | RunPhase::Failed)))
     }
 
     async fn delete_machine(&self, _server: &Server, machine_id: &str) -> Result<()> {
@@ -142,13 +150,16 @@ impl WakeSteps for Live {
     }
 
     async fn place(&self, server: &Server) -> Result<Placed> {
-        // A wake cut short by a restart left its machine assigned but not restored: finish on it.
+        // A wake cut short by a restart, or a released server moved to a chosen machine: restore there.
         if let Some(machine_id) = server.machine_id.as_deref().filter(|_| server.restore_pending)
             && self.machines().exists(machine_id).await?
         {
-            let created = self.machines().is_cloud(machine_id).await?;
-            return Ok(Placed { machine_id: machine_id.to_owned(), created });
+            let created = self.servers().owns_machine(server, machine_id, self.machines()).await?;
+            self.machines().rouse(machine_id).await?;
+            return Ok(Placed { machine_id: machine_id.to_owned(), created, reused: true });
         }
+        // From reading the free memory until the assignment is stored, so it counts for the next wake.
+        let _placing = self.placing.lock().await;
         let own = self.servers().own_candidates(server, self.machines()).await?;
         // Within budget: accounts whose entered credits are used up offer nothing, or refuse outright.
         let quotes = match &self.app.state::<Clouds>().service {
@@ -156,14 +167,16 @@ impl WakeSteps for Live {
             None => Vec::new(),
         };
         let placed = match choose(&own, &quotes, server.memory_mb) {
-            Some(Placement::Own(machine)) => Placed { machine_id: machine.machine_id.clone(), created: false },
+            Some(Placement::Own(machine)) => {
+                Placed { machine_id: machine.machine_id.clone(), created: false, reused: false }
+            }
             Some(Placement::Cloud(quote)) => {
                 log::info(&format!(
                     "server {}: creating a {} machine in {} ({})",
                     server.id, quote.machine_type, quote.account_name, quote.region
                 ));
                 let machine_id = self.machines().provision(&self.owner, &server.name, server.memory_mb).await?;
-                Placed { machine_id, created: true }
+                Placed { machine_id, created: true, reused: false }
             }
             None => {
                 return Err(Error::bad_request(format!(
@@ -208,10 +221,18 @@ impl WakeSteps for Live {
     async fn undo(&self, server: &Server, placed: &Placed) -> Result<()> {
         if placed.created {
             self.delete(&placed.machine_id).await?;
+        } else if placed.reused {
+            // Still the server's machine, marked to restore at the next start; it only sleeps.
+            self.rest(&placed.machine_id);
+            return Ok(());
         }
         self.servers().unassign(&server.id, &placed.machine_id).await?;
         self.moved(&server.id, Some(&placed.machine_id)).await;
         Ok(())
+    }
+
+    fn rest(&self, machine_id: &str) {
+        self.machines().rest(machine_id);
     }
 
     async fn start(&self, server: &Server) -> Result<()> {

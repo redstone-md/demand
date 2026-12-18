@@ -20,17 +20,25 @@ impl ServerService {
         self.wakes.held(server_id)
     }
 
-    /// Whether a start must go through a wake: an automatic server with no machine, a deleted machine, or
-    /// a machine its backup was never restored onto.
+    /// Whether a start must go through a wake: a machine the server's backup was never restored onto, or an
+    /// automatic server with no machine or a deleted one.
     pub async fn needs_placement(&self, server: &Server, machines: &MachineService) -> Result<bool> {
+        if server.restore_pending && server.machine_id.is_some() {
+            return Ok(true);
+        }
         if !server.auto_placed {
             return Ok(false);
         }
         match server.machine_id.as_deref() {
             None => Ok(true),
-            Some(_) if server.restore_pending => Ok(true),
             Some(machine_id) => Ok(!machines.exists(machine_id).await?),
         }
+    }
+
+    /// Whether giving the server's machine back may delete it: a cloud machine made for this automatic
+    /// server that no other server uses.
+    pub async fn owns_machine(&self, server: &Server, machine_id: &str, machines: &MachineService) -> Result<bool> {
+        Ok(server.auto_placed && self.servers.count_on(machine_id).await? <= 1 && machines.is_cloud(machine_id).await?)
     }
 
     /// Records the machine a wake placed an automatic server on, marked as awaiting its restore; read fresh
@@ -41,6 +49,11 @@ impl ServerService {
             Server { machine_id: Some(machine_id.to_owned()), restore_pending: true, updated_at: now(), ..current };
         self.servers.update(&placed, SettingsPart::General).await?;
         Ok(placed)
+    }
+
+    /// Servers whose wake ended before their backup was restored, as after a restart of the control plane.
+    pub async fn restore_pending(&self) -> Result<Vec<Server>> {
+        self.servers.restore_pending().await
     }
 
     /// Clears the restore mark once the backup is on the new machine, or there was none to restore.

@@ -49,7 +49,7 @@ export const serversEn = {
     eula: "I accept the Minecraft EULA",
     eulaHint: "Minecraft servers start only after their owner accepts Mojang's end user license agreement; Demand then writes eula=true for you.",
     eulaLink: "Read the Minecraft EULA",
-    idlePolicyHint: "Release backs the server up, then gives its machine back: a cloud machine is deleted with its disk, so nothing is billed; your own machine stays and is only freed. The next start restores the backup. It needs a storage on the Backups tab.",
+    idlePolicyHint: "Release backs the server up, then gives its machine back: a cloud machine is deleted with its disk, so nothing is billed; your own machine stays and is only freed. The next start restores the backup. It needs automatic placement and a storage on the Backups tab.",
     idlePolicyDefault: "Default: release if automatic and backed up",
     idlePolicySleep: "Sleep: stop the machine, keep its disk",
     idlePolicyRelease: "Release: back up, delete the machine",

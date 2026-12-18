@@ -32,10 +32,11 @@ impl IdlePolicy {
     }
 
     /// The policy that applies: the owner's choice, else release for an automatic server that backs up.
-    /// Release never applies without a backup target, since the machine would go with the only copy.
+    /// Release never applies without a backup target, since the machine would go with the only copy, nor to
+    /// a server on a chosen machine, whose start does not place it again.
     pub fn effective(chosen: Option<Self>, auto_placed: bool, has_backup_target: bool) -> Self {
         match chosen {
-            _ if !has_backup_target => Self::Sleep,
+            _ if !has_backup_target || !auto_placed => Self::Sleep,
             Some(policy) => policy,
             None if auto_placed => Self::Release,
             None => Self::Sleep,
@@ -54,5 +55,6 @@ mod tests {
         assert_eq!(IdlePolicy::effective(None, true, false), IdlePolicy::Sleep);
         assert_eq!(IdlePolicy::effective(Some(IdlePolicy::Release), false, false), IdlePolicy::Sleep);
         assert_eq!(IdlePolicy::effective(Some(IdlePolicy::Sleep), true, true), IdlePolicy::Sleep);
+        assert_eq!(IdlePolicy::effective(Some(IdlePolicy::Release), false, true), IdlePolicy::Sleep);
     }
 }

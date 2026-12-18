@@ -1,5 +1,6 @@
 //! Releasing an idle server: stop it, back it up and verify the backup, and only then give the machine back,
-//! deleting a cloud machine with its disk. A failed backup deletes nothing: the machine sleeps instead.
+//! deleting a cloud machine with its disk when no other server uses it. A failed backup deletes nothing: the
+//! machine sleeps instead.
 
 use async_trait::async_trait;
 use voltrs::{Error, Result};
@@ -18,8 +19,10 @@ pub trait ReleaseSteps: Send + Sync {
     async fn stop(&self, server: &Server, machine_id: &str) -> Result<()>;
     /// Takes a snapshot and waits for it to be written and verified.
     async fn backup(&self, server: &Server, machine_id: &str, guard: Self::Guard) -> Result<()>;
-    /// Whether Demand created the machine in a cloud, so it may delete it.
-    async fn is_cloud(&self, machine_id: &str) -> Result<bool>;
+    /// Whether the machine may go with the release: a cloud machine Demand made for this server alone.
+    async fn may_delete(&self, server: &Server, machine_id: &str) -> Result<bool>;
+    /// Whether the server is still stopped, checked right before its machine or files go.
+    async fn still_stopped(&self, server: &Server, machine_id: &str) -> Result<bool>;
     async fn delete_machine(&self, server: &Server, machine_id: &str) -> Result<()>;
     /// Removes the server's files from an own machine; the machine stays.
     async fn free_slot(&self, server: &Server, machine_id: &str) -> Result<()>;
@@ -48,7 +51,11 @@ pub async fn release<S: ReleaseSteps>(steps: &S, journal: &Journal, server: &Ser
                 error.message()
             )));
         }
-        if steps.is_cloud(&machine_id).await? {
+        // A start that slipped in after the stop would lose its world with the machine.
+        if !steps.still_stopped(server, &machine_id).await? {
+            return Err(Error::conflict("The server was started during the release, so its machine was kept."));
+        }
+        if steps.may_delete(server, &machine_id).await? {
             enter(Stage::DeletingMachine);
             steps.delete_machine(server, &machine_id).await?;
         } else {
