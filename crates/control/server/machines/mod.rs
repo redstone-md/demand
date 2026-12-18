@@ -44,7 +44,6 @@ impl Module for MachinesModule {
             stores.samples,
             services.config.gateway_url.clone(),
         );
-        let service = Arc::new(service);
         // Clouds power machines, so they are wired here: the fleet wakes cloud machines through them.
         let app = crate::clouds::register(app, services, service.clone());
         app.state(Machines { service, port: services.config.gateway_port })

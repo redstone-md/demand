@@ -1,0 +1,111 @@
+//! What happens when a server on a machine stops: observers such as backups may keep the machine awake with a
+//! `Hold`, and a machine that sleeps between sessions goes back to sleep once nothing runs or holds it.
+
+use std::sync::{Arc, Weak};
+
+use demand_protocol::v1::{ServerPhase, ServerStatus};
+use voltrs::{Error, Result, log};
+
+use super::MachineService;
+use crate::machines::domain::{RunPhase, ServerRun};
+
+/// Agents send a console line at most; more is cut.
+const MAX_DETAIL: usize = 300;
+const HELD: &str = "A backup is running on this machine; try again when it ends.";
+
+/// Keeps a machine from sleeping or being deleted while it lives.
+pub struct Hold {
+    fleet: Weak<MachineService>,
+    machine_id: String,
+}
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        if let Some(fleet) = self.fleet.upgrade() {
+            fleet.unhold(&self.machine_id);
+        }
+    }
+}
+
+/// Told when a server stops, while `hold` keeps its machine awake; dropping the hold lets it sleep.
+pub trait StopObserver: Send + Sync {
+    fn stopped(&self, machine_id: &str, server_id: &str, before: RunPhase, after: RunPhase, hold: Hold);
+}
+
+impl MachineService {
+    /// Lets another module act on stopped servers before their machine sleeps.
+    pub fn set_stop_observer(&self, observer: Arc<dyn StopObserver>) {
+        let _ = self.stop_observer.set(observer);
+    }
+
+    /// Keeps machine `id` awake until the hold is dropped.
+    pub fn hold(&self, id: &str) -> Hold {
+        *self.lock_holds().entry(id.to_owned()).or_default() += 1;
+        Hold { fleet: self.me.clone(), machine_id: id.to_owned() }
+    }
+
+    /// Refuses to delete a machine something holds.
+    pub(super) fn not_held(&self, id: &str) -> Result<()> {
+        if self.lock_holds().contains_key(id) { Err(Error::conflict(HELD)) } else { Ok(()) }
+    }
+
+    fn unhold(&self, id: &str) {
+        let mut holds = self.lock_holds();
+        if let Some(count) = holds.get_mut(id) {
+            *count -= 1;
+            if *count == 0 {
+                holds.remove(id);
+                drop(holds);
+                self.sleep_if_idle(id);
+            }
+        }
+    }
+
+    /// Stores a server status the agent of session `serial` sent.
+    pub fn server_reported(&self, id: &str, serial: u64, status: ServerStatus) {
+        let phase = match status.phase() {
+            ServerPhase::Installing => RunPhase::Installing,
+            ServerPhase::Starting => RunPhase::Starting,
+            ServerPhase::Online => RunPhase::Online,
+            ServerPhase::Stopping => RunPhase::Stopping,
+            ServerPhase::Failed => RunPhase::Failed,
+            ServerPhase::Removed => {
+                self.live.server(id, serial, &status.id, None);
+                return;
+            }
+            ServerPhase::Offline | ServerPhase::Unspecified => RunPhase::Offline,
+        };
+        let detail = status.detail.chars().take(MAX_DETAIL).collect();
+        let before = self.live.server(id, serial, &status.id, Some(ServerRun { phase, detail }));
+        let Some(before) = before.map(|run| run.phase) else { return };
+        let stopped = matches!(phase, RunPhase::Offline | RunPhase::Failed)
+            && !matches!(before, RunPhase::Offline | RunPhase::Failed);
+        if !stopped {
+            return;
+        }
+        // Dropped here when nobody observes, which puts an idle machine to sleep.
+        let hold = self.hold(id);
+        if let Some(observer) = self.stop_observer.get() {
+            observer.stopped(id, &status.id, before, phase, hold);
+        }
+    }
+
+    /// Puts a machine that sleeps between sessions to sleep, unless a server runs or something holds it.
+    fn sleep_if_idle(&self, id: &str) {
+        if self.live.busy(id) || self.lock_holds().contains_key(id) {
+            return;
+        }
+        if let Some(waker) = self.waker.get() {
+            let (waker, id) = (waker.clone(), id.to_owned());
+            tokio::spawn(async move {
+                if let Err(error) = waker.sleep(&id).await {
+                    log::error(&format!("machine {id} cannot sleep: {}", error.message()));
+                }
+            });
+        }
+    }
+
+    fn lock_holds(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<String, usize>> {
+        self.holds.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}

@@ -15,6 +15,7 @@ use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
 use crate::servers::application::{GeneralDraft, ServerDraft};
 use crate::servers::domain::Server;
+use crate::storage::Storage;
 
 /// The create form. Fields are text because flattened fields skip the form decoder's coercion.
 #[model]
@@ -139,6 +140,9 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     let viewer = current_user(&ctx)?;
     let (message, event) = match input.action {
         Power::Start => {
+            if ctx.state::<Storage>().service.as_ref().is_some_and(|storage| storage.busy(&server.id)) {
+                return Err(Error::conflict("A backup or restore of this server is running; start it when it ends."));
+            }
             service.start(&viewer, &server, egg.as_ref(), machines).await?;
             ("Starting.", ConsoleEvent::Start)
         }

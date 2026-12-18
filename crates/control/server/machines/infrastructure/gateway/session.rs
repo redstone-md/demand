@@ -117,6 +117,9 @@ async fn session(
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::FileReply(reply)) })) => {
                     service.file_answered(&id, reply);
                 }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::BackupUpdate(update)) })) => {
+                    service.backup_answered(&id, update);
+                }
                 Ok(Some(_)) => {}
                 _ => break,
             },

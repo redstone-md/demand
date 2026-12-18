@@ -1,0 +1,95 @@
+//! Running snapshot and restore jobs: the request goes to the server's agent, which works straight against
+//! the storage and streams its progress back. The machine stays awake until the job ends.
+
+use demand_protocol::v1::{BackupRequest, RestoreSnapshot, TakeSnapshot, backup_request, backup_update};
+use voltrs::{Error, Result, log};
+
+use super::policy::NO_STORAGE;
+use super::{BackupJob, BackupJobKind, BackupServer, StorageService};
+use crate::machines::application::Hold;
+
+/// What to run.
+#[derive(Clone, Debug)]
+pub enum JobRequest {
+    Snapshot,
+    /// A snapshot id, or `None` for the latest.
+    Restore(Option<String>),
+}
+
+impl StorageService {
+    /// Queues a job on the server's machine; `hold` keeps that machine awake until the job ends.
+    pub async fn enqueue(&self, server: &BackupServer, request: JobRequest, hold: Hold) -> Result<BackupJob> {
+        let machine_id = server.machine_id.clone().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
+        if self.policies.get(&server.id).await?.and_then(|policy| policy.target_id).is_none() {
+            return Err(Error::bad_request(NO_STORAGE));
+        }
+        let kind = match request {
+            JobRequest::Snapshot => BackupJobKind::Snapshot,
+            JobRequest::Restore(_) => BackupJobKind::Restore,
+        };
+        let job = self.jobs.open(&server.id, kind).ok_or_else(|| Error::conflict(BUSY))?;
+        let me = self.me.upgrade().ok_or_else(|| Error::internal("backups are shutting down"))?;
+        let (id, server_id) = (job.id, server.id.clone());
+        tokio::spawn(async move {
+            let queue = me.queue(&server_id);
+            let _turn = queue.lock().await;
+            let outcome = me.drive(id, &server_id, &machine_id, request).await;
+            if let Err(error) = &outcome {
+                log::info(&format!("backup job of server {server_id} failed: {}", error.message()));
+            }
+            me.jobs.finish(id, &outcome);
+            drop(hold);
+        });
+        Ok(job)
+    }
+
+    /// Whether a snapshot or restore of the server waits or runs, so it must not start.
+    pub fn busy(&self, server_id: &str) -> bool {
+        self.jobs.busy(server_id)
+    }
+
+    pub fn jobs(&self, server_id: &str) -> Vec<BackupJob> {
+        self.jobs.of_server(server_id)
+    }
+
+    async fn drive(&self, job: u64, server_id: &str, machine_id: &str, request: JobRequest) -> Result<()> {
+        let policy = self.policies.get(server_id).await?.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
+        let target_id = policy.target_id.as_deref().ok_or_else(|| Error::bad_request(NO_STORAGE))?;
+        let target = self.targets.get(target_id).await?.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
+        let password = self.sealer.open(&policy.sealed_password)?;
+        let op = match &request {
+            // Exclusions come from egg overlays once they define `backup.exclude`; no egg does yet.
+            JobRequest::Snapshot => backup_request::Op::Snapshot(TakeSnapshot {
+                keep_snapshots: policy.keep_snapshots,
+                exclude: Vec::new(),
+            }),
+            JobRequest::Restore(id) => {
+                backup_request::Op::Restore(RestoreSnapshot { snapshot_id: id.clone().unwrap_or_default() })
+            }
+        };
+        let repository = self.repository(&target, server_id, password)?;
+        let message = BackupRequest {
+            request_id: 0,
+            server_id: server_id.to_owned(),
+            repository: Some(repository),
+            op: Some(op),
+        };
+        let fleet = self.fleet()?;
+        let mut stream = fleet.backup(machine_id, message).await?;
+        while let Some(body) = stream.recv().await {
+            match body {
+                backup_update::Body::Progress(progress) => self.jobs.progress(job, progress),
+                backup_update::Body::Error(error) => return Err(Error::bad_request(error)),
+                _ => {
+                    // The list changed; read it now, while the machine is still held awake.
+                    let _ = self.refresh(server_id, machine_id).await;
+                    return Ok(());
+                }
+            }
+        }
+        Err(Error::bad_request("The machine disconnected before the job ended."))
+    }
+}
+
+const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
+const BUSY: &str = "A backup or restore of this server is already running.";

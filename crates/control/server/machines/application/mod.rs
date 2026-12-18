@@ -2,24 +2,28 @@
 //! sessions the gateway reports.
 
 mod authority;
+mod backups;
 mod console;
 mod enrolment;
 mod history;
 mod live;
 mod reports;
 mod requests;
+mod stops;
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, Weak};
 
 use demand_protocol::v1::{ControlMessage, control_message};
 use tokio::sync::OnceCell;
 use voltrs::{Error, Result};
 
 pub use authority::{Authority, sha256_hex};
+use backups::BackupStreams;
 pub use console::ConsoleSlice;
 pub use history::{History, HistoryRange};
 pub use live::{Attached, Heartbeat, Live, LiveStatus, OnlineServer, Outbound};
 use requests::Requests;
+pub use stops::{Hold, StopObserver};
 
 use crate::app::now;
 use crate::auth::domain::{Role, User};
@@ -60,11 +64,17 @@ pub struct MachineService {
     authority: OnceCell<Authority>,
     live: Live,
     requests: Requests,
+    backups: BackupStreams,
     history: History,
     gateway_url: String,
     /// Set once by the clouds module; without it every machine is one Demand cannot power.
     waker: OnceLock<Arc<dyn Waker>>,
     provisioner: OnceLock<Arc<dyn Provisioner>>,
+    stop_observer: OnceLock<Arc<dyn StopObserver>>,
+    /// Machines kept awake, with how many holds each; see `hold`.
+    holds: std::sync::Mutex<std::collections::HashMap<String, usize>>,
+    /// This service itself, for holds that release it when dropped.
+    me: Weak<MachineService>,
 }
 
 impl MachineService {
@@ -74,9 +84,9 @@ impl MachineService {
         authorities: Arc<dyn AuthorityRepository>,
         samples: Arc<dyn SampleRepository>,
         gateway_url: String,
-    ) -> Self {
+    ) -> Arc<Self> {
         let history = History::new(samples);
-        Self {
+        Arc::new_cyclic(|me| Self {
             machines,
             tokens,
             authorities,
@@ -87,7 +97,11 @@ impl MachineService {
             gateway_url,
             waker: OnceLock::new(),
             provisioner: OnceLock::new(),
-        }
+            stop_observer: OnceLock::new(),
+            holds: Default::default(),
+            backups: BackupStreams::default(),
+            me: me.clone(),
+        })
     }
 
     /// Lets machines be started and stopped by whoever backs them, such as a cloud account.
@@ -117,6 +131,7 @@ impl MachineService {
     /// Deletes a machine created for a server. Without clouds it fails, so the server is kept and its
     /// paid machine is not forgotten.
     pub async fn release(&self, owner: &User, id: &str) -> Result<()> {
+        self.not_held(id)?;
         let provisioner = self.provisioner.get().ok_or_else(|| Error::internal("cloud machines are unavailable"))?;
         provisioner.release(owner, id).await
     }
@@ -163,6 +178,7 @@ impl MachineService {
     /// it, such as a cloud instance, is deleted first, so a failure there leaves the machine to retry.
     pub async fn remove(&self, viewer: &User, id: &str) -> Result<Machine> {
         let machine = self.visible(viewer, id).await?.machine;
+        self.not_held(&machine.id)?;
         if let Some(waker) = self.waker.get() {
             waker.removed(&machine.id).await?;
         }
@@ -243,6 +259,7 @@ impl MachineService {
     pub async fn disconnected(&self, id: &str, serial: u64) -> Result<()> {
         if self.live.detach(id, serial) {
             self.requests.abandon(id);
+            self.backups.abandon(id);
             self.machines.seen(id, None, now()).await?;
             self.history.flush(id).await?;
         }

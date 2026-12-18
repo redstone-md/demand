@@ -1,0 +1,67 @@
+//! Storage: where owners keep server snapshots, each server's backup settings, and the snapshot and restore
+//! jobs the server's agent runs against that storage. See `docs/domains/storage.md`.
+
+pub mod application;
+pub mod domain;
+mod infrastructure;
+mod presentation;
+
+use std::path::Path;
+use std::sync::Arc;
+
+use voltrs::prelude::*;
+use voltrs::{App, log};
+
+use crate::app::{Module, Services};
+use crate::clouds::application::Sealer;
+use crate::machines::Machines;
+use application::StorageService;
+
+/// The storage services, registered as one piece of state: `ctx.state::<Storage>()`.
+pub struct Storage {
+    /// `None` when the master key cannot be loaded; storage pages then say why.
+    pub service: Option<Arc<StorageService>>,
+}
+
+impl Storage {
+    pub fn service(&self) -> Result<&Arc<StorageService>> {
+        self.service.as_ref().ok_or_else(|| Error::internal(DISABLED))
+    }
+}
+
+const DISABLED: &str = "Backups are off on this instance: its master key cannot be loaded. See the server log.";
+
+pub struct StorageModule;
+
+#[async_trait::async_trait]
+impl Module for StorageModule {
+    fn name(&self) -> &'static str {
+        "storage"
+    }
+
+    #[cfg(feature = "sql")]
+    fn migrations(&self) -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
+        infrastructure::migrations()
+    }
+
+    fn register(&self, app: App, services: &Services) -> App {
+        let config = &services.config;
+        let sealer = match Sealer::load(config.master_key.as_deref(), Path::new(&config.master_key_file)) {
+            Ok(sealer) => sealer,
+            Err(error) => {
+                log::error(&format!("backups are off: {}", error.message()));
+                return app.state(Storage { service: None });
+            }
+        };
+        let stores = infrastructure::repositories(services);
+        let service = StorageService::new(stores.targets, stores.policies, sealer);
+        let started = service.clone();
+        app.state(Storage { service: Some(service) }).on_start(move |app| {
+            let service = started.clone();
+            async move {
+                service.attach(app.state::<Machines>().service.clone());
+                Ok(())
+            }
+        })
+    }
+}
