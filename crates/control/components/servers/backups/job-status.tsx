@@ -1,0 +1,51 @@
+import type { BackupJob } from "@volt/api";
+import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import { formatBytes } from "@/components/machines/format";
+import { Progress } from "@/components/ui/progress";
+
+/** The latest job of the server: its stage and progress while it runs, then how it ended. */
+export function JobStatus({ job }: { job: BackupJob }) {
+  const t = useTranslations("storage.backups");
+  const label = job.kind === "snapshot" ? t("jobs.snapshot") : t("jobs.restore");
+  if (job.state === "done" || job.state === "failed") {
+    const done = job.state === "done";
+    const Icon = done ? CircleCheck : CircleAlert;
+    return (
+      <div role="status" className="flex items-start gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm">
+        <Icon className={done ? "mt-0.5 size-4 text-link" : "mt-0.5 size-4 text-danger"} aria-hidden="true" />
+        <p className="min-w-0">
+          <span className="font-medium">
+            {done ? (job.kind === "snapshot" ? t("jobs.doneSnapshot") : t("jobs.doneRestore")) : `${label}: ${t("jobs.failed")}`}
+          </span>
+          {!done && <span className="block break-words text-muted-foreground">{job.error}</span>}
+        </p>
+      </div>
+    );
+  }
+  const stages = ["scan", "backup", "verify", "forget", "prepare", "restore"] as const;
+  const stage = stages.find((known) => known === job.stage);
+  const bytes = job.bytesTotal > 0 ? `${formatBytes(job.bytesDone)} / ${formatBytes(job.bytesTotal)}` : "";
+  return (
+    <div className="grid gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="flex items-center gap-2 font-medium">
+          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          {label}
+          <span className="font-normal text-muted-foreground">
+            {job.state === "queued" ? t("jobs.queued") : stage ? t(`stages.${stage}`) : ""}
+          </span>
+        </span>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          {bytes} {job.state === "running" && `${job.percent}%`}
+        </span>
+      </div>
+      <Progress value={job.percent} aria-label={label} />
+      {/* Only the stage is announced; byte counts change on every poll and would repeat endlessly. */}
+      <span role="status" className="sr-only">
+        {label} {job.state === "queued" ? t("jobs.queued") : stage ? t(`stages.${stage}`) : ""}
+      </span>
+    </div>
+  );
+}

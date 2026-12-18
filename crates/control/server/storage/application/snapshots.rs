@@ -1,0 +1,91 @@
+//! The snapshots of each server, as its agent last listed them. They are kept so the Backups tab can show
+//! them while a cloud machine sleeps; jobs and the refresh button read them again.
+
+use std::time::Duration;
+
+use demand_protocol::v1::{BackupRequest, ListSnapshots, SnapshotInfo, backup_request, backup_update};
+use moka::sync::Cache;
+use voltrs::prelude::*;
+
+use super::{BackupServer, StorageService};
+
+const LIST_TIMEOUT: Duration = Duration::from_secs(60);
+
+#[model]
+#[derive(Clone, Debug)]
+pub struct SnapshotView {
+    /// The full id, lowercase hex.
+    pub id: String,
+    /// Unix seconds.
+    pub time: i64,
+    pub files: u64,
+    pub bytes: u64,
+}
+
+impl From<SnapshotInfo> for SnapshotView {
+    fn from(info: SnapshotInfo) -> Self {
+        Self { id: info.id, time: info.time, files: info.files, bytes: info.bytes }
+    }
+}
+
+pub struct Known(Cache<String, Vec<SnapshotView>>);
+
+impl Default for Known {
+    fn default() -> Self {
+        Self(Cache::builder().max_capacity(10_000).time_to_idle(Duration::from_secs(7 * 24 * 3600)).build())
+    }
+}
+
+impl Known {
+    pub fn forget(&self, server_id: &str) {
+        self.0.invalidate(server_id);
+    }
+}
+
+impl StorageService {
+    /// The server's snapshots, newest first: the kept list, or the agent's answer when there is none yet or
+    /// `fresh` asks for it. `None` when it is not known and the machine cannot be asked.
+    pub async fn snapshots(&self, server: &BackupServer, fresh: bool) -> Result<Option<Vec<SnapshotView>>> {
+        if !fresh && let Some(known) = self.snapshots.0.get(&server.id) {
+            return Ok(Some(known));
+        }
+        let has_target = self.policy(&server.id).await?.is_some_and(|policy| policy.target_id.is_some());
+        let Some(machine_id) = server.machine_id.as_deref().filter(|_| has_target) else { return Ok(Some(Vec::new())) };
+        if self.fleet()?.live().outbound(machine_id).is_none() {
+            return if fresh { Err(Error::bad_request(crate::machines::application::OFFLINE)) } else { Ok(None) };
+        }
+        self.refresh(&server.id, machine_id).await.map(Some)
+    }
+
+    /// Asks the agent for the list and keeps it.
+    pub(super) async fn refresh(&self, server_id: &str, machine_id: &str) -> Result<Vec<SnapshotView>> {
+        let policy = self.policy(server_id).await?.ok_or_else(Error::not_found)?;
+        let target =
+            self.targets.get(policy.target_id.as_deref().unwrap_or_default()).await?.ok_or_else(Error::not_found)?;
+        let request = BackupRequest {
+            request_id: 0,
+            server_id: server_id.to_owned(),
+            repository: Some(self.repository(&target, server_id, self.sealer.open(&policy.sealed_password)?)?),
+            op: Some(backup_request::Op::List(ListSnapshots {})),
+        };
+        let mut stream = self.fleet()?.backup(machine_id, request).await?;
+        let answer = tokio::time::timeout(LIST_TIMEOUT, async {
+            while let Some(body) = stream.recv().await {
+                match body {
+                    backup_update::Body::Snapshots(list) => return Ok(list.snapshots),
+                    backup_update::Body::Error(error) => return Err(Error::bad_request(error)),
+                    _ => {}
+                }
+            }
+            Err(Error::bad_request("The machine disconnected while listing snapshots."))
+        });
+        let list: Vec<SnapshotView> = answer
+            .await
+            .map_err(|_| Error::bad_request("Listing snapshots took too long; try again."))??
+            .into_iter()
+            .map(SnapshotView::from)
+            .collect();
+        self.snapshots.0.insert(server_id.to_owned(), list.clone());
+        Ok(list)
+    }
+}

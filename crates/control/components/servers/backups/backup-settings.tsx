@@ -1,0 +1,50 @@
+import { saveServerBackups, type BackupSettingsView, type TargetView } from "@volt/api";
+import { useId } from "react";
+import { useTranslations } from "use-intl";
+
+import { ActionForm } from "@/components/forms/action-form";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+
+interface BackupSettingsProps {
+  serverId: string;
+  settings: BackupSettingsView;
+  targets: TargetView[];
+  maxKeep: number;
+}
+
+/** Where the server's snapshots go, how many stay, and whether each stop takes one. */
+export function BackupSettings({ serverId, settings, targets, maxKeep }: BackupSettingsProps) {
+  const t = useTranslations("storage.backups.settings");
+  const switchId = useId();
+  const options = [{ value: "", label: t("off") }, ...targets.map((target) => ({ value: target.id, label: target.name }))];
+  return (
+    <ActionForm
+      action={saveServerBackups}
+      submit={t("save")}
+      hidden={{ id: serverId }}
+      fields={[
+        { name: "targetId", label: t("target"), options, defaultValue: settings.targetId, required: false },
+        {
+          name: "keepSnapshots",
+          label: t("keep"),
+          hint: t("keepHint"),
+          type: "number",
+          min: 1,
+          max: maxKeep,
+          defaultValue: String(settings.keepSnapshots),
+        },
+      ]}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="grid gap-1">
+          <Label htmlFor={switchId}>{t("afterStop")}</Label>
+          <p id={`${switchId}-hint`} className="text-xs leading-relaxed text-muted-foreground">
+            {t("afterStopHint")}
+          </p>
+        </div>
+        <Switch id={switchId} aria-describedby={`${switchId}-hint`} name="afterStop" defaultChecked={settings.afterStop} />
+      </div>
+    </ActionForm>
+  );
+}

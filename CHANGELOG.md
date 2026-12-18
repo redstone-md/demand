@@ -7,6 +7,17 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Backups: a Storage page to add S3-compatible or local-disk targets, test
+  them and remove them, with secrets sealed by the master key; a Backups tab
+  on each server to pick a target, the number of snapshots to keep (default
+  10) and whether to snapshot after each stop, to back up now, list
+  snapshots, restore one after a confirmation and show the repository
+  password. The agent takes restic-compatible snapshots with `rustic_core`
+  in a low-priority child process, verifies each one by reading its tree and
+  hashing the new packs, applies retention with `forget` and `prune`, and
+  restores into a fresh directory that replaces the data only on success.
+  Jobs run one at a time per server and stream progress; the machine stays
+  awake while one runs and the server cannot start.
 - Sleep on idle: a server online with no players for its **Sleep after**
   minutes (default 10, 0 never) stops by itself through the Stop path, so its
   cloud machine sleeps too; the console records the stop by Demand and the

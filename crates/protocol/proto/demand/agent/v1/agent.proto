@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package demand.agent.v1;
 
+import "demand/agent/v1/backup.proto";
+
 // The control plane's side of agent connections. The agent always dials out.
 service Gateway {
   // Trades a one-time enrolment token and a certificate request for a machine certificate.
@@ -35,6 +37,7 @@ message AgentMessage {
     ConsoleOutput console_output = 4;
     FileReply file_reply = 5;
     PlayerCount player_count = 6;
+    BackupUpdate backup_update = 7;
   }
 }
 
@@ -97,6 +100,7 @@ message ControlMessage {
     RemoveServer remove_server = 4;
     ConsoleInput console_input = 5;
     FileRequest file_request = 6;
+    BackupRequest backup_request = 7;
   }
 }
 

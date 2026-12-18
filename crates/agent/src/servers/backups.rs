@@ -1,0 +1,124 @@
+//! Backup requests: each runs `demand-agent backup-worker` for one stopped server and forwards its updates
+//! to the gateway. While it runs, the server cannot start.
+
+use std::process::Stdio;
+
+use anyhow::{Context, Result, bail};
+use demand_protocol::v1::{BackupRequest, BackupUpdate, ServerPhase, agent_message, backup_request, backup_update};
+use prost::Message;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+use super::{Supervisor, lock};
+
+/// A frame is a progress update or a snapshot list; anything larger is a broken worker.
+const MAX_FRAME: u32 = 8 << 20;
+
+impl Supervisor {
+    pub fn backup(&self, request: BackupRequest) {
+        let supervisor = self.clone();
+        tokio::spawn(async move {
+            let id = request.request_id;
+            let server = request.server_id.clone();
+            let result = match supervisor.claim(&request) {
+                Ok(claimed) => {
+                    let result = supervisor.run_worker(request).await;
+                    if claimed {
+                        lock(&supervisor.inner.backups).remove(&server);
+                    }
+                    result
+                }
+                Err(error) => Err(error),
+            };
+            if let Err(error) = result {
+                supervisor.backup_failed(id, backup_update::Body::Error(format!("{error:#}")));
+            }
+        });
+    }
+
+    /// Marks a start under way, checked under the same lock as `claim`, so a backup and a start of one
+    /// server never overlap; the mark goes when the returned guard drops.
+    pub(super) fn launch(&self, id: &str) -> Result<Launch> {
+        let backups = lock(&self.inner.backups);
+        if backups.contains(id) {
+            bail!("a backup or restore of this server is running; start it when it ends");
+        }
+        lock(&self.inner.launching).insert(id.to_owned());
+        Ok(Launch { supervisor: self.clone(), id: id.to_owned() })
+    }
+
+    /// Marks the server busy, unless the request only reads the storage, which is safe beside a job;
+    /// refused while the server runs or another request holds it. Returns whether it was marked.
+    fn claim(&self, request: &BackupRequest) -> Result<bool> {
+        if matches!(request.op, Some(backup_request::Op::Check(_) | backup_request::Op::List(_))) {
+            return Ok(false);
+        }
+        self.data(&request.server_id)?;
+        let mut backups = lock(&self.inner.backups);
+        if backups.contains(&request.server_id) {
+            bail!("another backup or restore of this server is running");
+        }
+        if lock(&self.inner.launching).contains(&request.server_id) {
+            bail!("the server is starting");
+        }
+        if matches!(
+            self.phase(&request.server_id),
+            Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online | ServerPhase::Stopping)
+        ) {
+            bail!("stop the server first");
+        }
+        backups.insert(request.server_id.clone());
+        Ok(true)
+    }
+
+    async fn run_worker(&self, request: BackupRequest) -> Result<()> {
+        let exe = std::env::current_exe().context("cannot find the agent binary")?;
+        let mut child = tokio::process::Command::new(exe)
+            .arg("backup-worker")
+            .arg("--servers")
+            .arg(&self.inner.root)
+            .arg("--cache")
+            .arg(&self.inner.cache)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .context("cannot start the backup worker")?;
+        let mut stdin = child.stdin.take().context("the backup worker has no input")?;
+        stdin.write_all(&request.encode_to_vec()).await?;
+        drop(stdin);
+        let mut stdout = child.stdout.take().context("the backup worker has no output")?;
+        let mut finished = false;
+        while let Ok(size) = stdout.read_u32().await {
+            if size > MAX_FRAME {
+                bail!("the backup worker sent a frame of {size} bytes");
+            }
+            let mut frame = vec![0; size as usize];
+            stdout.read_exact(&mut frame).await?;
+            let update = BackupUpdate::decode(frame.as_slice())?;
+            finished = !matches!(update.body, Some(backup_update::Body::Progress(_)));
+            let _ = self.inner.updates.send(agent_message::Body::BackupUpdate(update));
+        }
+        let status = child.wait().await?;
+        if !finished {
+            bail!("the backup worker stopped early ({status})");
+        }
+        Ok(())
+    }
+
+    fn backup_failed(&self, request_id: u64, body: backup_update::Body) {
+        let update = BackupUpdate { request_id, body: Some(body) };
+        let _ = self.inner.updates.send(agent_message::Body::BackupUpdate(update));
+    }
+}
+
+/// A start under way; see [`Supervisor::launch`].
+pub(super) struct Launch {
+    supervisor: Supervisor,
+    id: String,
+}
+
+impl Drop for Launch {
+    fn drop(&mut self) {
+        lock(&self.supervisor.inner.launching).remove(&self.id);
+    }
+}

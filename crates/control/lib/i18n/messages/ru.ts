@@ -5,6 +5,7 @@ import { pluginsRu } from "./plugins/ru";
 import { serversRu } from "./servers/ru";
 
 import type { Messages } from "./en";
+import { storageRu } from "./storage/ru";
 
 /** Русский каталог; форму задаёт английский. */
 export const ru: Messages = {
@@ -111,12 +112,7 @@ export const ru: Messages = {
   },
   machines: machinesRu,
   clouds: cloudsRu,
-  storage: {
-    title: "Хранилища",
-    lead: "Куда уходят снапшоты миров при каждой остановке.",
-    emptyTitle: "Хранилища не подключены",
-    emptyText: "Добавьте S3, Google Drive, Dropbox или локальный путь. Без них снапшоты остаются на машине.",
-  },
+  storage: storageRu,
   games: {
     title: "Игры",
     lead: "Яйца Pterodactyl и Pelican. Каждый сервер создаётся из одного из них.",

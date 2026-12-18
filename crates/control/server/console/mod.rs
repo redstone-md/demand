@@ -1,4 +1,4 @@
-//! Signed-in pages of the domains that have no module yet: libraries and storage.
+//! Signed-in pages of the domains that have no module yet: libraries.
 //!
 //! Each loader only hands the viewer to the app shell. When a domain module lands, it moves its
 //! loader into its own `presentation` layer and returns the domain's data.
@@ -19,10 +19,5 @@ fn page(ctx: &Ctx) -> Result<ConsolePage> {
 
 #[loader("/libraries", guard = signed_in)]
 async fn libraries(ctx: Ctx) -> Result<ConsolePage> {
-    page(&ctx)
-}
-
-#[loader("/storage", guard = signed_in)]
-async fn storage(ctx: Ctx) -> Result<ConsolePage> {
     page(&ctx)
 }

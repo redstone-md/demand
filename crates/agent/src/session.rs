@@ -131,6 +131,7 @@ fn command(supervisor: &Supervisor, message: ControlMessage) {
         Some(control_message::Body::RemoveServer(remove)) => supervisor.remove(remove.id),
         Some(control_message::Body::ConsoleInput(input)) => supervisor.input(input.id, input.line),
         Some(control_message::Body::FileRequest(request)) => supervisor.file(request),
+        Some(control_message::Body::BackupRequest(request)) => supervisor.backup(request),
         Some(control_message::Body::Welcome(_)) | None => {}
     }
 }

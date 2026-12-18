@@ -367,4 +367,4 @@ latest snapshot is verified.
 | `schedule` | none | cron windows when the server may run or must stop |
 | `sleep_mode` | `cold` on cloud, `resident` on fixed machines | see [lifecycle.md](lifecycle.md) |
 | `snapshot_every` | none | snapshots while online, off by default |
-| `keep_snapshots` | 7 daily, 4 weekly | retention passed to rustic `forget` |
+| `keep_snapshots` | 10 | newest snapshots kept by rustic `forget`; see [storage.md](storage.md#server-settings) |

@@ -3,6 +3,7 @@ import { machinesEn } from "./machines/en";
 import { propertiesEn } from "./properties/en";
 import { pluginsEn } from "./plugins/en";
 import { serversEn } from "./servers/en";
+import { storageEn } from "./storage/en";
 
 /** English catalogue. The Russian one must have the same shape: `Messages` is derived from this object. */
 export const en = {
@@ -109,12 +110,7 @@ export const en = {
   },
   machines: machinesEn,
   clouds: cloudsEn,
-  storage: {
-    title: "Storage",
-    lead: "Backends for world snapshots taken on every stop.",
-    emptyTitle: "No storage connected",
-    emptyText: "Add S3, Google Drive, Dropbox or a local path. Without one, snapshots stay on the machine.",
-  },
+  storage: storageEn,
   games: {
     title: "Games",
     lead: "Eggs from Pterodactyl and Pelican. Every server starts from one.",

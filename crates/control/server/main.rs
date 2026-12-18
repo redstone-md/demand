@@ -14,6 +14,7 @@ mod mail;
 mod modules;
 mod plugins;
 mod servers;
+mod storage;
 
 fn main() {
     app::Bootstrap::new(modules::modules()).run();

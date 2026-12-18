@@ -1,11 +1,11 @@
 import type { ContentKind } from "@volt/api";
-import { FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, SlidersHorizontal, SquareTerminal } from "lucide-react";
+import { DatabaseBackup, FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, SlidersHorizontal, SquareTerminal } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { cn } from "@/lib/utils";
 
-export type ServerTab = "overview" | "console" | "files" | "properties" | "plugins" | "settings" | "game";
+export type ServerTab = "overview" | "console" | "files" | "properties" | "plugins" | "backups" | "settings" | "game";
 
 const TABS = [
   { id: "overview", path: "", icon: LayoutDashboard },
@@ -13,6 +13,7 @@ const TABS = [
   { id: "files", path: "/files", icon: FolderOpen },
   { id: "properties", path: "/properties", icon: FileCog },
   { id: "plugins", path: "/plugins", icon: Puzzle },
+  { id: "backups", path: "/backups", icon: DatabaseBackup },
   { id: "settings", path: "/settings", icon: SlidersHorizontal },
   { id: "game", path: "/game", icon: Gamepad2 },
 ] as const;

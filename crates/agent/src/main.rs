@@ -43,16 +43,40 @@ enum Command {
         #[arg(long, env = "DEMAND_AGENT_DATA", default_value = "/var/lib/demand-agent")]
         data_dir: PathBuf,
     },
+    /// Runs one backup request from stdin; started by `run`.
+    #[command(hide = true)]
+    BackupWorker {
+        #[arg(long)]
+        servers: PathBuf,
+        #[arg(long)]
+        cache: PathBuf,
+    },
 }
 
-#[tokio::main(flavor = "current_thread")]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
     // ring keeps the static binary small; post-quantum key exchange is not needed for this link yet.
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let cli = Cli::parse();
-    let state = StateDir::new(cli.state_dir);
     let result = match cli.command {
+        // rustic's storage layer blocks on a runtime of its own, which cannot nest inside the agent's.
+        Command::BackupWorker { servers, cache } => demand_agent::backup::worker::serve(&servers, &cache),
+        command => match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+            Ok(runtime) => runtime.block_on(agent(command, StateDir::new(cli.state_dir))),
+            Err(error) => Err(error.into()),
+        },
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            session::log(&format!("{error:#}"));
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn agent(command: Command, state: StateDir) -> anyhow::Result<()> {
+    match command {
         Command::Join { gateway, token } => join::join(&gateway, &token, &state).await.map(|enrolment| {
             session::log(&format!(
                 "enrolled as {} ({}); start it with `demand-agent run`",
@@ -63,12 +87,6 @@ async fn main() -> ExitCode {
             result = session::run(&state, &data_dir) => result,
             _ = tokio::signal::ctrl_c() => Ok(()),
         },
-    };
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            session::log(&format!("{error:#}"));
-            ExitCode::FAILURE
-        }
+        Command::BackupWorker { .. } => Ok(()),
     }
 }

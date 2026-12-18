@@ -3,6 +3,7 @@
 //! The supervisor outlives gateway sessions: servers keep running while the agent reconnects, and the next
 //! session gets every server's status at once.
 
+mod backups;
 mod browse;
 mod console;
 mod digests;
@@ -12,6 +13,7 @@ mod files;
 mod output;
 mod patch;
 mod players;
+mod removal;
 mod stopping;
 
 use std::collections::{HashMap, HashSet};
@@ -47,6 +49,8 @@ pub struct Supervisor {
 struct Inner {
     runtime: Option<DockerRuntime>,
     root: PathBuf,
+    /// rustic's cache of repository indexes and trees.
+    cache: PathBuf,
     statuses: Mutex<HashMap<String, ServerStatus>>,
     /// Stop commands by server, for the stop request that comes after start.
     stops: Mutex<HashMap<String, String>>,
@@ -54,6 +58,10 @@ struct Inner {
     halted: Mutex<HashSet<String>>,
     /// Deleted servers, whose late reports from a watcher or a start are dropped.
     removed: Mutex<HashSet<String>>,
+    /// Servers with a backup or restore running; they cannot start meanwhile.
+    backups: Mutex<HashSet<String>>,
+    /// Servers whose start is under way; a backup cannot claim them until it ends.
+    launching: Mutex<HashSet<String>>,
     output: Mutex<Output>,
     /// Statuses for the gateway session.
     updates: mpsc::UnboundedSender<agent_message::Body>,
@@ -79,10 +87,13 @@ impl Supervisor {
         let inner = Inner {
             runtime,
             root: data_dir.join("servers"),
+            cache: data_dir.join("cache"),
             statuses: Mutex::default(),
             stops: Mutex::default(),
             halted: Mutex::default(),
             removed: Mutex::default(),
+            backups: Mutex::default(),
+            launching: Mutex::default(),
             output: Mutex::default(),
             updates,
             console,
@@ -114,33 +125,6 @@ impl Supervisor {
         });
     }
 
-    /// Stops the server at once and deletes its data.
-    pub fn remove(&self, id: String) {
-        let supervisor = self.clone();
-        lock(&self.inner.removed).insert(id.clone());
-        tokio::spawn(async move {
-            let result = async {
-                if let Some(runtime) = &supervisor.inner.runtime {
-                    runtime.discard(&id).await?;
-                }
-                let data = supervisor.data(&id)?;
-                if tokio::fs::try_exists(&data).await? {
-                    tokio::fs::remove_dir_all(&data).await?;
-                }
-                let _ = tokio::fs::remove_file(supervisor.marker(&id)?).await;
-                anyhow::Ok(())
-            };
-            match result.await {
-                Ok(()) => {
-                    lock(&supervisor.inner.statuses).remove(&id);
-                    lock(&supervisor.inner.output).forget(&id);
-                    let _ = supervisor.inner.updates.send(status(&id, ServerPhase::Removed, ""));
-                }
-                Err(error) => log(&format!("server {id}: cannot remove: {error:#}")),
-            }
-        });
-    }
-
     async fn adopt(&self) {
         let Some(runtime) = &self.inner.runtime else { return };
         match runtime.running().await {
@@ -159,6 +143,7 @@ impl Supervisor {
 
     async fn run(&self, spec: ServerSpec) -> Result<()> {
         let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
+        let _launch = self.launch(&spec.id)?;
         let phase = self.phase(&spec.id);
         if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online)) {
             return Ok(());

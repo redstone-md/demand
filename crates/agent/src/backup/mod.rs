@@ -1,0 +1,53 @@
+//! Snapshots of server data in the owner's storage: restic repositories written with `rustic_core` through
+//! OpenDAL, straight from this machine. See `docs/domains/storage.md`.
+//!
+//! The agent runs each request in a child process (`demand-agent backup-worker`) at idle priority, so
+//! chunking and compression do not slow a game and their memory goes back to the system afterwards.
+
+mod progress;
+mod repository;
+mod restore;
+pub mod retention;
+mod snapshot;
+mod verify;
+pub mod worker;
+
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use demand_protocol::v1::{BackupRequest, SnapshotList, backup_request, backup_update};
+
+pub use progress::Emit;
+use progress::Reporter;
+use repository::Store;
+
+/// Runs one request and returns its result, or the error as `Error`. `data` is the server's data directory,
+/// `cache` where rustic keeps its local cache.
+pub fn execute(request: &BackupRequest, data: &Path, cache: &Path, emit: Emit) -> backup_update::Body {
+    match run(request, data, cache, emit) {
+        Ok(body) => body,
+        Err(error) => backup_update::Body::Error(format!("{error:#}")),
+    }
+}
+
+fn run(request: &BackupRequest, data: &Path, cache: &Path, emit: Emit) -> Result<backup_update::Body> {
+    let repository = request.repository.as_ref().context("the request names no repository")?;
+    let reporter = Reporter::new(emit);
+    let store = || Store::new(repository, cache, &reporter);
+    Ok(match request.op.as_ref().context("the request names no operation")? {
+        backup_request::Op::Snapshot(op) => {
+            backup_update::Body::Snapshot(snapshot::take(&store, data, &request.server_id, op, &reporter)?)
+        }
+        backup_request::Op::Restore(op) => {
+            restore::restore(store()?, data, op, &reporter)?;
+            backup_update::Body::Done(true)
+        }
+        backup_request::Op::List(_) => {
+            backup_update::Body::Snapshots(SnapshotList { snapshots: restore::list(store()?)? })
+        }
+        backup_request::Op::Check(_) => {
+            repository::check(repository)?;
+            backup_update::Body::Done(true)
+        }
+    })
+}

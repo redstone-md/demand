@@ -9,7 +9,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { repoUrl } from "@/lib/site";
 
 /** Catalogue namespaces of the domain pages; each has `title`, `lead`, `emptyTitle` and `emptyText`. */
-export type DomainNamespace = "libraries" | "storage";
+export type DomainNamespace = "libraries";
 
 interface DomainEmptyPageProps {
   namespace: DomainNamespace;
