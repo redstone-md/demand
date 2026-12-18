@@ -17,6 +17,7 @@
 | [domains/compute.md](domains/compute.md) | cloud adapters, machines, the agent and its runtimes |
 | [domains/storage.md](domains/storage.md) | snapshots with rustic and OpenDAL |
 | [domains/networking.md](domains/networking.md) | edge, addressing, wake handlers, relay |
+| [domains/domains.md](domains/domains.md) | optional DNS records for servers, Cloudflare |
 | [domains/identity.md](domains/identity.md) | users, organisations, roles, share links |
 | [domains/billing.md](domains/billing.md) | budgets, SaaS billing, turtle.ac pool, partners |
 | [adr/](adr/) | architecture decision records |

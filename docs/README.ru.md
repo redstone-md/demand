@@ -19,6 +19,7 @@
 | [domains/compute.md](domains/compute.md) | адаптеры облаков, машины, агент и его рантаймы |
 | [domains/storage.md](domains/storage.md) | снапшоты через rustic и OpenDAL |
 | [domains/networking.md](domains/networking.md) | edge, адреса, пробуждение, ретрансляция |
+| [domains/domains.md](domains/domains.md) | необязательные DNS-записи серверов, Cloudflare |
 | [domains/identity.md](domains/identity.md) | пользователи, организации, роли, ссылки для запуска |
 | [domains/billing.md](domains/billing.md) | бюджеты, оплата в SaaS, пул turtle.ac, партнёры |
 | [adr/](adr/) | архитектурные решения |
