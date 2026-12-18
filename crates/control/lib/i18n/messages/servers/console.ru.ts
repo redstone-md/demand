@@ -51,6 +51,7 @@ export const consoleRu: typeof consoleEn = {
     players: "Игроки",
     playersLabel: "Игроки в сети",
     nobody: "Никого нет",
+    unnamed: "Игра не назвала их имена",
     playersHint: "Считает агент, если игра отвечает; иначе по входам, выходам и команде list.",
     kick: "Выгнать",
     op: "Сделать оператором",

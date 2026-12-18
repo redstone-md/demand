@@ -41,7 +41,7 @@ type Translate = ReturnType<typeof useTranslations<"servers">>;
 function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
   const { egg, memory, ports, idle, machines, cloud, server } = props;
   const choose = egg.images.length > 1;
-  return [
+  const groups: FieldGroup[] = [
     {
       id: "general",
       title: t("sections.general.title"),
@@ -131,6 +131,8 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
       ],
     },
   ];
+  // Only Minecraft Java reports players today; elsewhere the setting could never stop the server.
+  return egg.properties ? groups : groups.filter((group) => group.id !== "sleep");
 }
 
 function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {

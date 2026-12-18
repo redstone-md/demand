@@ -41,7 +41,8 @@ export function PlayersCard({ roster, reported, running, onCommand }: PlayersCar
       </RailCard>
     );
   }
-  const names = reported?.names.length ? reported.names : roster.names;
+  // The game lists only a sample of names, so the console roster fills in the rest.
+  const names = [...new Set([...(reported?.names ?? []), ...roster.names])];
   const online = reported?.online ?? names.length;
   const max = reported?.max ?? roster.max;
   const actions = [
@@ -60,7 +61,7 @@ export function PlayersCard({ roster, reported, running, onCommand }: PlayersCar
           <DropdownMenuLabel>{t("playersLabel")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {names.length === 0 ? (
-            <p className="px-2 py-1.5 text-sm text-muted-foreground">{t("nobody")}</p>
+            <p className="px-2 py-1.5 text-sm text-muted-foreground">{online > 0 ? t("unnamed") : t("nobody")}</p>
           ) : (
             names.map((name) => (
               <DropdownMenuSub key={name}>

@@ -53,7 +53,9 @@ impl PlayersView {
     pub fn of(server: &Server, machines: &MachineService, idle: &IdleService) -> Option<Self> {
         let players = machines.live().players_of(server.machine_id.as_deref()?, &server.id)?;
         let online = current_count(Some(&players), now_ms())?;
-        Some(Self { online, max: players.max, names: players.names, sleeps_at: idle.sleeps_at(server) })
+        // The idle clock clears on its next tick; a player already here means no countdown now.
+        let sleeps_at = if online == 0 { idle.sleeps_at(server) } else { None };
+        Some(Self { online, max: players.max, names: players.names, sleeps_at })
     }
 }
 

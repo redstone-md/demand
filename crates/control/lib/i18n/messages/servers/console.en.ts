@@ -49,6 +49,7 @@ export const consoleEn = {
     players: "Players",
     playersLabel: "Online players",
     nobody: "Nobody online",
+    unnamed: "The game did not list their names",
     playersHint: "Counted by the agent when the game answers; otherwise read from joins, leaves and the list command.",
     kick: "Kick",
     op: "Make operator",
