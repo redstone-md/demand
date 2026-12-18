@@ -84,6 +84,31 @@ on the host. CPU, memory and disk are the host's, but the machine page shows
 the container's OS (Alpine) and no busy programs, because the agent sees only
 its own processes.
 
+### Panel and bridge on one host
+
+A small VPS can run the panel and be the bridge for servers that run on cloud
+VMs ([lifecycle.md](domains/lifecycle.md#on-demand)). The Compose `agent`
+profile cannot be the bridge: its container publishes no bridge ports. Run the
+agent with the host's network instead, next to the Compose stack:
+
+```bash
+docker run -d --name demand-agent --restart unless-stopped --network host \
+  --hostname bridge -v /var/run/docker.sock:/var/run/docker.sock \
+  -v /var/lib/demand-agent:/var/lib/demand-agent \
+  -e DEMAND_GATEWAY=https://127.0.0.1:8443 -e DEMAND_JOIN_TOKEN=dmd1_... \
+  ghcr.io/redstone-md/demand-agent
+```
+
+- Set `APP_URL` and `GATEWAY_URL` to the VPS's public name, so cloud VMs can
+  download the agent and dial the gateway.
+- Open the bridge's game ports and the link port 8444 in the VPS firewall.
+- The gateway sees this agent at `127.0.0.1`: type the VPS's public address in
+  each server's Bridge form.
+- Do not offer this machine to automatic placement unless a server fits next
+  to the panel ([compute.md](domains/compute.md#own-machines-for-automatic-placement)).
+
+This layout is not verified end to end yet.
+
 ## Unraid
 
 `deploy/unraid/demand.xml` (control plane) and

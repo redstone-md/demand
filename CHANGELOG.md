@@ -7,6 +7,29 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- On demand: a per-server idle policy, `sleep` or `release`. `release`, the
+  default for automatic servers with a backup target and refused without one,
+  stops the idle server, backs it up, waits for the verified snapshot, then
+  deletes the cloud machine with its disk and clears the assignment; a failed
+  backup (quota, drive token, network) keeps the machine asleep and says why.
+  A Start or a bridge knock on a server without a machine wakes it: an own
+  machine or the cheapest affordable cloud machine, wait for the agent,
+  restore the latest snapshot, start. One wake runs per server; stages are
+  timed in the console and an On demand tile. A wake cut short by a restart is
+  redone on the same machine before the server starts. See
+  `docs/domains/lifecycle.md`.
+- Bridges: **Create a machine when a player connects**, off by default, lets
+  a knock run that wake; Minecraft players see "Starting — rejoin in about N
+  min" (`BridgeSpec.starting_minutes`, field 9), other games are dropped until
+  it is nearly up.
+- Machines: own machines can be offered to automatic placement. They are
+  used before any cloud, at price 0, least loaded first, with free memory
+  measured from the heartbeat; the quote shows "Your machine X, free". Own
+  machines are never deleted.
+- New columns `servers.idle_policy`, `servers.restore_pending`,
+  `machines.auto_placement` and `server_bridges.create_machine`, each in a new
+  migration.
+
 - Bridges: an optional Bridge section in a server's settings makes one of the
   owner's online machines listen on a public port for that server and relay
   TCP, UDP or both to it. The game machine's agent dials out and keeps 1 to 4
@@ -179,6 +202,11 @@ and [Semantic Versioning](https://semver.org/).
   deployment, roadmap and the first seven ADRs.
 
 ### Changed
+
+- Starting an automatic server, by the owner or a bridge, skips clouds whose
+  entered credits are used up or expired, and is refused when none is left.
+- A restore writes the egg's installed marker, so the installer no longer runs
+  over restored files on a new machine.
 
 - The top bar of signed-in pages is opaque with a bottom rule and shows the
   current page as breadcrumbs, instead of an empty translucent strip that
