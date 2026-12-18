@@ -23,20 +23,16 @@ struct BackupsPage {
 #[model]
 pub struct SaveServerBackups {
     pub id: String,
-    #[serde(default)]
-    pub target_id: String,
-    #[serde(default)]
-    pub keep_snapshots: String,
+    pub target_id: Option<String>,
+    pub keep_snapshots: Option<String>,
     /// A checkbox: present when on.
-    #[serde(default)]
     pub after_stop: Option<String>,
 }
 
 #[model]
 pub struct ListServerSnapshots {
     pub id: String,
-    #[serde(default)]
-    pub fresh: bool,
+    pub fresh: Option<bool>,
 }
 
 #[model]
@@ -64,8 +60,8 @@ async fn backups(ctx: Ctx) -> Result<BackupsPage> {
 async fn save_server_backups(ctx: Ctx, input: SaveServerBackups) -> Result<Notice> {
     let server = backup_server(&ctx, &input.id).await?;
     let draft = PolicyDraft {
-        target_id: input.target_id,
-        keep_snapshots: input.keep_snapshots,
+        target_id: input.target_id.unwrap_or_default(),
+        keep_snapshots: input.keep_snapshots.unwrap_or_default(),
         after_stop: input.after_stop.is_some_and(|value| value != "off" && value != "false"),
     };
     ctx.state::<Storage>().service()?.save_policy(&server, draft).await?;
@@ -76,7 +72,7 @@ async fn save_server_backups(ctx: Ctx, input: SaveServerBackups) -> Result<Notic
 #[action(guard = signed_in)]
 async fn list_server_snapshots(ctx: Ctx, input: ListServerSnapshots) -> Result<ServerSnapshots> {
     let server = backup_server(&ctx, &input.id).await?;
-    let snapshots = ctx.state::<Storage>().service()?.snapshots(&server, input.fresh).await?;
+    let snapshots = ctx.state::<Storage>().service()?.snapshots(&server, input.fresh.unwrap_or(false)).await?;
     Ok(ServerSnapshots { snapshots })
 }
 

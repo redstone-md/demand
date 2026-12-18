@@ -19,20 +19,13 @@ struct StoragePage {
 pub struct AddStorageTarget {
     pub kind: String,
     pub name: String,
-    #[serde(default)]
-    pub endpoint: String,
-    #[serde(default)]
-    pub region: String,
-    #[serde(default)]
-    pub bucket: String,
-    #[serde(default)]
-    pub prefix: String,
-    #[serde(default)]
-    pub access_key_id: String,
-    #[serde(default)]
-    pub secret: String,
-    #[serde(default)]
-    pub path: String,
+    pub endpoint: Option<String>,
+    pub region: Option<String>,
+    pub bucket: Option<String>,
+    pub prefix: Option<String>,
+    pub access_key_id: Option<String>,
+    pub secret: Option<String>,
+    pub path: Option<String>,
 }
 
 #[model]
@@ -53,13 +46,13 @@ async fn add_storage_target(ctx: Ctx, input: AddStorageTarget) -> Result<Notice>
     let draft = TargetDraft {
         kind: input.kind,
         name: input.name,
-        endpoint: input.endpoint,
-        region: input.region,
-        bucket: input.bucket,
-        prefix: input.prefix,
-        access_key_id: input.access_key_id,
-        secret: input.secret,
-        path: input.path,
+        endpoint: input.endpoint.unwrap_or_default(),
+        region: input.region.unwrap_or_default(),
+        bucket: input.bucket.unwrap_or_default(),
+        prefix: input.prefix.unwrap_or_default(),
+        access_key_id: input.access_key_id.unwrap_or_default(),
+        secret: input.secret.unwrap_or_default(),
+        path: input.path.unwrap_or_default(),
     };
     let target = ctx.state::<Storage>().service()?.add_target(&owner, draft).await?;
     ctx.revalidate_path("/storage");

@@ -17,8 +17,7 @@ pub struct BackupServerId {
 pub struct RestoreServer {
     pub id: String,
     /// Empty for the latest snapshot.
-    #[serde(default)]
-    pub snapshot_id: String,
+    pub snapshot_id: Option<String>,
 }
 
 #[model]
@@ -39,7 +38,7 @@ async fn back_up_server(ctx: Ctx, input: BackupServerId) -> Result<BackupJob> {
 
 #[action(guard = signed_in)]
 async fn restore_server(ctx: Ctx, input: RestoreServer) -> Result<BackupJob> {
-    let snapshot = Some(input.snapshot_id.trim().to_owned()).filter(|id| !id.is_empty());
+    let snapshot = input.snapshot_id.map(|id| id.trim().to_owned()).filter(|id| !id.is_empty());
     if snapshot.as_ref().is_some_and(|id| !id.chars().all(|c| c.is_ascii_hexdigit())) {
         return Err(Error::bad_request("Choose a snapshot from the list."));
     }
