@@ -1,6 +1,6 @@
 import { removeServerDomain, saveServerDomain, type DomainPanel, type DomainStatus } from "@volt/api";
 import { Globe, Loader2, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 import { useRouter } from "volt-rs/navigation";
@@ -33,6 +33,13 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
   const [busy, setBusy] = useState<"save" | "remove" | null>(null);
   const [error, setError] = useState<{ text?: string; name: boolean }>();
   const errorId = `${id}-error`;
+  // Zones can arrive or go after a refresh; a picked zone that is gone falls back to a listed one, and the typed name
+  // stays as it is.
+  useEffect(() => {
+    if (panel.zones.some((choice) => choice.id === zoneId)) return;
+    const saved = panel.zones.find((choice) => choice.id === current?.zoneId);
+    setZoneId(saved?.id ?? panel.zones[0]?.id ?? "");
+  }, [panel.zones, zoneId, current?.zoneId]);
   const zone = panel.zones.find((choice) => choice.id === zoneId);
   const records = zone && name.trim() ? previewRecords(name, zone.name, panel.ip ?? null, panel.port, panel.services) : [];
 

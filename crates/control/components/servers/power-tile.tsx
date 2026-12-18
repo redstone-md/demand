@@ -36,7 +36,7 @@ export function PowerTile(props: { server: ServerView; machines: MachineChoice[]
         </>
       ) : (
         <>
-          {server.machineId ? (
+          {connect || server.machineId ? (
             <div className="grid gap-1">
               <p className="text-sm text-muted-foreground">{t("address")}</p>
               <p className="font-mono text-sm font-medium break-all">

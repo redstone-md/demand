@@ -25,6 +25,9 @@ export function ConnectZoneTile() {
   const [busy, setBusy] = useState<"verify" | "connect" | null>(null);
   const [error, setError] = useState<string>();
   const zoneSelect = useRef<HTMLSelectElement>(null);
+  // The token as typed now, so an answer for a token that was edited meanwhile is dropped.
+  const current = useRef(token);
+  current.current = token;
   const errorId = `${id}-error`;
   // After the check, keyboard and screen reader users land on the picker that just appeared.
   useEffect(() => {
@@ -32,13 +35,16 @@ export function ConnectZoneTile() {
   }, [zones]);
 
   const verify = async () => {
+    const sent = token;
     setBusy("verify");
     setError(undefined);
     try {
-      const result = await listDnsZones({ provider: PROVIDER, token });
+      const result = await listDnsZones({ provider: PROVIDER, token: sent });
+      if (current.current !== sent) return;
       setZones(result.zones);
       setZoneId(result.zones[0]?.id ?? "");
     } catch (failure) {
+      if (current.current !== sent) return;
       setZones(null);
       setError(actionMessage(failure, "token"));
     } finally {
@@ -77,6 +83,7 @@ export function ConnectZoneTile() {
           type="password"
           autoComplete="off"
           value={token}
+          readOnly={busy !== null}
           aria-invalid={error && zones === null ? true : undefined}
           aria-describedby={[`${id}-token-hint`, error && zones === null ? errorId : ""].filter(Boolean).join(" ")}
           onChange={(event) => {

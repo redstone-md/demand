@@ -1,5 +1,5 @@
 import { removeDnsZone, type ZoneView } from "@volt/api";
-import { Globe, Trash2 } from "lucide-react";
+import { Globe, KeyRound, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
@@ -9,13 +9,16 @@ import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-/** One connected zone: its provider, how many servers are named in it, and removal. A zone servers use is removed
+import { ReplaceTokenDialog } from "./replace-token-dialog";
+
+/** One connected zone: its provider, how many servers are named in it, its token and removal. A zone servers use is removed
  * only together with their records, which the dialog says. */
 export function ZoneCard({ zone }: { zone: ZoneView }) {
   const t = useTranslations("domains");
   const locale = useLocale();
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const added = new Date(zone.createdAt * 1000).toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
@@ -51,10 +54,16 @@ export function ZoneCard({ zone }: { zone: ZoneView }) {
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-4">
         <span className="text-xs text-muted-foreground">{t("added", { date: added })}</span>
-        <Button size="sm" variant="ghost" className="text-danger hover:bg-destructive/15" onClick={() => setConfirm(true)}>
-          <Trash2 /> {t("remove")}
-        </Button>
+        <div className="flex flex-wrap gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setReplacing(true)}>
+            <KeyRound /> {t("replace.open")}
+          </Button>
+          <Button size="sm" variant="ghost" className="text-danger hover:bg-destructive/15" onClick={() => setConfirm(true)}>
+            <Trash2 /> {t("remove")}
+          </Button>
+        </div>
       </div>
+      <ReplaceTokenDialog zone={zone} open={replacing} onClose={() => setReplacing(false)} />
       <ConfirmDialog
         open={confirm}
         title={t("removeTitle", { name: zone.name })}
