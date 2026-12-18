@@ -17,7 +17,7 @@
 ## 2. Wake and reach
 
 - Edge with `minecraft`, `bedrock` and `first-contact` wake handlers.
-- Google Drive, Dropbox, OneDrive.
+- SFTP storage; Box and Mega once OpenDAL supports them.
 - More clouds: GCP, Hetzner, Yandex Cloud; then Azure and Oracle.
 - Full egg catalog import with overlays for the most played games.
 - Budgets with credit projection.

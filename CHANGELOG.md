@@ -7,6 +7,21 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Cloud drives for backups: Google Drive, Dropbox, OneDrive and Yandex Disk
+  connect from the Storage page with OAuth 2.0 and PKCE. Refresh tokens are
+  sealed with the master key; agents get a short-lived access token per job.
+  Each drive needs the operator's app in `<DRIVE>_CLIENT_ID` and
+  `<DRIVE>_CLIENT_SECRET`; without them it is shown disabled.
+- Demand storage: with `DEMAND_STORAGE_BUCKET` and its keys set, every
+  account gets a built-in target under `<bucket>/<account id>/` with a quota
+  (`DEMAND_STORAGE_QUOTA_GB`, default 5). Backups are refused once it is
+  full, with a hint to connect the user's own cloud.
+- Storage space: each target on the Storage page shows used and free space
+  from the drive's API, the local disk or the Demand storage quota, and what
+  Demand's repositories take; a backup that is known not to fit is refused.
+- Recovery kit: a JSON download per target and per server with the
+  repository locations and passwords, and no storage credentials, for
+  restoring without Demand.
 - Backups: a Storage page to add S3-compatible or local-disk targets, test
   them and remove them, with secrets sealed by the master key; a Backups tab
   on each server to pick a target, the number of snapshots to keep (default

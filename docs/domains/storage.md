@@ -11,6 +11,7 @@ control host.
 | [`rustic_core`](https://github.com/rustic-rs/rustic_core) 0.14 | restic-compatible repository: chunking, deduplication, zstd, encryption, `forget` and `prune` |
 | [`rustic_backend`](https://github.com/rustic-rs/rustic_core) 0.8 | rustic's backend over OpenDAL, built with only the `opendal` feature |
 | [`opendal`](https://github.com/apache/opendal) 0.59 | one API over the storage services below; `rustic_backend` pins this version |
+| [`oauth2`](https://crates.io/crates/oauth2) 5 | the control plane's authorization code flow with PKCE and token refresh for cloud drives |
 
 The repository format is restic's, so an owner can restore with the `restic`
 or `rustic` CLI and the exported password, without Demand.
@@ -21,15 +22,112 @@ or `rustic` CLI and the exported password, without Demand.
 |---|---|---|---|
 | Amazon S3 and S3-compatible: Cloudflare R2, Backblaze B2, MinIO, Yandex Object Storage, Wasabi | `s3` | access key | done |
 | Local disk or NAS share on the machine | `fs` | none | done |
-| Google Drive | `gdrive` | OAuth | planned |
-| Dropbox | `dropbox` | OAuth | planned |
-| OneDrive | `onedrive` | OAuth | planned |
+| Google Drive | `gdrive` | OAuth | done |
+| Dropbox | `dropbox` | OAuth | done |
+| OneDrive | `onedrive` | OAuth | done |
+| Yandex Disk | `yandex-disk` | OAuth | done |
+| Demand storage (the operator's bucket) | `s3` | operator's keys | done |
 | SFTP | `sftp` | key | planned |
+| Box, Mega | none in OpenDAL 0.59 | OAuth | planned |
 
-Targets are added on the Storage page. Their secrets (the S3 secret key) are
-sealed with the master key, like cloud keys, and are never sent back to the
-browser. **Test** writes, reads and deletes a small file under
-`<root>/.demand-check` from one of the owner's online machines.
+Targets are added on the Storage page. Their secrets (the S3 secret key, a
+drive's refresh token) are sealed with the master key, like cloud keys, and
+are never sent back to the browser. **Test** writes, reads and deletes a small
+file under `<root>/.demand-check` from one of the owner's online machines.
+
+## Cloud drives
+
+The Storage page lists Google Drive, Dropbox, OneDrive and Yandex Disk.
+**Connect** runs the OAuth 2.0 authorization code flow with PKCE (the
+[`oauth2`](https://crates.io/crates/oauth2) crate, as sign-in does):
+
+1. `GET /storage/oauth/<drive>` (signed in) creates the PKCE verifier and a
+   random `state`, keeps both with the account id in an encrypted cookie for
+   10 minutes, and redirects to the provider's consent page.
+2. The provider redirects to `/storage/oauth/<drive>/callback`. The callback
+   requires the same signed-in account, the same drive and the same `state`;
+   otherwise it refuses.
+3. The code and verifier are traded for tokens. Without a refresh token the
+   drive is refused. The refresh token is sealed with the master key and
+   stored as the target's secret; the target is named after the provider and
+   writes under the folder below.
+
+Before each job (backup, restore, test, snapshot list) the control plane
+trades the refresh token for an access token, reusing one only while it has
+30 minutes left, and sends the agent `OAuthLocation { service, root,
+access_token }`. The agent opens OpenDAL with `root` and `access_token` only;
+it never sees the refresh token or the client secret. A refresh token the
+provider rotates (Microsoft, Yandex) is sealed and stored again.
+
+Each operator registers their own app per provider and sets
+`<PREFIX>_CLIENT_ID` and `<PREFIX>_CLIENT_SECRET`
+([configuration](../configuration.md)). A drive without them is shown
+disabled; admins see the variables and the redirect URI to register, which is
+always `$APP_URL/storage/oauth/<drive>/callback`.
+
+| Drive | Prefix | Register at | Scopes | Folder |
+|---|---|---|---|---|
+| Google Drive | `GDRIVE` | Google Cloud console: OAuth client, type "Web application"; enable the Drive API | `drive.file` (only files the app created) | `Demand/` |
+| Dropbox | `DROPBOX` | Dropbox App Console: scoped app, access "App folder"; permissions `files.metadata.read`, `files.content.read`, `files.content.write`, `account_info.read` | the same | the app folder, `Apps/<app name>/` |
+| OneDrive | `ONEDRIVE` | Microsoft Entra admin center: app registration for "personal Microsoft accounts and organizational directories", platform "Web", a client secret | `Files.ReadWrite offline_access` | `Demand/` |
+| Yandex Disk | `YANDEX_DISK` | oauth.yandex.com: app for "Web services" | `cloud_api:disk.read`, `cloud_api:disk.write`, `cloud_api:disk.info`, chosen in the app | `Demand/` |
+
+OneDrive and Yandex Disk use whole-drive scopes rather than
+`Files.ReadWrite.AppFolder` and `cloud_api:disk.app_folder`: OpenDAL 0.59
+addresses OneDrive paths as `/me/drive/root:` and Yandex Disk paths as
+`disk:/`, which app-folder tokens cannot reach. Demand only writes under
+`Demand/`.
+
+Known limit: a job that runs longer than its access token lives (an hour for
+Google and Microsoft, four for Dropbox) fails when the token expires. Jobs
+start with at least 30 minutes left.
+
+## Demand storage
+
+When the operator sets `DEMAND_STORAGE_BUCKET` and its keys, every account
+gets a target named "Demand storage", listed first on the Storage page and
+offered by default on a server's Backups tab until the server's settings are
+saved. It cannot be deleted. Repositories live at
+`<bucket>/<account id>/<server id>`. Self-hosted instances without these
+variables have no such target.
+
+Each account may use `DEMAND_STORAGE_QUOTA_GB` (default 5). Usage is the sum
+of the repository sizes the agent reports: after every job the control plane
+lists the server's snapshots, and the agent adds the size of the repository's
+packs. Sizes are stored per target and server in `storage_usage`, and a
+server that moves to other storage still counts until its old repository is
+removed by hand. A backup is refused once the account's usage reaches the
+quota, or when the server's largest known snapshot addition would not fit;
+the error and the Storage page suggest keeping fewer snapshots or connecting
+the user's own cloud.
+
+Known limit: the agent receives the bucket's keys, not credentials scoped to
+the account's prefix. Without STS, S3 has no short-lived per-prefix
+credentials; a machine could read or delete other accounts' repositories.
+Their contents stay encrypted with per-server passwords the machine does not
+have. Scoped credentials (STS `AssumeRole` with a session policy, or R2
+temporary credentials) are planned.
+
+## Space
+
+The Storage page shows used and free space for each target, cached for five
+minutes and dropped after each job:
+
+| Kind | Source |
+|---|---|
+| Google Drive | `about.get` `storageQuota` (`limit`, `usage`); no limit on unlimited plans |
+| Dropbox | `users/get_space_usage` (`used`, `allocation.allocated`) |
+| OneDrive | `GET /me/drive` `quota` (`total`, `used`, `remaining`) |
+| Yandex Disk | `GET /v1/disk` (`total_space`, `used_space`) |
+| S3 | no quota; only the size of Demand's repositories |
+| Local disk | the disk under the folder, as the agent reports it with each snapshot list |
+| Demand storage | the account's usage out of its quota |
+
+The control plane calls the drive APIs itself with an access token. Every
+target also shows what Demand's repositories take. Before a backup the
+control plane refuses when the known free space is lower than the largest
+amount any known snapshot of the server added; without such an estimate, or
+without a known free space, it does not check.
 
 ### S3 settings
 
@@ -105,10 +203,49 @@ be stopped and its machine connected. The agent restores into
 `<data>.previous` until the swap succeeds; on failure the old data is put
 back.
 
+## Recovery kit
+
+**Download recovery kit**, on each target of the Storage page and on a
+server's Backups tab, saves a JSON file. With it and access to the storage,
+backups can be restored without Demand, with `restic` or `rustic`, or a
+future standalone tool. It holds repository passwords, so keep it safe; it
+never holds S3 secret keys, OAuth tokens or client secrets.
+
+```json
+{
+  "format": "demand-recovery-kit",
+  "version": 1,
+  "createdAt": 1797592669,
+  "target": {
+    "name": "R2",
+    "kind": "s3",
+    "service": "s3",
+    "endpoint": "https://<account>.r2.cloudflarestorage.com",
+    "region": "auto",
+    "bucket": "games",
+    "root": "demand"
+  },
+  "servers": [
+    { "serverId": "0193…", "serverName": "Survival", "repository": "demand/0193…", "password": "…" }
+  ]
+}
+```
+
+- `version` grows when readers must change; fields are only added otherwise.
+- `target.kind` is `s3`, `local`, `gdrive`, `dropbox`, `onedrive`,
+  `yandexDisk` or `managed`; `target.service` is the OpenDAL service that
+  reads it (`s3`, `fs`, `gdrive`, `dropbox`, `onedrive`, `yandex-disk`).
+- `endpoint`, `region` and `bucket` appear for S3 and Demand storage only.
+- `root` is the folder that holds the repositories: the bucket prefix, the
+  absolute local folder, the drive folder, or the account id in Demand
+  storage. `repository` is the server's repository from the storage's root.
+- The target's kit lists every server that backs up to it; the server's kit
+  lists that server only.
+
 ## Planned
 
-- Google Drive, Dropbox, OneDrive and SFTP targets, with OAuth tokens sealed
-  and refreshed by the control plane and a short-lived token per job.
+- SFTP targets; Box and Mega once OpenDAL has services for them.
+- Per-prefix short-lived credentials for Demand storage.
 - Online snapshots for eggs with `online_snapshot`.
 - Restore on start for cold cloud machines, and VM deletion only after a
   verified snapshot.
