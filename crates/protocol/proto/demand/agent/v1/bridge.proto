@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package demand.agent.v1;
+
+// Every bridge a machine serves. Each message replaces the previous set: a server missing from it has its
+// listeners closed. Sent after Welcome and whenever a bridged server, its state or its upstream changes.
+message BridgeSet {
+  repeated BridgeSpec bridges = 1;
+  // Port the bridge accepts reverse tunnels on; 0 when no bridge in the set uses a tunnel.
+  uint32 tunnel_port = 2;
+  // Server certificate chain and key for the tunnel listener, PEM, issued by the gateway authority for
+  // `bridge_server_name(machine id)`. Empty when `tunnel_port` is 0.
+  string tunnel_certificate_pem = 3;
+  string tunnel_key_pem = 4;
+}
+
+// One server reachable through this machine. The bridge listens only on `listen_port`, and only forwards
+// to this server's upstream: it never relays to an address a player names.
+message BridgeSpec {
+  string server_id = 1;
+  uint32 listen_port = 2;
+  BridgeTransport transport = 3;
+  oneof upstream {
+    DirectUpstream direct = 4;
+    TunnelUpstream tunnel = 5;
+  }
+  BridgeState state = 6;
+  // How the bridge answers while the server sleeps.
+  BridgeGame game = 7;
+}
+
+enum BridgeTransport {
+  BRIDGE_TRANSPORT_UNSPECIFIED = 0;
+  BRIDGE_TRANSPORT_TCP = 1;
+  BRIDGE_TRANSPORT_UDP = 2;
+  BRIDGE_TRANSPORT_TCP_UDP = 3;
+}
+
+enum BridgeState {
+  BRIDGE_STATE_UNSPECIFIED = 0;
+  // Not running: a connection asks control to start it.
+  BRIDGE_STATE_SLEEPING = 1;
+  // Being installed or started, or its machine is waking: connections are turned away without a new start.
+  BRIDGE_STATE_STARTING = 2;
+  // Online: connections are forwarded.
+  BRIDGE_STATE_RUNNING = 3;
+}
+
+enum BridgeGame {
+  // Any TCP or UDP game: the first connection or packet starts the server.
+  BRIDGE_GAME_GENERIC = 0;
+  // Minecraft Java: the bridge answers the Server List Ping and turns logins away with a message.
+  BRIDGE_GAME_MINECRAFT_JAVA = 1;
+}
+
+// The game host has an address the bridge can reach.
+message DirectUpstream {
+  string host = 1;
+  uint32 port = 2;
+}
+
+// The game host dials the bridge; only an agent with this client certificate may serve the server.
+message TunnelUpstream {
+  // SHA-256 of the host machine's certificate DER, lowercase hex.
+  string host_certificate_sha256 = 1;
+}
+
+// Every reverse tunnel this machine keeps open to bridges; each message replaces the previous set.
+message TunnelSet {
+  repeated TunnelSpec tunnels = 1;
+}
+
+// A server on this machine that players reach through a bridge that cannot dial it.
+message TunnelSpec {
+  string server_id = 1;
+  // host:port of the bridge's tunnel listener.
+  string bridge_address = 2;
+  // The DNS name the bridge's tunnel certificate must carry.
+  string bridge_name = 3;
+  // The game's port on this machine.
+  uint32 local_port = 4;
+}
+
+// Sent by a bridge when a player knocks on a sleeping server. Control starts it only if this machine is
+// the server's bridge, and at most once a minute.
+message WakeRequest {
+  string server_id = 1;
+}

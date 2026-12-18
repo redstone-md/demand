@@ -3,6 +3,7 @@ syntax = "proto3";
 package demand.agent.v1;
 
 import "demand/agent/v1/backup.proto";
+import "demand/agent/v1/bridge.proto";
 
 // The control plane's side of agent connections. The agent always dials out.
 service Gateway {
@@ -38,6 +39,7 @@ message AgentMessage {
     FileReply file_reply = 5;
     PlayerCount player_count = 6;
     BackupUpdate backup_update = 7;
+    WakeRequest wake_request = 8;
   }
 }
 
@@ -101,6 +103,8 @@ message ControlMessage {
     ConsoleInput console_input = 5;
     FileRequest file_request = 6;
     BackupRequest backup_request = 7;
+    BridgeSet bridge_set = 8;
+    TunnelSet tunnel_set = 9;
   }
 }
 
