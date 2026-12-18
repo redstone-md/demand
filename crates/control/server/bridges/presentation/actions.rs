@@ -25,6 +25,9 @@ pub struct UpdateServerBridge {
     pub proxy_protocol: String,
     #[serde(default)]
     pub public_host: String,
+    /// "on" or empty.
+    #[serde(default)]
+    pub create_machine: String,
 }
 
 #[action(guard = signed_in)]
@@ -36,6 +39,7 @@ async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Not
         transport: input.transport,
         links: input.links,
         proxy_protocol: input.proxy_protocol == "on",
+        create_machine: input.create_machine == "on",
         public_host: input.public_host,
     };
     let bridge = ctx.state::<Bridges>().service.configure(&server, draft).await?;

@@ -80,7 +80,10 @@ addresses OneDrive paths as `/me/drive/root:` and Yandex Disk paths as
 
 Known limit: a job that runs longer than its access token lives (an hour for
 Google and Microsoft, four for Dropbox) fails when the token expires. Jobs
-start with at least 30 minutes left.
+start with at least 30 minutes left. Every job, including the backup of a
+release and the restore of a wake ([lifecycle.md](lifecycle.md#on-demand)),
+asks for a token when it is queued, so a restore after days of sleep gets a
+fresh one. A release whose backup fails this way keeps the machine.
 
 ## Demand storage
 
@@ -232,7 +235,10 @@ On the machine:
 ## Restore
 
 The owner picks a snapshot on the Backups tab and confirms; the server must
-be stopped and its machine connected. The agent restores into
+be stopped and its machine connected. A wake restores the latest snapshot by
+itself once the new machine's agent is connected. After the swap the agent
+writes the `<data>.installed` marker, so the egg's installer does not run over
+the restored files. The agent restores into
 `<data>.restoring`, then swaps it in and keeps the old directory as
 `<data>.previous` until the swap succeeds; on failure the old data is put
 back.

@@ -118,6 +118,29 @@ impl CloudService {
     }
 }
 
+impl CloudService {
+    /// The quotes of accounts that may still spend: an account whose entered credits are used up or expired
+    /// is skipped, so an automatic start never runs past the budget the owner set. Accounts without
+    /// credits entered are not capped.
+    pub async fn affordable(&self, owner_id: &str) -> Result<Vec<super::Quote>> {
+        let quotes = self.quotes(owner_id).await?;
+        let spending = self.spending(owner_id).await?;
+        let spent = |account_id: &str| {
+            spending
+                .accounts
+                .iter()
+                .any(|spend| spend.account_id == account_id && spend.left.is_some_and(|left| left <= 0.0))
+        };
+        let (affordable, spent): (Vec<_>, Vec<_>) = quotes.into_iter().partition(|quote| !spent(&quote.account_id));
+        if affordable.is_empty() && !spent.is_empty() {
+            return Err(voltrs::Error::bad_request(
+                "The credits you entered for your clouds are used up or expired. Enter new credits on the Clouds page.",
+            ));
+        }
+        Ok(affordable)
+    }
+}
+
 /// The end of the given day, UTC, or `None` for an empty field.
 fn expiry(value: &str) -> Result<Option<i64>> {
     let value = value.trim();

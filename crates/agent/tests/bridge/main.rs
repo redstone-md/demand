@@ -40,6 +40,7 @@ async fn a_sleeping_server_is_woken_by_a_connection_that_is_forwarded_once_it_ru
         })),
         state: state.into(),
         game: BridgeGame::Generic.into(),
+        starting_minutes: 0,
     };
     let (bridges, mut wakes) = Bridges::new(String::new(), ProxiedPorts::default());
     bridges.apply(BridgeSet { bridges: vec![spec(BridgeState::Sleeping)], ..Default::default() }).await;

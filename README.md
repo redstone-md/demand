@@ -27,10 +27,10 @@ or use the hosted version.
 ## Features
 
 - **Any game from an egg:** Minecraft vanilla and modded, SteamCMD games, TeamSpeak and Mumble, from Pterodactyl and Pelican eggs without changes.
-- **Pay only for play time:** the server sleeps after the last player leaves and in cold mode its cloud VM is deleted until the next session.
+- **Pay only for play time:** the server sleeps after the last player leaves, or backs up to your drive and deletes its cloud VM; the next player who connects creates a VM, restores the backup and plays.
 - **Wake on join:** Minecraft players see "Sleeping — join to start" and the server starts when they connect.
 - **Bridges:** an always-on machine such as an Oracle Always Free VM gives a server a stable public address, relays to a home machine over a few multiplexed mTLS links with PROXY protocol v2, and wakes the server when a player connects.
-- **Your clouds and your machines:** GCP, Azure, AWS, Yandex Cloud, Hetzner and others with your own credits, or a home PC, NAS or VPS.
+- **Your clouds and your machines:** GCP, Azure, AWS, Yandex Cloud, Hetzner and others with your own credits, or a home PC, NAS or VPS; your own machines are used first, for free.
 - **Plugins and mods from Modrinth:** search, install with dependencies, update, turn off and remove them from the server's page; each download is checked against its hash.
 - **Backups where you want them:** encrypted restic-compatible snapshots after each stop and on demand, to S3, R2, B2, MinIO, a local disk, Google Drive, Dropbox, OneDrive, Yandex Disk or the included Demand storage; SFTP comes next.
 - **Restore without Demand:** `demand-restore` brings a server's backups back from its recovery kit and your storage, even if the Demand instance or its host is gone.
@@ -43,8 +43,8 @@ or use the hosted version.
 
 Early development. The control plane runs accounts, the game catalogue and
 server settings; machines enrol with `demand-agent` and run games in Docker,
-and AWS machines are created from the console, sleep when idle and wake on
-start. Snapshots go to S3-compatible storage or a local disk and restore
+and AWS machines are created from the console, sleep or are deleted after a
+backup when idle, and are created again when a player connects. Snapshots go to S3-compatible storage or a local disk and restore
 from the server's page. The edge comes next, following the
 [roadmap](docs/roadmap.md). The architecture is in [docs/](docs/).
 

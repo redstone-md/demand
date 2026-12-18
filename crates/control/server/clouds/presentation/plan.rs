@@ -1,10 +1,23 @@
-//! Prices and spending as pages show them: the quotes of automatic placement and the owner's credits.
+//! Prices and spending as pages show them: where automatic placement would put a server (an own machine
+//! for free, else a cloud quote) and the owner's credits.
 
 use voltrs::prelude::*;
 
 use crate::clouds::Clouds;
 use crate::clouds::application::{OVERHEAD_MB, Quote, Spending};
 use crate::clouds::domain::CloudProvider;
+use crate::machines::Machines;
+use crate::servers::Servers;
+
+/// One of the owner's own machines offered to automatic placement; it costs nothing.
+#[model]
+pub struct OwnMachineView {
+    pub machine_id: String,
+    pub name: String,
+    pub total_mb: u32,
+    /// What is left for a new server after the system and the servers already placed there.
+    pub free_mb: u32,
+}
 
 /// A machine type in one of the owner's accounts, with its estimated price in US dollars.
 #[model]
@@ -40,22 +53,46 @@ impl QuoteView {
 /// What the server forms need to show the machine automatic placement picks and what it costs.
 #[model]
 pub struct CloudPlan {
-    /// Cheapest first.
+    /// Picked first, the least loaded that fits; empty when none is offered and online.
+    pub own: Vec<OwnMachineView>,
+    /// Cheapest first, without accounts whose entered credits are used up.
     pub quotes: Vec<QuoteView>,
     /// Memory a machine needs beside the server's.
     pub overhead_mb: u32,
 }
 
-/// The owner's automatic placement options, or `None` without cloud accounts or with clouds off.
+/// The owner's automatic placement options, or `None` with neither an own machine offered nor a cloud.
 pub async fn plan(ctx: &Ctx, owner_id: &str) -> Result<Option<CloudPlan>> {
-    let Some(service) = ctx.state::<Clouds>().service.clone() else { return Ok(None) };
-    let quotes = service.quotes(owner_id).await?;
-    if quotes.is_empty() {
+    let fleet = &ctx.state::<Machines>().service;
+    let own: Vec<OwnMachineView> = ctx
+        .state::<Servers>()
+        .service
+        .own_capacity(owner_id, None, fleet)
+        .await?
+        .into_iter()
+        .map(|machine| OwnMachineView {
+            free_mb: machine.free_mb(),
+            machine_id: machine.machine_id,
+            name: machine.name,
+            total_mb: machine.total_mb,
+        })
+        .collect();
+    let service = ctx.state::<Clouds>().service.clone();
+    // Used-up credits make `affordable` refuse; the form then shows no quote rather than an error.
+    let quotes = match &service {
+        Some(service) => service.affordable(owner_id).await.unwrap_or_default(),
+        None => Vec::new(),
+    };
+    if quotes.is_empty() && own.is_empty() {
         return Ok(None);
     }
-    let spending = service.spending(owner_id).await?;
-    let left = |account_id: &str| spending.accounts.iter().find(|spend| spend.account_id == account_id)?.left;
+    let spending = match &service {
+        Some(service) => Some(service.spending(owner_id).await?),
+        None => None,
+    };
+    let left = |account_id: &str| spending.as_ref()?.accounts.iter().find(|spend| spend.account_id == account_id)?.left;
     Ok(Some(CloudPlan {
+        own,
         quotes: quotes
             .into_iter()
             .map(|quote| {

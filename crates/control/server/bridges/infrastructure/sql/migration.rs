@@ -64,3 +64,28 @@ impl MigrationTrait for AddLinks {
         Ok(())
     }
 }
+
+/// Lets a knock create the machine of a server that has none; off for every bridge already saved.
+pub struct AddCreateMachine;
+
+impl MigrationName for AddCreateMachine {
+    fn name(&self) -> &str {
+        "m20261231_000003_add_bridge_create_machine"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddCreateMachine {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column(TABLE, "create_machine").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("create_machine")).boolean().not_null().default(false).to_owned();
+        manager.alter_table(Table::alter().table(Alias::new(TABLE)).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new(TABLE)).drop_column(Alias::new("create_machine")).to_owned();
+        manager.alter_table(drop).await
+    }
+}

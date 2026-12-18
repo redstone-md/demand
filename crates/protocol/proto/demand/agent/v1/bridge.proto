@@ -30,6 +30,9 @@ message BridgeSpec {
   BridgeState state = 6;
   // How the bridge answers while the server sleeps.
   BridgeGame game = 7;
+  // While starting: about how many minutes are left, such as while a machine is created and a backup
+  // restored. 0 means about a minute or unknown. Generic games drop connections while it is above 1.
+  uint32 starting_minutes = 9;
 }
 
 enum BridgeTransport {

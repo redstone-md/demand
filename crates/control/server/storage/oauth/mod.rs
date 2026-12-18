@@ -6,7 +6,7 @@ mod providers;
 pub mod quota;
 mod routes;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use client::{Authorization, DriveApps};
 pub use providers::DriveApp;

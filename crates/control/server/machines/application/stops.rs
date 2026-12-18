@@ -94,7 +94,7 @@ impl MachineService {
     }
 
     /// Puts a machine that sleeps between sessions to sleep, unless a server runs or something holds it.
-    fn sleep_if_idle(&self, id: &str) {
+    pub(super) fn sleep_if_idle(&self, id: &str) {
         if self.live.busy(id) || self.lock_holds().contains_key(id) {
             return;
         }

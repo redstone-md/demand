@@ -18,6 +18,7 @@ pub mod machine {
         pub facts: String,
         pub enrolled_at: i64,
         pub last_seen_at: Option<i64>,
+        pub auto_placement: bool,
     }
 
     #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

@@ -9,7 +9,7 @@ use async_trait::async_trait;
 use voltrs::prelude::*;
 
 pub use state::bridge_state;
-pub use wake::WakeLimiter;
+pub use wake::{Knock, WakeLimiter, knock};
 
 /// Links a game machine keeps to a bridge when the owner sets none.
 pub const DEFAULT_LINKS: u8 = 2;
@@ -60,6 +60,8 @@ pub struct Bridge {
     pub links: u8,
     /// Whether the game reads the PROXY protocol v2 header the bridge sends; off strips it.
     pub proxy_protocol: bool,
+    /// A knock on a server with no machine may create one through automatic placement, which spends money.
+    pub create_machine: bool,
     /// The host name or IP players use; `None` takes the address the bridge connects to the gateway from.
     pub public_host: Option<String>,
     /// Unix seconds.

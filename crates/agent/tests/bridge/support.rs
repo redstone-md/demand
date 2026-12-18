@@ -132,6 +132,7 @@ impl Pair {
                     upstream: Some(upstream.clone()),
                     state: BridgeState::Running.into(),
                     game: BridgeGame::Generic.into(),
+                    starting_minutes: 0,
                 })
                 .collect(),
             tunnel_port: u32::from(link_port),

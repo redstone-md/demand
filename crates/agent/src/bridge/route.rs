@@ -38,6 +38,9 @@ pub struct Route {
     pub state: BridgeState,
     pub game: BridgeGame,
     pub upstream: Upstream,
+    /// About how long a start takes now; above 1, such as while a machine is created, generic games are
+    /// dropped instead of held.
+    pub starting_minutes: u32,
 }
 
 /// The real player behind a connection: their address and the bridge address they reached.
@@ -70,7 +73,13 @@ impl Route {
             // The bridge no longer dials game machines, so a direct upstream from an older control is unusable.
             _ => Upstream::Unknown,
         };
-        Self { server_id: spec.server_id.clone(), state: spec.state(), game: spec.game(), upstream }
+        Self {
+            server_id: spec.server_id.clone(),
+            state: spec.state(),
+            game: spec.game(),
+            upstream,
+            starting_minutes: spec.starting_minutes,
+        }
     }
 
     /// Opens a TCP stream to the game for a player, or for the agent itself when `peers` is `None`.

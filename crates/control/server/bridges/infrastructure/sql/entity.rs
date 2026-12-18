@@ -15,6 +15,7 @@ pub struct Model {
     pub mode: String,
     pub links: i32,
     pub proxy_protocol: bool,
+    pub create_machine: bool,
     pub public_host: Option<String>,
     pub updated_at: i64,
 }

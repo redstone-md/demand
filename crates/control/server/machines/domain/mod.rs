@@ -1,5 +1,6 @@
 //! Machines: computers that run games through `demand-agent`, and the one-time tokens that enrol them.
 
+mod capacity;
 mod console;
 mod history;
 
@@ -8,6 +9,7 @@ use voltrs::prelude::*;
 
 use crate::auth::domain::User;
 
+pub use capacity::{OwnMachine, least_loaded};
 pub use console::{ConsoleEvent, ConsoleLine};
 pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
 
@@ -123,6 +125,8 @@ pub struct Machine {
     pub enrolled_at: i64,
     /// The last connect or disconnect; `None` before the first connection.
     pub last_seen_at: Option<i64>,
+    /// The owner lets automatic placement put servers here; never on cloud machines Demand creates.
+    pub auto_placement: bool,
 }
 
 /// A token that enrols one machine. Only the hash of its secret is stored.
@@ -152,6 +156,7 @@ pub trait MachineRepository: Send + Sync {
     async fn list(&self, owner_id: &str) -> Result<Vec<Machine>>;
     /// Stores what the agent reported and when; a removed machine stays removed.
     async fn seen(&self, id: &str, facts: Option<&MachineFacts>, at: i64) -> Result<()>;
+    async fn set_auto_placement(&self, id: &str, on: bool) -> Result<()>;
     async fn delete(&self, id: &str) -> Result<()>;
 }
 

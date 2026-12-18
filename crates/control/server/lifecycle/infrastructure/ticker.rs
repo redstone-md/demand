@@ -13,12 +13,13 @@ const EVERY: Duration = Duration::from_secs(15);
 
 pub async fn run(app: AppHandle) {
     let idle = app.state::<Lifecycle>().idle.clone();
+    let ondemand = app.state::<Lifecycle>().ondemand.clone();
     let machines = app.state::<Machines>().service.clone();
     loop {
         tokio::select! {
             _ = app.stopping() => break,
             _ = tokio::time::sleep(EVERY) => {}
         }
-        idle.tick(now_ms(), &app.state::<Servers>().service, &machines).await;
+        idle.tick(now_ms(), &app.state::<Servers>().service, &machines, &ondemand).await;
     }
 }

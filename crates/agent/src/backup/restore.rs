@@ -22,7 +22,9 @@ pub fn restore(store: Store, data: &Path, op: &RestoreSnapshot, reporter: &Repor
         let _ = remove(&staging);
         return Err(error.context("the restore failed; the server's files were left as they were"));
     }
-    swap(data, &staging)
+    swap(data, &staging)?;
+    // Snapshots are taken of installed servers: on a new machine the installer must not run over the world.
+    std::fs::write(data.with_extension("installed"), b"").context("cannot mark the restored server installed")
 }
 
 /// Every snapshot of the repository, newest first; none when it does not exist yet.
