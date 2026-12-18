@@ -1,4 +1,4 @@
-import type { ContentKind } from "@volt/api";
+import type { Capability, ContentKind } from "@volt/api";
 import { DatabaseBackup, FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, SlidersHorizontal, SquareTerminal } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
@@ -7,27 +7,35 @@ import { cn } from "@/lib/utils";
 
 export type ServerTab = "overview" | "console" | "files" | "properties" | "plugins" | "backups" | "settings" | "game";
 
+/** Each tab with the capability its page needs. */
 const TABS = [
-  { id: "overview", path: "", icon: LayoutDashboard },
-  { id: "console", path: "/console", icon: SquareTerminal },
-  { id: "files", path: "/files", icon: FolderOpen },
-  { id: "properties", path: "/properties", icon: FileCog },
-  { id: "plugins", path: "/plugins", icon: Puzzle },
-  { id: "backups", path: "/backups", icon: DatabaseBackup },
-  { id: "settings", path: "/settings", icon: SlidersHorizontal },
-  { id: "game", path: "/game", icon: Gamepad2 },
-] as const;
+  { id: "overview", path: "", icon: LayoutDashboard, needs: "server.view" },
+  { id: "console", path: "/console", icon: SquareTerminal, needs: "server.console" },
+  { id: "files", path: "/files", icon: FolderOpen, needs: "server.files" },
+  { id: "properties", path: "/properties", icon: FileCog, needs: "server.settings" },
+  { id: "plugins", path: "/plugins", icon: Puzzle, needs: "server.files" },
+  { id: "backups", path: "/backups", icon: DatabaseBackup, needs: "server.backups" },
+  { id: "settings", path: "/settings", icon: SlidersHorizontal, needs: "server.settings" },
+  { id: "game", path: "/game", icon: Gamepad2, needs: "server.settings" },
+] as const satisfies readonly { id: ServerTab; path: string; icon: unknown; needs: Capability }[];
 
 /**
  * The sections of a server's page, as links so each tab has its own address and works without JavaScript.
- * Properties is there only for Minecraft Java servers; the extensions tab is called Mods on mod loaders.
+ * Properties is there only for Minecraft Java servers; the extensions tab is called Mods on mod loaders. Tabs
+ * the viewer has no capability for are left out.
  */
-export function ServerTabs(props: { id: string; active: ServerTab; properties: boolean; content?: ContentKind | null }) {
-  const { id, active, properties, content } = props;
+export function ServerTabs(props: {
+  id: string;
+  active: ServerTab;
+  properties: boolean;
+  content?: ContentKind | null;
+  capabilities: Capability[];
+}) {
+  const { id, active, properties, content, capabilities } = props;
   const t = useTranslations("servers.tabs");
   return (
     <nav aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto">
-      {TABS.filter((tab) => properties || tab.id !== "properties").map(({ id: tab, path, icon: Icon }) => (
+      {TABS.filter((tab) => (properties || tab.id !== "properties") && capabilities.includes(tab.needs)).map(({ id: tab, path, icon: Icon }) => (
         <Link
           key={tab}
           href={`/servers/${id}${path}`}

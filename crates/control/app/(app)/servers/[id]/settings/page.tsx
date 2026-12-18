@@ -28,6 +28,7 @@ export default function ServerSettingsPage({ data }: PageProps<"/servers/[id]/se
       <div className="rounded-2xl border bg-card p-5 sm:p-6">
         <BridgeSettingsForm server={server} panel={data.bridge} machines={data.machines} ports={data.ports} />
       </div>
+      {server.capabilities.includes("server.create_delete") && (
       <div className="rounded-2xl border border-destructive/40 bg-card p-5 sm:p-6">
         <FormSection title={t("sections.danger.title")} description={t("sections.danger.text")} icon={TriangleAlert}>
           <Form action={deleteServer} className="flex flex-wrap items-center justify-between gap-4">
@@ -39,6 +40,7 @@ export default function ServerSettingsPage({ data }: PageProps<"/servers/[id]/se
           </Form>
         </FormSection>
       </div>
+      )}
     </ServerShell>
   );
 }

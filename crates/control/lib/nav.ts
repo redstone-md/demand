@@ -1,4 +1,17 @@
-import { Boxes, Cloud, Cpu, Gamepad2, Gauge, HardDrive, LayoutDashboard, Library, Settings, Users, type LucideIcon } from "lucide-react";
+import {
+  Boxes,
+  Cloud,
+  Cpu,
+  Gamepad2,
+  Gauge,
+  HardDrive,
+  LayoutDashboard,
+  Library,
+  Settings,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { Messages } from "@/lib/i18n/messages";
 
@@ -41,7 +54,13 @@ export const appNav: NavGroup[] = [
       { href: "/storage", label: "storage", icon: HardDrive },
     ],
   },
-  { label: "account", links: [{ href: "/settings", label: "settings", icon: Settings }] },
+  {
+    label: "account",
+    links: [
+      { href: "/team", label: "team", icon: UsersRound },
+      { href: "/settings", label: "settings", icon: Settings },
+    ],
+  },
 ];
 
 /** Sidebar group of the admin area, shown to admins only. */

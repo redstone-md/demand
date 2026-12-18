@@ -5,6 +5,7 @@ import Link from "volt-rs/link";
 import { GameBanner, GameIcon } from "@/components/games/game-art";
 import { formatMemory } from "@/components/servers/memory";
 import { RunBadge } from "@/components/servers/run-badge";
+import { OwnerBadge } from "@/components/team/owner-badge";
 
 /** One server in the list: the game's banner and icon, its name and a short summary; the card opens it. */
 export function ServerCard({ server }: { server: ServerView }) {
@@ -19,7 +20,8 @@ export function ServerCard({ server }: { server: ServerView }) {
         <div className="flex flex-1 flex-col gap-3 px-5 pb-4">
           <div className="flex items-end gap-3">
             <GameIcon name={server.eggName} seed={server.eggId} className="-mt-6 size-12 ring-4 ring-card" />
-            <div className="ml-auto">
+            <div className="ml-auto flex flex-wrap justify-end gap-1.5">
+              <OwnerBadge owner={server.owner} />
               <RunBadge server={server} />
             </div>
           </div>

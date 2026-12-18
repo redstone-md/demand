@@ -6,6 +6,7 @@ import Link from "volt-rs/link";
 import { PageHeader } from "@/components/app/page-header";
 import { StepList } from "@/components/app/step-list";
 import { ActionForm } from "@/components/forms/action-form";
+import { useOwnerFields } from "@/components/team/owners";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Connect a cloud account" };
@@ -13,6 +14,7 @@ export const metadata = { title: "Connect a cloud account" };
 /** Connects an AWS account by an access key, with the steps to create one. */
 export default function AddCloudAccountPage({ data }: PageProps<"/clouds/new">) {
   const t = useTranslations("clouds.add");
+  const owner = useOwnerFields(data.owners);
   const steps = [
     { id: "user", icon: UserPlus, title: t("steps.user.title"), text: t("steps.user.text") },
     { id: "policy", icon: ShieldCheck, title: t("steps.policy.title"), text: t("steps.policy.text") },
@@ -38,6 +40,7 @@ export default function AddCloudAccountPage({ data }: PageProps<"/clouds/new">) 
             submit={t("submit")}
             hidden={{ provider: "aws" }}
             fields={[
+              ...owner,
               { name: "name", label: t("name"), hint: t("nameHint") },
               {
                 name: "region",

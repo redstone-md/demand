@@ -7,6 +7,7 @@ import { InstanceActions } from "@/components/clouds/instance-actions";
 import { InstanceBadge } from "@/components/clouds/instance-badge";
 import { InstanceDetails } from "@/components/clouds/instance-details";
 import { Button } from "@/components/ui/button";
+import { OwnerBadge } from "@/components/team/owner-badge";
 
 /** One cloud machine on the Clouds page: its state, where it runs and its power controls. */
 export function CloudMachineCard({ machine }: { machine: CloudMachineView }) {
@@ -21,7 +22,10 @@ export function CloudMachineCard({ machine }: { machine: CloudMachineView }) {
           <h3 className="truncate font-semibold">{machine.name}</h3>
           <p className="truncate text-sm text-muted-foreground">{machine.accountName}</p>
         </div>
-        <InstanceBadge state={machine.state} />
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <InstanceBadge state={machine.state} />
+          <OwnerBadge owner={machine.owner} />
+        </div>
       </div>
       {machine.error && <p className="text-sm text-muted-foreground">{t("unknownState", { error: machine.error })}</p>}
       <InstanceDetails machine={machine} />

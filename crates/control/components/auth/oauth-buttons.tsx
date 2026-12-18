@@ -2,10 +2,14 @@ import type { ProviderInfo } from "@volt/api";
 
 import { Button } from "@/components/ui/button";
 
-/** One button per configured provider; plain links, since the Rust route redirects to the provider. */
-export function OAuthButtons({ providers, next }: { providers: ProviderInfo[]; next?: string }) {
+/** One button per configured provider; plain links, since the Rust route redirects to the provider. An `invite`
+ * token lets the provider's account join, and be created on an invite-only instance. */
+export function OAuthButtons({ providers, next, invite }: { providers: ProviderInfo[]; next?: string; invite?: string }) {
   if (providers.length === 0) return null;
-  const query = next ? `?next=${encodeURIComponent(next)}` : "";
+  const params = new URLSearchParams();
+  if (next) params.set("next", next);
+  if (invite) params.set("invite", invite);
+  const query = params.size > 0 ? `?${params}` : "";
   return (
     <div className="space-y-4">
       <div className="grid gap-2">

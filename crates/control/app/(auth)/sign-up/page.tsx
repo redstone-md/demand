@@ -16,18 +16,26 @@ export default function SignUpPage({ data, searchParams }: PageProps<"/sign-up">
         <p className="text-sm text-muted-foreground">The first account becomes the admin.</p>
       </div>
       {data.error && <p className="rounded-md border border-destructive/40 p-3 text-sm text-danger">{data.error}</p>}
-      <OAuthButtons providers={data.providers} next={next} />
-      <ActionForm
-        action={signUp}
-        hidden={{ next }}
-        block
-        fields={[
-          { name: "name", label: "Name", autoComplete: "name" },
-          { name: "email", label: "Email", type: "email", autoComplete: "email" },
-          { name: "password", label: "Password", type: "password", autoComplete: "new-password" },
-        ]}
-        submit="Create account"
-      />
+      {data.mayRegister ? (
+        <>
+          <OAuthButtons providers={data.providers} next={next} />
+          <ActionForm
+            action={signUp}
+            hidden={{ next }}
+            block
+            fields={[
+              { name: "name", label: "Name", autoComplete: "name" },
+              { name: "email", label: "Email", type: "email", autoComplete: "email" },
+              { name: "password", label: "Password", type: "password", autoComplete: "new-password" },
+            ]}
+            submit="Create account"
+          />
+        </>
+      ) : (
+        <p role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
+          This Demand is invite only. Ask its owner for an invite link; it opens a sign-up form for your address.
+        </p>
+      )}
       <p className="text-sm text-muted-foreground">
         Already registered?{" "}
         <Link href={withNext("/sign-in", next)} className="text-foreground underline underline-offset-4">

@@ -11,6 +11,7 @@ import { PowerButtons } from "@/components/servers/power-buttons";
 import { isTransitional, RunBadge, runLabel } from "@/components/servers/run-badge";
 import { ServerTabs, type ServerTab } from "@/components/servers/server-tabs";
 import { highlights, imageLabel } from "@/components/servers/variables";
+import { OwnerBadge } from "@/components/team/owner-badge";
 
 /** How often a server's pages reload while it installs, starts or stops. */
 const BUSY_REFRESH_SECONDS = 3;
@@ -41,7 +42,12 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
         game={{ name: server.eggName, seed: server.eggId }}
         title={server.name}
         subtitle={server.eggName}
-        badges={<RunBadge server={server} />}
+        badges={
+          <>
+            <RunBadge server={server} />
+            <OwnerBadge owner={server.owner} />
+          </>
+        }
         actions={<PowerButtons server={server} />}
       >
         {egg?.description && (
@@ -49,7 +55,13 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
         )}
         <FactList facts={facts} />
         <div className="border-t">
-          <ServerTabs id={server.id} active={tab} properties={egg?.properties ?? false} content={server.content} />
+          <ServerTabs
+            id={server.id}
+            active={tab}
+            properties={egg?.properties ?? false}
+            content={server.content}
+            capabilities={server.capabilities}
+          />
         </div>
       </BannerHeader>
       {children}
