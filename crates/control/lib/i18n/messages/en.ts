@@ -1,5 +1,6 @@
 import { cloudsEn } from "./clouds/en";
 import { machinesEn } from "./machines/en";
+import { propertiesEn } from "./properties/en";
 import { serversEn } from "./servers/en";
 
 /** English catalogue. The Russian one must have the same shape: `Messages` is derived from this object. */
@@ -38,6 +39,7 @@ export const en = {
     game: "Game",
     console: "Console",
     files: "Files",
+    properties: "Properties",
     server: "Server",
     machine: "Machine",
     gameItem: "Game",
@@ -96,6 +98,7 @@ export const en = {
     activity: { title: "Activity", empty: "Starts, stops, joins and backups will be listed here." },
   },
   servers: serversEn,
+  properties: propertiesEn,
   libraries: {
     title: "Libraries",
     lead: "Groups of servers that share one machine and run at most a set number at a time.",

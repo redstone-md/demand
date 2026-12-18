@@ -73,7 +73,7 @@ export const serversEn = {
     noVariables: "This game has no settings to show.",
     delete: "Delete server",
   },
-  tabs: { label: "Server sections", overview: "Overview", console: "Console", settings: "Settings", game: "Game", files: "Files" },
+  tabs: { label: "Server sections", overview: "Overview", console: "Console", settings: "Settings", game: "Game", files: "Files", properties: "Properties" },
   console: {
     label: "Server console",
     empty: "Nothing printed yet. Start the server to see its output here.",

@@ -7,6 +7,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Properties tab for Minecraft Java servers: `server.properties` as typed
+  fields in Information, Gameplay, World, Network and Other sub-tabs, with
+  ranges, hints and warnings, a live MOTD preview with `§` codes, a table of
+  every other key, and a diff before saving. Saving rewrites only the changed
+  lines, keeps comments, order and line endings, refuses when the file changed
+  on the machine since it was read, and offers a restart while the game runs.
 - Self-hosted packaging in `deploy/`: Dockerfiles for the control plane
   (non-root, data in `/data`, SQLite and PostgreSQL) and the agent (static,
   enrols from `DEMAND_GATEWAY` and `DEMAND_JOIN_TOKEN`), a Compose file with

@@ -5,6 +5,7 @@ mod claim;
 mod console;
 mod files;
 mod launch;
+mod properties;
 mod settings;
 
 use std::collections::{BTreeMap, HashSet};
@@ -15,6 +16,7 @@ use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer,
 use voltrs::{Error, Result, log};
 
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
+pub use properties::{PropertiesChanges, java_properties};
 pub use settings::{
     DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT, ServerDraft, owner_editable,
     variable_field,
