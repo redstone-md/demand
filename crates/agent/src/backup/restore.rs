@@ -68,8 +68,11 @@ fn swap(data: &Path, staging: &Path) -> Result<()> {
     Ok(())
 }
 
+/// `<data>.<suffix>` beside the data folder; `with_extension` would cut a name that already has a dot.
 fn sibling(data: &Path, suffix: &str) -> PathBuf {
-    data.with_extension(suffix)
+    let mut name = data.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{suffix}"));
+    data.with_file_name(name)
 }
 
 fn remove(path: &Path) -> Result<()> {
