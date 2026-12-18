@@ -85,7 +85,8 @@ export function CommandPrompt(props: CommandPromptProps) {
       event.preventDefault();
       // The list opens upwards with the first item nearest the field, so ArrowUp walks back in history.
       move(event.key === "ArrowUp" ? 1 : -1);
-    } else if ((event.key === "Enter" || event.key === "Tab") && shown) {
+    } else if ((event.key === "Enter" && shown && active >= 0) || (event.key === "Tab" && shown)) {
+      // Enter takes a suggestion only once one is highlighted; otherwise it sends what was typed.
       event.preventDefault();
       accept(items[Math.max(active, 0)]);
     } else if (event.key === "Tab" && typed !== "" && items.length > 0) {
