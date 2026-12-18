@@ -10,7 +10,8 @@ use tokio::sync::{mpsc, oneshot};
 use tonic::Status;
 
 use super::console::{ConsoleLog, ConsoleSlice};
-use crate::machines::domain::{MachineFacts, ProcessUsage, RunPhase, Sample, ServerRun};
+use crate::app::now_ms;
+use crate::machines::domain::{ConsoleEvent, ConsoleLine, MachineFacts, ProcessUsage, RunPhase, Sample, ServerRun};
 
 /// One heartbeat's figures.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -58,6 +59,10 @@ struct Entry {
     servers: HashMap<String, ServerRun>,
     /// What each server printed, as the agent sent it on this connection.
     consoles: HashMap<String, ConsoleLog>,
+    /// Unix milliseconds when each online server came online, as this connection saw it.
+    online_since: HashMap<String, i64>,
+    /// Unix milliseconds of the agent's last message on this connection.
+    contact_at: Option<i64>,
 }
 
 #[derive(Default)]
@@ -83,7 +88,16 @@ impl Live {
         let status = LiveStatus { since, memory_total: facts.memory_bytes, disk_total: facts.disk_bytes, last: None };
         let old = self.lock().insert(
             id.to_owned(),
-            Entry { serial, status, kick, outbound, servers: HashMap::new(), consoles: HashMap::new() },
+            Entry {
+                serial,
+                status,
+                kick,
+                outbound,
+                servers: HashMap::new(),
+                consoles: HashMap::new(),
+                online_since: HashMap::new(),
+                contact_at: None,
+            },
         );
         if let Some(old) = old {
             let _ = old.kick.send(());
@@ -96,22 +110,36 @@ impl Live {
     pub fn report(&self, id: &str, serial: u64, heartbeat: Heartbeat) -> Option<Sample> {
         let mut entries = self.lock();
         let entry = entries.get_mut(id).filter(|entry| entry.serial == serial)?;
+        entry.contact_at = Some(now_ms());
         entry.status.last = Some(heartbeat);
         entry.status.sample()
     }
 
     /// Stores a server's phase reported on connection `serial`; `None` forgets the server. Returns the
-    /// phase it replaced.
+    /// phase it replaced. A new phase is written to the server's console as a `system` line.
     pub fn server(&self, id: &str, serial: u64, server_id: &str, run: Option<ServerRun>) -> Option<ServerRun> {
         let mut entries = self.lock();
         let entry = entries.get_mut(id).filter(|entry| entry.serial == serial)?;
-        match run {
-            Some(run) => entry.servers.insert(server_id.to_owned(), run),
-            None => {
-                entry.consoles.remove(server_id);
-                entry.servers.remove(server_id)
+        let at = now_ms();
+        entry.contact_at = Some(at);
+        let Some(run) = run else {
+            entry.consoles.remove(server_id);
+            entry.online_since.remove(server_id);
+            return entry.servers.remove(server_id);
+        };
+        let was = entry.servers.get(server_id).map_or(RunPhase::Offline, |before| before.phase);
+        if was != run.phase {
+            if let Some(event) = ConsoleEvent::of(run.phase) {
+                let line = ConsoleLine::system(at, event, run.detail.clone(), None);
+                entry.consoles.entry(server_id.to_owned()).or_default().push(line);
+            }
+            if run.phase == RunPhase::Online {
+                entry.online_since.insert(server_id.to_owned(), at);
+            } else {
+                entry.online_since.remove(server_id);
             }
         }
+        entry.servers.insert(server_id.to_owned(), run)
     }
 
     /// Adds console lines of a server, sent on connection `serial`.
@@ -121,7 +149,16 @@ impl Live {
         if let Some(entry) =
             entries.get_mut(id).filter(|entry| entry.serial == serial && entry.servers.contains_key(server_id))
         {
-            entry.consoles.entry(server_id.to_owned()).or_default().append(lines);
+            let at = now_ms();
+            entry.contact_at = Some(at);
+            entry.consoles.entry(server_id.to_owned()).or_default().append(lines, at);
+        }
+    }
+
+    /// Writes a line of the panel's own into the server's console on machine `id`, while it is connected.
+    pub fn console_note(&self, id: &str, server_id: &str, line: ConsoleLine) {
+        if let Some(entry) = self.lock().get_mut(id) {
+            entry.consoles.entry(server_id.to_owned()).or_default().push(line);
         }
     }
 
@@ -130,10 +167,12 @@ impl Live {
     pub fn console(&self, id: &str, server_id: &str, after: Option<(u64, u64)>) -> Option<ConsoleSlice> {
         let entries = self.lock();
         let entry = entries.get(id)?;
-        let slice = match entry.consoles.get(server_id) {
+        let mut slice = match entry.consoles.get(server_id) {
             Some(log) => log.since(entry.serial, after),
             None => ConsoleLog::default().since(entry.serial, after),
         };
+        slice.online_since = entry.online_since.get(server_id).copied();
+        slice.contact_at = entry.contact_at;
         Some(slice)
     }
 
