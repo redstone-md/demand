@@ -17,8 +17,12 @@ async fn target_kit(ctx: Ctx) -> Result<Response> {
     let servers = &ctx.state::<Servers>().service;
     let mut kit_servers = Vec::new();
     for id in storage.servers_using(&target.id).await? {
-        if let Ok(server) = servers.visible(&viewer, &id).await {
-            kit_servers.push(KitServer { id: server.id, name: server.name });
+        // Only a server the viewer may not see is left out; a failed read fails the download, since a kit
+        // silently missing a repository would be found out only when it is needed.
+        match servers.visible(&viewer, &id).await {
+            Ok(server) => kit_servers.push(KitServer { id: server.id, name: server.name }),
+            Err(error) if error.status() == StatusCode::NOT_FOUND => {}
+            Err(error) => return Err(error),
         }
     }
     let kit = storage.recovery_kit(&target, &kit_servers).await?;

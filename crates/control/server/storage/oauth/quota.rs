@@ -60,18 +60,40 @@ pub fn google(about: GoogleAbout) -> Space {
 
 #[derive(Deserialize)]
 pub struct DropboxUsage {
+    /// The member's own usage.
     used: u64,
     allocation: DropboxAllocation,
 }
 
-/// A personal account has `allocated`; a team account shares `allocated` across its members.
+/// A personal account owns `allocated`; a team shares `allocated` and reports its own `used`, and may cap each
+/// member with `user_within_team_space_allocated` (0 for no cap).
 #[derive(Deserialize)]
-struct DropboxAllocation {
-    allocated: Option<u64>,
+#[serde(tag = ".tag", rename_all = "snake_case")]
+enum DropboxAllocation {
+    Individual {
+        allocated: u64,
+    },
+    Team {
+        used: u64,
+        allocated: u64,
+        #[serde(default)]
+        user_within_team_space_allocated: u64,
+    },
+    #[serde(other)]
+    Other,
 }
 
 pub fn dropbox(usage: DropboxUsage) -> Space {
-    Space::of(usage.allocation.allocated, Some(usage.used))
+    match usage.allocation {
+        DropboxAllocation::Individual { allocated } => Space::of(Some(allocated), Some(usage.used)),
+        DropboxAllocation::Team { used, allocated, user_within_team_space_allocated: cap } => {
+            let team = Space::of(Some(allocated), Some(used));
+            let member = Space::of(Some(cap), Some(usage.used));
+            // The member's cap binds only when it leaves less room than the team's shared space.
+            if cap > 0 && member.free < team.free { member } else { team }
+        }
+        DropboxAllocation::Other => Space::of(None, Some(usage.used)),
+    }
 }
 
 #[derive(Deserialize)]
@@ -116,7 +138,11 @@ mod tests {
         let google_unlimited = google(parse(r#"{"storageQuota":{"usage":"40"}}"#));
         assert_eq!(google_unlimited.free, None);
         let team = dropbox(parse(r#"{"used":10,"allocation":{".tag":"team","allocated":50,"used":30}}"#));
-        assert_eq!(team.free, Some(40));
+        assert_eq!(team, Space { total: Some(50), used: Some(30), free: Some(20) });
+        let capped = r#"{"used":10,"allocation":{".tag":"team","allocated":50,"used":30,"user_within_team_space_allocated":15}}"#;
+        assert_eq!(dropbox(parse(capped)).free, Some(5));
+        let own = dropbox(parse(r#"{"used":10,"allocation":{".tag":"individual","allocated":50}}"#));
+        assert_eq!(own.free, Some(40));
         let drive = onedrive(parse(r#"{"quota":{"total":100,"used":20,"remaining":70,"deleted":10}}"#));
         assert_eq!(drive.free, Some(70));
         assert_eq!(yandex(parse(r#"{"total_space":100,"used_space":99,"trash_size":1}"#)).free, Some(1));

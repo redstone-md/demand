@@ -1,6 +1,6 @@
 import type { DriveOption } from "@volt/api";
 import { Cloud, CloudCog } from "lucide-react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { BentoTile } from "@/components/app/bento-tile";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ interface ConnectDrivesTileProps {
 export function ConnectDrivesTile({ drives, admin }: ConnectDrivesTileProps) {
   const t = useTranslations("storage.drives");
   const kinds = useTranslations("storage.kinds");
+  // The OAuth callback returns to the Storage page in this locale.
+  const locale = useLocale();
   return (
     <BentoTile title={t("title")} icon={CloudCog}>
       <p className="text-xs leading-relaxed text-muted-foreground">{t("lead")}</p>
@@ -31,7 +33,9 @@ export function ConnectDrivesTile({ drives, admin }: ConnectDrivesTileProps) {
                 {drive.enabled ? (
                   <Button asChild size="sm" variant="outline">
                     {/* A full page load: the route redirects to the provider's consent page. */}
-                    <a href={drive.connectPath} aria-label={`${t("connect")}: ${kinds(drive.kind)}`}>
+                    <a
+                      href={`${drive.connectPath}?locale=${encodeURIComponent(locale)}`}
+                      aria-label={`${t("connect")}: ${kinds(drive.kind)}`}>
                       {t("connect")}
                     </a>
                   </Button>

@@ -15,10 +15,7 @@ async fn token_endpoint(answers: Vec<&'static str>) -> (String, tokio::task::Joi
         let mut bodies = Vec::new();
         for answer in answers {
             let (mut socket, _) = listener.accept().await.expect("a request");
-            let mut request = vec![0; 16 * 1024];
-            let read = socket.read(&mut request).await.expect("readable");
-            let request = String::from_utf8_lossy(&request[..read]).into_owned();
-            bodies.push(request.split("\r\n\r\n").nth(1).unwrap_or_default().to_owned());
+            bodies.push(read_body(&mut socket).await);
             let response = format!(
                 "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{answer}",
                 answer.len()
@@ -28,6 +25,32 @@ async fn token_endpoint(answers: Vec<&'static str>) -> (String, tokio::task::Joi
         bodies
     });
     (url, server)
+}
+
+/// Reads one request: the headers, then exactly `content-length` bytes of body. A single read may stop
+/// anywhere, and waiting for EOF would hang, since the client waits for the answer.
+async fn read_body(socket: &mut tokio::net::TcpStream) -> String {
+    let mut request = Vec::new();
+    let mut chunk = [0; 4096];
+    let body_start = loop {
+        if let Some(end) = request.windows(4).position(|window| window == b"\r\n\r\n") {
+            break end + 4;
+        }
+        let read = socket.read(&mut chunk).await.expect("readable");
+        assert!(read > 0, "the request ended before its headers");
+        request.extend_from_slice(&chunk[..read]);
+    };
+    let headers = String::from_utf8_lossy(&request[..body_start]).to_ascii_lowercase();
+    let length = headers
+        .lines()
+        .find_map(|line| line.strip_prefix("content-length:"))
+        .map_or(0, |value| value.trim().parse::<usize>().expect("a numeric content-length"));
+    while request.len() < body_start + length {
+        let read = socket.read(&mut chunk).await.expect("readable");
+        assert!(read > 0, "the request ended before its body");
+        request.extend_from_slice(&chunk[..read]);
+    }
+    String::from_utf8_lossy(&request[body_start..body_start + length]).into_owned()
 }
 
 fn apps(token_url: String) -> DriveApps {
