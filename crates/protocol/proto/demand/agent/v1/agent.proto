@@ -33,6 +33,7 @@ message AgentMessage {
     Heartbeat heartbeat = 2;
     ServerStatus server_status = 3;
     ConsoleOutput console_output = 4;
+    FileReply file_reply = 5;
   }
 }
 
@@ -94,6 +95,7 @@ message ControlMessage {
     StopServer stop_server = 3;
     RemoveServer remove_server = 4;
     ConsoleInput console_input = 5;
+    FileRequest file_request = 6;
   }
 }
 
@@ -187,4 +189,93 @@ message ConsoleOutput {
 message ConsoleInput {
   string id = 1;
   string line = 2;
+}
+
+// One operation on a server's files. Paths are relative to the server's data directory, with `/`
+// between parts; the agent refuses absolute paths, `..` and links that lead outside it.
+message FileRequest {
+  // Echoed in the reply; unique among the control plane's open requests.
+  uint64 request_id = 1;
+  string server_id = 2;
+  oneof op {
+    ListFiles list = 3;
+    ReadFile read = 4;
+    WriteFile write = 5;
+    MakeFolder make_folder = 6;
+    RenameFile rename = 7;
+    DeleteFile delete = 8;
+  }
+}
+
+// The entries of a folder; an empty path is the data directory itself.
+message ListFiles {
+  string path = 1;
+}
+
+// A whole file, if it is at most 1 MiB.
+message ReadFile {
+  string path = 1;
+}
+
+// Creates or replaces a file; the game's user owns it afterwards.
+message WriteFile {
+  string path = 1;
+  bytes content = 2;
+}
+
+message MakeFolder {
+  string path = 1;
+}
+
+// Moves a file or folder; refused when `to` exists.
+message RenameFile {
+  string from = 1;
+  string to = 2;
+}
+
+// Deletes a file, or a folder with everything in it.
+message DeleteFile {
+  string path = 1;
+}
+
+// The agent's answer to one FileRequest.
+message FileReply {
+  uint64 request_id = 1;
+  oneof result {
+    // Why the operation failed, for the user.
+    string error = 2;
+    FileList list = 3;
+    FileContent content = 4;
+    // Write, MakeFolder, Rename and Delete succeeded.
+    bool done = 5;
+  }
+}
+
+message FileList {
+  // At most 5000, so a reply stays well under the gateway's message limit.
+  repeated FileEntry entries = 1;
+  // The folder holds more entries than were sent.
+  bool truncated = 2;
+}
+
+message FileEntry {
+  string name = 1;
+  FileKind kind = 2;
+  uint64 size = 3;
+  // Unix seconds of the last change.
+  uint64 modified = 4;
+}
+
+enum FileKind {
+  FILE_KIND_UNSPECIFIED = 0;
+  FILE_KIND_FILE = 1;
+  FILE_KIND_FOLDER = 2;
+  // A symbolic link, shown but not followed.
+  FILE_KIND_LINK = 3;
+  // A socket, pipe or device.
+  FILE_KIND_OTHER = 4;
+}
+
+message FileContent {
+  bytes data = 1;
 }

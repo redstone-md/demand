@@ -24,6 +24,7 @@ there through the agent.
 | `/servers/new` | pick a game from the catalogue, searchable |
 | `/servers/new/[egg]` | every setting of the new server, by category |
 | `/servers/[id]` | overview: phase, address, details, game settings at a glance |
+| `/servers/[id]/files` | the server's files: browse, edit, upload, rename, delete |
 | `/servers/[id]/settings` | name, runtime image, memory, machine and port; deletion |
 | `/servers/[id]/game` | the egg's variables; those the owner cannot edit are read-only |
 
@@ -80,6 +81,35 @@ reconnect or a slow gateway costs live lines, not agent memory, and the next
 session gets the kept lines. The gateway keeps lines only for servers the
 agent reported. Nothing is written to disk; lines printed while the machine
 was offline are lost.
+
+### Files
+
+The **Files** tab (`/servers/[id]/files`) shows the server's data directory on
+its machine (`<data_dir>/servers/<id>`, the container's `/home/container`), one
+folder at a time; `?path=` names the folder, so every folder has its own
+address and the breadcrumbs are links. Text files up to 1 MiB open in an
+editor (`read_file`, `save_file`); uploads go into the shown folder and replace
+a file of the same name (`upload_file`, up to 8 MiB, volt's body limit);
+folders are created, entries renamed within their folder and deleted, folders
+with everything in them, after a confirmation (`make_folder`, `rename_file`,
+`delete_file`). Each action checks that the viewer may see the server.
+
+Every operation is one `FileRequest` to the agent with a request id, answered
+by a `FileReply` with the same id. The control plane keeps the open requests
+by id with the machine they went to (`machines/application/requests.rs`):
+an answer from another machine is dropped, a request fails after 10 seconds,
+and all of a machine's requests fail at once when its connection ends. A
+machine that is offline gets nothing and the tab says so.
+
+The agent resolves each path through a handle on the data directory
+(cap-std, `openat2` with `RESOLVE_BENEATH` on Linux): absolute paths, `..`
+and symbolic links that lead outside it are refused, even a link the game
+creates while the request runs. Links are listed but not followed. Files and
+folders the agent creates take the owner of the data directory, the game's
+user (uid 988). The control plane also refuses `.` and `..` parts and names
+with slashes before asking.
+Listing a server that never started shows an empty folder; a folder shows at
+most 5000 entries.
 
 Changes to the image, memory, port and game settings apply at the next start.
 Moving a server to another machine does not move its files, and deleting a

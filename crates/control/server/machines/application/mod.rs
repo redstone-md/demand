@@ -6,6 +6,7 @@ mod console;
 mod enrolment;
 mod history;
 mod live;
+mod requests;
 
 use std::sync::{Arc, OnceLock};
 
@@ -17,6 +18,7 @@ pub use authority::{Authority, sha256_hex};
 pub use console::ConsoleSlice;
 pub use history::{History, HistoryRange};
 pub use live::{Attached, Heartbeat, Live, LiveStatus, Outbound};
+use requests::Requests;
 
 use crate::app::now;
 use crate::auth::domain::{Role, User};
@@ -58,6 +60,7 @@ pub struct MachineService {
     /// Loaded, or created, on first use: the module is registered before the server runs anything async.
     authority: OnceCell<Authority>,
     live: Live,
+    requests: Requests,
     history: History,
     gateway_url: String,
     /// Set once by the clouds module; without it every machine is one Demand cannot power.
@@ -80,6 +83,7 @@ impl MachineService {
             authorities,
             authority: OnceCell::new(),
             live: Live::default(),
+            requests: Requests::default(),
             history,
             gateway_url,
             waker: OnceLock::new(),
@@ -273,6 +277,7 @@ impl MachineService {
     /// Ends session `serial`, unless a newer one replaced it.
     pub async fn disconnected(&self, id: &str, serial: u64) -> Result<()> {
         if self.live.detach(id, serial) {
+            self.requests.abandon(id);
             self.machines.seen(id, None, now()).await?;
             self.history.flush(id).await?;
         }

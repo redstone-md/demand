@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- File manager: a Files tab on each server to browse its data directory,
+  edit text files up to 1 MiB, upload files up to 8 MiB, create folders,
+  rename and delete. Each operation is a request to the agent, which keeps
+  every path inside the server's directory, symbolic links included, and gives
+  new files to the game's user.
 - Server console: a Console tab with the server's last 500 lines, updated
   every second, and a command field while the server runs. The agent streams
   the output without terminal colours and sends its kept lines again after a
