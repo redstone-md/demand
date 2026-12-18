@@ -32,6 +32,7 @@ message AgentMessage {
     Hello hello = 1;
     Heartbeat heartbeat = 2;
     ServerStatus server_status = 3;
+    ConsoleOutput console_output = 4;
   }
 }
 
@@ -92,6 +93,7 @@ message ControlMessage {
     StartServer start_server = 2;
     StopServer stop_server = 3;
     RemoveServer remove_server = 4;
+    ConsoleInput console_input = 5;
   }
 }
 
@@ -172,4 +174,17 @@ enum ServerPhase {
   SERVER_PHASE_FAILED = 6;
   // The data is gone; the control plane forgets the server's status.
   SERVER_PHASE_REMOVED = 7;
+}
+
+// Lines a server printed, oldest first, without terminal colours. After Welcome the agent sends
+// the lines it kept of every server, so the console survives a reconnect.
+message ConsoleOutput {
+  string id = 1;
+  repeated string lines = 2;
+}
+
+// A line typed into a running server's console.
+message ConsoleInput {
+  string id = 1;
+  string line = 2;
 }

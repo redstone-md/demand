@@ -2,17 +2,19 @@
 //! sessions the gateway reports.
 
 mod authority;
+mod console;
 mod enrolment;
 mod history;
 mod live;
 
 use std::sync::{Arc, OnceLock};
 
-use demand_protocol::v1::{ControlMessage, ServerPhase, ServerStatus, control_message};
+use demand_protocol::v1::{ConsoleOutput, ControlMessage, ServerPhase, ServerStatus, control_message};
 use tokio::sync::OnceCell;
 use voltrs::{Error, Result, log};
 
 pub use authority::{Authority, sha256_hex};
+pub use console::ConsoleSlice;
 pub use history::{History, HistoryRange};
 pub use live::{Attached, Heartbeat, Live, LiveStatus, Outbound};
 
@@ -221,6 +223,11 @@ impl MachineService {
                 }
             });
         }
+    }
+
+    /// Keeps console lines the agent of session `serial` sent.
+    pub fn console_reported(&self, id: &str, serial: u64, output: ConsoleOutput) {
+        self.live.console_output(id, serial, &output.id, output.lines);
     }
 
     /// The machine as stored, whoever owns it.

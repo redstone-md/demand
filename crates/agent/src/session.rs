@@ -4,13 +4,13 @@ use std::time::Duration;
 
 use anyhow::{Result, bail};
 use demand_protocol::v1::gateway_client::GatewayClient;
-use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, ServerStatus, agent_message, control_message};
+use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, agent_message, control_message};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::Code;
 
 use crate::facts::Probe;
-use crate::servers::Supervisor;
+use crate::servers::{Feeds, Supervisor};
 use crate::state::StateDir;
 use crate::tls;
 
@@ -31,13 +31,13 @@ enum Ended {
 pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
     let (enrolment, identity, trust) = state.load().await?;
     let mut probe = Probe::new(data_dir)?;
-    let (supervisor, mut updates) = Supervisor::new(data_dir).await;
+    let (supervisor, mut feeds) = Supervisor::new(data_dir).await;
     let mut retry = FIRST_RETRY;
     log(&format!("machine {} ({}), gateway {}", enrolment.machine_name, enrolment.machine_id, enrolment.gateway));
     loop {
         let started = tokio::time::Instant::now();
         let ended = match tls::channel(&enrolment.gateway, trust.clone(), Some(&identity)).await {
-            Ok(channel) => session(GatewayClient::new(channel), &mut probe, &supervisor, &mut updates).await,
+            Ok(channel) => session(GatewayClient::new(channel), &mut probe, &supervisor, &mut feeds).await,
             Err(error) => Ended::Lost(format!("{error:#}")),
         };
         match ended {
@@ -58,7 +58,7 @@ async fn session(
     mut client: GatewayClient<tonic::transport::Channel>,
     probe: &mut Probe,
     supervisor: &Supervisor,
-    updates: &mut mpsc::UnboundedReceiver<ServerStatus>,
+    feeds: &mut Feeds,
 ) -> Ended {
     let (outbound, receiver) = mpsc::channel(16);
     let hello = Hello { agent_version: env!("CARGO_PKG_VERSION").to_owned(), facts: Some(probe.facts()) };
@@ -78,10 +78,12 @@ async fn session(
         Ok(None) => return Ended::Lost("the gateway closed the session".into()),
         Err(status) => return ended(status),
     };
-    // Updates queued while disconnected are already in the statuses sent here.
-    while updates.try_recv().is_ok() {}
-    for status in supervisor.statuses() {
-        let _ = outbound.send(server_status(status)).await;
+    // Updates queued while disconnected are already in the statuses and lines sent here.
+    while feeds.updates.try_recv().is_ok() {}
+    let statuses = supervisor.statuses().into_iter().map(agent_message::Body::ServerStatus);
+    let consoles = supervisor.consoles(&mut feeds.console).into_iter().map(agent_message::Body::ConsoleOutput);
+    for body in statuses.chain(consoles) {
+        let _ = outbound.send(AgentMessage { body: Some(body) }).await;
     }
     let mut ticker = tokio::time::interval(Duration::from_secs(u64::from(heartbeat.max(1))));
     loop {
@@ -92,8 +94,14 @@ async fn session(
                     return Ended::Lost("the session closed".into());
                 }
             }
-            Some(status) = updates.recv() => {
-                if outbound.send(server_status(status)).await.is_err() {
+            Some(body) = feeds.updates.recv() => {
+                if outbound.send(AgentMessage { body: Some(body) }).await.is_err() {
+                    return Ended::Lost("the session closed".into());
+                }
+            }
+            Some(output) = feeds.console.recv() => {
+                let body = agent_message::Body::ConsoleOutput(output);
+                if outbound.send(AgentMessage { body: Some(body) }).await.is_err() {
                     return Ended::Lost("the session closed".into());
                 }
             }
@@ -106,10 +114,6 @@ async fn session(
     }
 }
 
-fn server_status(status: ServerStatus) -> AgentMessage {
-    AgentMessage { body: Some(agent_message::Body::ServerStatus(status)) }
-}
-
 /// Hands a gateway command to the supervisor; each runs in its own task, so the session keeps reading.
 fn command(supervisor: &Supervisor, message: ControlMessage) {
     match message.body {
@@ -120,6 +124,7 @@ fn command(supervisor: &Supervisor, message: ControlMessage) {
         }
         Some(control_message::Body::StopServer(stop)) => supervisor.stop(stop.id, stop.kill),
         Some(control_message::Body::RemoveServer(remove)) => supervisor.remove(remove.id),
+        Some(control_message::Body::ConsoleInput(input)) => supervisor.input(input.id, input.line),
         Some(control_message::Body::Welcome(_)) | None => {}
     }
 }

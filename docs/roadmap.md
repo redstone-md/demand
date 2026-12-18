@@ -8,7 +8,7 @@
 - Eggs: Minecraft Java (vanilla, Paper, Fabric), TeamSpeak 3.
 - Snapshots to S3-compatible storage and local disk.
 - Sleep on idle, start from the UI, libraries with swap.
-- Web console and file manager.
+- Web console (done) and file manager.
 - Docker Compose and the Unraid template.
 - The resource-budget test on a 1 vCPU / 1 GB VM.
 

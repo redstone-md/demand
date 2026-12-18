@@ -1,13 +1,14 @@
-import { Gamepad2, LayoutDashboard, SlidersHorizontal } from "lucide-react";
+import { Gamepad2, LayoutDashboard, SlidersHorizontal, SquareTerminal } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { cn } from "@/lib/utils";
 
-export type ServerTab = "overview" | "settings" | "game";
+export type ServerTab = "overview" | "console" | "settings" | "game";
 
 const TABS = [
   { id: "overview", path: "", icon: LayoutDashboard },
+  { id: "console", path: "/console", icon: SquareTerminal },
   { id: "settings", path: "/settings", icon: SlidersHorizontal },
   { id: "game", path: "/game", icon: Gamepad2 },
 ] as const;

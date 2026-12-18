@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Server console: a Console tab with the server's last 500 lines, updated
+  every second, and a command field while the server runs. The agent streams
+  the output without terminal colours and sends its kept lines again after a
+  reconnect.
 - Automatic placement: a server can be placed on the *cheapest cloud*.
   Its first start creates the cheapest machine type with room for it across
   the owner's cloud accounts, and deleting the server deletes the machine. The
