@@ -32,15 +32,16 @@ impl BridgeService {
             self.push_bridges(machine_id).await;
             return Ok(());
         }
-        if !self.limiter.allow(server_id, now_ms()) {
-            return Ok(());
-        }
         let storage = &self.app()?.state::<Storage>().service;
         if storage.as_ref().is_some_and(|storage| storage.busy(server_id)) {
             log::info(&format!("server {server_id} not woken: a backup or restore is running"));
             return Ok(());
         }
         let egg = self.games()?.catalog.egg(&server.egg_id).await?;
+        // Counted only now, right before the start: a knock refused above must not hold the next one back.
+        if !self.limiter.allow(server_id, now_ms()) {
+            return Ok(());
+        }
         servers.wake(&server, egg.as_ref(), &machines).await?;
         servers.note(&server, &machines, ConsoleEvent::Start, ACTOR);
         log::info(&format!("server {server_id} woken by a player on its bridge"));
