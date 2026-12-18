@@ -2,6 +2,7 @@
 
 mod actions;
 mod console;
+mod files;
 mod forms;
 mod pages;
 mod view;

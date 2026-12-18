@@ -3,6 +3,7 @@
 //! The supervisor outlives gateway sessions: servers keep running while the agent reconnects, and the next
 //! session gets every server's status at once.
 
+mod browse;
 mod console;
 mod docker;
 mod files;

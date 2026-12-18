@@ -88,14 +88,15 @@ scheduler and the reconciler run as `App::task` background tasks.
 volt.rs has no WebSocket support. Agents need long-lived two-way streams, so
 the agent gateway listens on its own port as a task inside the same process.
 The browser console polls an action once a second (see
-[Servers](domains/servers.md#console)). See [ADR 0001](adr/0001-use-volt-rs.md).
+[Servers](domains/servers.md#console)); file manager actions wait for the
+agent's answer (see [Servers](domains/servers.md#files)). See [ADR 0001](adr/0001-use-volt-rs.md).
 
 ## Communication
 
 | From → to | Transport | Why |
 |---|---|---|
 | Agent → gateway | gRPC over TLS, agent dials out | works behind NAT and home routers |
-| Browser → control | volt actions, the console polled once a second | live console; the file manager is planned |
+| Browser → control | volt actions, the console polled once a second | live console; file manager requests answered by the agent within 10 s |
 | Control → edge | in-process call, or gRPC when the edge runs alone | route table and wake events |
 | Agent → edge | QUIC tunnel, agent dials out, only while a server runs | game traffic to machines behind NAT |
 | Agent → storage | direct, through OpenDAL | world data never passes through the control host |

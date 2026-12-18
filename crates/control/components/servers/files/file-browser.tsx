@@ -1,0 +1,181 @@
+import {
+  deleteFile,
+  makeFolder,
+  readFile,
+  renameFile,
+  uploadFile,
+  type FileItem,
+  type FolderView,
+} from "@volt/api";
+import { FolderPlus, FolderX, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
+import { useAction } from "volt-rs/actions";
+
+import { formatBytes } from "@/components/machines/format";
+import { FileBreadcrumbs } from "@/components/servers/files/file-breadcrumbs";
+import { DeleteDialog, NameDialog } from "@/components/servers/files/file-dialogs";
+import { FileEditor } from "@/components/servers/files/file-editor";
+import { FileTable } from "@/components/servers/files/file-table";
+import { actionMessage, joinPath } from "@/components/servers/files/paths";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+
+interface FileBrowserProps {
+  serverId: string;
+  folder: FolderView;
+  maxText: number;
+  maxUpload: number;
+}
+
+/** The server's files: one folder at a time, with upload, new folder, rename, delete and a text editor. */
+export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowserProps) {
+  const t = useTranslations("servers.files");
+  const [opened, setOpened] = useState<{ path: string; content: string } | null>(null);
+  const [notice, setNotice] = useState<string>();
+  const [creating, setCreating] = useState(false);
+  const [renaming, setRenaming] = useState<FileItem | null>(null);
+  const [deleting, setDeleting] = useState<FileItem | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const read = useAction(readFile);
+  const upload = useAction(uploadFile, { refresh: true });
+  const create = useAction(makeFolder, { refresh: true });
+  const rename = useAction(renameFile, { refresh: true });
+  const remove = useAction(deleteFile, { refresh: true });
+
+  useEffect(() => {
+    setOpened(null);
+    setNotice(undefined);
+  }, [folder.path]);
+
+  const open = async (entry: FileItem) => {
+    if (entry.size > maxText) {
+      setNotice(t("tooLarge", { name: entry.name, limit: formatBytes(maxText, 0) }));
+      return;
+    }
+    setNotice(undefined);
+    try {
+      const file = await read.run({ id: serverId, path: joinPath(folder.path, entry.name) });
+      setOpened(file);
+    } catch (error) {
+      setNotice(actionMessage(error));
+    }
+  };
+
+  const send = async (file: File | undefined) => {
+    if (picker.current) picker.current.value = "";
+    if (!file) return;
+    if (file.size > maxUpload) {
+      setNotice(t("tooLarge", { name: file.name, limit: formatBytes(maxUpload, 0) }));
+      return;
+    }
+    setNotice(undefined);
+    await upload.run({ id: serverId, folder: folder.path, file }).catch((error) => setNotice(actionMessage(error)));
+  };
+
+  const succeeded = (promise: Promise<unknown>) =>
+    promise.then(
+      () => true,
+      () => false,
+    );
+
+  const unavailable = folder.error !== undefined && folder.error !== null;
+  return (
+    <div className="flex flex-col gap-4">
+      {opened && (
+        <FileEditor key={opened.path} serverId={serverId} path={opened.path} content={opened.content} onClose={() => setOpened(null)} />
+      )}
+      <section aria-label={t("label")} className="overflow-hidden rounded-2xl border bg-card">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+          <FileBreadcrumbs serverId={serverId} path={folder.path} />
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" disabled={unavailable} onClick={() => setCreating(true)}>
+              <FolderPlus /> {t("newFolder")}
+            </Button>
+            <Button size="sm" disabled={unavailable || upload.pending} onClick={() => picker.current?.click()}>
+              <Upload /> {upload.pending ? t("uploading") : t("upload")}
+            </Button>
+            <input
+              ref={picker}
+              type="file"
+              name="file"
+              className="hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(event) => void send(event.target.files?.[0])}
+            />
+          </div>
+        </header>
+        {(notice || read.pending) && (
+          <p role="status" className={`border-b px-4 py-2 text-sm ${notice ? "text-danger" : "text-muted-foreground"}`}>
+            {notice ?? t("loading")}
+          </p>
+        )}
+        {unavailable ? (
+          <Empty className="py-12">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FolderX />
+              </EmptyMedia>
+              <EmptyTitle>{t("unavailable")}</EmptyTitle>
+              <EmptyDescription>{folder.error}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : folder.entries.length === 0 ? (
+          <Empty className="py-12">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FolderPlus />
+              </EmptyMedia>
+              <EmptyTitle>{t("empty")}</EmptyTitle>
+              <EmptyDescription>{t("emptyText")}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <FileTable
+            serverId={serverId}
+            folder={folder.path}
+            entries={folder.entries}
+            onOpen={open}
+            onRename={setRenaming}
+            onDelete={setDeleting}
+          />
+        )}
+        {folder.truncated && <p className="border-t px-4 py-2 text-sm text-muted-foreground">{t("truncated")}</p>}
+        <p className="border-t px-4 py-3 text-xs text-muted-foreground">
+          {t("hint", { text: formatBytes(maxText, 0), upload: formatBytes(maxUpload, 0) })}
+        </p>
+      </section>
+      <NameDialog
+        open={creating}
+        title={t("newFolder")}
+        label={t("folderName")}
+        initial=""
+        submit={t("create")}
+        pending={create.pending}
+        error={actionMessage(create.error, "name")}
+        onClose={() => setCreating(false)}
+        onSubmit={(name) => succeeded(create.run({ id: serverId, folder: folder.path, name }))}
+      />
+      <NameDialog
+        open={renaming !== null}
+        title={t("renameTitle", { name: renaming?.name ?? "" })}
+        label={t("newName")}
+        initial={renaming?.name ?? ""}
+        submit={t("rename")}
+        pending={rename.pending}
+        error={actionMessage(rename.error, "to")}
+        onClose={() => setRenaming(null)}
+        onSubmit={(to) => succeeded(rename.run({ id: serverId, folder: folder.path, name: renaming?.name ?? "", to }))}
+      />
+      <DeleteDialog
+        name={deleting?.name ?? null}
+        folder={deleting?.kind === "folder"}
+        pending={remove.pending}
+        error={actionMessage(remove.error)}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => succeeded(remove.run({ id: serverId, path: joinPath(folder.path, deleting?.name ?? "") }))}
+      />
+    </div>
+  );
+}
