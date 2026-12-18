@@ -112,6 +112,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
     };
     let machines = &ctx.state::<Machines>().service;
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
+    crate::domains::presentation::refresh_later(&ctx, &server.id);
     saved(&ctx, &server)
 }
 
@@ -134,6 +135,7 @@ async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
             voltrs::log::warn(&format!("server {}: storage usage kept: {}", server.id, error.message()));
         }
     }
+    crate::domains::presentation::refresh_later(&ctx, &server.id);
     ctx.revalidate_path("/servers");
     Err(redirect("/servers"))
 }

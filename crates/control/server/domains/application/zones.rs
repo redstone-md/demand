@@ -1,0 +1,92 @@
+//! Zones: listing what a token can edit, connecting one, and removing it.
+
+use voltrs::{Error, Result};
+
+use super::{DomainService, dns};
+use crate::app::now;
+use crate::auth::domain::User;
+use crate::domains::domain::{DnsProviderKind, DnsZone, ZoneInfo, check_zone};
+
+/// Longer than any provider's tokens; bounds what is sealed and stored.
+const MAX_TOKEN: usize = 512;
+
+/// A connected zone with how many servers have a name in it.
+pub struct ZoneUse {
+    pub zone: DnsZone,
+    pub servers: usize,
+}
+
+impl DomainService {
+    /// The zones `token` can edit at `provider`, so the owner picks one.
+    pub async fn available_zones(&self, provider: &str, token: &str) -> Result<Vec<ZoneInfo>> {
+        let (kind, token) = checked(provider, token)?;
+        let mut zones = self.providers.open(kind, token).zones().await.map_err(dns)?;
+        zones.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(zones)
+    }
+
+    /// Connects zone `zone_id` with `token`, which must still edit it; the token is sealed before it is stored.
+    pub async fn connect(&self, owner: &User, provider: &str, token: &str, zone_id: &str) -> Result<DnsZone> {
+        let (kind, token) = checked(provider, token)?;
+        let zones = self.providers.open(kind, token).zones().await.map_err(dns)?;
+        let found = zones
+            .into_iter()
+            .find(|zone| zone.id == zone_id)
+            .ok_or_else(|| Error::validation([("zoneId", "This token cannot edit that zone.".to_owned())]))?;
+        if self.zones.list(&owner.id).await?.iter().any(|zone| zone.provider == kind && zone.zone_id == found.id) {
+            return Err(Error::conflict(format!("{} is already connected.", found.name)));
+        }
+        let zone = DnsZone {
+            id: uuid::Uuid::now_v7().to_string(),
+            owner_id: owner.id.clone(),
+            provider: kind,
+            name: check_zone(&found.name)?,
+            zone_id: found.id,
+            sealed_token: self.sealer.seal(token)?,
+            created_at: now(),
+        };
+        self.zones.insert(&zone).await?;
+        Ok(zone)
+    }
+
+    /// The owner's zones with their use, by name.
+    pub async fn zones(&self, owner_id: &str) -> Result<Vec<ZoneUse>> {
+        let mut zones = Vec::new();
+        for zone in self.zones.list(owner_id).await? {
+            let servers = self.domains.using(&zone.id).await?.len();
+            zones.push(ZoneUse { zone, servers });
+        }
+        Ok(zones)
+    }
+
+    /// Removes the zone from Demand. While servers have names in it this is refused, unless `purge` asks to
+    /// delete their records first; records stay in the zone when that fails, so the remove can be retried.
+    pub async fn remove_zone(&self, viewer: &User, id: &str, purge: bool) -> Result<DnsZone> {
+        let zone = self.visible_zone(viewer, id).await?;
+        let _changing = self.changing.lock().await;
+        let users = self.domains.using(&zone.id).await?;
+        if !users.is_empty() && !purge {
+            return Err(Error::conflict(format!(
+                "{} servers have a name in {}. Remove their records first, or remove them with the zone.",
+                users.len(),
+                zone.name
+            )));
+        }
+        for domain in &users {
+            self.release(&zone, domain, &[]).await?;
+            self.domains.delete(&domain.server_id).await?;
+        }
+        self.zones.delete(&zone.id).await?;
+        Ok(zone)
+    }
+}
+
+fn checked<'a>(provider: &str, token: &'a str) -> Result<(DnsProviderKind, &'a str)> {
+    let kind = DnsProviderKind::parse(provider)
+        .ok_or_else(|| Error::validation([("provider", "Choose a DNS provider.".to_owned())]))?;
+    let token = token.trim();
+    if token.is_empty() || token.len() > MAX_TOKEN || token.chars().any(char::is_whitespace) {
+        return Err(Error::validation([("token", "Paste the API token.".to_owned())]));
+    }
+    Ok((kind, token))
+}

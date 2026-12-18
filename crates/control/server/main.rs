@@ -7,6 +7,7 @@ mod clouds;
 mod config;
 mod console;
 mod db;
+mod domains;
 mod games;
 mod lifecycle;
 mod machines;

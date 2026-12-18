@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 
 import { TileEmpty } from "@/components/app/bento-tile";
+import { ServerDomainField } from "@/components/domains/server-domain-field";
 import { FormSection } from "@/components/forms/form-section";
 import { GeneralSettingsForm } from "@/components/servers/server-form";
 import { ServerShell } from "@/components/servers/server-shell";
@@ -24,6 +25,11 @@ export default function ServerSettingsPage({ data }: PageProps<"/servers/[id]/se
           <TileEmpty>{t("detail.eggGone")}</TileEmpty>
         )}
       </div>
+      {data.domain && (
+        <div className="rounded-2xl border bg-card p-5 sm:p-6">
+          <ServerDomainField serverId={server.id} panel={data.domain} />
+        </div>
+      )}
       <div className="rounded-2xl border border-destructive/40 bg-card p-5 sm:p-6">
         <FormSection title={t("sections.danger.title")} description={t("sections.danger.text")} icon={TriangleAlert}>
           <Form action={deleteServer} className="flex flex-wrap items-center justify-between gap-4">

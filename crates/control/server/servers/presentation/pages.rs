@@ -7,6 +7,7 @@ use super::view::{PlayersView, ServerView};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::clouds::presentation::plan::{CloudPlan, plan};
+use crate::domains::presentation::{DomainPanel, panel as domain_panel};
 use crate::games::Games;
 use crate::games::domain::EggSummary;
 use crate::lifecycle::Lifecycle;
@@ -106,6 +107,10 @@ pub(crate) struct ServerDetailPage {
     /// The server owner's machines.
     machines: Vec<MachineChoice>,
     cloud: Option<CloudPlan>,
+    /// Where players connect, `ip:port`; `None` while the machine is offline.
+    address: Option<String>,
+    /// The server's name in a DNS zone; `None` when domains are off on this instance.
+    domain: Option<DomainPanel>,
 }
 
 #[model]
@@ -181,8 +186,24 @@ pub(crate) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
     let run = service.run(&server, fleet).await?;
     let cloud = plan(ctx, &server.owner_id).await?;
     let players = PlayersView::of(&server, fleet, &ctx.state::<Lifecycle>().idle);
+    let address = service.public_address(&server, fleet).await?.and_then(|address| {
+        let host = address.host?;
+        Some(if host.contains(':') { format!("[{host}]:{}", address.port) } else { format!("{host}:{}", address.port) })
+    });
+    let domain = domain_panel(ctx, &server).await?;
     let server = ServerView::new(server, run, players);
-    Ok(ServerDetailPage { viewer, server, egg, memory: LIMITS, ports: PORTS, idle: IDLE, machines, cloud })
+    Ok(ServerDetailPage {
+        viewer,
+        server,
+        egg,
+        memory: LIMITS,
+        ports: PORTS,
+        idle: IDLE,
+        machines,
+        cloud,
+        address,
+        domain,
+    })
 }
 
 #[loader("/servers/[id]", guard = signed_in)]
