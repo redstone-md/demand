@@ -43,10 +43,11 @@ The Storage page lists Google Drive, Dropbox, OneDrive and Yandex Disk.
 
 1. `GET /storage/oauth/<drive>` (signed in) creates the PKCE verifier and a
    random `state`, keeps both with the account id in an encrypted cookie for
-   10 minutes, and redirects to the provider's consent page.
-2. The provider redirects to `/storage/oauth/<drive>/callback`. The callback
-   requires the same signed-in account, the same drive and the same `state`;
-   otherwise it refuses.
+   30 minutes, and redirects to the provider's consent page.
+2. The provider redirects to `/storage/oauth/<drive>/callback`, or, with the
+   built-in Google Drive client, to a loopback address whose page the owner
+   pastes back (below). Either way the panel requires the same signed-in
+   account, the same drive and the same `state`; otherwise it refuses.
 3. The code and verifier are traded for tokens. Without a refresh token the
    drive is refused. The refresh token is sealed with the master key and
    stored as the target's secret; the target is named after the provider and
@@ -63,11 +64,51 @@ Each operator registers their own app per provider and sets
 `<PREFIX>_CLIENT_ID` and `<PREFIX>_CLIENT_SECRET`
 ([configuration](../configuration.md)). A drive without them is shown
 disabled; admins see the variables and the redirect URI to register, which is
-always `$APP_URL/storage/oauth/<drive>/callback`.
+always `$APP_URL/storage/oauth/<drive>/callback`. Google Drive is the
+exception: it works with no setup, through the client built into Demand.
+
+### Google Drive without setup
+
+When `GDRIVE_CLIENT_ID` is unset, the panel uses Demand's own OAuth client of
+type "Desktop app" (crate `demand-oauth-clients`, shared with
+`demand-restore`). Google treats the secret of an installed app as
+non-confidential, so it ships in the source; PKCE protects the code. A
+desktop client may only redirect to a loopback address, so the panel asks for
+`http://127.0.0.1:47913/storage/oauth/gdrive/callback`. Google lets a desktop
+app choose any loopback port; 47913 is fixed so the address is predictable,
+and nothing is expected to listen on it.
+
+1. **Connect** opens Google in a new tab, and the card shows a step: after
+   allowing access, the browser opens a page that does not load.
+2. The owner copies that page's full address from the address bar and pastes
+   it into the card, then presses **Finish**.
+3. The `finish_drive` action reads `state` and `code` from the address (a
+   bare code is taken too; the cookie and the PKCE verifier still tie it to
+   this browser), checks it against the same pending cookie as the callback
+   and stores the drive. It tells apart an expired attempt, one started by
+   another account, an address from another attempt, a refused consent
+   (`error=access_denied`) and text that holds no code. The cookie stays
+   while the paste can be corrected.
+
+Until Demand's Google app passes verification, Google shows an "unverified
+app" warning (open **Advanced**, then continue), and while the app is in
+Testing mode only the test users added to it can connect.
+
+To have Google redirect straight back to the panel, register your own client
+of type "Web application" with the redirect URI
+`$APP_URL/storage/oauth/gdrive/callback`, enable the Drive API, and set
+`GDRIVE_CLIENT_ID` and `GDRIVE_CLIENT_SECRET`. Drives connected with one client
+keep working only with that client: changing it means connecting them again.
+`drive.file` reaches only files created through the client's Google Cloud
+project, so `demand-restore` must sign in with a client of the same project
+([restore.md](restore.md)).
+
+The hosted (SaaS) edition will use a web client with an automatic redirect;
+the mode follows from which client is in use, with no extra setting.
 
 | Drive | Prefix | Register at | Scopes | Folder |
 |---|---|---|---|---|
-| Google Drive | `GDRIVE` | Google Cloud console: OAuth client, type "Web application"; enable the Drive API | `drive.file` (only files the app created) | `Demand/` |
+| Google Drive | `GDRIVE` | optional, see above: Google Cloud console, OAuth client, type "Web application"; enable the Drive API | `drive.file` (only files the app created) | `Demand/` |
 | Dropbox | `DROPBOX` | Dropbox App Console: scoped app, access "App folder"; permissions `files.metadata.read`, `files.content.read`, `files.content.write`, `account_info.read` | the same | the app folder, `Apps/<app name>/` |
 | OneDrive | `ONEDRIVE` | Microsoft Entra admin center: app registration for "personal Microsoft accounts and organizational directories", platform "Web", a client secret | `Files.ReadWrite offline_access` | `Demand/` |
 | Yandex Disk | `YANDEX_DISK` | oauth.yandex.com: app for "Web services" | `cloud_api:disk.read`, `cloud_api:disk.write`, `cloud_api:disk.info`, chosen in the app | `Demand/` |

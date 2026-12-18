@@ -65,7 +65,8 @@ pub struct Credentials {
     /// The folder that holds the repositories, when a local backup folder now lives elsewhere.
     #[arg(long, value_name = "DIR")]
     pub local_root: Option<String>,
-    /// OAuth client id of the drive's desktop app; defaults to `DEMAND_RESTORE_<DRIVE>_CLIENT_ID`.
+    /// OAuth client id of the drive's desktop app; defaults to `DEMAND_RESTORE_<DRIVE>_CLIENT_ID`, then to the
+    /// client built into Demand (Google Drive only).
     #[arg(long)]
     pub client_id: Option<String>,
     /// OAuth client secret, when the provider issues one; defaults to `DEMAND_RESTORE_<DRIVE>_CLIENT_SECRET`.

@@ -2,8 +2,9 @@
 
 use voltrs::{Error, Result, log};
 
-use crate::config::{OAuthCredentials, credentials, var};
+use crate::config::{credentials, var};
 use crate::storage::domain::StorageKind;
+use crate::storage::oauth::DriveApp;
 
 /// Free space each account gets in Demand storage when `DEMAND_STORAGE_QUOTA_GB` is not set.
 const DEFAULT_QUOTA_GB: u64 = 5;
@@ -11,8 +12,9 @@ const GB: u64 = 1024 * 1024 * 1024;
 
 #[derive(Clone, Default)]
 pub struct StorageConfig {
-    /// Drives whose `<PREFIX>_CLIENT_ID` and `<PREFIX>_CLIENT_SECRET` are set.
-    pub drives: Vec<(StorageKind, OAuthCredentials)>,
+    /// Drives whose `<PREFIX>_CLIENT_ID` and `<PREFIX>_CLIENT_SECRET` are set, and those with a client built
+    /// into Demand.
+    pub drives: Vec<DriveApp>,
     /// `None` on self-hosted instances without a managed bucket: no "Demand storage" target then.
     pub managed: Option<ManagedBucket>,
 }
@@ -32,8 +34,10 @@ pub struct ManagedBucket {
 
 impl StorageConfig {
     pub fn from_env() -> Result<Self> {
-        let drives =
-            StorageKind::DRIVES.into_iter().filter_map(|kind| Some((kind, credentials(env_prefix(kind))?))).collect();
+        let drives = StorageKind::DRIVES
+            .into_iter()
+            .filter_map(|kind| DriveApp::choose(kind, credentials(env_prefix(kind))))
+            .collect();
         Ok(Self { drives, managed: ManagedBucket::from_env()? })
     }
 }

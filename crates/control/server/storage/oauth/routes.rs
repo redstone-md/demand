@@ -1,8 +1,12 @@
-//! `/storage/oauth/<drive>` starts connecting a drive, `/storage/oauth/<drive>/callback` finishes it.
+//! `/storage/oauth/<drive>` starts connecting a drive, `/storage/oauth/<drive>/callback` finishes it. With a
+//! built-in desktop client the provider redirects to a loopback address instead, and the owner pastes that
+//! address into the Storage page (see `paste`).
 
 use serde::{Deserialize, Serialize};
 use voltrs::prelude::*;
 use voltrs::serde_json;
+
+use super::paste::{Consent, Problem};
 
 use crate::access::domain::Capability;
 use crate::access::presentation::owners::owner_for;
@@ -12,11 +16,13 @@ use crate::storage::Storage;
 
 const PENDING_COOKIE: &str = "storage_oauth_pending";
 const STORAGE: Capability = Capability::StorageManage;
+/// Seconds a connection may take; long enough to copy and paste the loopback address back.
+const PENDING_TTL: i64 = 30 * 60;
 
 /// The connection in progress, in an encrypted cookie: it binds the callback to the browser and the account
 /// that started it, and carries the PKCE verifier.
 #[derive(Serialize, Deserialize)]
-struct Pending {
+pub(super) struct Pending {
     drive: String,
     state: String,
     verifier: String,
@@ -48,42 +54,72 @@ async fn connect(ctx: Ctx) -> Result<Response> {
     };
     let value = serde_json::to_string(&pending).or_internal("cannot encode the OAuth state")?;
     // Lax, not Strict: the provider sends the browser back with a cross-site top-level GET.
-    let cookie =
-        Cookie::new(PENDING_COOKIE, value).max_age(600).secure(!cfg!(debug_assertions)).same_site(SameSite::Lax);
+    let cookie = Cookie::new(PENDING_COOKIE, value)
+        .max_age(PENDING_TTL)
+        .secure(!cfg!(debug_assertions))
+        .same_site(SameSite::Lax);
     ctx.set_private_cookie(cookie)?;
     Ok(Response::redirect(StatusCode::FOUND, &authorization.url))
 }
 
 #[get("/storage/oauth/[drive]/callback", guard = signed_in)]
 async fn callback(ctx: Ctx) -> Result<Response> {
-    let pending = ctx.private_cookie(PENDING_COOKIE).and_then(|value| serde_json::from_str::<Pending>(&value).ok());
+    let pending = pending(&ctx);
     ctx.remove_cookie(PENDING_COOKIE);
     let page = storage_page(pending.as_ref().map_or("", |pending| pending.locale.as_str()));
-    let location = match finish(&ctx, pending).await {
+    let consent = Consent::from_query(&ctx);
+    let location = match finish(&ctx, pending, ctx.param("drive").unwrap_or_default(), None, consent).await {
         Ok(name) => format!("{page}?connected={}", encode(&name)),
-        Err(error) => format!("{page}?error={}", encode(error.message())),
+        Err(problem) => format!("{page}?error={}", encode(&problem.message())),
     };
     Ok(Response::redirect(StatusCode::FOUND, &location))
 }
 
-/// Checks the state against the cookie and the signed-in account, then stores the drive; returns its name.
-async fn finish(ctx: &Ctx, pending: Option<Pending>) -> Result<String> {
-    let expired = || Error::bad_request("The connection took too long or was started elsewhere. Try again.");
-    let pending = pending.ok_or_else(expired)?;
-    let actor = current_actor(ctx)?;
-    let state_matches = ctx.query_param("state").as_deref() == Some(pending.state.as_str());
-    if pending.drive != ctx.param("drive").unwrap_or_default() || pending.user_id != actor.id() || !state_matches {
-        return Err(expired());
+/// The connection in progress in this browser, if its cookie is still there.
+pub(super) fn pending(ctx: &Ctx) -> Option<Pending> {
+    ctx.private_cookie(PENDING_COOKIE).and_then(|value| serde_json::from_str::<Pending>(&value).ok())
+}
+
+/// Ends the connection in progress in this browser.
+pub(super) fn forget(ctx: &Ctx) {
+    ctx.remove_cookie(PENDING_COOKIE);
+}
+
+/// Checks the provider's answer against the cookie and the signed-in account, then stores the drive; returns
+/// its name.
+pub(super) async fn finish(
+    ctx: &Ctx,
+    pending: Option<Pending>,
+    drive: &str,
+    owner: Option<&str>,
+    consent: Consent,
+) -> std::result::Result<String, Problem> {
+    let pending = pending.filter(|pending| pending.drive == drive).ok_or(Problem::Expired)?;
+    // A paste form names the account it was opened for; a later Connect for another account replaced the cookie.
+    if owner.is_some_and(|owner| owner != pending.owner_id) {
+        return Err(Problem::Mismatch);
     }
-    if ctx.query_param("error").is_some() {
-        return Err(Error::bad_request("The connection was cancelled."));
+    let actor = current_actor(ctx).map_err(Problem::Other)?;
+    if pending.user_id != actor.id() {
+        return Err(Problem::OtherAccount);
     }
-    let code = ctx.query_param("code").ok_or_else(expired)?;
-    let storage = ctx.state::<Storage>().service()?;
-    let kind = storage.drive_kind(&pending.drive).ok_or_else(Error::not_found)?;
-    // Checked again: access to the owner may have been taken away during the round trip.
-    let owner = owner_for(ctx, &actor, Some(&pending.owner_id), STORAGE).await?;
-    let target = storage.connect_drive(&owner, kind, &pending.name, code, pending.verifier).await?;
+    // A bare code carries no state; the cookie and the PKCE verifier still tie it to this browser's attempt.
+    // Checked before a cancellation, so an answer from another attempt cannot clear this one.
+    if !consent.bare && consent.state.as_deref() != Some(pending.state.as_str()) {
+        return Err(Problem::Mismatch);
+    }
+    if consent.error.is_some() {
+        return Err(Problem::Cancelled);
+    }
+    let code = consent.code.ok_or(Problem::Malformed)?;
+    let connect = async {
+        let storage = ctx.state::<Storage>().service()?;
+        let kind = storage.drive_kind(&pending.drive).ok_or_else(Error::not_found)?;
+        // Checked again: access to the owner may have been taken away during the round trip.
+        let owner = owner_for(ctx, &actor, Some(&pending.owner_id), STORAGE).await?;
+        storage.connect_drive(&owner, kind, &pending.name, code, pending.verifier).await
+    };
+    let target = connect.await.map_err(Problem::Other)?;
     ctx.revalidate_path("/storage");
     Ok(target.name)
 }
