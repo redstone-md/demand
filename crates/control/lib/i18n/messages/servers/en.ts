@@ -91,7 +91,7 @@ export const serversEn = {
     title: "On demand",
     releaseCloud: "When nobody plays, the server is backed up and its cloud machine is deleted with its disk; nothing is billed until the next start, which restores the backup on a new machine.",
     releaseOwn: "When nobody plays, the server is backed up and its files are removed from your machine, which stays. The next start restores the backup on a machine with room.",
-    releaseNone: "The server has no machine now; its data is in the backup. The next start places it on your machine with room, or creates a cloud machine, and restores the backup.",
+    releaseNone: "The server has no machine now. The next start places it on your machine with room, or creates a cloud machine, and restores its latest backup if it has one.",
     sleep: "When nobody plays, the server stops and its cloud machine sleeps; its disk is billed while it sleeps. Choose release under Settings to pay nothing between sessions.",
     sleepNoBackup: "When nobody plays, the server stops and its cloud machine sleeps. Choose a storage on the Backups tab to release the machine instead.",
     sleepOwn: "When nobody plays, the server stops and stays on your machine; nothing is billed.",

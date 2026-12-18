@@ -95,20 +95,23 @@ async fn run<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Res
 async fn follow<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Result<()> {
     let Follow { every, limit, silence } = steps.follow();
     let started = tokio::time::Instant::now();
-    let mut seen = None;
+    // The journal already shows Starting from the start request; a stage is entered only when it changes.
+    let mut stage = Stage::Starting;
+    let mut heard = false;
     let online = tokio::time::timeout(limit, async {
         loop {
             match steps.phase(server) {
                 Some(RunPhase::Online) => return Ok(()),
                 Some(RunPhase::Failed) => return Err(Error::bad_request("The server failed to start.")),
                 Some(phase @ (RunPhase::Installing | RunPhase::Starting)) => {
-                    if seen != Some(phase) {
-                        let stage = if phase == RunPhase::Installing { Stage::Installing } else { Stage::Starting };
+                    heard = true;
+                    let now = if phase == RunPhase::Installing { Stage::Installing } else { Stage::Starting };
+                    if now != stage {
+                        stage = now;
                         journal.enter(&server.id, stage);
                     }
-                    seen = Some(phase);
                 }
-                _ if seen.is_none() && started.elapsed() >= silence => {
+                _ if !heard && started.elapsed() >= silence => {
                     return Err(Error::bad_request(
                         "The machine did not report the server starting; check that its agent is up to date.",
                     ));
