@@ -32,6 +32,7 @@ or use the hosted version.
 - **Your clouds and your machines:** GCP, Azure, AWS, Yandex Cloud, Hetzner and others with your own credits, or a home PC, NAS or VPS.
 - **Plugins and mods from Modrinth:** search, install with dependencies, update, turn off and remove them from the server's page; each download is checked against its hash.
 - **Backups where you want them:** encrypted restic-compatible snapshots after each stop and on demand, to S3, R2, B2, MinIO, a local disk, Google Drive, Dropbox, OneDrive, Yandex Disk or the included Demand storage; SFTP comes next.
+- **Restore without Demand:** `demand-restore` brings a server's backups back from its recovery kit and your storage, even if the Demand instance or its host is gone.
 - **Several games, one machine:** keep all worlds, run one at a time, swap to another game when the current one is idle.
 - **Small footprint:** no Docker on dedicated machines; the agent targets 15 MB of RAM, so a 1 vCPU / 1 GB VM is enough.
 - **One-click install:** Unraid, TrueNAS, CasaOS, Umbrel, Proxmox and Docker Compose.
@@ -80,10 +81,12 @@ Then open http://localhost:3000. Details: [docs/getting-started.md](docs/getting
 crates/
 ├── control/    # volt.rs app: React UI and Rust domains
 ├── agent/      # demand-agent: enrols a machine and keeps it connected
+├── backup-core/ # backup repositories, shared by the agent and demand-restore
 ├── eggs/       # Pterodactyl and Pelican eggs parsed into one model
 ├── edge/       # (planned) stable address, wake on join, TCP/UDP relay
 ├── protocol/   # gRPC schema between the agent and the gateway
 ├── providers/  # cloud adapters: AWS EC2; storage adapters next
+├── restore/    # demand-restore: restores backups without Demand
 └── saas/       # (planned) billing and marketplace, hosted edition only
 ```
 
