@@ -1,25 +1,27 @@
-import { FolderOpen, Gamepad2, LayoutDashboard, SlidersHorizontal, SquareTerminal } from "lucide-react";
+import { FileCog, FolderOpen, Gamepad2, LayoutDashboard, SlidersHorizontal, SquareTerminal } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { cn } from "@/lib/utils";
 
-export type ServerTab = "overview" | "console" | "files" | "settings" | "game";
+export type ServerTab = "overview" | "console" | "files" | "properties" | "settings" | "game";
 
 const TABS = [
   { id: "overview", path: "", icon: LayoutDashboard },
   { id: "console", path: "/console", icon: SquareTerminal },
   { id: "files", path: "/files", icon: FolderOpen },
+  { id: "properties", path: "/properties", icon: FileCog },
   { id: "settings", path: "/settings", icon: SlidersHorizontal },
   { id: "game", path: "/game", icon: Gamepad2 },
 ] as const;
 
-/** The sections of a server's page, as links so each tab has its own address and works without JavaScript. */
-export function ServerTabs({ id, active }: { id: string; active: ServerTab }) {
+/** The sections of a server's page, as links so each tab has its own address and works without JavaScript.
+ * Properties is there only for Minecraft Java servers. */
+export function ServerTabs({ id, active, properties }: { id: string; active: ServerTab; properties: boolean }) {
   const t = useTranslations("servers.tabs");
   return (
     <nav aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto">
-      {TABS.map(({ id: tab, path, icon: Icon }) => (
+      {TABS.filter((tab) => properties || tab.id !== "properties").map(({ id: tab, path, icon: Icon }) => (
         <Link
           key={tab}
           href={`/servers/${id}${path}`}

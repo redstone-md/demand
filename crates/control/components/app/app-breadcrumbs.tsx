@@ -25,6 +25,7 @@ const WORDS: Record<string, CrumbLabel> = {
   game: "game",
   console: "console",
   files: "files",
+  properties: "properties",
 };
 
 /** What an id segment stands for, by the section it is under. */

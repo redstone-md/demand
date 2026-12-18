@@ -25,6 +25,7 @@ there through the agent.
 | `/servers/new/[egg]` | every setting of the new server, by category |
 | `/servers/[id]` | overview: phase, address, details, game settings at a glance |
 | `/servers/[id]/files` | the server's files: browse, edit, upload, rename, delete |
+| `/servers/[id]/properties` | `server.properties` of a Minecraft Java server as typed settings |
 | `/servers/[id]/settings` | name, runtime image, memory, machine and port; deletion |
 | `/servers/[id]/game` | the egg's variables; those the owner cannot edit are read-only |
 
@@ -134,6 +135,46 @@ user (uid 988). The control plane also refuses `.` and `..` parts and names
 with slashes before asking.
 Listing a server that never started shows an empty folder; a folder shows at
 most 5000 entries.
+
+### Properties
+
+Minecraft Java servers get a **Properties** tab (`/servers/[id]/properties`)
+that edits `server.properties` as typed settings. A server counts as Minecraft
+Java when its egg patches `server.properties` with the `properties` parser and
+has the `eula` or `java_version` feature or a Java image; Bedrock eggs, whose
+file has the same name, and proxies have no tab. It is a tab of its own rather
+than part of Settings: Settings saves Demand's own columns with a form that works
+without JavaScript, while this editor reads and writes a file on the machine
+and needs the machine online.
+
+The file is read with `read_properties` when the tab opens and written with
+`save_properties`, both through the agent's file requests:
+
+- Five sub-tabs, each with a badge of its unsaved changes: Information, Gameplay,
+  World, Network hold typed fields (switch, number with range, select, text,
+  MOTD, seed, masked password); Other lists every remaining key with search, add,
+  remove and restore. Values are a draft over the file until Save.
+- Keys the egg writes before every start (`server-port`, `query.port` for Paper)
+  are read-only: the port comes from the server's settings.
+- Minecraft 1.21.2 removed `spawn-animals` and `spawn-npcs`; 25w35a (1.21.9)
+  turned `pvp`, `allow-nether` and `spawn-monsters` into game rules, renamed to
+  snake case in 1.21.11 (`pvp`, `allow_entering_nether_using_portals`,
+  `spawn_monsters`). When a written file lacks one of these keys the field is
+  hidden and the group names the game rule instead. A file the game never
+  wrote shows every field.
+- Save shows every change as `key: old → new`, `+ key = value` or `- key`,
+  secrets masked. The control plane then reads the file again, refuses if its
+  SHA-256 differs from the one the tab loaded, applies the changes
+  (`servers/application/properties`) and writes it back. Changed keys are
+  rewritten in place at their last occurrence, new keys appended, removed keys
+  dropped everywhere; comments, blank lines, order, the text of untouched
+  entries, line endings and the final newline stay. Non-ASCII characters such
+  as `§` are written as `\u00A7`.
+- The agent replaces the file in place: it has no rename over an existing
+  file, so the write is not atomic.
+- While the server runs, a saved change asks whether to restart now: the game
+  reads the file only at start. Restart stops the server and starts it once
+  the page sees it stopped.
 
 Changes to the image, memory, port and game settings apply at the next start.
 Moving a server to another machine does not move its files, and deleting a

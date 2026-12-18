@@ -1,5 +1,6 @@
 import { cloudsRu } from "./clouds/ru";
 import { machinesRu } from "./machines/ru";
+import { propertiesRu } from "./properties/ru";
 import { serversRu } from "./servers/ru";
 
 import type { Messages } from "./en";
@@ -40,6 +41,7 @@ export const ru: Messages = {
     game: "Игра",
     console: "Консоль",
     files: "Файлы",
+    properties: "Свойства",
     server: "Сервер",
     machine: "Машина",
     gameItem: "Игра",
@@ -98,6 +100,7 @@ export const ru: Messages = {
     activity: { title: "События", empty: "Здесь будут запуски, остановки, входы игроков и бэкапы." },
   },
   servers: serversRu,
+  properties: propertiesRu,
   libraries: {
     title: "Библиотеки",
     lead: "Группы серверов на одной машине, из которых одновременно работает не больше заданного числа.",

@@ -76,7 +76,7 @@ export const serversRu: typeof serversEn = {
     noVariables: "У этой игры нет настроек для показа.",
     delete: "Удалить сервер",
   },
-  tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", settings: "Настройки", game: "Игра", files: "Файлы" },
+  tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства" },
   console: consoleRu,
   files: {
     label: "Файлы сервера",
