@@ -13,7 +13,8 @@ and [Semantic Versioning](https://semver.org/).
   chosen ones. The single-use link works for 7 days, is emailed when
   `SMTP_URL` is set and is always shown to copy; pending invites can be
   renewed or revoked. The link opens a sign-up form with the address locked,
-  or attaches the access to an existing account after sign-in. Members are
+  or attaches the access to an existing account after sign-in; only the
+  invited address can accept it. Members are
   listed with their access and last visit, and can be edited or removed with
   effect on their next request. Nobody can remove or change the account that
   invited them, or the first account. An Owner grant from an instance admin
@@ -22,6 +23,17 @@ and [Semantic Versioning](https://semver.org/).
   actions on someone else's server go to its console log with the member's
   name. See `docs/domains/identity.md`.
 - Admin: a Registration setting, invite only or open.
+- Domains, optional: connect a Cloudflare zone with a Zone:DNS:Edit token
+  (sealed with the master key) and give servers a name in it. Demand keeps
+  an A or AAAA record with a 60 s TTL and no proxying, plus
+  `_minecraft._tcp` SRV records for Minecraft Java, pointed at the server's
+  public address. A reconciler applies only the difference after a save,
+  every 15 s for servers whose address moved and every 5 min for all.
+  Demand changes only records commented `managed by Demand <server id>` and
+  refuses names held by other records. A renamed server keeps its old
+  records until the new ones are applied, a zone's token can be replaced
+  with one for the same zone, and changes run under a lock per server. See
+  `docs/domains/domains.md`.
 - Bridges: an optional Bridge section in a server's settings makes one of the
   owner's online machines listen on a public port for that server and relay
   TCP, UDP or both to it. The game machine's agent dials out and keeps 1 to 4

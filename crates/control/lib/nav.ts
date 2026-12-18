@@ -4,6 +4,7 @@ import {
   Cpu,
   Gamepad2,
   Gauge,
+  Globe,
   HardDrive,
   LayoutDashboard,
   Library,
@@ -52,6 +53,7 @@ export const appNav: NavGroup[] = [
       { href: "/machines", label: "machines", icon: Cpu },
       { href: "/clouds", label: "clouds", icon: Cloud },
       { href: "/storage", label: "storage", icon: HardDrive },
+      { href: "/domains", label: "domains", icon: Globe },
     ],
   },
   {

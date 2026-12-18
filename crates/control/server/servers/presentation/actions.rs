@@ -123,6 +123,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
     ctx.state::<Bridges>().service.server_changed(&server.id, previous_host.as_deref()).await?;
     audit(&ctx, &server, ConsoleEvent::Settings, "general");
+    crate::domains::presentation::refresh_later(&ctx, &server.id);
     saved(&ctx, &server)
 }
 
@@ -149,6 +150,7 @@ async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
             voltrs::log::warn(&format!("server {}: storage usage kept: {}", server.id, error.message()));
         }
     }
+    crate::domains::presentation::refresh_later(&ctx, &server.id);
     ctx.revalidate_path("/servers");
     Err(redirect("/servers"))
 }

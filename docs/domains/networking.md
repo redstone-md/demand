@@ -14,9 +14,9 @@ machine the owner enrolled, set per server.
 | Self-hosted | built into the main binary, on by default; `demand edge` runs it on another machine |
 | SaaS | Demand's edge nodes behind TurtleGuard TCP/UDP DDoS protection |
 
-Without an edge, the control plane can update a DNS record (Cloudflare API)
-with a short TTL on each start. Players then connect to the VM directly and
-wake-on-connect is not available.
+Without an edge, the control plane can keep DNS records pointed at each
+server with a short TTL; see [domains](domains.md). Players then connect to the
+VM directly and wake-on-connect is not available.
 
 ## Addressing
 

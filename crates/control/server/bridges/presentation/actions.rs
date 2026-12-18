@@ -42,6 +42,8 @@ async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Not
     };
     let bridge = ctx.state::<Bridges>().service.configure(&server, draft).await?;
     audit(&ctx, &server, ConsoleEvent::Settings, "bridge");
+    // Players now reach the server at the bridge, or at its machine again: its DNS records follow.
+    crate::domains::presentation::refresh_later(&ctx, &server.id);
     for tab in ["", "/settings"] {
         ctx.revalidate_path(&format!("/servers/{}{tab}", server.id));
     }
