@@ -44,6 +44,12 @@ impl ZoneRepository for Memory {
         self.zones.lock().unwrap().retain(|zone| zone.id != id);
         Ok(())
     }
+    async fn set_token(&self, id: &str, sealed_token: &str) -> Result<()> {
+        for zone in self.zones.lock().unwrap().iter_mut().filter(|zone| zone.id == id) {
+            zone.sealed_token = sealed_token.to_owned();
+        }
+        Ok(())
+    }
 }
 
 #[async_trait]
@@ -116,8 +122,8 @@ pub struct Fixture {
     pub memory: Arc<Memory>,
 }
 
-/// A service with one connected zone, `example.com`, and server `srv-1` at `ip`.
-pub async fn service(api: &MockServer, ip: &str) -> Fixture {
+/// A service with one connected zone, `example.com`, and no directory yet.
+pub fn unattached(api: &MockServer) -> (DomainService, Arc<Memory>) {
     let memory = Arc::new(Memory::default());
     let key = base64::engine::general_purpose::STANDARD.encode([3u8; 32]);
     let sealer = Sealer::load(Some(&key), std::path::Path::new("unused")).unwrap();
@@ -132,7 +138,12 @@ pub async fn service(api: &MockServer, ip: &str) -> Fixture {
     };
     memory.zones.lock().unwrap().push(zone);
     let stores = Stores { zones: memory.clone(), domains: memory.clone() };
-    let service = DomainService::new(stores, sealer, Arc::new(Mocked(api.uri())));
+    (DomainService::new(stores, sealer, Arc::new(Mocked(api.uri()))), memory)
+}
+
+/// A service with one connected zone, `example.com`, and server `srv-1` at `ip`.
+pub async fn service(api: &MockServer, ip: &str) -> Fixture {
+    let (service, memory) = unattached(api);
     let directory = Arc::new(Directory::default());
     directory.set("srv-1", Some(target(ip)));
     service.attach(directory.clone());

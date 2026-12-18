@@ -10,7 +10,7 @@ mod tests;
 use async_trait::async_trait;
 use voltrs::prelude::*;
 
-pub use name::{check_name, check_zone, fqdn, publishable};
+pub use name::{check_name, check_record_names, check_zone, fqdn, publishable};
 pub use provider::{DnsError, DnsProvider, ProviderFactory, ZoneInfo};
 pub use records::{DesiredRecord, ExistingRecord, Ownership, RecordData, TTL, desired, marker, names, ownership, plan};
 pub use services::srv_services;
@@ -83,6 +83,15 @@ impl DomainStatus {
     }
 }
 
+/// A name the server had before a rename, whose records stay until the new name is applied and they are
+/// deleted; kept on the row so a failed cleanup is retried.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RetiredName {
+    pub zone_id: String,
+    pub name: String,
+    pub record_ids: Vec<String>,
+}
+
 /// The name a server has in one of its owner's zones, and the records Demand made for it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ServerDomain {
@@ -98,8 +107,17 @@ pub struct ServerDomain {
     pub status: DomainStatus,
     /// Why the last change failed, or why it waits.
     pub message: Option<String>,
+    /// Earlier names whose records are still to be deleted.
+    pub retired: Vec<RetiredName>,
     /// Unix seconds.
     pub updated_at: i64,
+}
+
+impl ServerDomain {
+    /// The server's current name, as it is retired by a rename.
+    pub fn retire(&self) -> RetiredName {
+        RetiredName { zone_id: self.zone_id.clone(), name: self.name.clone(), record_ids: self.record_ids.clone() }
+    }
 }
 
 #[async_trait]
@@ -109,6 +127,8 @@ pub trait ZoneRepository: Send + Sync {
     /// The owner's zones, by name.
     async fn list(&self, owner_id: &str) -> Result<Vec<DnsZone>>;
     async fn delete(&self, id: &str) -> Result<()>;
+    /// Replaces the sealed token of zone `id`.
+    async fn set_token(&self, id: &str, sealed_token: &str) -> Result<()>;
 }
 
 #[async_trait]

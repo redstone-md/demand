@@ -2,7 +2,7 @@
 
 use voltrs::prelude::*;
 
-use crate::domains::application::{Target, ZoneUse};
+use crate::domains::application::{Target, ZoneUse, endpoint};
 use crate::domains::domain::{DnsProviderKind, DnsZone, DomainStatus, ServerDomain, ZoneInfo};
 
 /// A connected zone on the Domains page.
@@ -87,7 +87,8 @@ pub struct DomainPanel {
     pub port: u16,
     /// SRV services the game uses, such as `_minecraft._tcp`.
     pub services: Vec<String>,
-    /// What players type once the records are applied: the name alone with SRV, else `name:port`.
+    /// What players type once the records point at the server's current address: the name alone with SRV,
+    /// else `name:port`; `None` while they point elsewhere.
     pub connect: Option<String>,
 }
 
@@ -95,7 +96,11 @@ impl DomainPanel {
     pub fn new(zones: &[DnsZone], current: Option<ServerDomainView>, target: Target, port: u16) -> Self {
         // A bridge listens on its own port.
         let port = target.address.as_ref().map_or(port, |address| address.port);
-        let connect = current.as_ref().filter(|domain| domain.status == DomainStatus::Applied).map(|domain| {
+        let live = target.address.as_ref().and_then(endpoint);
+        let current_records = |domain: &&ServerDomainView| {
+            domain.status == DomainStatus::Applied && live.is_some() && domain.applied_address == live
+        };
+        let connect = current.as_ref().filter(current_records).map(|domain| {
             if target.services.is_empty() { format!("{}:{port}", domain.host) } else { domain.host.clone() }
         });
         Self {

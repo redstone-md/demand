@@ -81,6 +81,16 @@ impl ZoneRepository for SqlZones {
         zone::Entity::delete_by_id(id).exec(&self.db).await.or_internal("cannot delete the zone")?;
         Ok(())
     }
+
+    async fn set_token(&self, id: &str, sealed_token: &str) -> Result<()> {
+        let row = zone::ActiveModel {
+            id: Set(id.to_owned()),
+            sealed_token: Set(sealed_token.to_owned()),
+            ..Default::default()
+        };
+        zone::Entity::update(row).exec(&self.db).await.or_internal("cannot update the zone")?;
+        Ok(())
+    }
 }
 
 pub struct SqlServerDomains {
@@ -116,6 +126,7 @@ impl From<server_domain::Model> for ServerDomain {
             applied_address: row.applied_address,
             status: DomainStatus::parse(&row.status),
             message: row.message,
+            retired: serde_json::from_str(&row.retired).unwrap_or_default(),
             updated_at: row.updated_at,
         }
     }
@@ -140,6 +151,7 @@ impl ServerDomainRepository for SqlServerDomains {
             applied_address: Set(value.applied_address.clone()),
             status: Set(value.status.as_str().to_owned()),
             message: Set(value.message.clone()),
+            retired: Set(serde_json::to_string(&value.retired).or_internal("cannot encode retired names")?),
             updated_at: Set(value.updated_at),
         };
         let columns = [
@@ -149,6 +161,7 @@ impl ServerDomainRepository for SqlServerDomains {
             server_domain::Column::AppliedAddress,
             server_domain::Column::Status,
             server_domain::Column::Message,
+            server_domain::Column::Retired,
             server_domain::Column::UpdatedAt,
         ];
         server_domain::Entity::insert(row)

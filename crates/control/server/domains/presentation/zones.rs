@@ -1,4 +1,4 @@
-//! The Domains page: the owner's zones, with connect and remove.
+//! The Domains page: the owner's zones, with connect, token replacement and remove.
 
 use voltrs::prelude::*;
 
@@ -35,6 +35,13 @@ pub struct ConnectDnsZone {
 }
 
 #[model]
+pub struct ReplaceDnsToken {
+    /// The connected zone.
+    pub id: String,
+    pub token: String,
+}
+
+#[model]
 pub struct RemoveDnsZone {
     pub id: String,
     /// Deletes the records of servers named in the zone first.
@@ -65,6 +72,16 @@ async fn connect_dns_zone(ctx: Ctx, input: ConnectDnsZone) -> Result<Notice> {
     let zone = service.connect(&owner, &input.provider, &input.token, &input.zone_id).await?;
     ctx.revalidate_path("/domains");
     Ok(Notice { message: format!("Connected {}.", zone.name) })
+}
+
+/// Swaps a zone's token for one that still edits the same zone.
+#[action(guard = signed_in)]
+async fn replace_dns_token(ctx: Ctx, input: ReplaceDnsToken) -> Result<Notice> {
+    let viewer = current_user(&ctx)?;
+    let service = ctx.state::<Domains>().service()?;
+    let zone = service.replace_token(&viewer, &input.id, &input.token).await?;
+    ctx.revalidate_path("/domains");
+    Ok(Notice { message: format!("Replaced the token of {}.", zone.name) })
 }
 
 #[action(guard = signed_in)]

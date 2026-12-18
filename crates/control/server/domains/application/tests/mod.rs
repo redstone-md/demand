@@ -1,6 +1,7 @@
 //! Assigning names and reconciling, with the real Cloudflare client against a local mock of its API.
 
 mod fakes;
+mod flows;
 
 use serde_json::json;
 use wiremock::matchers::{method, path};
@@ -17,7 +18,7 @@ async fn a_new_name_gets_an_a_and_an_srv_record() {
     Mock::given(method("POST")).and(path(RECORDS)).respond_with(ok(json!({ "id": "new" }))).expect(2).mount(&api).await;
     let Fixture { service, .. } = service(&api, "8.8.4.4").await;
 
-    let domain = service.assign("srv-1", "z1", "SMP").await.unwrap();
+    let (domain, _) = service.assign("srv-1", "z1", "SMP").await.unwrap();
     assert_eq!(domain.status, DomainStatus::Applied);
     assert_eq!(domain.applied_address.as_deref(), Some("8.8.4.4:25565"));
     assert_eq!(domain.record_ids, vec!["new", "new"]);
@@ -58,7 +59,7 @@ async fn a_moved_server_updates_its_address_and_a_deleted_one_loses_its_records(
         .await;
     Mock::given(method("DELETE")).respond_with(ok(json!({}))).expect(2).mount(&api).await;
     let Fixture { service, directory, .. } = service(&api, "8.8.4.4").await;
-    let domain = service.assign("srv-1", "z1", "smp").await.unwrap();
+    let (domain, _) = service.assign("srv-1", "z1", "smp").await.unwrap();
     assert_eq!(domain.record_ids, vec!["reca", "recs"]);
 
     // An unchanged address costs no API call; a new one updates the A record only.
@@ -82,6 +83,7 @@ fn applied(server_id: &str, name: &str, ids: &[&str], address: &str) -> ServerDo
         applied_address: Some(address.into()),
         status: DomainStatus::Applied,
         message: None,
+        retired: Vec::new(),
         updated_at: 0,
     }
 }
@@ -97,8 +99,9 @@ async fn one_failing_server_does_not_stop_the_pass() {
         )
         .mount(&api)
         .await;
-    listing(&api, "two.example.com", json!([named_a("two", "two.example.com", "8.8.4.4", "managed by Demand srv-2")]))
-        .await;
+    let two = named_a("two", "two.example.com", "8.8.4.4", "managed by Demand srv-2");
+    listing(&api, "two.example.com", json!([two.clone()])).await;
+    Mock::given(method("GET")).and(path(format!("{RECORDS}/two"))).respond_with(ok(two)).mount(&api).await;
     Mock::given(method("PUT"))
         .and(path(format!("{RECORDS}/two")))
         .respond_with(ok(json!({})))

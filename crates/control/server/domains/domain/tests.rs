@@ -136,6 +136,7 @@ fn names_and_addresses_are_checked() {
         "fe80::1",
         "ff02::1",
         "2001:db8::1",
+        "3fff::1",
         "::ffff:192.168.1.2",
     ];
     for private in unreachable {

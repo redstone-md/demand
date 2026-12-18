@@ -1,7 +1,10 @@
 //! Use cases of domains: connecting a zone, giving a server a name in it, and keeping the server's records
 //! pointed at its public address.
 
+mod apply;
 mod assign;
+mod cleanup;
+mod locks;
 mod reconcile;
 #[cfg(test)]
 mod tests;
@@ -12,6 +15,7 @@ use std::sync::{Arc, OnceLock};
 use async_trait::async_trait;
 use voltrs::{Error, Result};
 
+pub use reconcile::endpoint;
 pub use zones::ZoneUse;
 
 use crate::auth::domain::{Role, User};
@@ -49,8 +53,7 @@ pub struct DomainService {
     providers: Arc<dyn ProviderFactory>,
     /// Set at start, once the servers module exists.
     directory: OnceLock<Arc<dyn ServerDirectory>>,
-    /// One change at a time, so an owner's save and the reconciler never write the same records twice.
-    changing: tokio::sync::Mutex<()>,
+    locks: locks::Locks,
 }
 
 impl DomainService {
@@ -61,7 +64,7 @@ impl DomainService {
             sealer,
             providers,
             directory: OnceLock::new(),
-            changing: tokio::sync::Mutex::new(()),
+            locks: locks::Locks::default(),
         }
     }
 

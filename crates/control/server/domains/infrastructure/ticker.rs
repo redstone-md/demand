@@ -16,13 +16,17 @@ pub async fn run(app: AppHandle) {
     let Some(service) = app.state::<Domains>().service.clone() else { return };
     let mut beat = 0u32;
     loop {
-        if let Err(error) = service.reconcile_all(beat == 0).await {
-            log::error(&format!("domains: {}", error.message()));
-        }
-        beat = (beat + 1) % FULL_EVERY;
+        // A pass waits on providers; shutdown does not wait for it.
+        let pass = async {
+            if let Err(error) = service.reconcile_all(beat == 0).await {
+                log::error(&format!("domains: {}", error.message()));
+            }
+            tokio::time::sleep(EVERY).await;
+        };
         tokio::select! {
             _ = app.stopping() => break,
-            _ = tokio::time::sleep(EVERY) => {}
+            _ = pass => {}
         }
+        beat = (beat + 1) % FULL_EVERY;
     }
 }

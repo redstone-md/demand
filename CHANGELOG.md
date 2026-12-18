@@ -14,7 +14,10 @@ and [Semantic Versioning](https://semver.org/).
   public address. A reconciler applies only the difference after a save,
   every 15 s for servers whose address moved and every 5 min for all.
   Demand changes only records commented `managed by Demand <server id>` and
-  refuses names held by other records. See `docs/domains/domains.md`.
+  refuses names held by other records. A renamed server keeps its old
+  records until the new ones are applied, a zone's token can be replaced
+  with one for the same zone, and changes run under a lock per server. See
+  `docs/domains/domains.md`.
 - Bridges: an optional Bridge section in a server's settings makes one of the
   owner's online machines listen on a public port for that server and relay
   TCP, UDP or both to it. The game machine's agent dials out and keeps 1 to 4

@@ -39,6 +39,17 @@ pub fn fqdn(name: &str, zone: &str) -> Result<String> {
     Ok(full)
 }
 
+/// Every record name the server would use, its SRV names included, fits the length DNS allows.
+pub fn check_record_names(host: &str, services: &[String]) -> Result<()> {
+    if super::names(host, services).iter().any(|name| name.len() > MAX_NAME) {
+        return Err(Error::validation([(
+            "name",
+            format!("The name is too long for the game's SRV records; they must be at most {MAX_NAME} characters."),
+        )]));
+    }
+    Ok(())
+}
+
 /// Whether players on the internet can reach the address: global unicast only. A machine on the same
 /// network as the panel connects from a private address, which a public record would only break.
 pub fn publishable(ip: IpAddr) -> bool {
@@ -77,12 +88,12 @@ fn global_v4(ip: Ipv4Addr) -> bool {
     unicast && !NOT_GLOBAL_V4.iter().any(inside)
 }
 
-/// Global unicast is 2000::/3, less the documentation block 2001:db8::/32 and the protocol assignments of
-/// 2001::/23; this leaves out loopback, unique-local, link-local and multicast.
+/// Global unicast is 2000::/3, less the documentation blocks 2001:db8::/32 and 3fff::/20 and the protocol
+/// assignments of 2001::/23; this leaves out loopback, unique-local, link-local and multicast.
 fn global_v6(ip: Ipv6Addr) -> bool {
     let [first, second, ..] = ip.segments();
     let global_unicast = first & 0xe000 == 0x2000;
-    let documentation = first == 0x2001 && second == 0x0db8;
+    let documentation = (first == 0x2001 && second == 0x0db8) || (first == 0x3fff && second < 0x1000);
     let protocol = first == 0x2001 && second < 0x0200;
     global_unicast && !documentation && !protocol
 }

@@ -21,13 +21,23 @@ pub struct RemoveServerDomain {
     pub id: String,
 }
 
-/// The server's domain panel; `None` when domains are off on this instance.
-pub async fn panel(ctx: &Ctx, server: &Server) -> Result<Option<DomainPanel>> {
-    let Ok(service) = ctx.state::<Domains>().service() else { return Ok(None) };
-    let zones: Vec<_> = service.zones(&server.owner_id).await?.into_iter().map(|item| item.zone).collect();
-    let current = service.assignment(&server.id).await?.map(|(domain, zone)| ServerDomainView::new(domain, &zone));
-    let target = service.target(&server.id).await?;
-    Ok(Some(DomainPanel::new(&zones, current, target, server.port)))
+/// The server's domain panel; `None` when domains are off on this instance, or when its storage cannot be
+/// read, which is logged: the server's pages must still open.
+pub async fn panel(ctx: &Ctx, server: &Server) -> Option<DomainPanel> {
+    let service = ctx.state::<Domains>().service().ok()?;
+    let read = async {
+        let zones: Vec<_> = service.zones(&server.owner_id).await?.into_iter().map(|item| item.zone).collect();
+        let current = service.assignment(&server.id).await?.map(|(domain, zone)| ServerDomainView::new(domain, &zone));
+        let target = service.target(&server.id).await?;
+        Ok::<_, Error>(DomainPanel::new(&zones, current, target, server.port))
+    };
+    match read.await {
+        Ok(panel) => Some(panel),
+        Err(error) => {
+            voltrs::log::error(&format!("server {}: domain panel not shown: {}", server.id, error.message()));
+            None
+        }
+    }
 }
 
 /// Re-applies the server's records after the response, such as after its machine, port or bridge changed,
@@ -46,8 +56,7 @@ pub fn refresh_later(ctx: &Ctx, server_id: &str) {
 async fn save_server_domain(ctx: Ctx, input: SaveServerDomain) -> Result<ServerDomainView> {
     let server = ctx.state::<Servers>().service.visible(&current_user(&ctx)?, &input.id).await?;
     let service = ctx.state::<Domains>().service()?;
-    service.assign(&server.id, &input.zone_id, &input.name).await?;
-    let (domain, zone) = service.assignment(&server.id).await?.ok_or_else(Error::not_found)?;
+    let (domain, zone) = service.assign(&server.id, &input.zone_id, &input.name).await?;
     ctx.revalidate_prefix(&format!("/servers/{}", server.id));
     Ok(ServerDomainView::new(domain, &zone))
 }

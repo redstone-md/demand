@@ -188,7 +188,7 @@ pub(crate) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
     let cloud = plan(ctx, &server.owner_id).await?;
     let players = PlayersView::of(&server, fleet, &ctx.state::<Lifecycle>().idle);
     let bridge = BridgePanel::of(ctx, &server).await?;
-    let domain = domain_panel(ctx, &server).await?;
+    let domain = domain_panel(ctx, &server).await;
     let server = ServerView::new(server, run, players);
     Ok(ServerDetailPage {
         viewer,

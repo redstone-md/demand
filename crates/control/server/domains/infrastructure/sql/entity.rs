@@ -44,6 +44,9 @@ pub mod server_domain {
         pub status: String,
         #[sea_orm(column_type = "Text", nullable)]
         pub message: Option<String>,
+        /// JSON array of earlier names whose records are still to be deleted.
+        #[sea_orm(column_type = "Text")]
+        pub retired: String,
         pub updated_at: i64,
     }
 

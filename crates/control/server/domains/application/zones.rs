@@ -1,11 +1,11 @@
-//! Zones: listing what a token can edit, connecting one, and removing it.
+//! Zones: listing what a token can edit, connecting one, replacing its token, and removing it.
 
 use voltrs::{Error, Result};
 
 use super::{DomainService, dns};
 use crate::app::now;
 use crate::auth::domain::User;
-use crate::domains::domain::{DnsProviderKind, DnsZone, ZoneInfo, check_zone};
+use crate::domains::domain::{DnsProviderKind, DnsZone, RetiredName, ZoneInfo, check_zone};
 
 /// Longer than any provider's tokens; bounds what is sealed and stored.
 const MAX_TOKEN: usize = 512;
@@ -32,9 +32,9 @@ impl DomainService {
         let found = zones
             .into_iter()
             .find(|zone| zone.id == zone_id)
-            .ok_or_else(|| Error::validation([("zoneId", "This token cannot edit that zone.".to_owned())]))?;
+            .ok_or_else(|| Error::validation([("zoneId", "This token cannot see that zone.".to_owned())]))?;
         if self.zones.list(&owner.id).await?.iter().any(|zone| zone.provider == kind && zone.zone_id == found.id) {
-            return Err(Error::conflict(format!("{} is already connected.", found.name)));
+            return Err(Error::conflict(format!("{} is already connected; replace its token instead.", found.name)));
         }
         let zone = DnsZone {
             id: uuid::Uuid::now_v7().to_string(),
@@ -59,11 +59,26 @@ impl DomainService {
         Ok(zones)
     }
 
+    /// Swaps the zone's token, such as after it was rolled or expired. The new token must edit the same
+    /// zone at the provider, so it cannot point the connection somewhere else.
+    pub async fn replace_token(&self, viewer: &User, id: &str, token: &str) -> Result<DnsZone> {
+        let zone = self.visible_zone(viewer, id).await?;
+        let (kind, token) = checked(zone.provider.as_str(), token)?;
+        let zones = self.providers.open(kind, token).zones().await.map_err(dns)?;
+        if !zones.iter().any(|found| found.id == zone.zone_id) {
+            return Err(Error::validation([("token", format!("This token cannot see {}.", zone.name))]));
+        }
+        let sealed_token = self.sealer.seal(token)?;
+        self.zones.set_token(&zone.id, &sealed_token).await?;
+        Ok(DnsZone { sealed_token, ..zone })
+    }
+
     /// Removes the zone from Demand. While servers have names in it this is refused, unless `purge` asks to
     /// delete their records first; records stay in the zone when that fails, so the remove can be retried.
+    /// Names servers gave up in the zone lose their records too. No server's records change meanwhile.
     pub async fn remove_zone(&self, viewer: &User, id: &str, purge: bool) -> Result<DnsZone> {
         let zone = self.visible_zone(viewer, id).await?;
-        let _changing = self.changing.lock().await;
+        let _zones = self.locks.zones().await;
         let users = self.domains.using(&zone.id).await?;
         if !users.is_empty() && !purge {
             return Err(Error::conflict(format!(
@@ -73,8 +88,20 @@ impl DomainService {
             )));
         }
         for domain in &users {
-            self.release(&zone, domain, &[]).await?;
+            self.release_all(Some(&zone), domain, &[]).await?;
             self.domains.delete(&domain.server_id).await?;
+        }
+        for mut domain in self.domains.all().await? {
+            let (here, others): (Vec<RetiredName>, _) =
+                std::mem::take(&mut domain.retired).into_iter().partition(|name| name.zone_id == zone.id);
+            domain.retired = others;
+            if here.is_empty() {
+                continue;
+            }
+            for name in &here {
+                self.release(&zone, &domain.server_id, name, &[]).await?;
+            }
+            self.domains.save(&domain).await?;
         }
         self.zones.delete(&zone.id).await?;
         Ok(zone)

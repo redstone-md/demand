@@ -62,7 +62,8 @@ pub struct Record {
     #[serde(default)]
     pub proxied: bool,
     pub comment: Option<String>,
-    pub data: Option<SrvData>,
+    /// Shaped by the record's type, such as CAA's flags, tag and value; read only for SRV.
+    pub data: Option<serde_json::Value>,
     /// SRV answers carry the priority here, and only weight, port and target in `content`.
     pub priority: Option<u16>,
 }
@@ -88,8 +89,9 @@ impl From<Record> for ExistingRecord {
 
 /// An SRV record from `data`, or else from `content` with or without the priority in it.
 fn srv(record: &Record) -> Option<RecordData> {
-    let data = match &record.data {
-        Some(data) => data.clone(),
+    let structured = record.data.clone().and_then(|data| serde_json::from_value::<SrvData>(data).ok());
+    let data = match structured {
+        Some(data) => data,
         None => {
             let parts: Vec<&str> = record.content.split_whitespace().collect();
             let (priority, rest) = match parts.len() {

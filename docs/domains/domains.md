@@ -11,9 +11,13 @@ Code: `crates/control/server/domains/`.
 
 1. **Connect a zone.** On the Domains page the owner picks a provider, pastes
    an API token and clicks *Show zones*. Demand lists the zones the token can
-   edit; nothing is stored yet. The owner picks one and connects it. The token
+   see; nothing is stored yet. A token can see a zone it cannot edit, so the
+   owner makes sure it has DNS edit permission for the zone they pick; a
+   missing permission shows up as an error on the first record. The token
    is sealed with the master key (AES-256-GCM, like cloud keys) and never sent
-   back to the browser.
+   back to the browser. *Replace token* on a zone's card swaps in a new token,
+   such as after the old one was rolled; it is kept only if it sees the same
+   zone at the provider.
 2. **Name a server.** In a server's settings, the *Domain* field takes a zone
    and a name such as `smp` or `play.eu`. The field previews the records and
    shows their status: applied, pending (the machine is offline, so its address
@@ -21,8 +25,9 @@ Code: `crates/control/server/domains/`.
 3. **Records follow the server.** The reconciler points the records at the
    server's public address and keeps them there.
 4. **Connect address.** The server's page shows the name as its address once
-   the records are applied: the name alone when the game uses SRV, else
-   `name:port`. Without a domain it shows the public `ip:port`.
+   the records point at the server's current public address: the name alone
+   when the game uses SRV, else `name:port`. Until then, and without a domain,
+   it shows the public `ip:port`.
 
 ## Records
 
@@ -71,6 +76,7 @@ endpoint.
 | Saving or turning off the server's bridge | that server, after the response |
 | Deleting the server | its records are deleted after the response |
 | Every 15 s | servers whose public address differs from the one last applied: an automatic machine created at the first start, a woken cloud machine with a new IP |
+| Every 15 s | servers whose change is not done: a new name waiting for the machine, a name given up whose records are still to be deleted, and, at most once a minute, a server whose last change failed |
 | At start and every 5 min | every server, compared with the provider, which puts back records edited by hand and retries errors |
 | Removing the domain | its records are deleted at once |
 
@@ -80,6 +86,17 @@ Other modules trigger a server's pass with
 
 While a machine is offline the records stay as they are: they point where
 the server last ran.
+
+Changes to one server's records run one at a time, under a lock per server:
+a save, a refresh and a reconciler pass never write the same records at once,
+and a pass over many servers holds each lock only while it changes that
+server. Removing a zone waits for every running change and holds new ones
+back, and a save reads its zone under the server's lock, so no record is
+written into a zone that is being removed.
+
+A new name is stored, as pending, before its first record is written, and
+each record id is stored as soon as the provider returns it. A crash or a
+failure halfway through therefore never loses a record Demand created.
 
 ## Safety
 
@@ -91,8 +108,15 @@ the server last ran.
   an error that names it. Other records at the name, such as `TXT`, are left
   alone. Records of another server are treated the same way.
 - Two servers cannot take the same name in a zone.
-- A new name is applied before the old one's records are deleted; if the new
-  one fails, the old name keeps its records.
+- A new name is applied before the old one's records are deleted. The old
+  name is kept on the row as given up until the new one is applied, which may
+  wait for the machine to connect; then its records are deleted, and a delete
+  that fails is retried by the next pass. If the new name is refused, the old
+  one stays the server's name with its records, and any record already
+  created for the refused name is deleted, or kept on the row for a retry
+  when that delete fails.
+- Right before Demand updates or deletes a record it reads it again and skips
+  it when the marker is gone.
 - A server that fails in a reconciler pass is logged and the pass goes on.
 - The zone apex and wildcards cannot be taken.
 - Removing a zone that servers use is refused, unless the owner confirms
@@ -135,3 +159,8 @@ Scope it to the zones Demand may use.
 - A change of the egg's SRV services is picked up by the 5 minute pass.
 - Cloudflare's free plan limits record comments to 100 characters; the marker
   takes 54.
+- Demand reads a record again right before it changes it, but providers offer
+  no conditional write: an edit made by hand in the moment between that read
+  and the write can still be overwritten. The marker on the record shows it is
+  Demand's.
+- Every record name, including the SRV names, must fit in 253 characters.
