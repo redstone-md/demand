@@ -44,19 +44,39 @@ function palette256(n: number): string | undefined {
   return rgb(grey, grey, grey);
 }
 
-/** Perceived brightness, 0 to 1 (HSP model). Relative luminance would count pure red as near-black. */
-function brightness(color: string): number {
-  const channel = (i: number) => parseInt(color.slice(i, i + 2), 16) / 255;
-  return Math.sqrt(0.299 * channel(1) ** 2 + 0.587 * channel(3) ** 2 + 0.114 * channel(5) ** 2);
+/** WCAG relative luminance of `#rrggbb`. */
+function luminance(color: string): number {
+  const channel = (i: number) => {
+    const c = parseInt(color.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
-/** Swaps colours that would vanish on the background: near-black on dark, near-white on light. */
+/** Luminance of the console surface (`--console`, near-black in both themes) and a white one. */
+const SURFACE = { dark: 0.005, light: 1 };
+const MIN_CONTRAST = 4.5;
+
+const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+/** Mixes `color` with `toward` by `amount` (0 to 1). */
+function mix(color: string, toward: number, amount: number): string {
+  const part = (i: number) => {
+    const c = parseInt(color.slice(i, i + 2), 16);
+    return Math.round(c + (toward - c) * amount).toString(16).padStart(2, "0");
+  };
+  return `#${part(1)}${part(3)}${part(5)}`;
+}
+
+/** Lightens (on dark) or darkens (on light) a colour until it reads at 4.5:1, keeping its hue. */
 function readable(color: string | undefined, surface: "dark" | "light"): string | undefined {
   if (!color) return undefined;
-  const l = brightness(color);
-  if (surface === "dark" && l < 0.3) return "#ffffff";
-  if (surface === "light" && l > 0.7) return "#000000";
-  return color;
+  const toward = surface === "dark" ? 255 : 0;
+  for (let amount = 0; amount <= 1; amount += 0.1) {
+    const next = amount === 0 ? color : mix(color, toward, amount);
+    if (contrast(luminance(next), SURFACE[surface]) >= MIN_CONTRAST) return next;
+  }
+  return surface === "dark" ? "#ffffff" : "#000000";
 }
 
 /** Applies one SGR escape (`ESC[…m`) to `style`. Background colours are read and ignored. */

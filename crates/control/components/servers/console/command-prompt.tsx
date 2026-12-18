@@ -34,6 +34,7 @@ export function CommandPrompt(props: CommandPromptProps) {
   const [active, setActive] = useState(-1);
   const listId = useId();
   const errorId = useId();
+  const reasonId = useId();
 
   useEffect(() => setHistory(CommandHistory.load(serverId)), [serverId]);
   // A value set from outside, such as a player action, becomes what was typed.
@@ -116,7 +117,7 @@ export function CommandPrompt(props: CommandPromptProps) {
         aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
         aria-label={t("command")}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={[error ? errorId : null, disabledReason ? reasonId : null].filter(Boolean).join(" ") || undefined}
         value={value}
         disabled={disabledReason !== null}
         placeholder={disabledReason ?? t("placeholder")}
@@ -127,7 +128,7 @@ export function CommandPrompt(props: CommandPromptProps) {
         onKeyDown={onKeyDown}
         onFocus={() => setOpen(typed !== "" && items.length > 0)}
         onBlur={close}
-        className="h-10 min-w-0 flex-1 bg-transparent font-mono text-base text-console-foreground placeholder:text-console-foreground/45 focus-visible:outline-none disabled:cursor-not-allowed md:text-[12.5px]"
+        className="h-10 min-w-0 flex-1 bg-transparent font-mono text-base text-console-foreground placeholder:text-console-foreground/65 focus-visible:outline-none disabled:cursor-not-allowed md:text-[12.5px]"
       />
     </div>
   );
@@ -137,12 +138,17 @@ export function CommandPrompt(props: CommandPromptProps) {
       {shown && <SuggestionList id={listId} items={items} active={active} onPick={accept} />}
       <div className="flex items-center gap-1">
         {disabledReason ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="flex min-w-0 flex-1">{field}</div>
-            </TooltipTrigger>
-            <TooltipContent>{disabledReason}</TooltipContent>
-          </Tooltip>
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex min-w-0 flex-1">{field}</div>
+              </TooltipTrigger>
+              <TooltipContent>{disabledReason}</TooltipContent>
+            </Tooltip>
+            <span id={reasonId} className="sr-only">
+              {disabledReason}
+            </span>
+          </>
         ) : (
           field
         )}

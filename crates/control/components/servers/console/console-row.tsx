@@ -34,7 +34,7 @@ function Styled({ text }: { text: string }) {
 }
 
 function Time({ value }: { value: string }) {
-  return <span className="shrink-0 text-console-foreground/45 tabular-nums">[{value}]</span>;
+  return <span className="shrink-0 text-console-foreground/65 tabular-nums">[{value}]</span>;
 }
 
 interface ConsoleRowProps {

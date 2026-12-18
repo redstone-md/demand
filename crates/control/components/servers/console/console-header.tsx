@@ -50,13 +50,12 @@ export function ConsoleHeader(props: ConsoleHeaderProps) {
             className="h-8 w-full rounded-md border border-console-foreground/10 bg-console-foreground/5 pr-2 pl-8 text-base text-console-foreground placeholder:text-console-foreground/45 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:text-xs"
           />
         </label>
-        <div role="radiogroup" aria-label={t("levels.label")} className="flex rounded-md border border-console-foreground/10 p-0.5">
+        <div role="group" aria-label={t("levels.label")} className="flex rounded-md border border-console-foreground/10 p-0.5">
           {LEVELS.map((value) => (
             <button
               key={value}
               type="button"
-              role="radio"
-              aria-checked={level === value}
+              aria-pressed={level === value}
               onClick={() => onLevel(value)}
               className={cn(
                 "h-6.5 rounded px-2 text-xs text-console-foreground/65 transition-colors hover:text-console-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none",
