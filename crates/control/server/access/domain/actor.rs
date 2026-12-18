@@ -11,11 +11,19 @@ pub struct Actor {
     pub user: User,
     /// Grants where the user is the grantee.
     grants: Vec<Grant>,
+    /// Admin only through an Owner grant from an admin, not by the stored role.
+    delegated_admin: bool,
 }
 
 impl Actor {
     pub fn new(user: User, grants: Vec<Grant>) -> Self {
-        Self { user, grants }
+        Self { user, grants, delegated_admin: false }
+    }
+
+    /// An actor made admin for this request by an Owner grant from an admin; `user.role` is raised to match.
+    pub fn delegated_admin(mut user: User, grants: Vec<Grant>) -> Self {
+        user.role = Role::Admin;
+        Self { user, grants, delegated_admin: true }
     }
 
     pub fn id(&self) -> &str {
@@ -25,6 +33,12 @@ impl Actor {
     /// Instance admins reach every resource, as before grants existed.
     pub fn is_admin(&self) -> bool {
         self.user.role == Role::Admin
+    }
+
+    /// An admin by the stored role. Only these change stored roles or delete accounts: a delegated admin
+    /// could otherwise make a second account a lasting admin that no grant revocation takes back.
+    pub fn is_stored_admin(&self) -> bool {
+        self.is_admin() && !self.delegated_admin
     }
 
     /// Whether the user may use `capability` on what `owner_id` owns; `server_id` names the server for

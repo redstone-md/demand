@@ -109,12 +109,8 @@ async fn delete_user(ctx: Ctx, input: DeleteUser) -> Result<()> {
     Ok(())
 }
 
-/// Admins, including those made admin by an Owner grant, cannot act against the first account or the
-/// accounts that invited them.
+/// Stored roles and accounts change only by admins in their own right, never against the first account or
+/// the accounts that invited them.
 async fn protect(ctx: &Ctx, target_id: &str) -> Result<()> {
-    let actor = current_actor(ctx)?;
-    match ctx.state::<Access>().service.protection(&actor, target_id).await? {
-        Some(reason) => Err(Error::forbidden(reason)),
-        None => Ok(()),
-    }
+    ctx.state::<Access>().service.may_administer(&current_actor(ctx)?, target_id).await
 }
