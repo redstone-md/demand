@@ -65,12 +65,21 @@ impl Kit {
     }
 
     /// The server with this id, or else this name, ignoring case.
+    /// The server with id `wanted`, or the only one with that name; two servers can share a name.
     pub fn find(&self, wanted: &str) -> Result<&KitServer> {
-        self.servers
-            .iter()
-            .find(|server| server.server_id == wanted)
-            .or_else(|| self.servers.iter().find(|server| server.server_name.eq_ignore_ascii_case(wanted)))
-            .with_context(|| format!("the kit has no server `{wanted}`"))
+        if let Some(server) = self.servers.iter().find(|server| server.server_id == wanted) {
+            return Ok(server);
+        }
+        let named: Vec<&KitServer> =
+            self.servers.iter().filter(|server| server.server_name.eq_ignore_ascii_case(wanted)).collect();
+        match named.as_slice() {
+            [only] => Ok(only),
+            [] => anyhow::bail!("the kit has no server `{wanted}`"),
+            many => {
+                let ids: Vec<&str> = many.iter().map(|server| server.server_id.as_str()).collect();
+                anyhow::bail!("{} servers are named `{wanted}`; pass one of their ids: {}", many.len(), ids.join(", "))
+            }
+        }
     }
 }
 

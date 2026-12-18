@@ -11,11 +11,14 @@ use crate::store::{Store, newest_first, rustic};
 /// Snapshots record the data under this path, so a restore does not depend on where an agent keeps it.
 pub const SNAPSHOT_ROOT: &str = "/data";
 
-/// Regular files and their bytes.
+/// Regular files, their bytes, and symbolic links.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Totals {
     pub files: u64,
     pub bytes: u64,
+    /// Counted apart from files: a restore can drop links (rustic does not create them on Windows) while
+    /// every file arrives.
+    pub links: u64,
 }
 
 /// An opened repository with its full index loaded, ready to restore from.
@@ -51,7 +54,9 @@ impl Archive {
         // An empty path would become `/` below and restore over the filesystem root.
         anyhow::ensure!(!folder.as_os_str().is_empty(), "no folder to restore into");
         let root = self.repository.node_from_snapshot_and_path(snapshot, SNAPSHOT_ROOT).map_err(rustic)?;
-        let target = format!("{}/", folder.display());
+        // `display()` would replace bytes that are not UTF-8 and restore into a folder nobody checked.
+        let folder = folder.to_str().context("the folder's path is not valid UTF-8")?;
+        let target = format!("{folder}/");
         let destination = LocalDestination::new(&target, true, false).map_err(rustic)?;
         let nodes = self.repository.ls(&root, &LsOptions::default()).map_err(rustic)?;
         let options = RestoreOptions::default();
@@ -61,15 +66,19 @@ impl Archive {
     }
 }
 
-/// Regular files and their bytes under `path` in the snapshot.
+/// Regular files, their bytes and symbolic links under `path` in the snapshot.
 pub fn totals<S: IndexedTree>(repository: &Repository<S>, snapshot: &SnapshotFile, path: &str) -> Result<Totals> {
     let root = repository.node_from_snapshot_and_path(snapshot, path).map_err(rustic)?;
     let mut totals = Totals::default();
     for entry in repository.ls(&root, &LsOptions::default()).map_err(rustic)? {
         let (_, node) = entry.map_err(rustic)?;
-        if node.node_type == NodeType::File {
-            totals.files += 1;
-            totals.bytes += node.meta.size;
+        match node.node_type {
+            NodeType::File => {
+                totals.files += 1;
+                totals.bytes += node.meta.size;
+            }
+            NodeType::Symlink { .. } => totals.links += 1,
+            _ => {}
         }
     }
     Ok(totals)

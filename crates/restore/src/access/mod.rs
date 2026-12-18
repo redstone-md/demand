@@ -4,7 +4,7 @@
 mod oauth;
 mod s3;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use demand_backup_core::{Location, OAUTH_SERVICES, S3Location};
 
 use crate::cli::Credentials;
@@ -57,11 +57,12 @@ impl Storage {
 
 /// A local backup folder may be mounted elsewhere on this machine, or copied from a NAS.
 fn local_root(target: &KitTarget, credentials: &Credentials, prompter: &Prompter) -> Result<String> {
-    if let Some(root) = &credentials.local_root {
-        return Ok(root.clone());
-    }
-    if !prompter.interactive() {
-        return Ok(target.root.clone());
-    }
-    prompter.text("Folder that holds the repositories", Some(&target.root), "--local-root")
+    let root = match &credentials.local_root {
+        Some(root) => root.clone(),
+        None if !prompter.interactive() => return Ok(target.root.clone()),
+        None => prompter.text("Folder that holds the repositories", Some(&target.root), "--local-root")?,
+    };
+    // Repository locations must be absolute; `./backups` means the current directory's.
+    let root = std::path::absolute(&root).with_context(|| format!("cannot resolve {root}"))?;
+    root.into_os_string().into_string().map_err(|_| anyhow::anyhow!("the folder's path is not valid UTF-8"))
 }

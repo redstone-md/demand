@@ -10,7 +10,7 @@ cargo build -p demand-restore --release
 ```
 
 Cross-compiling for Windows, macOS and Linux:
-[storage docs](../../docs/domains/storage.md#builds).
+[restore guide](../../docs/domains/restore.md#builds).
 
 ## Usage
 

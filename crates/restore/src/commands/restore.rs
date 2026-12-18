@@ -26,6 +26,9 @@ pub fn restore(args: &RestoreArgs) -> Result<()> {
     let snapshot = choose(prompter, &archive, &snapshots, args.snapshot.as_deref())?;
     let out = output(prompter, args.out.as_deref(), server, &snapshot)?;
     let expected = archive.totals(&snapshot)?;
+    // Each run restores into a folder only it created, and moves it into place once checked, so two runs
+    // aimed at the same folder cannot mix their files.
+    let staging = Staging::create(&out)?;
     eprintln!(
         "Restoring {} files ({}) of snapshot {} into {}.",
         HumanCount(expected.files),
@@ -34,17 +37,21 @@ pub fn restore(args: &RestoreArgs) -> Result<()> {
         out.display()
     );
     archive
-        .restore(&snapshot, &out, || {})
-        .with_context(|| format!("the restore failed; what was restored so far is in {}", out.display()))?;
-    let restored = folder_totals(&out)?;
+        .restore(&snapshot, staging.path(), || {})
+        .with_context(|| format!("the restore failed; what was restored so far is in {}", staging.path().display()))?;
+    let restored = folder_totals(staging.path())?;
     ensure!(
         restored == expected,
-        "the folder holds {} files and {} bytes, the snapshot {} files and {} bytes",
+        "{} holds {} files, {} bytes and {} links; the snapshot {} files, {} bytes and {} links",
+        staging.path().display(),
         restored.files,
         restored.bytes,
+        restored.links,
         expected.files,
-        expected.bytes
+        expected.bytes,
+        expected.links
     );
+    staging.publish(&out)?;
     println!("Restored {} files ({}) into {}.", HumanCount(restored.files), HumanBytes(restored.bytes), out.display());
     Ok(())
 }
@@ -78,13 +85,44 @@ fn output(prompter: &Prompter, out: Option<&Path>, server: &KitServer, snapshot:
         }
     };
     ensure!(!out.as_os_str().is_empty(), "choose a folder to restore into");
+    let out = std::path::absolute(&out).with_context(|| format!("cannot resolve {}", out.display()))?;
     if out.exists() {
         ensure!(out.is_dir(), "{} is not a folder", out.display());
         if std::fs::read_dir(&out)?.next().is_some() {
             bail!("{} is not empty; choose an empty or new folder", out.display());
         }
-    } else {
-        std::fs::create_dir_all(&out).with_context(|| format!("cannot create {}", out.display()))?;
     }
     Ok(out)
+}
+
+/// A new folder beside the destination that this run alone writes into.
+struct Staging(PathBuf);
+
+impl Staging {
+    fn create(out: &Path) -> Result<Self> {
+        let parent = out.parent().context("cannot restore into a filesystem root")?;
+        std::fs::create_dir_all(parent).with_context(|| format!("cannot create {}", parent.display()))?;
+        let name = out.file_name().context("choose a folder to restore into")?.to_string_lossy();
+        let path = parent.join(format!(".{name}.restoring-{}", std::process::id()));
+        // `create_dir` fails if the folder exists, so no other run shares it.
+        std::fs::create_dir(&path).with_context(|| format!("cannot create {}", path.display()))?;
+        Ok(Self(path))
+    }
+
+    fn path(&self) -> &Path {
+        &self.0
+    }
+
+    /// Moves the checked files into `out`, which must still be missing or empty.
+    fn publish(self, out: &Path) -> Result<()> {
+        if out.exists() {
+            // Fails unless empty, so files another run put there are never replaced.
+            std::fs::remove_dir(out).with_context(|| {
+                format!("{} is no longer empty; the restored files are in {}", out.display(), self.0.display())
+            })?;
+        }
+        std::fs::rename(&self.0, out).with_context(|| {
+            format!("cannot move {} to {}; the restored files are there", self.0.display(), out.display())
+        })
+    }
 }

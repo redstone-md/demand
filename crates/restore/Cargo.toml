@@ -15,6 +15,7 @@ anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
 demand-backup-core = { path = "../backup-core" }
 dialoguer = { version = "0.12", default-features = false, features = ["password"] }
+env_logger = { version = "0.11", default-features = false, features = ["auto-color"] }
 indicatif = "0.18"
 oauth2 = { version = "5", default-features = false, features = ["reqwest-blocking", "rustls-tls"] }
 rustic_core = "0.14"

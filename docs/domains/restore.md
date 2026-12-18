@@ -45,9 +45,10 @@ must be able to see what Demand wrote:
   (PKCE needs no secret) and register
   `http://127.0.0.1:<port>/callback` as a redirect URI; pass the same port
   with `--redirect-port`.
-- **OneDrive:** add the platform "Mobile and desktop applications" with
-  `http://127.0.0.1` to any registration that allows personal accounts;
-  Microsoft ignores the port for loopback addresses.
+- **OneDrive:** in a registration that allows personal accounts, add
+  `http://127.0.0.1/callback` to `replyUrlsWithType` in the app manifest
+  (the portal only offers `http://localhost`). Microsoft ignores the port of
+  a loopback address but matches the path.
 - **Yandex Disk:** any app with the Disk scopes; register the redirect URI
   with a fixed port and pass `--redirect-port`.
 

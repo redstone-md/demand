@@ -14,6 +14,8 @@ use clap::Parser;
 use cli::{Cli, Command};
 
 fn main() -> ExitCode {
+    // rustic logs some restore failures (permissions, timestamps, special files) instead of returning them.
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
     let cli = Cli::parse();
     let result = match &cli.command {
         Some(Command::List(source)) => commands::list(source),
