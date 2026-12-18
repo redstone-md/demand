@@ -7,6 +7,7 @@ members = [
     "crates/eggs",
     "crates/protocol",
     "crates/providers",
+    "crates/restore",
 ]
 
 [profile.release]
