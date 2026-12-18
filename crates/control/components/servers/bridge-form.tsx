@@ -16,7 +16,7 @@ interface BridgeFormProps {
 /** `host:port`, with brackets around an IPv6 address. */
 function joined(address: PublicAddress): string | null {
   if (!address.host) return null;
-  const host = address.host.includes(":") ? `[${address.host}]` : address.host;
+  const host = address.host.includes(":") && !address.host.startsWith("[") ? `[${address.host}]` : address.host;
   return `${host}:${address.port}`;
 }
 
@@ -98,7 +98,7 @@ export function BridgeSettingsForm({ server, panel, machines, ports }: BridgeFor
             <dt className="text-xs text-muted-foreground">
               {t("address")} · {address.bridged ? t("viaBridge") : t("viaMachine")}
             </dt>
-            <dd className="truncate font-mono text-sm">{shown ?? t("unknown")}</dd>
+            <dd className="break-all font-mono text-sm">{shown ?? t("unknown")}</dd>
           </dl>
           {shown && <CopyButton text={shown} label={t("copy")} copiedLabel={t("copied")} failedLabel={t("copyFailed")} />}
         </div>
