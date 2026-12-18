@@ -81,7 +81,7 @@ async fn list_server_snapshots(ctx: Ctx, input: ListServerSnapshots) -> Result<S
 }
 
 #[action(guard = signed_in)]
-async fn server_backup_password(ctx: Ctx, input: ListServerSnapshots) -> Result<BackupPassword> {
+async fn server_backup_password(ctx: Ctx, input: super::jobs::BackupServerId) -> Result<BackupPassword> {
     let server = backup_server(&ctx, &input.id).await?;
     let password = ctx.state::<Storage>().service()?.password(&server.id).await?;
     Ok(BackupPassword { password })
