@@ -43,7 +43,12 @@ fn run(request: &BackupRequest, data: &Path, cache: &Path, emit: Emit) -> Result
             backup_update::Body::Done(true)
         }
         backup_request::Op::List(_) => {
-            backup_update::Body::Snapshots(SnapshotList { snapshots: restore::list(store()?)? })
+            let store = store()?;
+            let backend = store.backend.clone();
+            let snapshots = restore::list(store)?;
+            let repository_bytes = if snapshots.is_empty() { 0 } else { repository::size(backend.as_ref())? };
+            let space = repository::space(repository);
+            backup_update::Body::Snapshots(SnapshotList { snapshots, repository_bytes, space })
         }
         backup_request::Op::Check(_) => {
             repository::check(repository)?;

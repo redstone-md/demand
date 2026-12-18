@@ -25,6 +25,7 @@ message BackupRepository {
   oneof location {
     S3Location s3 = 2;
     LocalLocation local = 3;
+    OAuthLocation oauth = 4;
   }
 }
 
@@ -43,6 +44,16 @@ message S3Location {
 // A folder on the machine itself, such as a mounted NAS share; absolute.
 message LocalLocation {
   string path = 1;
+}
+
+// A consumer cloud drive reached with an OAuth access token. The control plane keeps the refresh token and
+// the app's client secret; the agent only gets a token that expires within hours.
+message OAuthLocation {
+  // The OpenDAL service: gdrive, dropbox, onedrive or yandex-disk.
+  string service = 1;
+  // The repository's folder in the drive.
+  string root = 2;
+  string access_token = 3;
 }
 
 // Backs up a stopped server's data directory, verifies the snapshot, then forgets old snapshots.
@@ -105,4 +116,14 @@ message SnapshotInfo {
 message SnapshotList {
   // Newest first.
   repeated SnapshotInfo snapshots = 1;
+  // Size of the repository's packs; 0 when it does not exist yet. The control plane lists snapshots after
+  // every job and sums this for storage usage and quotas.
+  uint64 repository_bytes = 2;
+  // Space of a local folder's disk; unset for cloud storage, whose API the control plane asks itself.
+  DiskSpace space = 3;
+}
+
+message DiskSpace {
+  uint64 total_bytes = 1;
+  uint64 free_bytes = 2;
 }

@@ -5,7 +5,7 @@ use std::path::{Component, Path};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
-use demand_protocol::v1::{BackupRepository, S3Location, backup_repository};
+use demand_protocol::v1::{BackupRepository, DiskSpace, S3Location, backup_repository};
 use rustic_backend::OpenDALBackend;
 use rustic_core::{
     ConfigOptions, Credentials, FileType, Id, KeyOptions, OpenStatus, Repository, RepositoryBackends,
@@ -18,6 +18,8 @@ use super::progress::Reporter;
 const COMPRESSION: i32 = 3;
 const DEFAULT_REGION: &str = "us-east-1";
 const PROBE: &[u8] = b"demand storage check\n";
+/// Drives the control plane connects with OAuth; each takes only `root` and a short-lived `access_token`.
+const OAUTH_SERVICES: [&str; 4] = ["gdrive", "dropbox", "onedrive", "yandex-disk"];
 
 /// The storage behind a repository; kept to read packs back when verifying.
 pub fn backend(repository: &BackupRepository) -> Result<Arc<dyn WriteBackend>> {
@@ -30,6 +32,16 @@ pub fn backend(repository: &BackupRepository) -> Result<Arc<dyn WriteBackend>> {
                 bail!("the backup folder must be an absolute path without `..`");
             }
             OpenDALBackend::new("fs", BTreeMap::from([("root".to_owned(), local.path.clone())]))
+        }
+        backup_repository::Location::Oauth(drive) => {
+            if !OAUTH_SERVICES.contains(&drive.service.as_str()) {
+                bail!("unknown cloud drive `{}`", drive.service);
+            }
+            let options = BTreeMap::from([
+                ("root".to_owned(), format!("/{}", drive.root.trim_matches('/'))),
+                ("access_token".to_owned(), drive.access_token.clone()),
+            ]);
+            OpenDALBackend::new(&drive.service, options)
         }
     };
     Ok(Arc::new(backend.map_err(|error| anyhow::anyhow!("{error}"))?))
@@ -103,6 +115,9 @@ pub fn check(request: &BackupRepository) -> Result<()> {
         Some(backup_repository::Location::Local(local)) => {
             local.path = format!("{}/.demand-check", local.path.trim_end_matches('/'))
         }
+        Some(backup_repository::Location::Oauth(drive)) => {
+            drive.root = format!("{}/.demand-check", drive.root.trim_end_matches('/'))
+        }
         None => bail!("the request names no storage"),
     }
     let backend = backend(&probe)?;
@@ -114,6 +129,20 @@ pub fn check(request: &BackupRepository) -> Result<()> {
         bail!("the file read back differs from the one written");
     }
     Ok(())
+}
+
+/// The bytes the repository's packs take in the storage; packs hold nearly all of a repository.
+pub fn size(backend: &dyn WriteBackend) -> Result<u64> {
+    let packs = backend.list_with_size(FileType::Pack).map_err(rustic)?;
+    Ok(packs.into_iter().map(|(_, size)| u64::from(size)).sum())
+}
+
+/// Free and total space of the disk under a local folder; cloud storage reports its own through its API.
+pub fn space(request: &BackupRepository) -> Option<DiskSpace> {
+    let Some(backup_repository::Location::Local(local)) = request.location.as_ref() else { return None };
+    let disks = sysinfo::Disks::new_with_refreshed_list().ok()?;
+    let disk = crate::disks::disk_of(&disks, Path::new(&local.path))?;
+    Some(DiskSpace { total_bytes: disk.total_space(), free_bytes: disk.available_space() })
 }
 
 /// rustic's errors carry their context in `Display`; anyhow keeps it as the message.
