@@ -1,6 +1,7 @@
 import { cloudsEn } from "./clouds/en";
 import { machinesEn } from "./machines/en";
 import { propertiesEn } from "./properties/en";
+import { pluginsEn } from "./plugins/en";
 import { serversEn } from "./servers/en";
 
 /** English catalogue. The Russian one must have the same shape: `Messages` is derived from this object. */
@@ -99,6 +100,7 @@ export const en = {
   },
   servers: serversEn,
   properties: propertiesEn,
+  plugins: pluginsEn,
   libraries: {
     title: "Libraries",
     lead: "Groups of servers that share one machine and run at most a set number at a time.",

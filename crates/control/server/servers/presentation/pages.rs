@@ -82,7 +82,7 @@ struct NewServerPage {
 }
 
 #[model]
-pub(super) struct ServerDetailPage {
+pub(crate) struct ServerDetailPage {
     viewer: User,
     server: ServerView,
     /// `None` when the egg left the catalogue; the settings are then read-only.
@@ -154,7 +154,7 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
 }
 
 /// The server `id` from the path, with the forms of its egg, for every tab of a server's page.
-pub(super) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
+pub(crate) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
     let viewer = current_user(ctx)?;
     let id = ctx.param("id").unwrap_or_default().to_owned();
     let service = &ctx.state::<Servers>().service;

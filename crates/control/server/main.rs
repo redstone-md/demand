@@ -11,6 +11,7 @@ mod games;
 mod machines;
 mod mail;
 mod modules;
+mod plugins;
 mod servers;
 
 fn main() {

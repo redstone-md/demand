@@ -4,6 +4,7 @@
 use voltrs::prelude::*;
 
 use crate::machines::domain::ServerRun;
+use crate::plugins::domain::{ContentKind, Software};
 use crate::servers::domain::{Server, ServerState};
 
 #[model]
@@ -21,6 +22,8 @@ pub struct ServerView {
     /// Where the server is on its machine; `None` without a machine or while the machine is offline.
     pub run: Option<ServerRun>,
     pub state: ServerState,
+    /// Whether the server loads plugins or mods; `None` for software without extensions.
+    pub content: Option<ContentKind>,
     /// Unix seconds.
     pub created_at: i64,
     pub updated_at: i64,
@@ -28,6 +31,7 @@ pub struct ServerView {
 
 impl ServerView {
     pub fn new(server: Server, run: Option<ServerRun>) -> Self {
+        let content = Software::detect(&server.egg_name).map(Software::kind);
         Self {
             id: server.id,
             name: server.name,
@@ -40,6 +44,7 @@ impl ServerView {
             port: server.port,
             run,
             state: server.state,
+            content,
             created_at: server.created_at,
             updated_at: server.updated_at,
         }

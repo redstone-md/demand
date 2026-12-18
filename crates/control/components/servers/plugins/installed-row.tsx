@@ -1,0 +1,96 @@
+import type { InstalledItem } from "@volt/api";
+import { ArrowUpCircle, MoreHorizontal, Power, PowerOff, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+
+import { formatBytes } from "@/components/machines/format";
+import { jarTitle, shortDate } from "@/components/servers/plugins/format";
+import { ProjectIcon } from "@/components/servers/plugins/project-icon";
+import { ToneBadge } from "@/components/servers/plugins/tone-badge";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+
+export interface RowActions {
+  onUpdate: (item: InstalledItem) => void;
+  onToggle: (item: InstalledItem) => void;
+  onRemove: (item: InstalledItem) => void;
+  /** Whether the row's project is being installed. */
+  busy: (item: InstalledItem) => boolean;
+}
+
+/** One installed jar: what it is, its version and state, and its actions. */
+export function InstalledRow({ item, actions }: { item: InstalledItem; actions: RowActions }) {
+  const t = useTranslations("plugins.installed");
+  const locale = useLocale();
+  const title = item.project?.title ?? jarTitle(item.fileName);
+  const busy = actions.busy(item);
+  return (
+    <TableRow className={cn(!item.enabled && "opacity-60")}>
+      <TableCell className="max-w-0 pl-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <ProjectIcon title={title} iconUrl={item.project?.iconUrl} color={item.project?.color} className="size-9" />
+          <div className="min-w-0">
+            <p className="truncate font-medium">{title}</p>
+            <p className="truncate text-xs text-muted-foreground">{item.project?.description || item.fileName}</p>
+          </div>
+        </div>
+      </TableCell>
+      <TableCell className="hidden font-mono text-xs sm:table-cell">{item.version?.number ?? "—"}</TableCell>
+      <TableCell>
+        <Status item={item} />
+      </TableCell>
+      <TableCell className="hidden max-w-48 truncate font-mono text-xs text-muted-foreground lg:table-cell" title={item.fileName}>
+        {item.fileName}
+        <span className="block font-sans">{formatBytes(item.size)}</span>
+      </TableCell>
+      <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">
+        {item.modified ? shortDate(item.modified, locale) : "—"}
+      </TableCell>
+      <TableCell className="pr-4 text-right">
+        <div className="flex items-center justify-end gap-1">
+          {item.update && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => actions.onUpdate(item)} className="hidden sm:inline-flex">
+              <ArrowUpCircle /> {t("update")}
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-8" aria-label={t("actions", { name: title })}>
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {item.project && (
+                <DropdownMenuItem disabled={busy} onSelect={() => actions.onUpdate(item)}>
+                  <ArrowUpCircle /> {t("update")}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => actions.onToggle(item)}>
+                {item.enabled ? <PowerOff /> : <Power />} {item.enabled ? t("disable") : t("enable")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => actions.onRemove(item)}>
+                <Trash2 /> {t("remove")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function Status({ item }: { item: InstalledItem }) {
+  const t = useTranslations("plugins.installed");
+  if (!item.enabled) return <ToneBadge tone="muted">{t("statusDisabled")}</ToneBadge>;
+  if (item.update) return <ToneBadge tone="warn">{t("statusUpdate", { version: item.update.number })}</ToneBadge>;
+  if (!item.project) return <ToneBadge tone="muted">{t("statusManual")}</ToneBadge>;
+  return <ToneBadge tone="good">{t("statusCurrent")}</ToneBadge>;
+}

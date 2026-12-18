@@ -78,12 +78,23 @@ impl MachineService {
     /// Runs one file operation on server `server_id` through machine `machine_id`'s agent and waits for
     /// the result. The agent's own refusals come back as `Err` with its message.
     pub async fn file(&self, machine_id: &str, server_id: &str, op: file_request::Op) -> Result<file_reply::Result> {
+        self.file_within(machine_id, server_id, op, ANSWER_TIMEOUT).await
+    }
+
+    /// Like `file`, for operations that take longer than a usual answer, such as downloads.
+    pub async fn file_within(
+        &self,
+        machine_id: &str,
+        server_id: &str,
+        op: file_request::Op,
+        timeout: Duration,
+    ) -> Result<file_reply::Result> {
         let outbound = self.live.outbound(machine_id).ok_or_else(|| Error::bad_request(OFFLINE))?;
         let (ticket, answer) = self.requests.open(machine_id);
         let request = FileRequest { request_id: ticket.id, server_id: server_id.to_owned(), op: Some(op) };
         let message = ControlMessage { body: Some(control_message::Body::FileRequest(request)) };
         outbound.send(Ok(message)).await.map_err(|_| Error::bad_request(OFFLINE))?;
-        let reply = match tokio::time::timeout(ANSWER_TIMEOUT, answer).await {
+        let reply = match tokio::time::timeout(timeout, answer).await {
             Ok(Ok(reply)) => reply,
             Ok(Err(_)) => return Err(Error::bad_request(OFFLINE)),
             Err(_) => return Err(Error::bad_request(LATE)),

@@ -49,7 +49,7 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
         )}
         <FactList facts={facts} />
         <div className="border-t">
-          <ServerTabs id={server.id} active={tab} properties={egg?.properties ?? false} />
+          <ServerTabs id={server.id} active={tab} properties={egg?.properties ?? false} content={server.content} />
         </div>
       </BannerHeader>
       {children}

@@ -26,6 +26,7 @@ there through the agent.
 | `/servers/[id]` | overview: phase, address, details, game settings at a glance |
 | `/servers/[id]/files` | the server's files: browse, edit, upload, rename, delete |
 | `/servers/[id]/properties` | `server.properties` of a Minecraft Java server as typed settings |
+| `/servers/[id]/plugins` | plugins or mods: installed jars, Modrinth catalog, installs and updates |
 | `/servers/[id]/settings` | name, runtime image, memory, machine and port; deletion |
 | `/servers/[id]/game` | the egg's variables; those the owner cannot edit are read-only |
 
@@ -179,6 +180,74 @@ The file is read with `read_properties` when the tab opens and written with
 Changes to the image, memory, port and game settings apply at the next start.
 Moving a server to another machine does not move its files, and deleting a
 server whose machine is offline leaves its files on that machine.
+
+### Plugins and mods
+
+The **Plugins** tab (**Mods** on mod loaders) is the `plugins` module
+(`crates/control/server/plugins`). The server's software comes from its egg's
+name and decides the folder and the Modrinth loaders it accepts; the accepted
+list filters the search, the version lists and the final check before an
+install.
+
+| Software | Folder | Loaders |
+|---|---|---|
+| Paper | `plugins/` | paper, spigot, bukkit |
+| Purpur | `plugins/` | purpur, paper, spigot, bukkit |
+| Spigot, Bukkit | `plugins/` | spigot, bukkit |
+| Folia | `plugins/` | folia |
+| Fabric | `mods/` | fabric |
+| Quilt | `mods/` | quilt, fabric |
+| Forge | `mods/` | forge |
+| NeoForge | `mods/` | neoforge |
+
+Vanilla, proxies and other games show a "not supported" state with links to
+the viewer's servers that are supported. The game version is the egg's
+`MINECRAFT_VERSION`, `MC_VERSION` or `VANILLA_VERSION` when it names a release;
+for `latest` on Paper, Purpur and Folia it is read from `version_history.json`
+or the newest `versions/<version>/` folder. When it stays unknown, only the
+loader is checked and the tab says so.
+
+**Installed.** The agent lists the folder; files ending in `.jar` are enabled,
+`.jar.disabled` disabled. It hashes them with SHA-1 (`HashFiles`), and the
+control plane keeps the digests by name, size and modification time, so only
+changed jars are hashed again. `POST /v2/version_files` identifies them;
+jars Modrinth does not know are *manual*. `POST /v2/version_files/update` with
+the accepted loaders and the game version gives the newest version; it is an
+update only when its id differs and it was published later. If Modrinth cannot
+be reached, the files are listed without names and updates.
+
+**Catalog.** `GET /v2/search` with facets: the project type, not client-only,
+the loaders as one OR group, the chosen category, and the game version unless
+*Show incompatible* is on. 12 results a page, loaded as the list scrolls.
+
+**Install.** The dialog lists every version for the accepted loaders and marks
+those made for the server's game version. With no version named, an install
+takes the preferred version, else the newest for the game version, else the
+newest. Required dependencies with a project are added (their pinned version
+if it runs here, else the newest compatible), one per project; a lookup that
+fails is skipped. The control plane refuses a version whose loaders the server
+cannot load or that belongs to another project, client-only projects, and file
+names that are not one plain path segment. Each install is a background job
+the page polls every second; installs on one server run one after another.
+
+For each file the agent gets a `DownloadFile`: it fetches only over HTTPS from
+`cdn.modrinth.com`, redirects included, at most 256 MiB, into a hidden
+`.<name>.part` file next to the target, checks the SHA-512 (SHA-1 when that is
+all there is), deletes the project's older file and renames the download into
+place. A failed check deletes the download. The exact version already present
+is left alone. The control plane waits up to 10 minutes for the answer.
+
+**Enable, disable, remove, upload.** Disabling renames `X.jar` to
+`X.jar.disabled` and back; the server loads the change at its next start.
+Remove deletes the file. Uploads take `.jar` files up to 8 MiB through the
+agent's write operation, one at a time.
+
+Modrinth is called only from the control plane, with the User-Agent
+`redstone-md/demand/<version> (github.com/redstone-md/demand)` and a 15 s
+timeout. It follows `X-Ratelimit-Remaining` and `X-Ratelimit-Reset`, waits for
+the reset after a 429 and tries once more. Searches are cached for two
+minutes, other answers for ten, lookups by hash per hash. Owners and admins of
+a server may use every action of the tab.
 
 ### Automatic placement
 
