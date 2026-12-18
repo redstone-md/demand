@@ -48,6 +48,8 @@ impl Archive {
     /// Restores the contents of [`SNAPSHOT_ROOT`] into `folder`, which must exist and should be empty.
     /// `started` runs once the plan is made, right before data is read, so callers can switch their stage.
     pub fn restore(&self, snapshot: &SnapshotFile, folder: &Path, started: impl FnOnce()) -> Result<()> {
+        // An empty path would become `/` below and restore over the filesystem root.
+        anyhow::ensure!(!folder.as_os_str().is_empty(), "no folder to restore into");
         let root = self.repository.node_from_snapshot_and_path(snapshot, SNAPSHOT_ROOT).map_err(rustic)?;
         let target = format!("{}/", folder.display());
         let destination = LocalDestination::new(&target, true, false).map_err(rustic)?;

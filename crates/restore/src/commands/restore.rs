@@ -77,6 +77,7 @@ fn output(prompter: &Prompter, out: Option<&Path>, server: &KitServer, snapshot:
             prompter.text("Restore into folder", Some(&suggested), "--out")?.into()
         }
     };
+    ensure!(!out.as_os_str().is_empty(), "choose a folder to restore into");
     if out.exists() {
         ensure!(out.is_dir(), "{} is not a folder", out.display());
         if std::fs::read_dir(&out)?.next().is_some() {
