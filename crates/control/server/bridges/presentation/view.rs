@@ -3,7 +3,7 @@
 use voltrs::prelude::*;
 
 use crate::bridges::Bridges;
-use crate::bridges::domain::{Bridge, BridgeMode, BridgeTransport};
+use crate::bridges::domain::{Bridge, BridgeTransport, MAX_LINKS};
 use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::domain::{PublicAddress, Server};
@@ -14,7 +14,8 @@ pub struct BridgeView {
     pub machine_id: String,
     pub port: u16,
     pub transport: BridgeTransport,
-    pub mode: BridgeMode,
+    pub links: u8,
+    pub proxy_protocol: bool,
     pub public_host: Option<String>,
 }
 
@@ -24,7 +25,8 @@ impl From<Bridge> for BridgeView {
             machine_id: bridge.machine_id,
             port: bridge.port,
             transport: bridge.transport,
-            mode: bridge.mode,
+            links: bridge.links,
+            proxy_protocol: bridge.proxy_protocol,
             public_host: bridge.public_host,
         }
     }
@@ -37,8 +39,10 @@ pub struct BridgePanel {
     pub bridge: Option<BridgeView>,
     /// Where players connect: the bridge, else the server's machine.
     pub address: Option<PublicAddress>,
-    /// The port a tunnel bridge opens for the game's machine to dial.
+    /// The port a bridge opens for game machines to dial.
     pub tunnel_port: u16,
+    /// The most links the form offers.
+    pub max_links: u8,
 }
 
 impl BridgePanel {
@@ -47,6 +51,6 @@ impl BridgePanel {
         let bridge = service.get(&server.id).await?.map(BridgeView::from);
         let machines = &ctx.state::<Machines>().service;
         let address = ctx.state::<Servers>().service.public_address(server, machines).await?;
-        Ok(Self { bridge, address, tunnel_port: service.tunnel_port() })
+        Ok(Self { bridge, address, tunnel_port: service.tunnel_port(), max_links: MAX_LINKS })
     }
 }

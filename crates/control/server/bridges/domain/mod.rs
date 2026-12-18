@@ -11,17 +11,10 @@ use voltrs::prelude::*;
 pub use state::bridge_state;
 pub use wake::WakeLimiter;
 
-/// How the bridge reaches the game's machine.
-#[model]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum BridgeMode {
-    /// The bridge dials the game's machine at the address it connects to the gateway from.
-    #[default]
-    Direct,
-    /// The game's machine dials out to the bridge, for a machine behind NAT; TCP only.
-    Tunnel,
-}
+/// Links a game machine keeps to a bridge when the owner sets none.
+pub const DEFAULT_LINKS: u8 = 2;
+/// The most links per game machine and bridge.
+pub const MAX_LINKS: u8 = 4;
 
 /// Which protocols the bridge relays on its port.
 #[model]
@@ -32,23 +25,6 @@ pub enum BridgeTransport {
     Tcp,
     Udp,
     TcpUdp,
-}
-
-impl BridgeMode {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Direct => "direct",
-            Self::Tunnel => "tunnel",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "direct" => Some(Self::Direct),
-            "tunnel" => Some(Self::Tunnel),
-            _ => None,
-        }
-    }
 }
 
 impl BridgeTransport {
@@ -68,10 +44,6 @@ impl BridgeTransport {
             _ => None,
         }
     }
-
-    pub fn has_udp(self) -> bool {
-        matches!(self, Self::Udp | Self::TcpUdp)
-    }
 }
 
 /// One server's bridge, as stored.
@@ -83,7 +55,11 @@ pub struct Bridge {
     /// The bridge machine's port players connect to.
     pub port: u16,
     pub transport: BridgeTransport,
-    pub mode: BridgeMode,
+    /// Links the game machine keeps to the bridge, 1 to `MAX_LINKS`; the largest among the servers of
+    /// one game machine and bridge applies to all of them.
+    pub links: u8,
+    /// Whether the game reads the PROXY protocol v2 header the bridge sends; off strips it.
+    pub proxy_protocol: bool,
     /// The host name or IP players use; `None` takes the address the bridge connects to the gateway from.
     pub public_host: Option<String>,
     /// Unix seconds.

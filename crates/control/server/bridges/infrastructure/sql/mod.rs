@@ -9,11 +9,15 @@ use sea_orm::{ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, Qu
 use voltrs::Result;
 
 use crate::app::ResultExt;
-use crate::bridges::domain::{Bridge, BridgeMode, BridgeRepository, BridgeTransport};
+use crate::bridges::domain::{Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, MAX_LINKS};
+
+/// What the `mode` column holds: every bridge is reached over links now; rows saved as "direct" read the
+/// same.
+const MODE: &str = "tunnel";
 
 /// The bridges module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateBridges)]
+    vec![Box::new(migration::CreateBridges), Box::new(migration::AddLinks)]
 }
 
 pub struct SqlBridges {
@@ -33,7 +37,11 @@ impl From<entity::Model> for Bridge {
             machine_id: row.machine_id,
             port: u16::try_from(row.port).unwrap_or_default(),
             transport: BridgeTransport::parse(&row.transport).unwrap_or_default(),
-            mode: BridgeMode::parse(&row.mode).unwrap_or_default(),
+            links: u8::try_from(row.links)
+                .ok()
+                .filter(|links| (1..=MAX_LINKS).contains(links))
+                .unwrap_or(DEFAULT_LINKS),
+            proxy_protocol: row.proxy_protocol,
             public_host: row.public_host,
             updated_at: row.updated_at,
         }
@@ -53,7 +61,9 @@ impl BridgeRepository for SqlBridges {
             machine_id: Set(bridge.machine_id.clone()),
             port: Set(i32::from(bridge.port)),
             transport: Set(bridge.transport.as_str().into()),
-            mode: Set(bridge.mode.as_str().into()),
+            mode: Set(MODE.into()),
+            links: Set(i32::from(bridge.links)),
+            proxy_protocol: Set(bridge.proxy_protocol),
             public_host: Set(bridge.public_host.clone()),
             updated_at: Set(bridge.updated_at),
         };
@@ -62,6 +72,8 @@ impl BridgeRepository for SqlBridges {
             entity::Column::Port,
             entity::Column::Transport,
             entity::Column::Mode,
+            entity::Column::Links,
+            entity::Column::ProxyProtocol,
             entity::Column::PublicHost,
             entity::Column::UpdatedAt,
         ];

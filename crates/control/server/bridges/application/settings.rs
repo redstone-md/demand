@@ -1,11 +1,11 @@
 //! The owner's bridge settings for a server, checked: one of their machines that is online, a free port on
-//! it, and a transport the chosen mode can carry.
+//! it, the protocols, how many links the game machine keeps, and whether the game reads PROXY headers.
 
 use voltrs::{Error, Result};
 
 use super::BridgeService;
 use crate::app::now;
-use crate::bridges::domain::{Bridge, BridgeMode, BridgeTransport};
+use crate::bridges::domain::{Bridge, BridgeTransport, DEFAULT_LINKS, MAX_LINKS};
 use crate::servers::application::MIN_PORT;
 use crate::servers::domain::Server;
 
@@ -17,7 +17,9 @@ pub struct BridgeDraft {
     pub machine: String,
     pub port: String,
     pub transport: String,
-    pub mode: String,
+    /// Empty takes the default.
+    pub links: String,
+    pub proxy_protocol: bool,
     pub public_host: String,
 }
 
@@ -60,13 +62,13 @@ impl BridgeService {
             fail("transport", "Choose TCP, UDP or both");
             BridgeTransport::Tcp
         });
-        let mode = BridgeMode::parse(draft.mode.trim()).unwrap_or_else(|| {
-            fail("mode", "Choose direct or tunnel");
-            BridgeMode::Direct
-        });
-        if mode == BridgeMode::Tunnel && transport.has_udp() {
-            fail("transport", "A tunnel carries TCP only; use a direct bridge for UDP");
-        }
+        let links = match draft.links.trim() {
+            "" => DEFAULT_LINKS,
+            links => links.parse::<u8>().ok().filter(|links| (1..=MAX_LINKS).contains(links)).unwrap_or_else(|| {
+                fail("links", &format!("Use 1 to {MAX_LINKS}"));
+                DEFAULT_LINKS
+            }),
+        };
         let port = draft.port.trim().parse::<u16>().ok().filter(|port| *port >= MIN_PORT).unwrap_or_else(|| {
             fail("port", &format!("Use {MIN_PORT} to 65535"));
             0
@@ -88,13 +90,22 @@ impl BridgeService {
         if !errors.is_empty() {
             return Err(Error::validation(errors));
         }
-        Ok(Bridge { server_id: server.id.clone(), machine_id, port, transport, mode, public_host, updated_at: now() })
+        Ok(Bridge {
+            server_id: server.id.clone(),
+            machine_id,
+            port,
+            transport,
+            links,
+            proxy_protocol: draft.proxy_protocol,
+            public_host,
+            updated_at: now(),
+        })
     }
 
     /// Why `port` on the bridge machine cannot take this server's bridge, if it cannot.
     async fn port_taken(&self, server_id: &str, machine_id: &str, port: u16) -> Result<Option<&'static str>> {
         if port == self.tunnel_port {
-            return Ok(Some("Bridges keep this port for tunnels"));
+            return Ok(Some("Bridges keep this port for links from game machines"));
         }
         // Includes this server itself when it runs on the bridge machine: game and bridge cannot share it.
         if self.servers()?.port_user(machine_id, port).await?.is_some() {

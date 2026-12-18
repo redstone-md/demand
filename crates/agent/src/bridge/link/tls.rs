@@ -1,6 +1,6 @@
-//! TLS for reverse tunnels, on the PKI agents already have: the gateway authority signed every machine's
-//! client certificate, and control has it sign a server certificate for each bridge. Both ends trust only
-//! that authority, so a tunnel needs no public CA and no open port on the game host.
+//! TLS for links between game machines and bridges, on the PKI agents already have: the gateway authority
+//! signed every machine's client certificate, and control has it sign a server certificate for each bridge.
+//! Both ends trust only that authority, so a link needs no public CA and no open port on the game machine.
 
 use std::sync::Arc;
 

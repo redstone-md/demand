@@ -72,14 +72,22 @@ export function BridgeSettingsForm({ server, panel, machines, ports }: BridgeFor
               defaultValue: bridge?.transport ?? "tcp",
             },
             {
-              name: "mode",
-              label: t("mode"),
-              hint: t("modeHint", { port: panel.tunnelPort }),
+              name: "links",
+              label: t("links"),
+              hint: t("linksHint", { port: panel.tunnelPort }),
+              options: Array.from({ length: panel.maxLinks }, (_, index) => ({ value: String(index + 1), label: String(index + 1) })),
+              defaultValue: String(bridge?.links ?? 2),
+            },
+            {
+              name: "proxyProtocol",
+              label: t("proxyProtocol"),
+              hint: t("proxyHint"),
+              required: false,
               options: [
-                { value: "direct", label: t("direct") },
-                { value: "tunnel", label: t("tunnel") },
+                { value: "", label: t("proxyOff") },
+                { value: "on", label: t("proxyOn") },
               ],
-              defaultValue: bridge?.mode ?? "direct",
+              defaultValue: bridge?.proxyProtocol ? "on" : "",
             },
             {
               name: "publicHost",

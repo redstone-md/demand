@@ -15,7 +15,7 @@ use tonic::{Request, Response, Status, Streaming};
 use voltrs::{StatusCode, log};
 
 use crate::machines::application::{Attached, HEARTBEAT_SECONDS, Heartbeat, MachineService, REMOVED};
-use crate::machines::domain::{MachineFacts, MachineRuntime, ProcessUsage};
+use crate::machines::domain::{BridgeTraffic, MachineFacts, MachineRuntime, ProcessUsage};
 
 /// How long a new connection may take to say Hello.
 const HELLO_WAIT: Duration = Duration::from_secs(10);
@@ -136,7 +136,14 @@ async fn session(
 }
 
 fn heartbeat(beat: demand_protocol::v1::Heartbeat) -> Heartbeat {
+    let bridge_traffic = beat.bridge_traffic.map(|traffic| BridgeTraffic {
+        links: traffic.links,
+        streams: traffic.streams,
+        bytes_sent: traffic.bytes_sent,
+        bytes_received: traffic.bytes_received,
+    });
     Heartbeat {
+        bridge_traffic,
         memory_available_bytes: beat.memory_available_bytes,
         disk_available_bytes: beat.disk_available_bytes,
         load: beat.load,

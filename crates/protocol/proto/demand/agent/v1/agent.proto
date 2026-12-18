@@ -83,6 +83,8 @@ message Heartbeat {
   float cpu = 4;
   // The busiest programs, by CPU or memory; at most eight.
   repeated ProcessUsage processes = 5;
+  // Absent on machines that serve no bridge.
+  BridgeTraffic bridge_traffic = 6;
 }
 
 // Every process of one program name, summed.

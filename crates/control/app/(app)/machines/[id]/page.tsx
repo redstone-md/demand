@@ -54,7 +54,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="truncate text-2xl font-semibold tracking-tight">{machine.name}</h1>
             <MachineStatus online={machine.online} />
-            <BridgeBadge count={machine.bridgeFor} />
+            <BridgeBadge count={machine.bridgeFor} traffic={machine.bridgeTraffic} />
           </div>
           <p className="truncate text-sm text-muted-foreground">
             {connected ? [facts.hostname, facts.os, facts.arch].filter(Boolean).join(" · ") : machines("waiting")}

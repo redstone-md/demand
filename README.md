@@ -29,7 +29,7 @@ or use the hosted version.
 - **Any game from an egg:** Minecraft vanilla and modded, SteamCMD games, TeamSpeak and Mumble, from Pterodactyl and Pelican eggs without changes.
 - **Pay only for play time:** the server sleeps after the last player leaves and in cold mode its cloud VM is deleted until the next session.
 - **Wake on join:** Minecraft players see "Sleeping — join to start" and the server starts when they connect.
-- **Bridges:** an always-on machine such as an Oracle Always Free VM gives a server a stable public address, relays to a home machine through a reverse tunnel, and wakes the server when a player connects.
+- **Bridges:** an always-on machine such as an Oracle Always Free VM gives a server a stable public address, relays to a home machine over a few multiplexed mTLS links with PROXY protocol v2, and wakes the server when a player connects.
 - **Your clouds and your machines:** GCP, Azure, AWS, Yandex Cloud, Hetzner and others with your own credits, or a home PC, NAS or VPS.
 - **Plugins and mods from Modrinth:** search, install with dependencies, update, turn off and remove them from the server's page; each download is checked against its hash.
 - **Backups where you want them:** encrypted restic-compatible snapshots after each stop and on demand, to S3, R2, B2, MinIO, a local disk, Google Drive, Dropbox, OneDrive, Yandex Disk or the included Demand storage; SFTP comes next.

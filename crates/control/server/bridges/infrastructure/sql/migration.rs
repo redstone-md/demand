@@ -22,3 +22,45 @@ impl MigrationTrait for CreateBridges {
         drop_tables(manager, &["server_bridges"]).await
     }
 }
+
+/// Adds the number of links and the PROXY protocol switch, and reads every bridge as reached over links:
+/// the bridge no longer dials game machines.
+pub struct AddLinks;
+
+impl MigrationName for AddLinks {
+    fn name(&self) -> &str {
+        "m20261228_000001_add_bridge_links"
+    }
+}
+
+const TABLE: &str = "server_bridges";
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddLinks {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        // `CreateBridges` builds the table from the current entity, so a new database already has these.
+        if !manager.has_column(TABLE, "links").await? {
+            let links = ColumnDef::new(Alias::new("links")).integer().not_null().default(2).to_owned();
+            manager.alter_table(Table::alter().table(Alias::new(TABLE)).add_column(links).to_owned()).await?;
+        }
+        if !manager.has_column(TABLE, "proxy_protocol").await? {
+            let proxy = ColumnDef::new(Alias::new("proxy_protocol")).boolean().not_null().default(false).to_owned();
+            manager.alter_table(Table::alter().table(Alias::new(TABLE)).add_column(proxy).to_owned()).await?;
+        }
+        let tunnel = Query::update()
+            .table(Alias::new(TABLE))
+            .value(Alias::new("mode"), "tunnel")
+            .and_where(Expr::col(Alias::new("mode")).eq("direct"))
+            .to_owned();
+        manager.exec_stmt(tunnel).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        // One column per statement: SQLite cannot drop two in one ALTER TABLE.
+        for column in ["proxy_protocol", "links"] {
+            let drop = Table::alter().table(Alias::new(TABLE)).drop_column(Alias::new(column)).to_owned();
+            manager.alter_table(drop).await?;
+        }
+        Ok(())
+    }
+}

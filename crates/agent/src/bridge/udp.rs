@@ -1,31 +1,40 @@
-//! UDP on a bridge port, direct upstreams only: each player address gets its own socket to the game, so
-//! replies find their way back, and it is dropped after a while without traffic.
+//! UDP on a bridge port. Each player address is a flow with its own upstream: a stream on a link, or a
+//! loopback socket when the game runs here. Replies go back to the player the flow belongs to, and a flow
+//! silent both ways for a minute ends.
 
 use std::collections::HashMap;
+use std::io;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use demand_protocol::v1::BridgeState;
+use futures_util::{SinkExt, StreamExt};
 use tokio::net::UdpSocket;
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
+use tokio::time::Instant;
+use tokio_util::bytes::Bytes;
+use tokio_util::codec::{Framed, LengthDelimitedCodec};
 
 use super::Context;
-use super::route::{Route, Upstream};
+use super::link::wire::{self, Opening};
+use super::link::{FLOW_IDLE, LinkStream};
+use super::proxy::Transport;
+use super::route::{Peers, Route, Upstream};
 
-/// A player silent for this long has left; its upstream socket is closed.
-const IDLE: Duration = Duration::from_secs(120);
 /// More player addresses than this at once is a flood, not players; new ones are dropped.
-const MAX_PEERS: usize = 512;
+const MAX_FLOWS: usize = 512;
 /// Larger than any game datagram and the usual path MTU.
 const BUFFER: usize = 65_536;
+/// Datagrams that wait for a flow's upstream; past this they are dropped, as a network would.
+const QUEUE: usize = 64;
 
-type Peers = Arc<Mutex<HashMap<SocketAddr, Arc<UdpSocket>>>>;
+type Flows = Arc<Mutex<HashMap<SocketAddr, mpsc::Sender<Bytes>>>>;
 
 /// Relays datagrams until the task is aborted.
 pub async fn serve(socket: UdpSocket, routes: watch::Receiver<Route>, context: Context) {
     let socket = Arc::new(socket);
-    let peers: Peers = Arc::default();
+    let Ok(bridge) = socket.local_addr() else { return };
+    let flows: Flows = Arc::default();
     let mut buffer = vec![0; BUFFER];
     loop {
         let Ok((length, player)) = socket.recv_from(&mut buffer).await else { continue };
@@ -37,40 +46,118 @@ pub async fn serve(socket: UdpSocket, routes: watch::Receiver<Route>, context: C
             }
             continue;
         }
-        let Upstream::Direct(address) = &route.upstream else { continue };
-        let known = lock(&peers).get(&player).cloned();
-        let upstream = match known {
-            Some(upstream) => upstream,
-            None => match open(&socket, &peers, player, address).await {
-                Some(upstream) => upstream,
-                None => continue,
-            },
-        };
-        let _ = upstream.send(&buffer[..length]).await;
+        let datagram = Bytes::copy_from_slice(&buffer[..length]);
+        let peers = Peers { player, bridge };
+        if let Some(flow) = flow_of(&flows, peers, &socket, route, &context) {
+            let _ = flow.try_send(datagram);
+        }
     }
 }
 
-/// A socket to the game for `player`, with a task that sends the game's replies back to it.
-async fn open(socket: &Arc<UdpSocket>, peers: &Peers, player: SocketAddr, address: &str) -> Option<Arc<UdpSocket>> {
-    if lock(peers).len() >= MAX_PEERS {
+/// The player's flow, started if it has none and there is room.
+fn flow_of(
+    flows: &Flows,
+    peers: Peers,
+    socket: &Arc<UdpSocket>,
+    route: Route,
+    context: &Context,
+) -> Option<mpsc::Sender<Bytes>> {
+    let mut open = lock(flows);
+    if let Some(flow) = open.get(&peers.player).filter(|flow| !flow.is_closed()) {
+        return Some(flow.clone());
+    }
+    open.retain(|_, flow| !flow.is_closed());
+    if open.len() >= MAX_FLOWS {
         return None;
     }
-    let target = tokio::net::lookup_host(address).await.ok()?.next()?;
-    let local: SocketAddr = if target.is_ipv4() { ([0, 0, 0, 0], 0).into() } else { ([0u16; 8], 0).into() };
-    let upstream = Arc::new(UdpSocket::bind(local).await.ok()?);
-    upstream.connect(target).await.ok()?;
-    lock(peers).insert(player, upstream.clone());
-    let (socket, peers, replies) = (socket.clone(), peers.clone(), upstream.clone());
-    tokio::spawn(async move {
-        let mut buffer = vec![0; BUFFER];
-        while let Ok(Ok(length)) = tokio::time::timeout(IDLE, replies.recv(&mut buffer)).await {
-            let _ = socket.send_to(&buffer[..length], player).await;
-        }
-        lock(&peers).remove(&player);
-    });
-    Some(upstream)
+    let (sender, queue) = mpsc::channel(QUEUE);
+    open.insert(peers.player, sender.clone());
+    tokio::spawn(relay(socket.clone(), peers, route, context.clone(), queue));
+    Some(sender)
 }
 
-fn lock(peers: &Peers) -> std::sync::MutexGuard<'_, HashMap<SocketAddr, Arc<UdpSocket>>> {
-    peers.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+/// One flow, until it is idle both ways or its upstream fails.
+async fn relay(socket: Arc<UdpSocket>, peers: Peers, route: Route, context: Context, mut queue: mpsc::Receiver<Bytes>) {
+    let mut upstream = match FlowUpstream::open(&route, &context, peers).await {
+        Ok(upstream) => upstream,
+        Err(error) => return context.note_unreachable(&route.server_id, &error),
+    };
+    let mut buffer = vec![0; BUFFER];
+    let mut last = Instant::now();
+    loop {
+        tokio::select! {
+            datagram = queue.recv() => {
+                let Some(datagram) = datagram else { return };
+                last = Instant::now();
+                if upstream.send(datagram).await.is_err() {
+                    return;
+                }
+            }
+            reply = upstream.recv(&mut buffer) => match reply {
+                Ok(Some(reply)) => {
+                    last = Instant::now();
+                    let _ = socket.send_to(&reply, peers.player).await;
+                }
+                Ok(None) => {}
+                Err(_) => return,
+            },
+            () = tokio::time::sleep_until(last + FLOW_IDLE) => return,
+        }
+    }
+}
+
+/// Where a flow's datagrams go.
+enum FlowUpstream {
+    /// Length-prefixed frames on a stream of a link.
+    Link(Framed<LinkStream, LengthDelimitedCodec>),
+    /// A socket to the game on this machine; `header` goes in front of each datagram.
+    Loopback { socket: UdpSocket, header: Vec<u8> },
+}
+
+impl FlowUpstream {
+    async fn open(route: &Route, context: &Context, peers: Peers) -> io::Result<Self> {
+        let header = Peers::header(Some(peers), Transport::Datagram);
+        match &route.upstream {
+            Upstream::Link { host_sha256 } => {
+                let opening = Opening {
+                    transport: Transport::Datagram,
+                    server_id: route.server_id.clone(),
+                    proxy_header: header,
+                };
+                Ok(Self::Link(wire::datagrams(context.hub.open(host_sha256, &opening).await?)))
+            }
+            Upstream::Loopback { port, proxy_protocol } => {
+                let socket = UdpSocket::bind(("127.0.0.1", 0)).await?;
+                socket.connect(("127.0.0.1", *port)).await?;
+                Ok(Self::Loopback { socket, header: if *proxy_protocol { header } else { Vec::new() } })
+            }
+            Upstream::Unknown => Err(io::Error::new(io::ErrorKind::NotConnected, "no upstream for this server")),
+        }
+    }
+
+    async fn send(&mut self, datagram: Bytes) -> io::Result<()> {
+        match self {
+            Self::Link(frames) => frames.send(datagram).await,
+            Self::Loopback { socket, header } if header.is_empty() => socket.send(&datagram).await.map(drop),
+            Self::Loopback { socket, header } => socket.send(&[header.as_slice(), &datagram].concat()).await.map(drop),
+        }
+    }
+
+    /// The next reply; `None` for a passing error, such as the game's port refusing before it is up.
+    async fn recv(&mut self, buffer: &mut [u8]) -> io::Result<Option<Bytes>> {
+        match self {
+            Self::Link(frames) => match frames.next().await {
+                Some(frame) => Ok(Some(frame?.freeze())),
+                None => Err(io::ErrorKind::UnexpectedEof.into()),
+            },
+            Self::Loopback { socket, .. } => match socket.recv(buffer).await {
+                Ok(length) => Ok(Some(Bytes::copy_from_slice(&buffer[..length]))),
+                Err(_) => Ok(None),
+            },
+        }
+    }
+}
+
+fn lock(flows: &Flows) -> std::sync::MutexGuard<'_, HashMap<SocketAddr, mpsc::Sender<Bytes>>> {
+    flows.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }

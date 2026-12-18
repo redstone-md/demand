@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use anyhow::{Result, bail};
 use demand_agent::bridge::Bridges;
-use demand_agent::bridge::tunnel::{Credentials, Tunnels};
+use demand_agent::bridge::link::{Credentials, Links};
+use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_protocol::v1::gateway_client::GatewayClient;
 use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, WakeRequest, agent_message, control_message};
 use tokio::sync::mpsc;
@@ -24,16 +25,16 @@ const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
 
-/// Bridges this machine serves and tunnels it keeps to bridges; both outlive gateway sessions.
+/// Bridges this machine serves and links it keeps to bridges; both outlive gateway sessions.
 struct Relays {
     bridges: Bridges,
-    tunnels: Tunnels,
+    links: Links,
     /// Servers a player knocked on through a bridge here, for control to start.
     wakes: mpsc::UnboundedReceiver<String>,
 }
 
 impl Relays {
-    fn new(trust: &Trust, identity: &tls::ClientIdentity) -> Self {
+    fn new(trust: &Trust, identity: &tls::ClientIdentity, proxied: &ProxiedPorts) -> Self {
         let ca_pem = match trust {
             Trust::Authority(pem) => pem.clone(),
             Trust::Fingerprint(_) => String::new(),
@@ -43,8 +44,8 @@ impl Relays {
             certificate_pem: identity.certificate_pem.clone(),
             key_pem: identity.key_pem.clone(),
         };
-        let (bridges, wakes) = Bridges::new(ca_pem);
-        Self { bridges, tunnels: Tunnels::new(credentials), wakes }
+        let (bridges, wakes) = Bridges::new(ca_pem, proxied.clone());
+        Self { bridges, links: Links::new(credentials, proxied.clone()), wakes }
     }
 }
 
@@ -59,8 +60,9 @@ enum Ended {
 pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
     let (enrolment, identity, trust) = state.load().await?;
     let mut probe = Probe::new(data_dir)?;
-    let (supervisor, mut feeds) = Supervisor::new(data_dir).await;
-    let mut relays = Relays::new(&trust, &identity);
+    let proxied = ProxiedPorts::default();
+    let (supervisor, mut feeds) = Supervisor::new(data_dir, proxied.clone()).await;
+    let mut relays = Relays::new(&trust, &identity, &proxied);
     let mut retry = FIRST_RETRY;
     log(&format!("machine {} ({}), gateway {}", enrolment.machine_name, enrolment.machine_id, enrolment.gateway));
     loop {
@@ -122,7 +124,9 @@ async fn session(
     loop {
         tokio::select! {
             _ = ticker.tick() => {
-                let beat = AgentMessage { body: Some(agent_message::Body::Heartbeat(probe.heartbeat())) };
+                let mut beat = probe.heartbeat();
+                beat.bridge_traffic = relays.bridges.traffic();
+                let beat = AgentMessage { body: Some(agent_message::Body::Heartbeat(beat)) };
                 if outbound.send(beat).await.is_err() {
                     return Ended::Lost("the session closed".into());
                 }
@@ -168,7 +172,7 @@ async fn command(supervisor: &Supervisor, relays: &Relays, message: ControlMessa
         Some(control_message::Body::FileRequest(request)) => supervisor.file(request),
         Some(control_message::Body::BackupRequest(request)) => supervisor.backup(request),
         Some(control_message::Body::BridgeSet(set)) => relays.bridges.apply(set).await,
-        Some(control_message::Body::TunnelSet(set)) => relays.tunnels.apply(set),
+        Some(control_message::Body::TunnelSet(set)) => relays.links.apply(set),
         Some(control_message::Body::Welcome(_)) | None => {}
     }
 }

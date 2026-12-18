@@ -5,7 +5,7 @@ use demand_protocol::v1::{ControlMessage, control_message};
 use voltrs::{Result, log};
 
 use super::BridgeService;
-use crate::bridges::domain::{Bridge, BridgeMode};
+use crate::bridges::domain::Bridge;
 
 impl BridgeService {
     /// Sends bridge machine `machine_id` every bridge it serves.
@@ -20,7 +20,7 @@ impl BridgeService {
         }
     }
 
-    /// Sends game host `host_id` the tunnels it keeps open to bridges.
+    /// Sends game machine `host_id` the bridges it keeps links to.
     pub(super) async fn push_tunnels(&self, host_id: &str) {
         let _turn = self.pushing.lock().await;
         let sent = async {
@@ -32,15 +32,15 @@ impl BridgeService {
         }
     }
 
-    /// A machine that just connected gets its sets, bridges in front of its servers learn its address, and
-    /// hosts that tunnel to it learn its address too.
+    /// A machine that just connected gets its sets, bridges in front of its servers learn its state, and
+    /// game machines that keep links to it learn its address.
     pub(super) async fn machine_connected(&self, machine_id: &str) -> Result<()> {
         let served = self.bridges.on_machine(machine_id).await?;
         if !served.is_empty() {
             self.push_bridges(machine_id).await;
         }
         let mut hosts = Vec::new();
-        for bridge in served.iter().filter(|bridge| bridge.mode == BridgeMode::Tunnel) {
+        for bridge in &served {
             if let Some(host) = self.servers()?.find(&bridge.server_id).await?.and_then(|server| server.machine_id) {
                 hosts.push(host);
             }
@@ -51,7 +51,7 @@ impl BridgeService {
             self.push_tunnels(host).await;
         }
         let hosted = self.hosted_on(machine_id).await?;
-        if hosted.iter().any(|bridge| bridge.mode == BridgeMode::Tunnel) {
+        if hosted.iter().any(|bridge| bridge.machine_id != machine_id) {
             self.push_tunnels(machine_id).await;
         }
         self.push_bridges_of(&hosted).await;

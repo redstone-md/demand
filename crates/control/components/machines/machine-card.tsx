@@ -33,7 +33,7 @@ export function MachineCard({ machine }: { machine: MachineView }) {
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             <MachineStatus online={machine.online} />
-            <BridgeBadge count={machine.bridgeFor} />
+            <BridgeBadge count={machine.bridgeFor} traffic={machine.bridgeTraffic} />
           </div>
         </div>
         {connected && (

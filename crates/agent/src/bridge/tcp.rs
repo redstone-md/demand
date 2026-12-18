@@ -9,7 +9,7 @@ use tokio::sync::watch;
 
 use super::Context;
 use super::minecraft::{self, Intent, Notice};
-use super::route::Route;
+use super::route::{Peers, Route};
 
 /// How long a generic client is held open while its server starts; most clients give up sooner.
 const START_WAIT: Duration = Duration::from_secs(120);
@@ -60,7 +60,11 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
 
 /// Relays the player to the game until either side closes.
 async fn forward(mut player: TcpStream, route: &Route, context: &Context) {
-    match route.dial(&context.hub).await {
+    let peers = match (player.peer_addr(), player.local_addr()) {
+        (Ok(player), Ok(bridge)) => Some(Peers { player, bridge }),
+        _ => return,
+    };
+    match route.dial(&context.hub, peers).await {
         Ok(mut game) => {
             let _ = tokio::io::copy_bidirectional(&mut player, &mut game).await;
         }

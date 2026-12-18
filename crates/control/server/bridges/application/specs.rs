@@ -1,18 +1,16 @@
-//! The sets machines receive: what each bridge machine relays, and which tunnels each game host keeps open.
+//! The sets machines receive: what each bridge machine relays, and which bridges each game machine keeps
+//! links to.
 
 use demand_protocol::bridge_server_name;
 use demand_protocol::v1::{
-    BridgeGame, BridgeSet, BridgeSpec, DirectUpstream, TunnelSet, TunnelSpec, TunnelUpstream, bridge_spec,
+    BridgeGame, BridgeSet, BridgeSpec, LoopbackUpstream, TunnelSet, TunnelSpec, TunnelUpstream, bridge_spec,
 };
 use voltrs::Result;
 
 use super::BridgeService;
-use crate::bridges::domain::{Bridge, BridgeMode, BridgeTransport, bridge_state};
+use crate::bridges::domain::{Bridge, BridgeTransport, bridge_state};
 use crate::servers::application::java_properties;
 use crate::servers::domain::Server;
-
-/// How a bridge on the same machine as its game reaches it.
-const LOOPBACK: &str = "127.0.0.1";
 
 impl BridgeService {
     /// Every bridge machine `machine_id` serves, with its servers' current state and upstream.
@@ -35,17 +33,14 @@ impl BridgeService {
     async fn spec(&self, bridge: &Bridge, server: &Server) -> Result<BridgeSpec> {
         let machines = self.machines()?;
         let run = self.servers()?.run(server, &machines).await?;
-        let upstream = match (bridge.mode, server.machine_id.as_deref()) {
-            (_, None) => None,
-            (BridgeMode::Direct, Some(host)) => {
-                let address = if host == bridge.machine_id {
-                    Some(LOOPBACK.to_owned())
-                } else {
-                    machines.address(host).map(|address| address.to_string())
-                };
-                address.map(|host| bridge_spec::Upstream::Direct(DirectUpstream { host, port: u32::from(server.port) }))
-            }
-            (BridgeMode::Tunnel, Some(host)) => machines.get(host).await?.map(|machine| {
+        let upstream = match server.machine_id.as_deref() {
+            None => None,
+            // The same machine needs no link: the bridge reaches the game on loopback.
+            Some(host) if host == bridge.machine_id => Some(bridge_spec::Upstream::Loopback(LoopbackUpstream {
+                port: u32::from(server.port),
+                proxy_protocol: bridge.proxy_protocol,
+            })),
+            Some(host) => machines.get(host).await?.map(|machine| {
                 bridge_spec::Upstream::Tunnel(TunnelUpstream { host_certificate_sha256: machine.certificate_sha256 })
             }),
         };
@@ -71,10 +66,11 @@ impl BridgeService {
         Ok(if java { BridgeGame::MinecraftJava } else { BridgeGame::Generic })
     }
 
-    /// Tunnels game host `host_id` keeps open: one per server on it whose bridge cannot dial it.
+    /// The servers on game machine `host_id` whose bridge runs on another machine; the agent keeps links
+    /// to each such bridge, shared by its servers there.
     pub(super) async fn tunnel_set(&self, host_id: &str) -> Result<TunnelSet> {
         let mut set = TunnelSet::default();
-        for bridge in self.bridges.all().await?.into_iter().filter(|bridge| bridge.mode == BridgeMode::Tunnel) {
+        for bridge in self.bridges.all().await?.into_iter().filter(|bridge| bridge.machine_id != host_id) {
             let Some(server) = self.servers()?.find(&bridge.server_id).await? else { continue };
             if server.machine_id.as_deref() != Some(host_id) {
                 continue;
@@ -85,12 +81,14 @@ impl BridgeService {
                 bridge_address: join_host_port(&host, self.tunnel_port),
                 bridge_name: bridge_server_name(&bridge.machine_id),
                 local_port: u32::from(server.port),
+                links: u32::from(bridge.links),
+                proxy_protocol: bridge.proxy_protocol,
             });
         }
         Ok(set)
     }
 
-    /// The host players, and tunnels, reach the bridge at: the owner's name for it, else the address the
+    /// The host players, and game machines, reach the bridge at: the owner's name for it, else the address the
     /// bridge machine connects from. `None` while it is unknown.
     pub(super) fn bridge_host(&self, bridge: &Bridge) -> Result<Option<String>> {
         if let Some(host) = &bridge.public_host {

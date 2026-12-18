@@ -18,7 +18,7 @@ The control plane reads environment variables. In development, copy
 | `MAIL_FROM` | `Demand <no-reply@localhost>` | Sender of outgoing email |
 | `TRUST_PROXY` | unset | `1` to read client addresses from `X-Forwarded-For` for rate limits |
 | `GATEWAY_PORT` | `8443` | Port of the agent gateway (gRPC over TLS) |
-| `BRIDGE_TUNNEL_PORT` | `8444` | Port bridges open for reverse tunnels from game machines; see [domains/bridges.md](domains/bridges.md) |
+| `BRIDGE_TUNNEL_PORT` | `8444` | Port bridges open for links from game machines; see [domains/bridges.md](domains/bridges.md) |
 | `GATEWAY_URL` | `https://<APP_URL host>:<GATEWAY_PORT>` | How agents reach the gateway; printed in the join command |
 | `MASTER_KEY` | unset | 32 bytes, base64, that seal cloud account secrets, storage secrets and repository passwords; overrides the key file |
 | `MASTER_KEY_FILE` | `data/master.key` | Master key file, created with mode 0600 on first start when `MASTER_KEY` is unset |

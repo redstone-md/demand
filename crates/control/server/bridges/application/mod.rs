@@ -23,7 +23,7 @@ use crate::servers::application::ServerService;
 
 pub struct BridgeService {
     bridges: Arc<dyn BridgeRepository>,
-    /// The port bridges accept reverse tunnels on.
+    /// The port bridges accept links from game machines on.
     tunnel_port: u16,
     limiter: WakeLimiter,
     /// Set at start: the other modules' services are read through it.

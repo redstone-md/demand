@@ -54,7 +54,7 @@ impl Supervisor {
         loop {
             if self.phase(&id) == Some(ServerPhase::Online) {
                 let Probe::MinecraftSlp { port } = probe;
-                match slp::query(port).await {
+                match slp::query(port, self.inner.proxied.contains(port)).await {
                     Ok(mut count) => {
                         failing = false;
                         count.server_id.clone_from(&id);

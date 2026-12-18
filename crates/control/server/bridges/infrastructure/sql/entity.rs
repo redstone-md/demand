@@ -11,7 +11,10 @@ pub struct Model {
     pub machine_id: String,
     pub port: i32,
     pub transport: String,
+    /// Always "tunnel"; kept for databases that stored "direct" before bridges only used links.
     pub mode: String,
+    pub links: i32,
+    pub proxy_protocol: bool,
     pub public_host: Option<String>,
     pub updated_at: i64,
 }

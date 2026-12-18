@@ -2,30 +2,33 @@
 //! to it, and wakes it when they knock while it sleeps. See `docs/domains/bridges.md`.
 //!
 //! Control sends the whole set of bridges this machine serves; [`Bridges::apply`] opens, updates and closes
-//! listeners to match it. Listeners outlive gateway sessions, so players keep playing while the agent
-//! reconnects.
+//! listeners to match it. Listeners and links outlive gateway sessions, so players keep playing while the
+//! agent reconnects.
 
+pub mod link;
 pub mod minecraft;
+pub mod proxy;
 mod route;
 mod tcp;
-pub mod tunnel;
 mod udp;
 mod wake;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use demand_protocol::v1::{BridgeGame, BridgeSet, BridgeSpec, BridgeState, BridgeTransport, bridge_spec};
+use demand_protocol::v1::{BridgeGame, BridgeSet, BridgeSpec, BridgeState, BridgeTraffic, BridgeTransport};
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio_rustls::TlsAcceptor;
 
 use crate::log;
+use link::LinkHub;
 use minecraft::Versions;
+use proxy::ProxiedPorts;
 pub use route::{Route, Upstream};
-use tunnel::TunnelHub;
 pub use wake::Wake;
 
 /// A running server is pinged this long after it comes online, to learn its version for the sleeping status.
@@ -35,7 +38,7 @@ const LEARN_TRIES: u32 = 3;
 /// What every connection handler shares.
 #[derive(Clone)]
 pub struct Context {
-    pub hub: TunnelHub,
+    pub hub: LinkHub,
     pub versions: Versions,
     pub wake: Wake,
 }
@@ -54,7 +57,8 @@ struct Listener {
     tasks: Vec<JoinHandle<()>>,
 }
 
-struct TunnelPort {
+/// The port game machines dial for links.
+struct LinkPort {
     port: u16,
     acceptor: Arc<Mutex<TlsAcceptor>>,
     task: JoinHandle<()>,
@@ -71,34 +75,46 @@ async fn close(tasks: Vec<JoinHandle<()>>) {
 /// The bridges of this machine.
 pub struct Bridges {
     context: Context,
-    /// The gateway authority, PEM: tunnel hosts must present a certificate it signed.
+    /// The gateway authority, PEM: game machines must present a certificate it signed.
     ca_pem: String,
+    /// Loopback games that want a PROXY header, for the player counter.
+    proxied: ProxiedPorts,
     /// Held for a whole `apply`, so sets are applied one at a time and in order.
     listeners: tokio::sync::Mutex<HashMap<String, Listener>>,
-    tunnel: tokio::sync::Mutex<Option<TunnelPort>>,
+    link_port: tokio::sync::Mutex<Option<LinkPort>>,
+    /// Whether the last set had any bridge, so the heartbeat reports traffic only then.
+    serving: AtomicBool,
 }
 
 impl Bridges {
     /// Returns the bridges and the ids of servers players knocked on, for the gateway session to send.
-    pub fn new(ca_pem: String) -> (Self, mpsc::UnboundedReceiver<String>) {
+    pub fn new(ca_pem: String, proxied: ProxiedPorts) -> (Self, mpsc::UnboundedReceiver<String>) {
         let (wake, wakes) = Wake::new();
-        let context = Context { hub: TunnelHub::default(), versions: Versions::default(), wake };
-        let bridges = Self { context, ca_pem, listeners: Default::default(), tunnel: Default::default() };
+        let context = Context { hub: LinkHub::default(), versions: Versions::default(), wake };
+        let bridges = Self {
+            context,
+            ca_pem,
+            proxied,
+            listeners: Default::default(),
+            link_port: Default::default(),
+            serving: AtomicBool::new(false),
+        };
         (bridges, wakes)
     }
 
     /// Makes this machine serve exactly the bridges in `set`.
     pub async fn apply(&self, set: BridgeSet) {
-        let tunnels = set.bridges.iter().filter_map(|spec| match &spec.upstream {
-            Some(bridge_spec::Upstream::Tunnel(tunnel)) => {
-                Some((spec.server_id.clone(), tunnel.host_certificate_sha256.clone()))
-            }
+        let routes: Vec<Route> = set.bridges.iter().map(Route::of).collect();
+        self.context.hub.allow(allowed(&routes));
+        let proxied = routes.iter().filter_map(|route| match route.upstream {
+            Upstream::Loopback { port, proxy_protocol: true } => Some(port),
             _ => None,
         });
-        self.context.hub.allow(tunnels.collect());
+        self.proxied.set("bridges", proxied.collect());
+        self.serving.store(!set.bridges.is_empty(), Ordering::Relaxed);
         let mut listeners = self.listeners.lock().await;
-        if let Err(error) = self.open_tunnel_port(&set).await {
-            log(&format!("bridge: cannot open the tunnel port {}: {error:#}", set.tunnel_port));
+        if let Err(error) = self.open_link_port(&set).await {
+            log(&format!("bridge: cannot open the link port {}: {error:#}", set.tunnel_port));
         }
         // Closed first, so a port that moves to another server or transport can be bound again.
         let mut closing = Vec::new();
@@ -135,38 +151,43 @@ impl Bridges {
         self.context.versions.retain(|id| listeners.contains_key(id));
     }
 
-    /// The tunnel endpoint, for tests that connect a host to this bridge.
-    pub fn hub(&self) -> &TunnelHub {
+    /// The link endpoint, for tests that connect a game machine to this bridge.
+    pub fn hub(&self) -> &LinkHub {
         &self.context.hub
     }
 
+    /// What the links carry, while this machine serves any bridge.
+    pub fn traffic(&self) -> Option<BridgeTraffic> {
+        self.serving.load(Ordering::Relaxed).then(|| self.context.hub.traffic())
+    }
+
     fn listen(&self, spec: &BridgeSpec, port: u16, route: Route) -> io::Result<Listener> {
+        let transport = spec.transport();
+        let wants_tcp =
+            matches!(transport, BridgeTransport::Tcp | BridgeTransport::TcpUdp | BridgeTransport::Unspecified);
+        let wants_udp = matches!(transport, BridgeTransport::Udp | BridgeTransport::TcpUdp);
+        // Both are bound before anything is spawned, so a port taken for one protocol leaves no task behind.
+        let tcp_listener = wants_tcp.then(|| bind_tcp(port)).transpose()?;
+        let udp_socket = wants_udp.then(|| bind_udp(port)).transpose()?;
         let (routes, receiver) = watch::channel(route);
         let mut tasks = Vec::new();
-        let transport = spec.transport();
-        if matches!(transport, BridgeTransport::Tcp | BridgeTransport::TcpUdp | BridgeTransport::Unspecified) {
-            let listener = std::net::TcpListener::bind(("0.0.0.0", port))?;
-            listener.set_nonblocking(true)?;
-            let listener = tokio::net::TcpListener::from_std(listener)?;
+        if let Some(listener) = tcp_listener {
             tasks.push(tokio::spawn(tcp::serve(listener, receiver.clone(), self.context.clone())));
         }
-        if matches!(transport, BridgeTransport::Udp | BridgeTransport::TcpUdp) {
-            let socket = std::net::UdpSocket::bind(("0.0.0.0", port))?;
-            socket.set_nonblocking(true)?;
-            let socket = tokio::net::UdpSocket::from_std(socket)?;
+        if let Some(socket) = udp_socket {
             tasks.push(tokio::spawn(udp::serve(socket, receiver, self.context.clone())));
         }
         log(&format!("bridge: server {} on port {port}", spec.server_id));
         Ok(Listener { port, transport, routes, tasks })
     }
 
-    /// Opens, moves or closes the port game hosts dial for reverse tunnels.
-    async fn open_tunnel_port(&self, set: &BridgeSet) -> anyhow::Result<()> {
-        let mut current = self.tunnel.lock().await;
+    /// Opens, moves or closes the port game machines dial for links.
+    async fn open_link_port(&self, set: &BridgeSet) -> anyhow::Result<()> {
+        let mut current = self.link_port.lock().await;
         let port = u16::try_from(set.tunnel_port)?;
         let wanted = port > 0 && !set.tunnel_certificate_pem.is_empty();
         if wanted && let Some(open) = current.as_ref().filter(|open| open.port == port) {
-            let acceptor = tunnel::acceptor(&set.tunnel_certificate_pem, &set.tunnel_key_pem, &self.ca_pem)?;
+            let acceptor = link::acceptor(&set.tunnel_certificate_pem, &set.tunnel_key_pem, &self.ca_pem)?;
             *lock(&open.acceptor) = acceptor;
             return Ok(());
         }
@@ -176,14 +197,12 @@ impl Bridges {
         if !wanted {
             return Ok(());
         }
-        let acceptor = tunnel::acceptor(&set.tunnel_certificate_pem, &set.tunnel_key_pem, &self.ca_pem)?;
-        let listener = std::net::TcpListener::bind(("0.0.0.0", port))?;
-        listener.set_nonblocking(true)?;
-        let listener = tokio::net::TcpListener::from_std(listener)?;
+        let acceptor = link::acceptor(&set.tunnel_certificate_pem, &set.tunnel_key_pem, &self.ca_pem)?;
+        let listener = bind_tcp(port)?;
         let acceptor = Arc::new(Mutex::new(acceptor));
         let task = tokio::spawn(self.context.hub.clone().serve(listener, acceptor.clone()));
-        log(&format!("bridge: tunnels on port {port}"));
-        *current = Some(TunnelPort { port, acceptor, task });
+        log(&format!("bridge: links on port {port}"));
+        *current = Some(LinkPort { port, acceptor, task });
         Ok(())
     }
 }
@@ -192,12 +211,35 @@ impl Bridges {
 async fn learn(route: Route, context: Context) {
     for _ in 0..LEARN_TRIES {
         tokio::time::sleep(LEARN_AFTER).await;
-        if let Ok(mut stream) = route.dial(&context.hub).await
+        if let Ok(mut stream) = route.dial(&context.hub, None).await
             && context.versions.learn(&route.server_id, &mut stream).await.is_ok()
         {
             return;
         }
     }
+}
+
+/// The servers each game machine may serve here, by its certificate's SHA-256.
+fn allowed(routes: &[Route]) -> HashMap<String, HashSet<String>> {
+    let mut allowed: HashMap<String, HashSet<String>> = HashMap::new();
+    for route in routes {
+        if let Upstream::Link { host_sha256 } = &route.upstream {
+            allowed.entry(host_sha256.clone()).or_default().insert(route.server_id.clone());
+        }
+    }
+    allowed
+}
+
+fn bind_tcp(port: u16) -> io::Result<tokio::net::TcpListener> {
+    let listener = std::net::TcpListener::bind(("0.0.0.0", port))?;
+    listener.set_nonblocking(true)?;
+    tokio::net::TcpListener::from_std(listener)
+}
+
+fn bind_udp(port: u16) -> io::Result<tokio::net::UdpSocket> {
+    let socket = std::net::UdpSocket::bind(("0.0.0.0", port))?;
+    socket.set_nonblocking(true)?;
+    tokio::net::UdpSocket::from_std(socket)
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
