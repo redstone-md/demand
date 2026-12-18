@@ -6,7 +6,7 @@
 - Agent with the built-in runtime and the Docker runtime.
 - Own machines and one cloud: AWS EC2 (done: create, sleep and wake on start); spot instances next.
 - Eggs: Minecraft Java (vanilla, Paper, Fabric), TeamSpeak 3.
-- Snapshots to S3-compatible storage and local disk.
+- Snapshots to S3-compatible storage and local disk (done: after stop and on demand, verified, with retention and restore).
 - Sleep on idle (done for Minecraft Java: the agent counts players, an empty
   server stops after `idle_after` minutes and its cloud machine sleeps),
   start from the UI (done), libraries with swap.

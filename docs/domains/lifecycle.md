@@ -133,6 +133,11 @@ sequence below.
 
 A VM is never deleted before its data is in a verified snapshot.
 
+Implemented so far: when a server with a storage target stops, by the owner or
+after `idle_after` without players, the control plane queues a snapshot once
+the agent reports it offline. The machine is held awake and cannot be deleted
+until the job ends, and the server cannot start while it runs. Restore before start is not wired in yet.
+
 ## Spot and preemptible VMs
 
 Spot VMs cost less and may be reclaimed by the cloud. The agent watches the

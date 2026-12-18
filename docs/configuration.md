@@ -19,7 +19,7 @@ The control plane reads environment variables. In development, copy
 | `TRUST_PROXY` | unset | `1` to read client addresses from `X-Forwarded-For` for rate limits |
 | `GATEWAY_PORT` | `8443` | Port of the agent gateway (gRPC over TLS) |
 | `GATEWAY_URL` | `https://<APP_URL host>:<GATEWAY_PORT>` | How agents reach the gateway; printed in the join command |
-| `MASTER_KEY` | unset | 32 bytes, base64, that seal cloud account secrets; overrides the key file |
+| `MASTER_KEY` | unset | 32 bytes, base64, that seal cloud account secrets, storage secrets and repository passwords; overrides the key file |
 | `MASTER_KEY_FILE` | `data/master.key` | Master key file, created with mode 0600 on first start when `MASTER_KEY` is unset |
 | `AGENT_DOWNLOAD_URL` | `$APP_URL/downloads/demand-agent-linux-{arch}` | Where cloud machines download the agent; `{arch}` becomes `amd64` or `arm64`. Put the binaries in `crates/control/public/downloads/` to serve them from the console |
 | `AWS_ENDPOINT_URL_EC2` | unset | EC2 endpoint for testing, such as LocalStack's `http://localhost:4566` |
@@ -44,7 +44,7 @@ The images in `deploy/docker/` change some defaults and add a few variables;
 | Variable | Flag | Default | Description |
 |---|---|---|---|
 | `DEMAND_AGENT_STATE` | `--state-dir` | `/var/lib/demand-agent` | Enrolment, key, certificate and the gateway's CA |
-| `DEMAND_AGENT_DATA` | `run --data-dir` | `/var/lib/demand-agent` | Game data; must exist. Its disk is the one reported |
+| `DEMAND_AGENT_DATA` | `run --data-dir` | `/var/lib/demand-agent` | Game data; must exist. Its disk is the one reported. Snapshot cache in `cache/` |
 
 ## Cargo features
 

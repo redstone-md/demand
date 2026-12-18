@@ -52,7 +52,7 @@ megabytes on disk and in memory.
 ```
 crates/
 ├── control/      # volt.rs app: app/ (React UI) and server/ (Rust domains)
-├── agent/        # demand-agent: enrolment, gateway session, Docker runtime, player counts; snapshots next
+├── agent/        # demand-agent: enrolment, gateway session, Docker runtime, player counts, snapshots
 ├── eggs/         # egg parsing and placeholders, used by control and agent
 ├── edge/         # TCP/UDP relay and protocol-aware wake
 ├── protocol/     # gRPC schema (compiled with protox) and the enrolment token
