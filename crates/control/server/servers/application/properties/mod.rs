@@ -44,7 +44,7 @@ pub struct PropertiesChanges {
 /// Keys the Java reader would split or the file could not hold on one line are refused.
 pub fn check_key(key: &str) -> Result<()> {
     let invalid = key.is_empty()
-        || key.len() > MAX_KEY
+        || key.chars().count() > MAX_KEY
         || key.chars().any(|char| char.is_whitespace() || char.is_control() || matches!(char, '=' | ':'));
     if invalid {
         return Err(Error::bad_request(format!(
@@ -117,7 +117,7 @@ impl ServerService {
             check_key(key)?;
         }
         let root = self.list_files(server, machines, "").await?;
-        let exists = root.entries.iter().any(|entry| entry.name == PROPERTIES_FILE);
+        let exists = root.entries.iter().any(|entry| entry.name == PROPERTIES_FILE && entry.kind() == FileKind::File);
         let (text, latin1) = if exists {
             let bytes = self.read_bytes(server, machines, PROPERTIES_FILE).await?;
             if hash(&bytes) != changes.hash {

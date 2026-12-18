@@ -81,10 +81,15 @@ export function invalidKeys(draft: Draft): string[] {
     .map(([key]) => key);
 }
 
-/** A key the running version moved to a game rule: the written file lacks it. A never-written file lacks
- * everything, so nothing counts as moved then. */
+/** Keys every game version writes on start; a file without them was written by hand or not yet by the game. */
+const GAME_WRITTEN = ["level-name", "gamemode", "difficulty", "max-players"];
+
+/** A key the running version moved to a game rule: a file the game has written lacks it. A sparse or
+ * never-written file lacks keys for other reasons, so nothing counts as moved then. */
 export const movedToGamerule = (field: FieldDef, saved: Saved) =>
-  field.gamerule !== undefined && saved.values.size > 0 && !saved.values.has(field.key);
+  field.gamerule !== undefined &&
+  GAME_WRITTEN.every((key) => saved.values.has(key)) &&
+  !saved.values.has(field.key);
 
 export interface DiffLine {
   tab: TabId;

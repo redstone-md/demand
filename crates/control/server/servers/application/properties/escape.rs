@@ -29,7 +29,11 @@ pub(super) fn unescape(text: &str) -> String {
                             chars.next();
                         }
                     }
-                    _ => push(&mut units, 'u'),
+                    // Java's reader refuses a malformed escape; it is shown as written.
+                    _ => {
+                        push(&mut units, '\\');
+                        push(&mut units, 'u');
+                    }
                 }
             }
             Some(other) => push(&mut units, other),
