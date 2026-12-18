@@ -46,6 +46,7 @@ The images in `deploy/docker/` change some defaults and add a few variables;
 | `DATABASE_URL` | `sqlite:///data/app.db?mode=rwc` | SQLite in the `/data` volume |
 | `MASTER_KEY_FILE` | `/data/master.key` | Master key in the `/data` volume |
 | `PUID`, `PGID` | `1000` | Owner of `/data`; the control plane runs as this user |
+| `AGENT_DOWNLOAD_URL` | the image's release on GitHub | `https://github.com/redstone-md/demand/releases/download/vX.Y.Z/demand-agent-linux-{arch}`; `latest/download` in images built locally |
 | `DEMAND_GATEWAY`, `DEMAND_JOIN_TOKEN` | unset | Agent image: enrol on the first start |
 
 ### Agent

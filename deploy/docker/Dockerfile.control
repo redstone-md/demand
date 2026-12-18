@@ -34,6 +34,8 @@ RUN --mount=type=cache,target=/root/.npm \
  && rm -rf /out/app/.volt/types
 
 FROM ${RUNTIME_IMAGE}
+# Cloud machines download the agent from this release; CI sets `download/vX.Y.Z`.
+ARG AGENT_RELEASE=latest/download
 # The build stage's CA bundle: the AWS SDK reads the system roots.
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 RUN groupadd --gid 1000 demand \
@@ -49,7 +51,8 @@ ENV VOLT_ROOT=/app \
     DATABASE_URL=sqlite:///data/app.db?mode=rwc \
     MASTER_KEY_FILE=/data/master.key \
     PUID=1000 \
-    PGID=1000
+    PGID=1000 \
+    DEMAND_AGENT_RELEASE_URL=https://github.com/redstone-md/demand/releases/${AGENT_RELEASE}/demand-agent-linux-{arch}
 VOLUME /data
 EXPOSE 8080 8443
 ENTRYPOINT ["/usr/local/bin/entrypoint"]

@@ -8,6 +8,11 @@ if [ -z "${VOLT_SECRET:-}" ]; then
     exit 1
 fi
 
+# Without AGENT_DOWNLOAD_URL, cloud machines download the agent of this image's release.
+if [ -z "${AGENT_DOWNLOAD_URL:-}" ]; then
+    export AGENT_DOWNLOAD_URL="${DEMAND_AGENT_RELEASE_URL:-}"
+fi
+
 if [ "$(id -u)" = 0 ]; then
     owner="${PUID:-1000}:${PGID:-1000}"
     for dir in /data /app/.volt; do
