@@ -18,6 +18,8 @@ interface ConsoleLogProps {
   rows: readonly ConsoleEntry[];
   /** Changes whenever the buffer does, so the list follows appends made in place. */
   version: number;
+  /** Key of the newest line in the whole buffer, filtered out or not. */
+  newest: number;
   label: string;
   sentenceOf: (entry: ConsoleEntry) => string;
   /** Shown in place of the rows when there are none. */
@@ -26,12 +28,13 @@ interface ConsoleLogProps {
 
 /** The lines of the console, virtualised because rows wrap and the buffer holds thousands. Stays at the end
  * while the reader is there; otherwise counts the lines that arrived since they scrolled up. */
-export function ConsoleLog({ rows, version, label, sentenceOf, empty }: ConsoleLogProps) {
+export function ConsoleLog({ rows, version, newest, label, sentenceOf, empty }: ConsoleLogProps) {
   const t = useTranslations("servers.console");
   const scroller = useRef<HTMLDivElement>(null);
   const stuck = useRef(true);
   const lastTop = useRef(0);
-  // The key of the last row when the reader scrolled up; rows after it are "new".
+  // The newest buffer key when the reader scrolled up; rows after it are "new". Taken from the whole
+  // buffer, so clearing a filter does not count older hidden rows as new.
   const [mark, setMark] = useState<number | null>(null);
 
   const virtualizer = useVirtualizer({
@@ -70,7 +73,7 @@ export function ConsoleLog({ rows, version, label, sentenceOf, empty }: ConsoleL
     lastTop.current = view.scrollTop;
     if (atEnd === stuck.current || (!atEnd && !up)) return;
     stuck.current = atEnd;
-    setMark(atEnd ? null : (rows.at(-1)?.key ?? -1));
+    setMark(atEnd ? null : newest);
   };
 
   const follow = () => {
