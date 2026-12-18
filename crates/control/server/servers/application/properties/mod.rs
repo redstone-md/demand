@@ -70,9 +70,22 @@ fn hash(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 
-/// The game writes UTF-8 or, in old versions, ISO-8859-1; non-ASCII text in either is kept.
-fn decode(bytes: Vec<u8>) -> String {
-    String::from_utf8(bytes).unwrap_or_else(|error| error.into_bytes().iter().map(|byte| char::from(*byte)).collect())
+/// The game writes UTF-8 or, in old versions, ISO-8859-1. The flag tells `encode` to write the file back
+/// in the encoding it was read in, so untouched non-ASCII bytes stay as they were.
+fn decode(bytes: Vec<u8>) -> (String, bool) {
+    match String::from_utf8(bytes) {
+        Ok(text) => (text, false),
+        Err(error) => (error.into_bytes().iter().map(|byte| char::from(*byte)).collect(), true),
+    }
+}
+
+/// Every character is at most U+00FF in a Latin-1 file: decoded bytes plus edits, which are escaped to ASCII.
+fn encode(text: String, latin1: bool) -> Vec<u8> {
+    if latin1 {
+        text.chars().map(|char| u8::try_from(u32::from(char)).unwrap_or(b'?')).collect()
+    } else {
+        text.into_bytes()
+    }
 }
 
 impl ServerService {
@@ -89,7 +102,7 @@ impl ServerService {
         }
         let bytes = self.read_bytes(server, machines, PROPERTIES_FILE).await?;
         let hash = hash(&bytes);
-        let entries = PropertiesDocument::parse(&decode(bytes)).entries();
+        let entries = PropertiesDocument::parse(&decode(bytes).0).entries();
         Ok(PropertiesSnapshot { exists: true, entries, hash, icon })
     }
 
@@ -105,23 +118,36 @@ impl ServerService {
         }
         let root = self.list_files(server, machines, "").await?;
         let exists = root.entries.iter().any(|entry| entry.name == PROPERTIES_FILE);
-        let text = if exists {
+        let (text, latin1) = if exists {
             let bytes = self.read_bytes(server, machines, PROPERTIES_FILE).await?;
             if hash(&bytes) != changes.hash {
                 return Err(conflict());
             }
             decode(bytes)
         } else if changes.hash.is_empty() {
-            String::new()
+            (String::new(), false)
         } else {
             return Err(conflict());
         };
         let written = PropertiesDocument::parse(&text).apply(&changes.changes, &changes.removed);
         // The agent replaces the file in place; it has no rename over an existing file to make this atomic.
-        self.write_file(server, machines, PROPERTIES_FILE, written.into_bytes(), super::MAX_TEXT).await
+        self.write_file(server, machines, PROPERTIES_FILE, encode(written, latin1), super::MAX_TEXT).await
     }
 }
 
 fn conflict() -> Error {
     Error::bad_request("server.properties changed on the machine since it was loaded. Reload it, then save again.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode, encode};
+
+    #[test]
+    fn a_latin1_file_is_written_back_in_latin1() {
+        let bytes = b"motd=\xa7aHi\n".to_vec();
+        let (text, latin1) = decode(bytes.clone());
+        assert!(latin1);
+        assert_eq!(encode(text, latin1), bytes);
+    }
 }

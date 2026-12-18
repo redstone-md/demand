@@ -58,11 +58,13 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
     .filter((key) => !FIELDS.has(key))
     .sort((a, b) => a.localeCompare(b));
   const shown = keys.filter((key) => key.toLowerCase().includes(query.trim().toLowerCase()));
-  const keyError = newKey.trim() && !validKey(newKey.trim()) ? t("badKey") : null;
+  const candidate = newKey.trim();
+  // A typed key added here would leave this table and change a field on another tab unseen.
+  const keyError = !candidate ? null : !validKey(candidate) ? t("badKey") : FIELDS.has(candidate) ? t("typedKey") : null;
 
   const add = () => {
-    const key = newKey.trim();
-    if (!validKey(key)) return;
+    if (!candidate || keyError) return;
+    const key = candidate;
     onSet(key, newValue);
     setNewKey("");
     setNewValue("");
@@ -107,7 +109,7 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
             </TableCell>
             <TableCell className="hidden align-top md:table-cell">{!mobile && newValueInput}</TableCell>
             <TableCell className="text-right align-top">
-              <Button type="button" size="sm" onClick={add} disabled={!validKey(newKey.trim())} aria-label={t("add")}>
+              <Button type="button" size="sm" onClick={add} disabled={!candidate || keyError !== null} aria-label={t("add")}>
                 <Plus /> <span className="max-sm:sr-only">{t("add")}</span>
               </Button>
             </TableCell>

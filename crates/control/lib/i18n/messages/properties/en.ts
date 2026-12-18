@@ -114,6 +114,7 @@ export const propertiesEn = {
     newValue: "value",
     add: "Add",
     badKey: "Keys cannot contain spaces, “=” or “:”.",
+    typedKey: "This key has its own field on another tab.",
     changed: "Changed",
     managed: "Set by Demand before every start",
     valueOf: "Value of {key}",

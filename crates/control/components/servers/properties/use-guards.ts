@@ -42,13 +42,19 @@ export function useRestart(server: Pick<ServerView, "id" | "machineId" | "run">)
     setRestarting(false);
     void powerServer({ id: server.id, action: "start" }).catch(() => undefined);
   }, [restarting, label, server.id]);
+  const running = label === "online" || label === "starting";
   const restart = async () => {
-    setRestarting(true);
+    // A server that already stopped only needs a start; waiting for a stop it never reports would start it twice.
+    if (!running) {
+      await powerServer({ id: server.id, action: "start" }).catch(() => undefined);
+      return;
+    }
     try {
       await powerServer({ id: server.id, action: "stop" });
+      setRestarting(true);
     } catch {
       setRestarting(false);
     }
   };
-  return { restarting, restart, running: label === "online" || label === "starting" };
+  return { restarting, restart, running };
 }

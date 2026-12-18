@@ -116,6 +116,7 @@ export const propertiesRu: typeof propertiesEn = {
     newValue: "значение",
     add: "Добавить",
     badKey: "В ключе не может быть пробелов, «=» и «:».",
+    typedKey: "У этого ключа есть своё поле на другой вкладке.",
     changed: "Изменено",
     managed: "Demand записывает перед каждым запуском",
     valueOf: "Значение {key}",
