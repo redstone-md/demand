@@ -46,6 +46,21 @@ Demand запускает игровые и голосовые серверы т
 
 ## Быстрый старт
 
+### Docker Compose
+
+```bash
+git clone https://github.com/redstone-md/demand.git
+cd demand/deploy
+cp .env.example .env    # в VOLT_SECRET вставьте вывод openssl rand -base64 48
+docker compose build    # образы пока не опубликованы
+docker compose up -d
+```
+
+Откройте http://localhost:8080. Агент, PostgreSQL и Unraid описаны в
+[docs/deployment.md](docs/deployment.md).
+
+### Из исходников
+
 Нужны Rust 1.88+ и Node.js 22.
 
 ```bash

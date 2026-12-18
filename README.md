@@ -45,6 +45,21 @@ start. Snapshots and the edge come next, following the
 
 ## Quick start
 
+### Docker Compose
+
+```bash
+git clone https://github.com/redstone-md/demand.git
+cd demand/deploy
+cp .env.example .env    # set VOLT_SECRET to: openssl rand -base64 48
+docker compose build    # the images are not published yet
+docker compose up -d
+```
+
+Open http://localhost:8080. The agent, PostgreSQL and Unraid are covered in
+[docs/deployment.md](docs/deployment.md).
+
+### From source
+
 Prerequisites: Rust 1.88+, Node.js 22.
 
 ```bash

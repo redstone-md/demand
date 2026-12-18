@@ -6,6 +6,7 @@ The control plane reads environment variables. In development, copy
 
 | Variable | Default | Description |
 |---|---|---|
+| `PORT` | `3000` | Port of the web UI |
 | `APP_URL` | `http://localhost:3000` | Public origin, used in OAuth callbacks and email links |
 | `DATABASE_URL` | SQLite file at `data/app.db` | `sqlite://…`, `postgres://…` or `mysql://…`; the matching cargo feature must be compiled in |
 | `REDIS_URL` | unset | Sessions and rate limits in Redis; needs the `redis` feature |
@@ -22,6 +23,19 @@ The control plane reads environment variables. In development, copy
 | `MASTER_KEY_FILE` | `data/master.key` | Master key file, created with mode 0600 on first start when `MASTER_KEY` is unset |
 | `AGENT_DOWNLOAD_URL` | `$APP_URL/downloads/demand-agent-linux-{arch}` | Where cloud machines download the agent; `{arch}` becomes `amd64` or `arm64`. Put the binaries in `crates/control/public/downloads/` to serve them from the console |
 | `AWS_ENDPOINT_URL_EC2` | unset | EC2 endpoint for testing, such as LocalStack's `http://localhost:4566` |
+
+### Container images
+
+The images in `deploy/docker/` change some defaults and add a few variables;
+`deploy/.env.example` lists them all.
+
+| Variable | Image default | Description |
+|---|---|---|
+| `PORT` | `8080` | Web UI |
+| `DATABASE_URL` | `sqlite:///data/app.db?mode=rwc` | SQLite in the `/data` volume |
+| `MASTER_KEY_FILE` | `/data/master.key` | Master key in the `/data` volume |
+| `PUID`, `PGID` | `1000` | Owner of `/data`; the control plane runs as this user |
+| `DEMAND_GATEWAY`, `DEMAND_JOIN_TOKEN` | unset | Agent image: enrol on the first start |
 
 ### Agent
 
