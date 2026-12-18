@@ -68,13 +68,18 @@ impl ServerService {
 
     /// The file as text; files that are not UTF-8 cannot be edited here.
     pub async fn read_file(&self, server: &Server, machines: &MachineService, path: &str) -> Result<String> {
+        String::from_utf8(self.read_bytes(server, machines, path).await?)
+            .map_err(|_| Error::bad_request("This file is not text, so it cannot be opened here."))
+    }
+
+    /// The file's bytes, up to the agent's 1 MiB read limit.
+    pub(super) async fn read_bytes(&self, server: &Server, machines: &MachineService, path: &str) -> Result<Vec<u8>> {
         let path = clean_path(path)?;
         let op = file_request::Op::Read(ReadFile { path });
         let file_reply::Result::Content(content) = self.on_machine(server, machines, op).await? else {
             return Err(unexpected());
         };
-        String::from_utf8(content.data)
-            .map_err(|_| Error::bad_request("This file is not text, so it cannot be opened here."))
+        Ok(content.data)
     }
 
     /// Creates or replaces a file with `content`, at most `limit` bytes.
