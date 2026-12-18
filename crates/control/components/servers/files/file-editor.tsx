@@ -1,6 +1,6 @@
 import { saveFile } from "@volt/api";
 import { FileText, Save, X } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslations } from "use-intl";
 import { useAction } from "volt-rs/actions";
 
@@ -23,6 +23,12 @@ export function FileEditor({ serverId, path, content, onClose }: FileEditorProps
   const save = useAction(saveFile, { refresh: true });
   const changed = text !== stored;
   const name = path.split("/").pop() ?? path;
+  const frame = useRef<HTMLElement>(null);
+
+  // The editor opens above the list, often out of view of the row that was clicked.
+  useEffect(() => {
+    frame.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, []);
 
   const write = async () => {
     if (save.pending) return;
@@ -44,7 +50,7 @@ export function FileEditor({ serverId, path, content, onClose }: FileEditorProps
 
   const status = save.pending ? t("saving") : changed ? t("unsaved") : save.data ? t("saved") : "";
   return (
-    <section aria-label={t("editor", { name })} className="overflow-hidden rounded-2xl border bg-card">
+    <section ref={frame} aria-label={t("editor", { name })} className="scroll-mt-20 overflow-hidden rounded-2xl border bg-card">
       <header className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
         <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <h2 className="min-w-0 flex-1 truncate font-mono text-sm font-medium">{path}</h2>

@@ -50,7 +50,7 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
 
   const open = async (entry: FileItem) => {
     if (entry.size > maxText) {
-      setNotice(t("tooLarge", { name: entry.name, limit: formatBytes(maxText) }));
+      setNotice(t("tooLarge", { name: entry.name, limit: formatBytes(maxText, 0) }));
       return;
     }
     setNotice(undefined);
@@ -66,7 +66,7 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
     if (picker.current) picker.current.value = "";
     if (!file) return;
     if (file.size > maxUpload) {
-      setNotice(t("tooLarge", { name: file.name, limit: formatBytes(maxUpload) }));
+      setNotice(t("tooLarge", { name: file.name, limit: formatBytes(maxUpload, 0) }));
       return;
     }
     setNotice(undefined);
@@ -143,7 +143,7 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
         )}
         {folder.truncated && <p className="border-t px-4 py-2 text-sm text-muted-foreground">{t("truncated")}</p>}
         <p className="border-t px-4 py-3 text-xs text-muted-foreground">
-          {t("hint", { text: formatBytes(maxText), upload: formatBytes(maxUpload) })}
+          {t("hint", { text: formatBytes(maxText, 0), upload: formatBytes(maxUpload, 0) })}
         </p>
       </section>
       <NameDialog
