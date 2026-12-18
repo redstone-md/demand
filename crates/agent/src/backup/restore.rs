@@ -4,33 +4,21 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use demand_backup_core::{Archive, Store};
 use demand_protocol::v1::{RestoreSnapshot, SnapshotInfo};
-use rustic_core::{LocalDestination, LsOptions, RestoreOptions};
 
 use super::progress::Reporter;
-use super::repository::{Store, rustic};
-use super::snapshot::{SNAPSHOT_ROOT, info};
+use super::snapshot::info;
 
 pub fn restore(store: Store, data: &Path, op: &RestoreSnapshot, reporter: &Reporter) -> Result<()> {
     anyhow::ensure!(store.exists()?, "this server has no snapshots yet");
     reporter.stage("prepare");
-    let repository = store.open()?.to_indexed().map_err(rustic)?;
-    let wanted = if op.snapshot_id.is_empty() { "latest" } else { op.snapshot_id.as_str() };
-    let snapshot = repository.get_snapshot_from_str(wanted, |_| true).map_err(rustic).context("no such snapshot")?;
-    let root = repository.node_from_snapshot_and_path(&snapshot, SNAPSHOT_ROOT).map_err(rustic)?;
+    let archive = Archive::open(store)?;
+    let snapshot = archive.snapshot(&op.snapshot_id)?;
     let staging = sibling(data, "restoring");
     remove(&staging)?;
     std::fs::create_dir_all(&staging).context("cannot create the folder to restore into")?;
-    let restored = (|| {
-        let target = format!("{}/", staging.display());
-        let destination = LocalDestination::new(&target, true, false).map_err(rustic)?;
-        let nodes = repository.ls(&root, &LsOptions::default()).map_err(rustic)?;
-        let options = RestoreOptions::default();
-        let plan = repository.prepare_restore(&options, nodes.clone(), &destination, false).map_err(rustic)?;
-        reporter.stage("restore");
-        repository.restore(plan, &options, nodes, &destination).map_err(rustic)
-    })();
-    if let Err(error) = restored {
+    if let Err(error) = archive.restore(&snapshot, &staging, || reporter.stage("restore")) {
         let _ = remove(&staging);
         return Err(error.context("the restore failed; the server's files were left as they were"));
     }
@@ -39,14 +27,8 @@ pub fn restore(store: Store, data: &Path, op: &RestoreSnapshot, reporter: &Repor
 
 /// Every snapshot of the repository, newest first; none when it does not exist yet.
 pub fn list(store: Store) -> Result<Vec<SnapshotInfo>> {
-    if !store.exists()? {
-        return Ok(Vec::new());
-    }
-    let mut snapshots = store.open()?.get_all_snapshots().map_err(rustic)?;
-    snapshots.sort_unstable_by(|a, b| b.time.cmp(&a.time));
-    Ok(snapshots.iter().map(|snapshot| info(snapshot, 0)).collect())
+    Ok(store.snapshots()?.iter().map(|snapshot| info(snapshot, 0)).collect())
 }
-
 /// Puts `staging` in place of `data`; if that fails, the old data goes back.
 fn swap(data: &Path, staging: &Path) -> Result<()> {
     let previous = sibling(data, "previous");

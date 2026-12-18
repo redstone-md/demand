@@ -1,0 +1,74 @@
+//! Reading snapshots back: finding one, counting what it holds, and restoring it into a folder.
+
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use rustic_core::repofile::{NodeType, SnapshotFile};
+use rustic_core::{IndexedFullStatus, IndexedTree, LocalDestination, LsOptions, Repository, RestoreOptions};
+
+use crate::store::{Store, newest_first, rustic};
+
+/// Snapshots record the data under this path, so a restore does not depend on where an agent keeps it.
+pub const SNAPSHOT_ROOT: &str = "/data";
+
+/// Regular files and their bytes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Totals {
+    pub files: u64,
+    pub bytes: u64,
+}
+
+/// An opened repository with its full index loaded, ready to restore from.
+pub struct Archive {
+    repository: Repository<IndexedFullStatus>,
+}
+
+impl Archive {
+    /// Opens and indexes the repository; reading the index is the slow part on a large repository.
+    pub fn open(store: Store) -> Result<Self> {
+        Ok(Self { repository: store.open()?.to_indexed().map_err(rustic)? })
+    }
+
+    /// Every snapshot, newest first.
+    pub fn snapshots(&self) -> Result<Vec<SnapshotFile>> {
+        Ok(newest_first(self.repository.get_all_snapshots().map_err(rustic)?))
+    }
+
+    /// The snapshot named by `wanted`: `latest`, empty for the latest, or an id or its unique prefix.
+    pub fn snapshot(&self, wanted: &str) -> Result<SnapshotFile> {
+        let wanted = if wanted.is_empty() { "latest" } else { wanted };
+        self.repository.get_snapshot_from_str(wanted, |_| true).map_err(rustic).context("no such snapshot")
+    }
+
+    /// What the snapshot holds under [`SNAPSHOT_ROOT`], read from its stored trees.
+    pub fn totals(&self, snapshot: &SnapshotFile) -> Result<Totals> {
+        totals(&self.repository, snapshot, SNAPSHOT_ROOT)
+    }
+
+    /// Restores the contents of [`SNAPSHOT_ROOT`] into `folder`, which must exist and should be empty.
+    /// `started` runs once the plan is made, right before data is read, so callers can switch their stage.
+    pub fn restore(&self, snapshot: &SnapshotFile, folder: &Path, started: impl FnOnce()) -> Result<()> {
+        let root = self.repository.node_from_snapshot_and_path(snapshot, SNAPSHOT_ROOT).map_err(rustic)?;
+        let target = format!("{}/", folder.display());
+        let destination = LocalDestination::new(&target, true, false).map_err(rustic)?;
+        let nodes = self.repository.ls(&root, &LsOptions::default()).map_err(rustic)?;
+        let options = RestoreOptions::default();
+        let plan = self.repository.prepare_restore(&options, nodes.clone(), &destination, false).map_err(rustic)?;
+        started();
+        self.repository.restore(plan, &options, nodes, &destination).map_err(rustic)
+    }
+}
+
+/// Regular files and their bytes under `path` in the snapshot.
+pub fn totals<S: IndexedTree>(repository: &Repository<S>, snapshot: &SnapshotFile, path: &str) -> Result<Totals> {
+    let root = repository.node_from_snapshot_and_path(snapshot, path).map_err(rustic)?;
+    let mut totals = Totals::default();
+    for entry in repository.ls(&root, &LsOptions::default()).map_err(rustic)? {
+        let (_, node) = entry.map_err(rustic)?;
+        if node.node_type == NodeType::File {
+            totals.files += 1;
+            totals.bytes += node.meta.size;
+        }
+    }
+    Ok(totals)
+}

@@ -6,11 +6,10 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use anyhow::{Result, bail};
-use rustic_core::repofile::{NodeType, SnapshotFile};
-use rustic_core::{FileType, Id, IndexedTree, LsOptions, Repository, WriteBackend};
+use demand_backup_core::{Totals, rustic, totals};
+use rustic_core::repofile::SnapshotFile;
+use rustic_core::{FileType, Id, IndexedTree, Repository, WriteBackend};
 use sha2::{Digest, Sha256};
-
-use super::repository::rustic;
 
 pub fn snapshot<S: IndexedTree>(
     repository: &Repository<S>,
@@ -19,7 +18,7 @@ pub fn snapshot<S: IndexedTree>(
     packs_before: &HashSet<Id>,
 ) -> Result<()> {
     let summary = snapshot.summary.clone().unwrap_or_default();
-    let (files, bytes) = tree_totals(repository, snapshot)?;
+    let Totals { files, bytes } = totals(repository, snapshot, "")?;
     if files != summary.total_files_processed || bytes != summary.total_bytes_processed {
         bail!(
             "the snapshot holds {files} files and {bytes} bytes, but the backup read {} files and {} bytes",
@@ -37,18 +36,4 @@ pub fn snapshot<S: IndexedTree>(
         }
     }
     Ok(())
-}
-
-/// Regular files and their bytes under the snapshot's root, read from the stored trees.
-fn tree_totals<S: IndexedTree>(repository: &Repository<S>, snapshot: &SnapshotFile) -> Result<(u64, u64)> {
-    let root = repository.node_from_snapshot_and_path(snapshot, "").map_err(rustic)?;
-    let (mut files, mut bytes) = (0, 0);
-    for entry in repository.ls(&root, &LsOptions::default()).map_err(rustic)? {
-        let (_, node) = entry.map_err(rustic)?;
-        if node.node_type == NodeType::File {
-            files += 1;
-            bytes += node.meta.size;
-        }
-    }
-    Ok((files, bytes))
 }

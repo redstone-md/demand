@@ -1886,6 +1886,7 @@ dependencies = [
  "cap-std",
  "clap",
  "craftping",
+ "demand-backup-core",
  "demand-protocol",
  "futures-util",
  "hex",
@@ -1895,7 +1896,6 @@ dependencies = [
  "prost",
  "rcgen",
  "reqwest 0.12.28",
- "rustic_backend",
  "rustic_core",
  "rustls",
  "rustls-pki-types",
@@ -1908,6 +1908,15 @@ dependencies = [
  "tokio-stream",
  "tonic",
  "tower",
+]
+
+[[package]]
+name = "demand-backup-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "rustic_backend",
+ "rustic_core",
 ]
 
 [[package]]
