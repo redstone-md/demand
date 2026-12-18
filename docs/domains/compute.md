@@ -165,7 +165,8 @@ session; the agent answers each change of phase with a `ServerStatus`
 `servers/application/launch.rs`: image, rendered start command, environment
 (the server's variables plus `SERVER_MEMORY`, `SERVER_IP`, `SERVER_PORT`,
 `P_SERVER_UUID`, `TZ`), memory, port, the stop command or `^SIGNAL`, the
-`done` lines, the installer and the config patches.
+`done` lines, the installer, the config patches and the player query
+(`PLAYER_QUERY_MINECRAFT_SLP` for Minecraft Java eggs, unspecified otherwise).
 
 The agent (`crates/agent/src/servers`) keeps each server's files in
 `<data-dir>/servers/<id>` and follows the Pterodactyl conventions, so egg
@@ -179,6 +180,7 @@ images work unchanged:
 | Online | a console line contains one of the egg's `done` strings |
 | Stop | the stop command is written to the console, or the signal is sent; after 60 seconds the container is killed |
 | Exit | code 0 or an asked stop is `OFFLINE`; anything else is `FAILED` with the code and the last console line |
+| Players | while `ONLINE` with a player query, a Server List Ping to `127.0.0.1:<port>` every 30 s ([`craftping`](https://crates.io/crates/craftping)), sent as `PlayerCount`; the query is kept in the `demand.players` label, so adopted containers are counted too |
 
 The agent is the source of truth: on start it adopts containers labelled
 `demand.server`, and after every `Welcome` it sends the phase of every server

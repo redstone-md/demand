@@ -84,6 +84,19 @@ impl ServerRun {
     }
 }
 
+/// Who plays on an online server, as its agent last counted.
+#[model]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Players {
+    pub online: u32,
+    /// The game's player limit, when it reports one.
+    pub max: Option<u32>,
+    /// Names the game listed; Minecraft lists at most 12, so there can be fewer than `online`.
+    pub names: Vec<String>,
+    /// Unix milliseconds when the count arrived.
+    pub at: i64,
+}
+
 /// An enrolled machine as stored.
 #[derive(Clone, Debug)]
 pub struct Machine {

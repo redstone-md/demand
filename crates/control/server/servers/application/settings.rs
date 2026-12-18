@@ -13,6 +13,10 @@ pub const DEFAULT_MEMORY_MB: u32 = 2048;
 pub const DEFAULT_PORT: u16 = 25565;
 /// Ports below this need root inside the container and clash with the machine's own services.
 pub const MIN_PORT: u16 = 1024;
+/// Minutes without players before a server stops, unless the owner says otherwise.
+pub const DEFAULT_IDLE_AFTER: u32 = 10;
+/// A day: past that, an empty server is better stopped by hand or never.
+pub const MAX_IDLE_AFTER: u32 = 1440;
 const MAX_NAME: usize = 48;
 /// The machine field's value for automatic placement in the cheapest cloud.
 pub const AUTO_MACHINE: &str = "auto";
@@ -30,6 +34,8 @@ pub struct GeneralDraft {
     /// A machine id, `auto` for the cheapest cloud machine, or empty for none.
     pub machine: String,
     pub port: String,
+    /// Minutes without players before the server stops; `0` never, empty for the default.
+    pub idle_after: String,
 }
 
 /// What the create form sends: the general settings and the egg variables, as `var.<ENV>` fields.
@@ -48,6 +54,7 @@ pub struct General {
     /// Placed in the owner's cheapest cloud instead of on a chosen machine.
     pub auto_placed: bool,
     pub port: u16,
+    pub idle_after: u32,
 }
 
 /// Validated settings of a new server.
@@ -102,10 +109,17 @@ impl GeneralDraft {
                 0
             }
         };
+        let idle_after = match self.idle_after.trim() {
+            "" => DEFAULT_IDLE_AFTER,
+            text => text.parse::<u32>().ok().filter(|minutes| *minutes <= MAX_IDLE_AFTER).unwrap_or_else(|| {
+                errors.push(("idleAfter".into(), format!("Use 0 to {MAX_IDLE_AFTER} minutes")));
+                0
+            }),
+        };
         let machine = self.machine.trim();
         let auto_placed = machine == AUTO_MACHINE;
         let machine_id = (!machine.is_empty() && !auto_placed).then(|| machine.to_owned());
-        General { name, image, memory_mb, machine_id, auto_placed, port }
+        General { name, image, memory_mb, machine_id, auto_placed, port, idle_after }
     }
 }
 
@@ -192,6 +206,7 @@ mod tests {
             memory: "1024".into(),
             machine: String::new(),
             port: "25565".into(),
+            idle_after: String::new(),
         };
         let error = ServerDraft { general, fields: fields("80") }.settle(&egg).err().unwrap();
         let errors = error.field_errors().unwrap();

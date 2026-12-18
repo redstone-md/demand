@@ -6,25 +6,26 @@ mod console;
 mod enrolment;
 mod history;
 mod live;
+mod reports;
 mod requests;
 
 use std::sync::{Arc, OnceLock};
 
-use demand_protocol::v1::{ConsoleOutput, ControlMessage, ServerPhase, ServerStatus, control_message};
+use demand_protocol::v1::{ControlMessage, control_message};
 use tokio::sync::OnceCell;
-use voltrs::{Error, Result, log};
+use voltrs::{Error, Result};
 
 pub use authority::{Authority, sha256_hex};
 pub use console::ConsoleSlice;
 pub use history::{History, HistoryRange};
-pub use live::{Attached, Heartbeat, Live, LiveStatus, Outbound};
+pub use live::{Attached, Heartbeat, Live, LiveStatus, OnlineServer, Outbound};
 use requests::Requests;
 
 use crate::app::now;
 use crate::auth::domain::{Role, User};
 use crate::machines::domain::{
-    AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, Provisioner, RunPhase,
-    SampleRepository, ServerRun, TokenRepository, Waker,
+    AuthorityRepository, EnrolmentToken, Machine, MachineFacts, MachineRepository, Provisioner, SampleRepository,
+    TokenRepository, Waker,
 };
 
 /// How long an enrolment token works.
@@ -36,8 +37,6 @@ pub const REMOVED: &str = "this machine was removed from Demand; enrol it again"
 /// Why a command cannot reach a machine.
 pub const OFFLINE: &str = "The machine is offline: start its agent and try again.";
 const MAX_NAME: usize = 60;
-/// Agents send a console line at most; more is cut.
-const MAX_DETAIL: usize = 300;
 
 /// A token just issued: the text is shown once and never stored.
 pub struct IssuedToken {
@@ -198,40 +197,6 @@ impl MachineService {
             Some(sample) => self.history.record(id, now(), sample).await,
             None => Ok(()),
         }
-    }
-
-    /// Stores a server status the agent of session `serial` sent.
-    pub fn server_reported(&self, id: &str, serial: u64, status: ServerStatus) {
-        let phase = match status.phase() {
-            ServerPhase::Installing => RunPhase::Installing,
-            ServerPhase::Starting => RunPhase::Starting,
-            ServerPhase::Online => RunPhase::Online,
-            ServerPhase::Stopping => RunPhase::Stopping,
-            ServerPhase::Failed => RunPhase::Failed,
-            ServerPhase::Removed => {
-                self.live.server(id, serial, &status.id, None);
-                return;
-            }
-            ServerPhase::Offline | ServerPhase::Unspecified => RunPhase::Offline,
-        };
-        let detail = status.detail.chars().take(MAX_DETAIL).collect();
-        let before = self.live.server(id, serial, &status.id, Some(ServerRun { phase, detail }));
-        // A machine that sleeps between sessions goes back to sleep when its last server stops.
-        let stopped = matches!(phase, RunPhase::Offline | RunPhase::Failed)
-            && before.is_some_and(|run| !matches!(run.phase, RunPhase::Offline | RunPhase::Failed));
-        if let Some(waker) = self.waker.get().filter(|_| stopped && !self.live.busy(id)) {
-            let (waker, id) = (waker.clone(), id.to_owned());
-            tokio::spawn(async move {
-                if let Err(error) = waker.sleep(&id).await {
-                    log::error(&format!("machine {id} cannot sleep: {}", error.message()));
-                }
-            });
-        }
-    }
-
-    /// Keeps console lines the agent of session `serial` sent.
-    pub fn console_reported(&self, id: &str, serial: u64, output: ConsoleOutput) {
-        self.live.console_output(id, serial, &output.id, output.lines);
     }
 
     /// The machine as stored, whoever owns it.

@@ -43,6 +43,8 @@ export const serversRu: typeof serversEn = {
     offline: "{name} (не в сети)",
     port: "Порт",
     portHint: "Игроки подключаются к этому порту машины, TCP и UDP. От {min}.",
+    idleAfter: "Засыпать через, минут",
+    idleAfterHint: "Сколько минут без игроков сервер ждёт, прежде чем остановиться и усыпить облачную машину. 0 — никогда. До {max}.",
     create: "Создать сервер",
     save: "Сохранить",
   },
@@ -78,6 +80,14 @@ export const serversRu: typeof serversEn = {
   },
   tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды" },
   console: consoleRu,
+  idle: {
+    players: "Игроки",
+    online: "В сети: {online}",
+    onlineMax: "В сети: {online} / {max}",
+    unknown: "—",
+    sleepsIn: "Уснёт через {minutes} мин",
+    sleepsNow: "Засыпает",
+  },
   files: {
     label: "Файлы сервера",
     root: "Файлы",
@@ -119,6 +129,10 @@ export const serversRu: typeof serversEn = {
     general: { title: "Основное", text: "Как называется сервер и в каком образе среды он работает." },
     resources: { title: "Ресурсы", text: "Память, которую сервер занимает на машине." },
     placement: { title: "Размещение", text: "Машина, на которой работает сервер, и порт, к которому подключаются игроки." },
+    sleep: {
+      title: "Сон",
+      text: "Пустой сервер останавливается сам. Игроков считаем на серверах Minecraft Java; другие игры останавливаются только вручную.",
+    },
     game: {
       title: "Настройки игры",
       text: "Значения, которые игра читает при запуске, например версия и порт.",

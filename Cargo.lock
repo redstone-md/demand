@@ -1383,6 +1383,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "craftping"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f02f4f601c6551969d172ff796cb8d75a46cce92224139aaab6e1a4eb7999892"
+dependencies = [
+ "base64 0.22.1",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "crc"
 version = "3.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1541,6 +1553,7 @@ dependencies = [
  "bollard",
  "cap-std",
  "clap",
+ "craftping",
  "demand-protocol",
  "futures-util",
  "hex",

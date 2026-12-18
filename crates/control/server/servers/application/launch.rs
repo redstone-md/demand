@@ -4,9 +4,10 @@ use std::collections::{BTreeMap, HashMap};
 
 use demand_eggs::placeholders::{Context, render};
 use demand_eggs::{Egg, Parser, Stop, StopSignal};
-use demand_protocol::v1::{FilePatch, Installer, ServerSpec};
+use demand_protocol::v1::{FilePatch, Installer, PlayerQuery, ServerSpec};
 use serde_json::Value;
 
+use super::java_properties;
 use crate::servers::domain::Server;
 
 /// The address games bind to inside their container; the port is published on every address of the machine.
@@ -48,7 +49,13 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
                 values: file.find.iter().map(|(key, value)| (key.clone(), text(value, &context))).collect(),
             })
             .collect(),
+        players: players(egg).into(),
     }
+}
+
+/// How the agent counts players. Eggs without a known query send no counts, so they never stop when empty.
+fn players(egg: &Egg) -> PlayerQuery {
+    if java_properties(egg).is_some() { PlayerQuery::MinecraftSlp } else { PlayerQuery::Unspecified }
 }
 
 /// The stop as the agent reads it: a console command, or `^` and a signal name.
@@ -108,6 +115,7 @@ mod tests {
             machine_id: Some("m1".into()),
             auto_placed: false,
             port: 25570,
+            idle_after: 10,
             variables: vec![ServerVariable { env: "SERVER_JARFILE".into(), value: "paper.jar".into() }],
             state: ServerState::Archived,
             created_at: 0,
@@ -118,6 +126,7 @@ mod tests {
         assert_eq!(spec.files[0].values["server-port"], "25570");
         assert_eq!(spec.env["SERVER_PORT"], "25570");
         assert_eq!(spec.stop, "stop");
+        assert_eq!(spec.players(), PlayerQuery::MinecraftSlp);
         assert_eq!(spec.installer.unwrap().entrypoint, "ash");
     }
 }

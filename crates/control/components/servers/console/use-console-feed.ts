@@ -1,4 +1,4 @@
-import { readConsole, type ServerRun } from "@volt/api";
+import { readConsole, type PlayersView, type ServerRun } from "@volt/api";
 import { useEffect, useState } from "react";
 
 import { ConsoleBuffer } from "./console-buffer";
@@ -19,10 +19,15 @@ export interface FeedState {
   onlineSince?: number | null;
   /** Unix milliseconds of the machine's last report. */
   contactAt?: number | null;
+  /** The agent's player count; `null` while unknown. */
+  players?: PlayersView | null;
 }
 
 const sameRun = (a: ServerRun | null | undefined, b: ServerRun | null | undefined) =>
   a?.phase === b?.phase && a?.detail === b?.detail;
+
+const samePlayers = (a: PlayersView | null | undefined, b: PlayersView | null | undefined) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Polls a server's console once a second into a buffer of its own; a new server gets a new buffer. */
 export function useConsoleFeed(serverId: string, initialRun: ServerRun | null | undefined) {
@@ -52,6 +57,7 @@ export function useConsoleFeed(serverId: string, initialRun: ServerRun | null | 
               run: sameRun(shown.run, view.run) ? shown.run : view.run,
               onlineSince: view.onlineSince,
               contactAt: view.contactAt,
+              players: samePlayers(shown.players, view.players) ? shown.players : view.players,
             };
             const same = (Object.keys(next) as (keyof FeedState)[]).every((key) => next[key] === shown[key]);
             return same ? shown : next;

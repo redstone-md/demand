@@ -8,6 +8,7 @@ mod config;
 mod console;
 mod db;
 mod games;
+mod lifecycle;
 mod machines;
 mod mail;
 mod modules;

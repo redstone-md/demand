@@ -16,11 +16,20 @@ use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState, 
 
 /// The servers module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateServers), Box::new(migration::AddPlacement), Box::new(migration::AddAutoPlacement)]
+    vec![
+        Box::new(migration::CreateServers),
+        Box::new(migration::AddPlacement),
+        Box::new(migration::AddAutoPlacement),
+        Box::new(migration::AddIdleAfter),
+    ]
 }
 
 fn memory(server: &Server) -> i32 {
     i32::try_from(server.memory_mb).unwrap_or(i32::MAX)
+}
+
+fn idle_after(server: &Server) -> i32 {
+    i32::try_from(server.idle_after).unwrap_or(i32::MAX)
 }
 
 fn variables(server: &Server) -> String {
@@ -50,6 +59,7 @@ impl From<entity::Model> for Server {
             machine_id: row.machine_id,
             port: u16::try_from(row.port).unwrap_or_default(),
             auto_placed: row.auto_placed,
+            idle_after: u32::try_from(row.idle_after).unwrap_or_default(),
             variables: serde_json::from_str(&row.variables).unwrap_or_default(),
             state: ServerState::parse(&row.state),
             created_at: row.created_at,
@@ -72,6 +82,7 @@ impl ServerRepository for SqlServers {
             machine_id: Set(server.machine_id.clone()),
             port: Set(i32::from(server.port)),
             auto_placed: Set(server.auto_placed),
+            idle_after: Set(idle_after(server)),
             variables: Set(variables(server)),
             state: Set(server.state.as_str().into()),
             created_at: Set(server.created_at),
@@ -93,7 +104,8 @@ impl ServerRepository for SqlServers {
                 .col_expr(entity::Column::MemoryMb, Expr::value(memory(server)))
                 .col_expr(entity::Column::MachineId, Expr::value(server.machine_id.clone()))
                 .col_expr(entity::Column::Port, Expr::value(i32::from(server.port)))
-                .col_expr(entity::Column::AutoPlaced, Expr::value(server.auto_placed)),
+                .col_expr(entity::Column::AutoPlaced, Expr::value(server.auto_placed))
+                .col_expr(entity::Column::IdleAfter, Expr::value(idle_after(server))),
             SettingsPart::Variables => update.col_expr(entity::Column::Variables, Expr::value(variables(server))),
         };
         let result = update.exec(&self.db).await.or_internal("cannot save the server")?;

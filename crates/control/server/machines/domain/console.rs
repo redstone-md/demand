@@ -26,6 +26,8 @@ pub enum ConsoleEvent {
     Start,
     Stop,
     Kill,
+    /// Demand stopped the server after it had no players for the minutes in the line's text.
+    Idle,
     Installing,
     Starting,
     Online,

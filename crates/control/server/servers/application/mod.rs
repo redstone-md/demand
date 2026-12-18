@@ -18,8 +18,8 @@ use voltrs::{Error, Result, log};
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
 pub use properties::{PropertiesChanges, java_properties};
 pub use settings::{
-    DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT, ServerDraft, owner_editable,
-    variable_field,
+    DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB,
+    MIN_PORT, ServerDraft, owner_editable, variable_field,
 };
 
 use claim::Claim;
@@ -64,6 +64,7 @@ impl ServerService {
             machine_id: general.machine_id,
             auto_placed: general.auto_placed,
             port: general.port,
+            idle_after: general.idle_after,
             variables,
             state: ServerState::Archived,
             created_at: created,
@@ -99,6 +100,7 @@ impl ServerService {
             machine_id,
             auto_placed: general.auto_placed,
             port: general.port,
+            idle_after: general.idle_after,
             updated_at: now(),
             ..server
         };
@@ -126,6 +128,11 @@ impl ServerService {
             Some(server) if server.owner_id == viewer.id || viewer.role == Role::Admin => Ok(server),
             _ => Err(Error::not_found()),
         }
+    }
+
+    /// The server as stored, whoever owns it, for work Demand does on its own.
+    pub async fn find(&self, id: &str) -> Result<Option<Server>> {
+        self.servers.get(id).await
     }
 
     pub async fn list(&self, owner: &User, offset: u64, limit: u64) -> Result<ServerPage> {

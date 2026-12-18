@@ -10,6 +10,8 @@ export function useDescribe() {
   return useCallback(
     (entry: ConsoleEntry): string => {
       if (entry.kind !== "system" || !entry.event) return entry.plain;
+      // The text of an idle stop is its minutes, worded into the sentence.
+      if (entry.event === "idle") return t("event.idle", { actor: entry.actor ?? "", minutes: entry.plain });
       const sentence = t(`event.${entry.event}`, { actor: entry.actor ?? "" });
       return entry.plain ? `${sentence}: ${entry.plain}` : sentence;
     },

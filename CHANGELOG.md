@@ -7,6 +7,13 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Sleep on idle: a server online with no players for its **Sleep after**
+  minutes (default 10, 0 never) stops by itself through the Stop path, so its
+  cloud machine sleeps too; the console records the stop by Demand and the
+  reason. The agent counts players of Minecraft Java servers with the Server
+  List Ping every 30 s and reports them as `PlayerCount`; games without a
+  player query never stop for being empty. The Overview and the console rail
+  show "3 / 20 online" and "Sleeps in 7 min".
 - Console upgrades: lines split into time, level and message with coloured
   level pills; ANSI and Minecraft § colours (hex included); a filter with
   level chips; download of the buffer as `<server>-console.log`; up to 5000

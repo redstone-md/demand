@@ -4,12 +4,13 @@ import {
   updateServerVariables,
   type EggForm,
   type CloudPlan,
+  type IdleLimits,
   type MachineChoice,
   type MemoryLimits,
   type PortLimits,
   type ServerView,
 } from "@volt/api";
-import { Gamepad2, IdCard, MemoryStick, Server } from "lucide-react";
+import { Gamepad2, IdCard, MemoryStick, Moon, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
@@ -20,6 +21,7 @@ interface FormProps {
   egg: EggForm;
   memory: MemoryLimits;
   ports: PortLimits;
+  idle: IdleLimits;
   machines: MachineChoice[];
   /** Automatic placement in the owner's clouds; `null` without cloud accounts. */
   cloud?: CloudPlan | null;
@@ -37,9 +39,9 @@ function placement({ machines, cloud, server }: FormProps): string {
 type Translate = ReturnType<typeof useTranslations<"servers">>;
 
 function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
-  const { egg, memory, ports, machines, cloud, server } = props;
+  const { egg, memory, ports, idle, machines, cloud, server } = props;
   const choose = egg.images.length > 1;
-  return [
+  const groups: FieldGroup[] = [
     {
       id: "general",
       title: t("sections.general.title"),
@@ -110,7 +112,27 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
         },
       ],
     },
+    {
+      id: "sleep",
+      title: t("sections.sleep.title"),
+      description: t("sections.sleep.text"),
+      icon: Moon,
+      columns: 2,
+      fields: [
+        {
+          name: "idleAfter",
+          label: t("form.idleAfter"),
+          type: "number",
+          min: 0,
+          max: idle.max,
+          hint: t("form.idleAfterHint", { max: idle.max }),
+          defaultValue: String(server?.idleAfter ?? idle.default),
+        },
+      ],
+    },
   ];
+  // Only Minecraft Java reports players today; elsewhere the setting could never stop the server.
+  return egg.properties ? groups : groups.filter((group) => group.id !== "sleep");
 }
 
 function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {

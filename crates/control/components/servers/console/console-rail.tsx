@@ -1,3 +1,4 @@
+import type { PlayersView } from "@volt/api";
 import { Activity, Database, Globe, Radio, Tag, Timer } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -34,6 +35,8 @@ interface ConsoleRailProps {
   version: string | null;
   status: RunLabel;
   roster: Roster;
+  /** The agent's count, preferred over what the console shows. */
+  players?: PlayersView | null;
   onlineSince?: number | null;
   contactAt?: number | null;
   buffered: number;
@@ -43,7 +46,7 @@ interface ConsoleRailProps {
 
 /** The facts beside the console: where to connect, what runs, who plays, and how fresh it all is. */
 export function ConsoleRail(props: ConsoleRailProps) {
-  const { address, version, status, roster, onlineSince, contactAt, buffered, limit, onCommand } = props;
+  const { address, version, status, roster, players, onlineSince, contactAt, buffered, limit, onCommand } = props;
   const t = useTranslations("servers.console.rail");
   const tRun = useTranslations("servers.run");
   const now = useNow();
@@ -70,7 +73,7 @@ export function ConsoleRail(props: ConsoleRailProps) {
       <RailCard icon={Tag} label={t("version")}>
         <span className="block truncate">{version || "—"}</span>
       </RailCard>
-      <PlayersCard roster={roster} running={running} onCommand={onCommand} />
+      <PlayersCard roster={roster} reported={players} running={running} onCommand={onCommand} />
       <RailCard icon={Activity} label={t("status")}>
         <span className={TONE_TEXT[STATUS_TONE[status]]}>{tRun(status)}</span>
       </RailCard>

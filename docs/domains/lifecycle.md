@@ -3,6 +3,19 @@
 The `lifecycle` domain moves servers between states. It owns the reconciler,
 the scheduler and the job queue.
 
+## Implemented now
+
+| Part | Where | State |
+|---|---|---|
+| Start, stop, kill from the UI | `servers` | done; phases come from the agent and live in memory |
+| Waking and sleeping cloud machines | `clouds/application/waker.rs` | done: a start wakes the VM, the last stop puts it to sleep (`warm`) |
+| Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for eggs with a player query, see below |
+| `Idle`, `Saving`, `Snapshotting`, `Archived` states, reconciler, job queue, scheduler | — | planned |
+
+The phases the UI shows today are the agent's: `Offline`, `Installing`,
+`Starting`, `Online`, `Stopping`, `Failed`, plus `Waking` while a cloud
+machine starts. The diagram below is the target.
+
 ## States
 
 ```mermaid
@@ -73,11 +86,42 @@ The scheduler decides where and whether a server starts:
 | UI button, API | yes | yes |
 | Player connects to the edge | yes, for eggs with a wake handler | no |
 | Discord bot, share link | yes, within the owner's limits | no |
-| No players for `idle_after` | no | yes |
+| No players for `idle_after` | no | yes (done) |
 | `max_session`, schedule window end | no | yes |
 | Budget limit reached | no | yes, all servers of the budget |
 | Spot preemption notice | no | yes, save and snapshot first |
 | Swap in a library | yes | yes, the idle server |
+
+## Sleep on idle
+
+Each server has `idle_after`, minutes without players (default 10, 0 never).
+The agent counts players of online servers every 30 s and sends a
+`PlayerCount`; `lifecycle` looks at every online server every 15 s:
+
+| Seen | Clock |
+|---|---|
+| not `Online` (installing, starting, stopping) | off |
+| `Online`, count unknown or older than 90 s | off |
+| `Online`, 1 or more players | off |
+| `Online`, 0 players | starts at the first such look, keeps running |
+| clock older than `idle_after` | stop, as the Stop button; the console says who and why |
+
+The clock lives in memory. A restart of the control plane, a reconnect of the
+agent or a lost count starts it again, so a server can stop late but never
+early. The decision is a pure function, `lifecycle::domain::judge`.
+
+Player queries the agent runs today:
+
+| Egg | Query |
+|---|---|
+| Minecraft Java: `server.properties` patched and a Java image or the `eula` / `java_version` feature | Server List Ping on `127.0.0.1` and the server's port |
+| anything else | none: count unknown, never stops for being empty |
+
+The overlay's `players` key and the other protocols in
+[games.md](games.md#player-query-protocols) are planned; `log-regex` needs
+the overlay, which is not implemented yet. The stop sends the egg's stop
+command; the overlay's `save` commands and the snapshot come with the
+sequence below.
 
 ## Saving before stop
 

@@ -5,11 +5,14 @@ import Link from "volt-rs/link";
 
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
 import { isTransitional, RunBadge, runLabel } from "@/components/servers/run-badge";
+import { SleepCountdown } from "@/components/servers/sleep-countdown";
 import { Button } from "@/components/ui/button";
 
 /** The hero tile of a server: its phase and address, or what to do before it can start. The buttons sit in the header. */
 export function PowerTile({ server, machines }: { server: ServerView; machines: MachineChoice[] }) {
   const t = useTranslations("servers.detail");
+  const tIdle = useTranslations("servers.idle");
+  const players = server.players;
   const label = runLabel(server);
   const machine = machines.find((choice) => choice.id === server.machineId);
   const name = machine?.name ?? server.machineId ?? "";
@@ -39,6 +42,19 @@ export function PowerTile({ server, machines }: { server: ServerView; machines: 
             </div>
           ) : (
             <TileEmpty>{t("autoText")}</TileEmpty>
+          )}
+          {label === "online" && (
+            <div className="grid gap-1">
+              <p className="text-sm text-muted-foreground">{tIdle("players")}</p>
+              <p className="text-sm font-medium tabular-nums">
+                {!players
+                  ? tIdle("unknown")
+                  : players.max
+                    ? tIdle("onlineMax", { online: players.online, max: players.max })
+                    : tIdle("online", { online: players.online })}
+              </p>
+              <SleepCountdown sleepsAt={players?.sleepsAt} />
+            </div>
           )}
           {label === "machineOffline" && <TileEmpty>{t("machineOfflineText", { machine: name })}</TileEmpty>}
           {label === "failed" && server.run?.detail && (

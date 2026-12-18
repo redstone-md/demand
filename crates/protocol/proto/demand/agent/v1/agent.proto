@@ -34,6 +34,7 @@ message AgentMessage {
     ServerStatus server_status = 3;
     ConsoleOutput console_output = 4;
     FileReply file_reply = 5;
+    PlayerCount player_count = 6;
   }
 }
 
@@ -130,6 +131,14 @@ message ServerSpec {
   Installer installer = 9;
   // Files patched before every start.
   repeated FilePatch files = 10;
+  // How the agent counts players; unspecified means it does not, and the server never sleeps when empty.
+  PlayerQuery players = 11;
+}
+
+enum PlayerQuery {
+  PLAYER_QUERY_UNSPECIFIED = 0;
+  // Minecraft Java Server List Ping on the server's port.
+  PLAYER_QUERY_MINECRAFT_SLP = 1;
 }
 
 message Installer {
@@ -176,6 +185,17 @@ enum ServerPhase {
   SERVER_PHASE_FAILED = 6;
   // The data is gone; the control plane forgets the server's status.
   SERVER_PHASE_REMOVED = 7;
+}
+
+// Who plays on an online server, sent about every 30 seconds while its player query answers. A server
+// without reports has an unknown count.
+message PlayerCount {
+  string server_id = 1;
+  uint32 online = 2;
+  // The game's player limit, when it reports one.
+  optional uint32 max = 3;
+  // Names the game lists, which can be fewer than `online`: Minecraft sends at most 12.
+  repeated string names = 4;
 }
 
 // Lines a server printed, oldest first, without terminal colours. After Welcome the agent sends

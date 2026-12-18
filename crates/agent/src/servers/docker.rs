@@ -19,16 +19,27 @@ use demand_protocol::v1::{Installer, ServerSpec};
 use futures_util::{Stream, StreamExt};
 use tokio::io::AsyncWriteExt;
 
+use super::players::Probe;
+
 /// The user Pterodactyl images run as; the data directory belongs to it.
 pub const CONTAINER_USER: u32 = 988;
 const LABEL: &str = "demand.server";
 /// The egg's stop command, kept on the container so a restarted agent stops an adopted server the same way.
 const STOP_LABEL: &str = "demand.stop";
+/// How the agent counts the server's players, for the same reason.
+const PLAYERS_LABEL: &str = "demand.players";
 /// Wings' default; enough for JVM threads, not for a fork bomb.
 const PIDS_LIMIT: i64 = 512;
 
 pub struct DockerRuntime {
     docker: Docker,
+}
+
+/// A server container found running when the agent starts.
+pub struct Running {
+    pub id: String,
+    pub stop: String,
+    pub probe: Option<Probe>,
 }
 
 /// How a container ended.
@@ -44,8 +55,8 @@ impl DockerRuntime {
         Some(Self { docker })
     }
 
-    /// Ids and stop commands of the servers whose containers are running now.
-    pub async fn running(&self) -> Result<Vec<(String, String)>> {
+    /// The servers whose containers are running now.
+    pub async fn running(&self) -> Result<Vec<Running>> {
         let filters = HashMap::from([("label", vec![LABEL])]);
         let options = ListContainersOptionsBuilder::new().all(true).filters(&filters).build();
         let containers = self.docker.list_containers(Some(options)).await.context("cannot list containers")?;
@@ -54,7 +65,11 @@ impl DockerRuntime {
             .filter(|container| container.state == Some(ContainerSummaryStateEnum::RUNNING))
             .filter_map(|container| {
                 let mut labels = container.labels?;
-                Some((labels.remove(LABEL)?, labels.remove(STOP_LABEL).unwrap_or_default()))
+                Some(Running {
+                    id: labels.remove(LABEL)?,
+                    stop: labels.remove(STOP_LABEL).unwrap_or_default(),
+                    probe: labels.get(PLAYERS_LABEL).and_then(|label| Probe::parse(label)),
+                })
             })
             .collect())
     }
@@ -119,10 +134,7 @@ impl DockerRuntime {
             image: Some(spec.image.clone()),
             user: Some(format!("{CONTAINER_USER}:{CONTAINER_USER}")),
             env: Some(environment(spec)),
-            labels: Some(HashMap::from([
-                (LABEL.to_owned(), spec.id.clone()),
-                (STOP_LABEL.to_owned(), spec.stop.clone()),
-            ])),
+            labels: Some(labels(spec)),
             exposed_ports: Some(ports.to_vec()),
             tty: Some(true),
             open_stdin: Some(true),
@@ -212,6 +224,14 @@ impl DockerRuntime {
 
 fn container(id: &str) -> String {
     format!("demand-{id}")
+}
+
+fn labels(spec: &ServerSpec) -> HashMap<String, String> {
+    let mut labels = HashMap::from([(LABEL.to_owned(), spec.id.clone()), (STOP_LABEL.to_owned(), spec.stop.clone())]);
+    if let Some(probe) = Probe::of(spec) {
+        labels.insert(PLAYERS_LABEL.to_owned(), probe.label());
+    }
+    labels
 }
 
 fn environment(spec: &ServerSpec) -> Vec<String> {

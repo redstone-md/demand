@@ -1,6 +1,10 @@
 //! Machines connected to this process's gateway, with their latest heartbeat. Kept in memory: a
 //! connection exists only while its stream is open.
 
+mod players;
+
+pub use players::OnlineServer;
+
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -9,9 +13,11 @@ use demand_protocol::v1::{ControlMessage, control_message};
 use tokio::sync::{mpsc, oneshot};
 use tonic::Status;
 
-use super::console::{ConsoleLog, ConsoleSlice};
 use crate::app::now_ms;
-use crate::machines::domain::{ConsoleEvent, ConsoleLine, MachineFacts, ProcessUsage, RunPhase, Sample, ServerRun};
+use crate::machines::application::console::{ConsoleLog, ConsoleSlice};
+use crate::machines::domain::{
+    ConsoleEvent, ConsoleLine, MachineFacts, Players, ProcessUsage, RunPhase, Sample, ServerRun,
+};
 
 /// One heartbeat's figures.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -61,6 +67,8 @@ struct Entry {
     consoles: HashMap<String, ConsoleLog>,
     /// Unix milliseconds when each online server came online, as this connection saw it.
     online_since: HashMap<String, i64>,
+    /// Who plays on each online server, as the agent last counted.
+    players: HashMap<String, Players>,
     /// Unix milliseconds of the agent's last message on this connection.
     contact_at: Option<i64>,
 }
@@ -96,6 +104,7 @@ impl Live {
                 servers: HashMap::new(),
                 consoles: HashMap::new(),
                 online_since: HashMap::new(),
+                players: HashMap::new(),
                 contact_at: None,
             },
         );
@@ -125,6 +134,7 @@ impl Live {
         let Some(run) = run else {
             entry.consoles.remove(server_id);
             entry.online_since.remove(server_id);
+            entry.players.remove(server_id);
             return entry.servers.remove(server_id);
         };
         let was = entry.servers.get(server_id).map_or(RunPhase::Offline, |before| before.phase);
@@ -137,6 +147,7 @@ impl Live {
                 entry.online_since.insert(server_id.to_owned(), at);
             } else {
                 entry.online_since.remove(server_id);
+                entry.players.remove(server_id);
             }
         }
         entry.servers.insert(server_id.to_owned(), run)
