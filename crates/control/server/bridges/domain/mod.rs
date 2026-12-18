@@ -1,0 +1,81 @@
+//! Bridges: a machine of the owner that listens on a public port for one server running elsewhere, relays
+//! players to it, and wakes it when they knock. Optional: a server without a bridge is reached at its
+//! own machine's address.
+
+mod state;
+mod wake;
+
+use async_trait::async_trait;
+use voltrs::prelude::*;
+
+pub use state::bridge_state;
+pub use wake::WakeLimiter;
+
+/// Links a game machine keeps to a bridge when the owner sets none.
+pub const DEFAULT_LINKS: u8 = 2;
+/// The most links per game machine and bridge.
+pub const MAX_LINKS: u8 = 4;
+
+/// Which protocols the bridge relays on its port.
+#[model]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum BridgeTransport {
+    #[default]
+    Tcp,
+    Udp,
+    TcpUdp,
+}
+
+impl BridgeTransport {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Tcp => "tcp",
+            Self::Udp => "udp",
+            Self::TcpUdp => "tcp_udp",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "tcp" => Some(Self::Tcp),
+            "udp" => Some(Self::Udp),
+            "tcp_udp" => Some(Self::TcpUdp),
+            _ => None,
+        }
+    }
+}
+
+/// One server's bridge, as stored.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bridge {
+    pub server_id: String,
+    /// The owner's machine that listens for players.
+    pub machine_id: String,
+    /// The bridge machine's port players connect to.
+    pub port: u16,
+    pub transport: BridgeTransport,
+    /// Links the game machine keeps to the bridge, 1 to `MAX_LINKS`; the largest among the servers of
+    /// one game machine and bridge applies to all of them.
+    pub links: u8,
+    /// Whether the game reads the PROXY protocol v2 header the bridge sends; off strips it.
+    pub proxy_protocol: bool,
+    /// The host name or IP players use; `None` takes the address the bridge connects to the gateway from.
+    pub public_host: Option<String>,
+    /// Unix seconds.
+    pub updated_at: i64,
+}
+
+#[async_trait]
+pub trait BridgeRepository: Send + Sync {
+    async fn get(&self, server_id: &str) -> Result<Option<Bridge>>;
+    /// Creates or replaces the bridge of `bridge.server_id`.
+    async fn save(&self, bridge: &Bridge) -> Result<()>;
+    async fn delete(&self, server_id: &str) -> Result<()>;
+    /// Bridges that listen on `machine_id`.
+    async fn on_machine(&self, machine_id: &str) -> Result<Vec<Bridge>>;
+    /// Every bridge, for finding those whose game runs on a machine; servers move between machines.
+    async fn all(&self) -> Result<Vec<Bridge>>;
+    /// The server whose bridge listens on `port` of `machine_id`, if any.
+    async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>>;
+}

@@ -3,8 +3,11 @@
 use std::time::Duration;
 
 use anyhow::{Result, bail};
+use demand_agent::bridge::Bridges;
+use demand_agent::bridge::link::{Credentials, Links};
+use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_protocol::v1::gateway_client::GatewayClient;
-use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, agent_message, control_message};
+use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, WakeRequest, agent_message, control_message};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::Code;
@@ -12,7 +15,7 @@ use tonic::Code;
 use crate::facts::Probe;
 use crate::servers::{Feeds, Supervisor};
 use crate::state::StateDir;
-use crate::tls;
+use crate::tls::{self, Trust};
 
 const FIRST_RETRY: Duration = Duration::from_secs(1);
 const LAST_RETRY: Duration = Duration::from_secs(60);
@@ -21,6 +24,30 @@ const STABLE: Duration = Duration::from_secs(120);
 const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
+
+/// Bridges this machine serves and links it keeps to bridges; both outlive gateway sessions.
+struct Relays {
+    bridges: Bridges,
+    links: Links,
+    /// Servers a player knocked on through a bridge here, for control to start.
+    wakes: mpsc::UnboundedReceiver<String>,
+}
+
+impl Relays {
+    fn new(trust: &Trust, identity: &tls::ClientIdentity, proxied: &ProxiedPorts) -> Self {
+        let ca_pem = match trust {
+            Trust::Authority(pem) => pem.clone(),
+            Trust::Fingerprint(_) => String::new(),
+        };
+        let credentials = Credentials {
+            ca_pem: ca_pem.clone(),
+            certificate_pem: identity.certificate_pem.clone(),
+            key_pem: identity.key_pem.clone(),
+        };
+        let (bridges, wakes) = Bridges::new(ca_pem, proxied.clone());
+        Self { bridges, links: Links::new(credentials, proxied.clone()), wakes }
+    }
+}
 
 /// How one session ended.
 enum Ended {
@@ -33,7 +60,9 @@ enum Ended {
 pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
     let (enrolment, identity, trust) = state.load().await?;
     let mut probe = Probe::new(data_dir)?;
-    let (supervisor, mut feeds) = Supervisor::new(data_dir).await;
+    let proxied = ProxiedPorts::default();
+    let (supervisor, mut feeds) = Supervisor::new(data_dir, proxied.clone()).await;
+    let mut relays = Relays::new(&trust, &identity, &proxied);
     let mut retry = FIRST_RETRY;
     log(&format!("machine {} ({}), gateway {}", enrolment.machine_name, enrolment.machine_id, enrolment.gateway));
     loop {
@@ -41,7 +70,7 @@ pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
         let ended = match tls::channel(&enrolment.gateway, trust.clone(), Some(&identity)).await {
             Ok(channel) => {
                 let client = GatewayClient::new(channel).max_decoding_message_size(MAX_MESSAGE);
-                session(client, &mut probe, &supervisor, &mut feeds).await
+                session(client, &mut probe, &supervisor, &mut feeds, &mut relays).await
             }
             Err(error) => Ended::Lost(format!("{error:#}")),
         };
@@ -64,6 +93,7 @@ async fn session(
     probe: &mut Probe,
     supervisor: &Supervisor,
     feeds: &mut Feeds,
+    relays: &mut Relays,
 ) -> Ended {
     let (outbound, receiver) = mpsc::channel(16);
     let hello = Hello { agent_version: env!("CARGO_PKG_VERSION").to_owned(), facts: Some(probe.facts()) };
@@ -94,7 +124,9 @@ async fn session(
     loop {
         tokio::select! {
             _ = ticker.tick() => {
-                let beat = AgentMessage { body: Some(agent_message::Body::Heartbeat(probe.heartbeat())) };
+                let mut beat = probe.heartbeat();
+                beat.bridge_traffic = relays.bridges.traffic();
+                let beat = AgentMessage { body: Some(agent_message::Body::Heartbeat(beat)) };
                 if outbound.send(beat).await.is_err() {
                     return Ended::Lost("the session closed".into());
                 }
@@ -110,8 +142,14 @@ async fn session(
                     return Ended::Lost("the session closed".into());
                 }
             }
+            Some(server_id) = relays.wakes.recv() => {
+                let body = agent_message::Body::WakeRequest(WakeRequest { server_id });
+                if outbound.send(AgentMessage { body: Some(body) }).await.is_err() {
+                    return Ended::Lost("the session closed".into());
+                }
+            }
             message = inbound.message() => match message {
-                Ok(Some(message)) => command(supervisor, message),
+                Ok(Some(message)) => command(supervisor, relays, message).await,
                 Ok(None) => return Ended::Lost("the gateway closed the session".into()),
                 Err(status) => return ended(status),
             },
@@ -119,8 +157,9 @@ async fn session(
     }
 }
 
-/// Hands a gateway command to the supervisor; each runs in its own task, so the session keeps reading.
-fn command(supervisor: &Supervisor, message: ControlMessage) {
+/// Hands a gateway command to the supervisor, where each runs in its own task, so the session keeps
+/// reading. Bridge sets are applied in place: they only open and close ports, and must apply in order.
+async fn command(supervisor: &Supervisor, relays: &Relays, message: ControlMessage) {
     match message.body {
         Some(control_message::Body::StartServer(start)) => {
             if let Some(spec) = start.spec {
@@ -132,6 +171,8 @@ fn command(supervisor: &Supervisor, message: ControlMessage) {
         Some(control_message::Body::ConsoleInput(input)) => supervisor.input(input.id, input.line),
         Some(control_message::Body::FileRequest(request)) => supervisor.file(request),
         Some(control_message::Body::BackupRequest(request)) => supervisor.backup(request),
+        Some(control_message::Body::BridgeSet(set)) => relays.bridges.apply(set).await,
+        Some(control_message::Body::TunnelSet(set)) => relays.links.apply(set),
         Some(control_message::Body::Welcome(_)) | None => {}
     }
 }
@@ -143,6 +184,4 @@ fn ended(status: tonic::Status) -> Ended {
     }
 }
 
-pub fn log(message: &str) {
-    eprintln!("demand-agent: {message}");
-}
+pub use demand_agent::log;

@@ -7,6 +7,7 @@ mod console;
 mod enrolment;
 mod history;
 mod live;
+mod observer;
 mod reports;
 mod requests;
 mod stops;
@@ -22,6 +23,7 @@ use backups::BackupStreams;
 pub use console::ConsoleSlice;
 pub use history::{History, HistoryRange};
 pub use live::{Attached, Heartbeat, Live, LiveStatus, OnlineServer, Outbound};
+pub use observer::AgentObserver;
 use requests::Requests;
 pub use stops::{Hold, StopObserver};
 
@@ -71,6 +73,7 @@ pub struct MachineService {
     waker: OnceLock<Arc<dyn Waker>>,
     provisioner: OnceLock<Arc<dyn Provisioner>>,
     stop_observer: OnceLock<Arc<dyn StopObserver>>,
+    agent_observer: OnceLock<Arc<dyn AgentObserver>>,
     /// Machines kept awake, with how many holds each; see `hold`.
     holds: std::sync::Mutex<std::collections::HashMap<String, usize>>,
     /// This service itself, for holds that release it when dropped.
@@ -98,6 +101,7 @@ impl MachineService {
             waker: OnceLock::new(),
             provisioner: OnceLock::new(),
             stop_observer: OnceLock::new(),
+            agent_observer: OnceLock::new(),
             holds: Default::default(),
             backups: BackupStreams::default(),
             me: me.clone(),
@@ -194,10 +198,16 @@ impl MachineService {
     }
 
     /// Records a new session: what the agent reported, and that the machine is online.
-    pub async fn connected(&self, id: &str, facts: &MachineFacts, outbound: Outbound) -> Result<Attached> {
+    pub async fn connected(
+        &self,
+        id: &str,
+        facts: &MachineFacts,
+        address: Option<std::net::IpAddr>,
+        outbound: Outbound,
+    ) -> Result<Attached> {
         let at = now();
         self.machines.seen(id, Some(facts), at).await?;
-        let attached = self.live.attach(id, at, facts, outbound);
+        let attached = self.live.attach(id, at, facts, address, outbound);
         // `remove` deletes the row before it kicks, so a row seen after attaching means a later
         // removal will find this session; a missing one means the removal already ran.
         if self.machines.get(id).await?.is_none() {
@@ -262,6 +272,9 @@ impl MachineService {
             self.backups.abandon(id);
             self.machines.seen(id, None, now()).await?;
             self.history.flush(id).await?;
+            if let Some(observer) = self.agent_observer.get() {
+                observer.session_ended(id);
+            }
         }
         Ok(())
     }

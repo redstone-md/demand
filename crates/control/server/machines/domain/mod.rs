@@ -54,6 +54,19 @@ pub struct ProcessUsage {
     pub count: u32,
 }
 
+/// What a bridge machine's links to game machines carry, from its last heartbeat.
+#[model]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BridgeTraffic {
+    /// Links from game machines that are up.
+    pub links: u32,
+    /// Player connections and UDP flows open over them.
+    pub streams: u32,
+    /// Since the agent started.
+    pub bytes_sent: u64,
+    pub bytes_received: u64,
+}
+
 /// Where a server is on its machine, as the agent last reported it.
 #[model]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

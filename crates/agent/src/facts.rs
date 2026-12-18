@@ -64,6 +64,8 @@ impl Probe {
             load: System::load_average().map_or(0.0, |load| (load.one / f64::from(cpus())) as f32),
             cpu: self.system.global_cpu_usage() / 100.0,
             processes,
+            // The session fills it in from the bridges.
+            bridge_traffic: None,
         }
     }
 

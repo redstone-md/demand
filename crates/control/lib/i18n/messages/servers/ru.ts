@@ -1,3 +1,4 @@
+import { bridgeRu } from "./bridge.ru";
 import { consoleRu } from "./console.ru";
 import type { serversEn } from "./en";
 
@@ -80,6 +81,7 @@ export const serversRu: typeof serversEn = {
   },
   tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды", backups: "Бэкапы" },
   console: consoleRu,
+  bridge: bridgeRu,
   idle: {
     players: "Игроки",
     online: "В сети: {online}",

@@ -5,13 +5,14 @@ import Form from "volt-rs/form";
 
 import { TileEmpty } from "@/components/app/bento-tile";
 import { FormSection } from "@/components/forms/form-section";
+import { BridgeSettingsForm } from "@/components/servers/bridge-form";
 import { GeneralSettingsForm } from "@/components/servers/server-form";
 import { ServerShell } from "@/components/servers/server-shell";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Server settings" };
 
-/** Name, image and memory of a server, and its deletion. */
+/** Name, image and memory of a server, its optional bridge, and its deletion. */
 export default function ServerSettingsPage({ data }: PageProps<"/servers/[id]/settings">) {
   const t = useTranslations("servers");
   const { server, egg } = data;
@@ -23,6 +24,9 @@ export default function ServerSettingsPage({ data }: PageProps<"/servers/[id]/se
         ) : (
           <TileEmpty>{t("detail.eggGone")}</TileEmpty>
         )}
+      </div>
+      <div className="rounded-2xl border bg-card p-5 sm:p-6">
+        <BridgeSettingsForm server={server} panel={data.bridge} machines={data.machines} ports={data.ports} />
       </div>
       <div className="rounded-2xl border border-destructive/40 bg-card p-5 sm:p-6">
         <FormSection title={t("sections.danger.title")} description={t("sections.danger.text")} icon={TriangleAlert}>

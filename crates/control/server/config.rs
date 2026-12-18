@@ -25,6 +25,8 @@ pub struct Config {
     pub gateway_port: u16,
     /// How agents reach the gateway, as shown in the join command: `https://host:port`.
     pub gateway_url: String,
+    /// Port bridges accept reverse tunnels from game hosts on.
+    pub bridge_tunnel_port: u16,
     /// Base64 of the 32-byte key that seals cloud secrets; without it, `master_key_file` holds one.
     pub master_key: Option<String>,
     pub master_key_file: String,
@@ -47,6 +49,10 @@ impl Config {
             Some(port) => port.parse().map_err(|_| Error::internal("GATEWAY_PORT must be a port number"))?,
             None => demand_protocol::DEFAULT_GATEWAY_PORT,
         };
+        let bridge_tunnel_port = match var("BRIDGE_TUNNEL_PORT") {
+            Some(port) => port.parse().map_err(|_| Error::internal("BRIDGE_TUNNEL_PORT must be a port number"))?,
+            None => demand_protocol::DEFAULT_TUNNEL_PORT,
+        };
         let gateway_url = var("GATEWAY_URL").unwrap_or_else(|| default_gateway_url(&app_url, gateway_port));
         Ok(Self {
             app_url: app_url.trim_end_matches('/').to_owned(),
@@ -59,6 +65,7 @@ impl Config {
             discord: credentials("DISCORD"),
             gateway_port,
             gateway_url: gateway_url.trim_end_matches('/').to_owned(),
+            bridge_tunnel_port,
             master_key: var("MASTER_KEY"),
             master_key_file: var("MASTER_KEY_FILE").unwrap_or_else(|| "data/master.key".into()),
             agent_download_url: var("AGENT_DOWNLOAD_URL")

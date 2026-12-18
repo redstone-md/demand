@@ -1,0 +1,32 @@
+import type { bridgeEn } from "./bridge.en";
+
+/** Russian texts of the Bridge section of a server's settings. */
+export const bridgeRu: typeof bridgeEn = {
+  title: "Мост",
+  text: "Необязательно. Игроки подключаются к одной из ваших постоянно включённых машин, а она передаёт их туда, где работает сервер, и запускает его, если он спит.",
+  machine: "Машина-мост",
+  off: "Выключен",
+  offline: "{name} (не в сети)",
+  port: "Публичный порт",
+  portHint: "Игроки подключаются к этому порту моста. Он должен быть там свободен. От {min}.",
+  transport: "Протокол",
+  tcp: "TCP",
+  udp: "UDP",
+  tcpUdp: "TCP и UDP",
+  links: "Каналы",
+  linksHint: "Соединения, которые машина игры держит открытыми к мосту; через них идут все игроки. Мост откроет для них порт {port}. Не нужны, если мост и есть машина игры.",
+  proxyProtocol: "PROXY protocol",
+  proxyOff: "Выключен: игра видит адрес моста",
+  proxyOn: "Включён: игра получает настоящий адрес каждого игрока",
+  proxyHint: "Включайте, только если игра его ждёт: Paper proxies.proxy-protocol, Velocity haproxy-protocol, BungeeCord proxy_protocol. Ванильный сервер его не поддерживает.",
+  publicHost: "Публичный адрес",
+  publicHostHint: "Имя хоста или IP для игроков. Пусто — адрес, с которого подключается мост.",
+  save: "Сохранить мост",
+  address: "Игроки подключаются к",
+  viaBridge: "через мост",
+  viaMachine: "машина игры",
+  unknown: "Неизвестен, пока машина не в сети.",
+  copy: "Скопировать адрес",
+  copied: "Скопировано",
+  copyFailed: "Скопируйте вручную",
+};
