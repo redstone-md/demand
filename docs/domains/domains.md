@@ -103,9 +103,11 @@ as the provider returns it; when an id cannot be stored, the change stops
 there and reports an error. A failure halfway through therefore leaves the
 previous name in place and the new name's records queued for deletion. A
 crash in the moment between a create and the save of its id loses that id:
-the address record is still found by its name, and so are SRV records while
-the game's services are known, but an SRV record of a deleted server can be
-left behind and must then be removed by hand; it carries the marker.
+the address record is still found by its name. SRV records are looked up by
+name only for a server that still exists, whose game's services are known.
+Cleanup rows (of a deleted server, or of a name another server took) keep only
+the stored record ids, so an SRV record lost that way is left behind and must
+be removed by hand; it carries the marker.
 
 ## Safety
 

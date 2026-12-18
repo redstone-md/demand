@@ -135,13 +135,20 @@ impl DomainService {
             retired: others.clone(),
             updated_at: now(),
         };
-        if self.domains.save(&restored).await.is_ok() {
-            return Ok(());
+        match self.domains.save(&restored).await {
+            Ok(()) => return Ok(()),
+            Err(error) if !taken(&error) => return Err(error),
+            Err(_) => {}
         }
         // Another server took the name meanwhile: its records are only deleted.
         others.push(back);
         self.domains.save(&ServerDomain::cleanup(&domain.server_id, others, now())).await
     }
+}
+
+/// The unique index on zone and name refused the save: another server holds the name.
+fn taken(error: &Error) -> bool {
+    error.field_errors().is_some_and(|fields| fields.contains_key("name"))
 }
 
 fn checked<'a>(provider: &str, token: &'a str) -> Result<(DnsProviderKind, &'a str)> {
