@@ -5,7 +5,7 @@ use std::path::{Component, Path};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
-use demand_protocol::v1::{BackupRepository, backup_repository};
+use demand_protocol::v1::{BackupRepository, S3Location, backup_repository};
 use rustic_backend::OpenDALBackend;
 use rustic_core::{
     ConfigOptions, Credentials, FileType, Id, KeyOptions, OpenStatus, Repository, RepositoryBackends,
@@ -23,19 +23,7 @@ const PROBE: &[u8] = b"demand storage check\n";
 pub fn backend(repository: &BackupRepository) -> Result<Arc<dyn WriteBackend>> {
     let location = repository.location.as_ref().context("the request names no storage")?;
     let backend = match location {
-        backup_repository::Location::S3(s3) => {
-            let mut options = BTreeMap::from([
-                ("bucket".to_owned(), s3.bucket.clone()),
-                ("root".to_owned(), format!("/{}", s3.root.trim_matches('/'))),
-                ("access_key_id".to_owned(), s3.access_key_id.clone()),
-                ("secret_access_key".to_owned(), s3.secret_access_key.clone()),
-                ("region".to_owned(), if s3.region.is_empty() { DEFAULT_REGION.into() } else { s3.region.clone() }),
-            ]);
-            if !s3.endpoint.is_empty() {
-                options.insert("endpoint".into(), s3.endpoint.clone());
-            }
-            OpenDALBackend::new("s3", options)
-        }
+        backup_repository::Location::S3(s3) => OpenDALBackend::new("s3", s3_options(s3)),
         backup_repository::Location::Local(local) => {
             let path = Path::new(&local.path);
             if !path.is_absolute() || path.components().any(|part| matches!(part, Component::ParentDir)) {
@@ -45,6 +33,26 @@ pub fn backend(repository: &BackupRepository) -> Result<Arc<dyn WriteBackend>> {
         }
     };
     Ok(Arc::new(backend.map_err(|error| anyhow::anyhow!("{error}"))?))
+}
+
+/// OpenDAL settings for an S3 location. Only what the user entered counts: by default OpenDAL would also read
+/// the agent machine's `AWS_*` variables, `~/.aws` profile and EC2 metadata, so an AWS target (no endpoint)
+/// could land at another endpoint or be signed with the machine's own credentials.
+fn s3_options(s3: &S3Location) -> BTreeMap<String, String> {
+    let region = if s3.region.is_empty() { DEFAULT_REGION } else { &s3.region };
+    let mut options = BTreeMap::from([
+        ("bucket".to_owned(), s3.bucket.clone()),
+        ("root".to_owned(), format!("/{}", s3.root.trim_matches('/'))),
+        ("access_key_id".to_owned(), s3.access_key_id.clone()),
+        ("secret_access_key".to_owned(), s3.secret_access_key.clone()),
+        ("region".to_owned(), region.to_owned()),
+        ("disable_config_load".to_owned(), "true".to_owned()),
+        ("disable_ec2_metadata".to_owned(), "true".to_owned()),
+    ]);
+    if !s3.endpoint.is_empty() {
+        options.insert("endpoint".into(), s3.endpoint.trim_end_matches('/').to_owned());
+    }
+    options
 }
 
 /// A repository handle with Demand's options: its cache lives in `cache`, progress goes to `reporter`.
@@ -111,4 +119,20 @@ pub fn check(request: &BackupRepository) -> Result<()> {
 /// rustic's errors carry their context in `Display`; anyhow keeps it as the message.
 pub fn rustic(error: Box<rustic_core::RusticError>) -> anyhow::Error {
     anyhow::anyhow!("{error}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn s3_ignores_the_machines_aws_configuration() {
+        let location = S3Location { bucket: "b".into(), root: "/owner/server/".into(), ..S3Location::default() };
+        let options = s3_options(&location);
+        assert_eq!(options["disable_config_load"], "true");
+        assert_eq!(options["disable_ec2_metadata"], "true");
+        assert_eq!(options["root"], "/owner/server");
+        assert_eq!(options["region"], DEFAULT_REGION);
+        assert!(!options.contains_key("endpoint"));
+    }
 }
