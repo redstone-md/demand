@@ -4,6 +4,6 @@ mod actions;
 mod console;
 mod files;
 mod forms;
-mod pages;
+pub(crate) mod pages;
 mod properties;
 mod view;

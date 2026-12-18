@@ -30,6 +30,7 @@ or use the hosted version.
 - **Pay only for play time:** the server sleeps after the last player leaves and in cold mode its cloud VM is deleted until the next session.
 - **Wake on join:** Minecraft players see "Sleeping — join to start" and the server starts when they connect.
 - **Your clouds and your machines:** GCP, Azure, AWS, Yandex Cloud, Hetzner and others with your own credits, or a home PC, NAS or VPS.
+- **Plugins and mods from Modrinth:** search, install with dependencies, update, turn off and remove them from the server's page; each download is checked against its hash.
 - **Backups where you want them:** restic-compatible snapshots to S3, R2, B2, Google Drive, Dropbox, OneDrive or SFTP.
 - **Several games, one machine:** keep all worlds, run one at a time, swap to another game when the current one is idle.
 - **Small footprint:** no Docker on dedicated machines; the agent targets 15 MB of RAM, so a 1 vCPU / 1 GB VM is enough.

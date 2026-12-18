@@ -15,7 +15,7 @@ use demand_protocol::v1::{
     FileContent, FileEntry, FileKind, FileList, FileReply, FileRequest, agent_message, file_reply, file_request,
 };
 
-use super::Supervisor;
+use super::{Supervisor, digests, fetch};
 
 /// Larger files cannot be opened in the browser's editor.
 pub const MAX_READ: u64 = 1 << 20;
@@ -25,21 +25,29 @@ const MAX_PATH: usize = 4096;
 /// Keeps a listing far below the gateway's 4 MiB message limit.
 const MAX_ENTRIES: usize = 5000;
 
-type Outcome = Result<file_reply::Result, String>;
+pub(super) type Outcome = Result<file_reply::Result, String>;
 
 impl Supervisor {
     /// Runs one file manager operation in the server's data directory and sends the answer back.
     pub fn file(&self, request: FileRequest) {
         let supervisor = self.clone();
-        tokio::task::spawn_blocking(move || {
-            let result = match (supervisor.data(&request.server_id), request.op) {
-                (Ok(data), Some(op)) => run(&data, op),
-                (Err(error), _) => file_reply::Result::Error(format!("{error:#}")),
-                (_, None) => file_reply::Result::Error("unknown file operation".into()),
-            };
-            let reply = FileReply { request_id: request.request_id, result: Some(result) };
-            let _ = supervisor.inner.updates.send(agent_message::Body::FileReply(reply));
-        });
+        let (id, data) = (request.request_id, self.data(&request.server_id));
+        match (data, request.op) {
+            // Downloads wait on the network, so they run on the runtime rather than a blocking thread.
+            (Ok(data), Some(file_request::Op::Download(download))) => {
+                tokio::spawn(async move { supervisor.answer(id, fetch::download(data, download).await) });
+            }
+            (Ok(data), Some(op)) => {
+                tokio::task::spawn_blocking(move || supervisor.answer(id, run(&data, op)));
+            }
+            (Err(error), _) => self.answer(id, file_reply::Result::Error(format!("{error:#}"))),
+            (_, None) => self.answer(id, file_reply::Result::Error("unknown file operation".into())),
+        }
+    }
+
+    fn answer(&self, request_id: u64, result: file_reply::Result) {
+        let reply = FileReply { request_id, result: Some(result) };
+        let _ = self.inner.updates.send(agent_message::Body::FileReply(reply));
     }
 }
 
@@ -68,6 +76,8 @@ fn apply(root: &Path, op: file_request::Op) -> Outcome {
         Op::MakeFolder(folder) => make_folder(&dir, &folder.path),
         Op::Rename(rename) => self::rename(&dir, &rename.from, &rename.to),
         Op::Delete(delete) => self::delete(&dir, &delete.path),
+        Op::Hash(hash) => digests::hash(&dir, &hash.folder, &hash.names),
+        Op::Download(_) => Err("downloads are not run here".into()),
     }
 }
 
@@ -86,7 +96,7 @@ pub fn relative(path: &str) -> Result<PathBuf, String> {
 }
 
 /// Like `relative`, but never the data directory itself.
-fn entry(path: &str) -> Result<PathBuf, String> {
+pub(super) fn entry(path: &str) -> Result<PathBuf, String> {
     let relative = relative(path)?;
     if relative.as_os_str().is_empty() {
         return Err("Choose a file or folder.".into());
@@ -186,7 +196,7 @@ fn delete(dir: &Dir, path: &str) -> Outcome {
 }
 
 /// Links are listed but never followed, even to a file inside the server's directory.
-fn refuse_link(dir: &Dir, relative: &Path, path: &str) -> Result<(), String> {
+pub(super) fn refuse_link(dir: &Dir, relative: &Path, path: &str) -> Result<(), String> {
     if dir.symlink_metadata(relative).is_ok_and(|meta| meta.is_symlink()) {
         return Err(format!("{path} is a link; open the file it points to"));
     }
@@ -195,7 +205,7 @@ fn refuse_link(dir: &Dir, relative: &Path, path: &str) -> Result<(), String> {
 
 /// Files the agent creates as root would be read-only to the game, so a new entry takes the owner of the
 /// server's data directory, which the agent hands to the game's user before the first start.
-fn give_to_game(dir: &Dir, file: &std::fs::File) -> io::Result<()> {
+pub(super) fn give_to_game(dir: &Dir, file: &std::fs::File) -> io::Result<()> {
     use std::os::unix::fs::MetadataExt;
     let owner = dir.open(".")?.into_std().metadata()?;
     let created = file.metadata()?;
@@ -218,12 +228,12 @@ fn kind(meta: &Metadata) -> FileKind {
     }
 }
 
-fn modified(meta: &Metadata) -> u64 {
+pub(super) fn modified(meta: &Metadata) -> u64 {
     let modified = meta.modified().map(|time| time.into_std());
     modified.ok().and_then(|time| time.duration_since(UNIX_EPOCH).ok()).map_or(0, |since| since.as_secs())
 }
 
-fn explain(path: &str, error: io::Error) -> String {
+pub(super) fn explain(path: &str, error: io::Error) -> String {
     match error.kind() {
         io::ErrorKind::NotFound => format!("{path} does not exist"),
         io::ErrorKind::AlreadyExists => format!("{path} already exists"),

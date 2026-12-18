@@ -1,23 +1,28 @@
-import { FileCog, FolderOpen, Gamepad2, LayoutDashboard, SlidersHorizontal, SquareTerminal } from "lucide-react";
+import type { ContentKind } from "@volt/api";
+import { FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, SlidersHorizontal, SquareTerminal } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { cn } from "@/lib/utils";
 
-export type ServerTab = "overview" | "console" | "files" | "properties" | "settings" | "game";
+export type ServerTab = "overview" | "console" | "files" | "properties" | "plugins" | "settings" | "game";
 
 const TABS = [
   { id: "overview", path: "", icon: LayoutDashboard },
   { id: "console", path: "/console", icon: SquareTerminal },
   { id: "files", path: "/files", icon: FolderOpen },
   { id: "properties", path: "/properties", icon: FileCog },
+  { id: "plugins", path: "/plugins", icon: Puzzle },
   { id: "settings", path: "/settings", icon: SlidersHorizontal },
   { id: "game", path: "/game", icon: Gamepad2 },
 ] as const;
 
-/** The sections of a server's page, as links so each tab has its own address and works without JavaScript.
- * Properties is there only for Minecraft Java servers. */
-export function ServerTabs({ id, active, properties }: { id: string; active: ServerTab; properties: boolean }) {
+/**
+ * The sections of a server's page, as links so each tab has its own address and works without JavaScript.
+ * Properties is there only for Minecraft Java servers; the extensions tab is called Mods on mod loaders.
+ */
+export function ServerTabs(props: { id: string; active: ServerTab; properties: boolean; content?: ContentKind | null }) {
+  const { id, active, properties, content } = props;
   const t = useTranslations("servers.tabs");
   return (
     <nav aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto">
@@ -34,7 +39,7 @@ export function ServerTabs({ id, active, properties }: { id: string; active: Ser
           )}
         >
           <Icon className="size-4" aria-hidden="true" />
-          {t(tab)}
+          {tab === "plugins" && content === "mods" ? t("mods") : t(tab)}
         </Link>
       ))}
     </nav>

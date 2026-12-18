@@ -5,7 +5,9 @@
 
 mod browse;
 mod console;
+mod digests;
 mod docker;
+mod fetch;
 mod files;
 mod output;
 mod patch;

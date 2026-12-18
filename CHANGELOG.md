@@ -28,6 +28,14 @@ and [Semantic Versioning](https://semver.org/).
   enrols from `DEMAND_GATEWAY` and `DEMAND_JOIN_TOKEN`), a Compose file with
   an `agent` profile, a PostgreSQL override and `.env.example`, and Unraid
   templates for both. Images are not published yet.
+- Plugins and mods: a Plugins tab (Mods on Fabric, Quilt, Forge and NeoForge)
+  on each server. It lists the jars in `plugins/` or `mods/`, identifies them
+  on Modrinth by SHA-1 and flags updates; searches Modrinth's catalog for
+  projects the server's software and game version can load; installs a chosen
+  or default version with its required dependencies as a background job;
+  enables and disables jars by renaming them to `.jar.disabled`, removes them
+  and uploads your own. The agent downloads files only from Modrinth's CDN,
+  with a size cap, and keeps them only when the SHA-512 matches.
 - File manager: a Files tab on each server to browse its data directory,
   edit text files up to 1 MiB, upload files up to 8 MiB, create folders,
   rename and delete. Each operation is a request to the agent, which keeps

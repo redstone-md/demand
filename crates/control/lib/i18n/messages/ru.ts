@@ -1,6 +1,7 @@
 import { cloudsRu } from "./clouds/ru";
 import { machinesRu } from "./machines/ru";
 import { propertiesRu } from "./properties/ru";
+import { pluginsRu } from "./plugins/ru";
 import { serversRu } from "./servers/ru";
 
 import type { Messages } from "./en";
@@ -101,6 +102,7 @@ export const ru: Messages = {
   },
   servers: serversRu,
   properties: propertiesRu,
+  plugins: pluginsRu,
   libraries: {
     title: "Библиотеки",
     lead: "Группы серверов на одной машине, из которых одновременно работает не больше заданного числа.",

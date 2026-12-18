@@ -3,7 +3,7 @@
 pub mod application;
 pub mod domain;
 mod infrastructure;
-mod presentation;
+pub(crate) mod presentation;
 
 use voltrs::App;
 

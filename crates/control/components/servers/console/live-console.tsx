@@ -98,7 +98,14 @@ export function LiveConsole({ server, egg, machines }: LiveConsoleProps) {
           reconnecting={feed.reconnecting}
           onDownload={buffer.entries.length > 0 ? download : null}
         />
-        <ConsoleLog rows={rows} version={version} label={t("label")} sentenceOf={describe} empty={empty} />
+        <ConsoleLog
+          rows={rows}
+          version={version}
+          newest={buffer.entries.at(-1)?.key ?? -1}
+          label={t("label")}
+          sentenceOf={describe}
+          empty={empty}
+        />
         <CommandPrompt
           serverId={server.id}
           disabledReason={reason}
