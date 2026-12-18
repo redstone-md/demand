@@ -145,6 +145,10 @@ and [Semantic Versioning](https://semver.org/).
 - A join token typed in capitals is accepted.
 - A join token stays valid when enrolment fails after it was taken.
 - The copy button keeps keyboard focus after copying.
+- S3 backup targets use only their own settings: the agent no longer picks
+  up the machine's `AWS_ENDPOINT_URL`, `AWS_REGION`, `~/.aws` profile or EC2
+  instance credentials, which could send an Amazon S3 target (no endpoint)
+  to another endpoint or sign it with the machine's keys.
 
 ### Removed
 
