@@ -90,7 +90,7 @@ function ToastClose({
       )}
       {...props}
     >
-      <XIcon className="size-4" />
+      <XIcon className="size-4" aria-hidden="true" />
     </ToastPrimitive.Close>
   )
 }

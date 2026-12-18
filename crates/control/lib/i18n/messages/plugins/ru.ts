@@ -136,6 +136,7 @@ export const pluginsRu: typeof pluginsEn = {
     cancel: "Отмена",
   },
   jobs: {
+    close: "Закрыть",
     running: "Устанавливаем {project}",
     done: "Установлено: {project}",
     failed: "Установка не удалась",

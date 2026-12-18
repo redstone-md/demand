@@ -137,6 +137,7 @@ export const pluginsEn = {
     running: "Installing {project}",
     done: "Installed {project}",
     failed: "Install failed",
+    close: "Dismiss",
   },
   uploads: {
     progress: "{index} / {total}: {name}",

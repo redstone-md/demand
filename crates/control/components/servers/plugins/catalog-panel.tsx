@@ -1,6 +1,6 @@
 import type { CatalogHit, PlatformView } from "@volt/api";
 import { LayoutGrid, Loader2, Rows3, Search, SearchX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { CatalogCard, CatalogRow, categoryLabel, type HitHandlers, type HitState } from "@/components/servers/plugins/catalog-card";
@@ -31,6 +31,7 @@ interface CatalogPanelProps {
 /** Modrinth's catalog for this server: search, sort, categories, compatibility and infinite scroll. */
 export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, onInstall, onDetails, onInstallMany }: CatalogPanelProps) {
   const t = useTranslations("plugins.catalog");
+  const incompatibleId = useId();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState("relevance");
@@ -96,8 +97,8 @@ export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, on
           </NativeSelect>
         </div>
         {platform.gameVersion && (
-          <Label className="flex items-center gap-2 text-sm font-normal">
-            <Switch checked={incompatible} onCheckedChange={setIncompatible} />
+          <Label htmlFor={incompatibleId} className="flex items-center gap-2 text-sm font-normal">
+            <Switch id={incompatibleId} checked={incompatible} onCheckedChange={setIncompatible} />
             {t("incompatible")}
           </Label>
         )}

@@ -1,4 +1,5 @@
 import type { VersionDetail } from "@volt/api";
+import { useRef, type KeyboardEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { compactNumber, newestGameVersion, shortDate } from "@/components/servers/plugins/format";
@@ -23,9 +24,38 @@ export function VersionList({ versions, selected, expanded, onSelect, onExpand }
   const shown = expanded
     ? versions
     : versions.filter((version, index) => index < FOLD || version.summary.id === selected);
+  const group = useRef<HTMLDivElement>(null);
+  // One tab stop: the selected version, or the first when none is.
+  const focusable = shown.some(({ summary }) => summary.id === selected) ? selected : shown[0]?.summary.id;
+
+  // Arrow keys, Home and End move the choice, as in a native radio group.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const keys: Record<string, (index: number) => number> = {
+      ArrowDown: (index) => (index + 1) % shown.length,
+      ArrowRight: (index) => (index + 1) % shown.length,
+      ArrowUp: (index) => (index - 1 + shown.length) % shown.length,
+      ArrowLeft: (index) => (index - 1 + shown.length) % shown.length,
+      Home: () => 0,
+      End: () => shown.length - 1,
+    };
+    const step = keys[event.key];
+    if (!step || shown.length === 0) return;
+    event.preventDefault();
+    const current = shown.findIndex(({ summary }) => summary.id === focusable);
+    const next = shown[step(Math.max(current, 0))].summary.id;
+    onSelect(next);
+    group.current?.querySelector<HTMLButtonElement>(`[data-version="${CSS.escape(next)}"]`)?.focus();
+  };
+
   return (
     <div className="flex flex-col gap-1.5">
-      <div role="radiogroup" aria-label={t("versions")} className="flex flex-col gap-1.5">
+      <div
+        ref={group}
+        role="radiogroup"
+        aria-label={t("versions")}
+        onKeyDown={onKeyDown}
+        className="flex flex-col gap-1.5"
+      >
         {shown.map(({ summary, compatible }) => {
           const active = summary.id === selected;
           const type = summary.versionType in { release: 1, beta: 1, alpha: 1 } ? summary.versionType : "release";
@@ -35,6 +65,8 @@ export function VersionList({ versions, selected, expanded, onSelect, onExpand }
               type="button"
               role="radio"
               aria-checked={active}
+              tabIndex={summary.id === focusable ? 0 : -1}
+              data-version={summary.id}
               onClick={() => onSelect(summary.id)}
               className={cn(
                 "flex w-full flex-col gap-1 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",

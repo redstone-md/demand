@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { useTranslations } from "use-intl";
 
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
 
@@ -23,6 +24,7 @@ export function useNotify() {
 
 /** Holds the tab's toasts and renders them in a corner viewport. */
 export function Toasts({ children }: { children: ReactNode }) {
+  const t = useTranslations("plugins.jobs");
   const [shown, setShown] = useState<Shown[]>([]);
   const notify = useCallback((notice: Notice) => {
     setShown((current) => {
@@ -49,7 +51,7 @@ export function Toasts({ children }: { children: ReactNode }) {
               <ToastTitle>{toast.title}</ToastTitle>
               {toast.description && <ToastDescription>{toast.description}</ToastDescription>}
             </div>
-            <ToastClose />
+            <ToastClose aria-label={t("close")} />
           </Toast>
         ))}
         <ToastViewport />

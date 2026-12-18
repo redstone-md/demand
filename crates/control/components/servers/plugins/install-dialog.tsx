@@ -1,6 +1,6 @@
 import { pluginDependencies, pluginVersions, type DependencyView, type PlatformView, type ProjectVersions } from "@volt/api";
 import { CheckCircle2, ExternalLink, Loader2, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { actionMessage } from "@/components/servers/files/paths";
@@ -38,6 +38,7 @@ interface InstallDialogProps {
 /** Picks a version of a project, shows its compatibility, dependencies and changelog, and installs it. */
 export function InstallDialog({ serverId, platform, target, onClose, onSubmit }: InstallDialogProps) {
   const t = useTranslations("plugins.dialog");
+  const dependenciesId = useId();
   const [data, setData] = useState<ProjectVersions>();
   const [error, setError] = useState<string>();
   const [selected, setSelected] = useState<string>();
@@ -132,8 +133,8 @@ export function InstallDialog({ serverId, platform, target, onClose, onSubmit }:
                 ) : (
                   <>
                     {missing > 0 && (
-                      <Label className="flex items-center gap-2 text-sm font-normal">
-                        <Switch checked={withDependencies} onCheckedChange={setWithDependencies} />
+                      <Label htmlFor={dependenciesId} className="flex items-center gap-2 text-sm font-normal">
+                        <Switch id={dependenciesId} checked={withDependencies} onCheckedChange={setWithDependencies} />
                         {t("withDependencies", { count: missing })}
                       </Label>
                     )}
