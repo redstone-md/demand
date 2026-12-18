@@ -5,6 +5,7 @@ import { useActionState, type Action } from "volt-rs/actions";
 import { FormField, type FieldProps } from "@/components/forms/form-field";
 import { FormSection } from "@/components/forms/form-section";
 import { Button } from "@/components/ui/button";
+import { useServerText } from "@/lib/i18n/server-text";
 import { cn } from "@/lib/utils";
 
 /** A category of fields, shown as a titled section with its fields in a grid. */
@@ -38,7 +39,7 @@ interface ActionFormProps<Input, Output> {
 
 /**
  * A form bound to a Rust action: posts without JavaScript too, shows validation errors under their fields,
- * other errors above the button, and the `message` of a returned notice.
+ * other errors above the button, and the `message` of a returned notice, each in the page's language when known.
  */
 export function ActionForm<Input, Output>({
   action,
@@ -53,6 +54,7 @@ export function ActionForm<Input, Output>({
   result,
 }: ActionFormProps<Input, Output>) {
   const [state, dispatch, pending, error] = useActionState(action, null);
+  const text = useServerText();
   // React resets a form after its action; keeping what was typed lets a failed submit be corrected in place.
   const [typed, setTyped] = useState<Record<string, string>>({});
   const formAction = (formData: FormData) => {
@@ -87,15 +89,19 @@ export function ActionForm<Input, Output>({
   );
   const status = (
     <>
-      {error && !error.fieldErrors && <p className="text-sm text-danger">{error.message}</p>}
+      {error && !error.fieldErrors && (
+        <p role="alert" className="text-sm text-danger">
+          {text(error.message)}
+        </p>
+      )}
       {unplaced.map((message) => (
-        <p key={message} className="text-sm text-danger">
-          {message}
+        <p key={message} role="alert" className="text-sm text-danger">
+          {text(message)}
         </p>
       ))}
       {notice && !error && (
         <p role="status" className="text-sm text-muted-foreground">
-          {notice}
+          {text(notice)}
         </p>
       )}
     </>

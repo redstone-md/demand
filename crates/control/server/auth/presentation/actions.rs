@@ -8,6 +8,7 @@ use super::limits::RateLimit;
 use crate::app::Notice;
 use crate::auth::Auth;
 use crate::auth::domain::User;
+use crate::mail::Lang;
 
 #[model]
 pub struct SignUp {
@@ -39,7 +40,11 @@ pub struct ResetPassword {
 #[action]
 async fn sign_up(ctx: Ctx, input: SignUp) -> Result<()> {
     RateLimit::SIGN_UP.check(&ctx).await?;
-    let user = ctx.state::<Auth>().accounts.register(&input.name, &input.email, input.password).await?;
+    let user = ctx
+        .state::<Auth>()
+        .accounts
+        .register(&input.name, &input.email, input.password, Lang::from_locale(ctx.locale()))
+        .await?;
     start_session(&ctx, &user, input.next.as_deref()).await
 }
 
@@ -68,7 +73,7 @@ async fn sign_out(ctx: Ctx, input: SignOut) -> Result<()> {
 #[action]
 async fn forgot_password(ctx: Ctx, input: ForgotPassword) -> Result<Notice> {
     RateLimit::EMAIL.check(&ctx).await?;
-    ctx.state::<Auth>().recovery.request_reset(&input.email).await?;
+    ctx.state::<Auth>().recovery.request_reset(&input.email, Lang::from_locale(ctx.locale())).await?;
     Ok(Notice { message: "If an account uses this address, a reset link is on its way.".into() })
 }
 
@@ -86,7 +91,7 @@ async fn resend_verification(ctx: Ctx) -> Result<Notice> {
     if user.email_verified {
         return Ok(Notice { message: "Your email is already confirmed.".into() });
     }
-    ctx.state::<Auth>().recovery.send_verification(&user).await?;
+    ctx.state::<Auth>().recovery.send_verification(&user, Lang::from_locale(ctx.locale())).await?;
     Ok(Notice { message: format!("We sent a new link to {}.", user.email) })
 }
 

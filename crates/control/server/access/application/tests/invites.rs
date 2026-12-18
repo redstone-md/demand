@@ -4,6 +4,7 @@
 use super::{World, preset_rights, token};
 use crate::access::domain::{Capability, Preset};
 use crate::auth::application::secrets::digest;
+use crate::mail::Lang;
 
 #[tokio::test]
 async fn an_invite_registers_a_new_account_with_the_grant() {
@@ -69,7 +70,7 @@ async fn another_signed_in_account_cannot_accept_an_invite() {
 async fn sign_up_without_an_invite_is_refused_in_invite_only_mode() {
     let world = World::new().await;
     // The first account sets the instance up, so it may always register.
-    world.accounts.register("Admin", "admin@example.com", "correct horse".into()).await.unwrap();
-    let refused = world.accounts.register("Stranger", "stranger@example.com", "correct horse".into()).await;
+    world.accounts.register("Admin", "admin@example.com", "correct horse".into(), Lang::En).await.unwrap();
+    let refused = world.accounts.register("Stranger", "stranger@example.com", "correct horse".into(), Lang::En).await;
     assert_eq!(refused.unwrap_err().status(), voltrs::StatusCode::FORBIDDEN);
 }

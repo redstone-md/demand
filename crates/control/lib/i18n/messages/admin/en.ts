@@ -1,0 +1,33 @@
+/** English texts of the admin area. */
+export const adminEn = {
+  title: "Admin",
+  lead: "The services this Demand runs on and who can create an account.",
+  users: "Users",
+  database: "Database",
+  cache: "Cache and sessions",
+  mail: "Email",
+  mailLog: "printed to the log",
+  registration: {
+    title: "Registration",
+    text: "Invite only: new accounts come from invite links, and the first account of an empty instance. Open: anyone can sign up.",
+    label: "Who can create an account",
+    inviteOnly: "Invite only",
+    open: "Open",
+    submit: "Save",
+  },
+  list: {
+    title: "Users",
+    count: "{count, plural, one {# account} other {# accounts}}",
+    search: "Search name or email",
+    searchButton: "Search",
+    user: "User",
+    role: "Role",
+    joined: "Joined",
+    actions: "Actions",
+    unconfirmed: "unconfirmed",
+    roles: { admin: "admin", member: "member" },
+    makeMember: "Make member",
+    makeAdmin: "Make admin",
+    delete: "Delete",
+  },
+};

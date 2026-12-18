@@ -1,6 +1,8 @@
 import { changePassword, deleteAccount, updateProfile, type PageProps } from "@volt/api";
+import { useTranslations } from "use-intl";
 
 import { PageHeader } from "@/components/app/page-header";
+import { ServerError } from "@/components/app/server-error";
 import { ActionForm } from "@/components/forms/action-form";
 import { LinkedAccounts } from "@/components/settings/linked-accounts";
 import { SettingsSection } from "@/components/settings/section";
@@ -9,50 +11,51 @@ import { SessionsList } from "@/components/settings/sessions-list";
 export const metadata = { title: "Settings" };
 
 export default function SettingsPage({ data, searchParams }: PageProps<"/settings">) {
+  const t = useTranslations("settings");
   const { viewer } = data;
   const error = typeof searchParams.error === "string" ? searchParams.error : undefined;
   return (
     <>
-      <PageHeader title="Settings" description="Your profile, sign-in methods and devices." />
-      {error && <p className="mb-6 rounded-md border border-destructive/40 p-3 text-sm text-danger">{error}</p>}
+      <PageHeader title={t("title")} description={t("lead")} />
+      <ServerError message={error} className="mb-6" />
       <div className="grid grid-cols-1 gap-6">
-        <SettingsSection title="Profile" description="How other people see you.">
+        <SettingsSection title={t("profile.title")} description={t("profile.text")}>
           <ActionForm
             action={updateProfile}
             fields={[
-              { name: "name", label: "Name", defaultValue: viewer.name, autoComplete: "name" },
-              { name: "image", label: "Avatar URL", type: "url", defaultValue: viewer.image ?? "", required: false },
+              { name: "name", label: t("profile.name"), defaultValue: viewer.name, autoComplete: "name" },
+              { name: "image", label: t("profile.image"), type: "url", defaultValue: viewer.image ?? "", required: false },
             ]}
-            submit="Save profile"
+            submit={t("profile.submit")}
           />
         </SettingsSection>
         <SettingsSection
-          title="Password"
-          description={data.hasPassword ? "Changing it signs out your other devices." : "Add a password to sign in with your email too."}
+          title={t("password.title")}
+          description={data.hasPassword ? t("password.change") : t("password.add")}
         >
           <ActionForm
             action={changePassword}
             fields={[
               ...(data.hasPassword
-                ? [{ name: "currentPassword", label: "Current password", type: "password" as const, autoComplete: "current-password" }]
+                ? [{ name: "currentPassword", label: t("password.current"), type: "password" as const, autoComplete: "current-password" }]
                 : []),
-              { name: "newPassword", label: "New password", type: "password", autoComplete: "new-password" },
+              { name: "newPassword", label: t("password.new"), type: "password", autoComplete: "new-password" },
             ]}
-            submit={data.hasPassword ? "Change password" : "Set password"}
+            submit={data.hasPassword ? t("password.submitChange") : t("password.submitSet")}
           />
         </SettingsSection>
-        <SettingsSection title="Sign-in methods" description="Providers you can sign in with.">
+        <SettingsSection title={t("providers.title")} description={t("providers.text")}>
           <LinkedAccounts providers={data.providers} linked={data.linked} />
         </SettingsSection>
-        <SettingsSection title="Devices" description="Revoking a device signs it out on its next request.">
+        <SettingsSection title={t("devices.title")} description={t("devices.text")}>
           <SessionsList sessions={data.sessions} current={data.currentSession} />
         </SettingsSection>
-        <SettingsSection danger title="Delete account" description="This removes your account, sessions and linked providers.">
+        <SettingsSection danger title={t("delete.title")} description={t("delete.text")}>
           <ActionForm
             action={deleteAccount}
             variant="destructive"
-            fields={[{ name: "confirm", label: `Type ${viewer.email} to confirm`, autoComplete: "off" }]}
-            submit="Delete my account"
+            fields={[{ name: "confirm", label: t("delete.confirm", { email: viewer.email }), autoComplete: "off" }]}
+            submit={t("delete.submit")}
           />
         </SettingsSection>
       </div>

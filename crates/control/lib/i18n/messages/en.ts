@@ -1,3 +1,7 @@
+import { adminEn } from "./admin/en";
+import { authEn } from "./auth/en";
+import { errorsEn } from "./errors/en";
+import { settingsEn } from "./settings/en";
 import { cloudsEn } from "./clouds/en";
 import { domainsEn } from "./domains/en";
 import { machinesEn } from "./machines/en";
@@ -117,6 +121,10 @@ export const en = {
   storage: storageEn,
   team: teamEn,
   domains: domainsEn,
+  auth: authEn,
+  settings: settingsEn,
+  admin: adminEn,
+  errors: errorsEn,
   games: {
     title: "Games",
     lead: "Eggs from Pterodactyl and Pelican. Every server starts from one.",
