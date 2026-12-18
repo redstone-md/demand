@@ -18,6 +18,8 @@ enum Stop {
     Dns(DnsError),
     /// A record at this name stopped being Demand's, or was never Demand's.
     Taken(String),
+    /// A created record's id could not be stored.
+    Store(String),
 }
 
 impl From<DnsError> for Stop {
@@ -28,7 +30,8 @@ impl From<DnsError> for Stop {
 
 impl DomainService {
     /// Brings the server's records in `zone` to what `target` asks for and notes their ids in `domain`. The
-    /// row is saved after each record created, so a crash or a later failure never loses an id.
+    /// row is saved after each record created, and a failed save stops the change, so no id is lost to a
+    /// later failure or a crash.
     pub(super) async fn apply(&self, zone: &DnsZone, domain: &mut ServerDomain, target: &Target) -> Outcome {
         let Some(address) = target.address.as_ref() else { return Outcome::Waiting(WAITING.to_owned()) };
         let Some(host) = address.host.as_deref() else { return Outcome::Waiting(WAITING.to_owned()) };
@@ -55,6 +58,9 @@ impl DomainService {
             }
             Err(Stop::Taken(name)) => Outcome::Conflict(conflict(&name)),
             Err(Stop::Dns(error)) => Outcome::Failed(error.to_string()),
+            Err(Stop::Store(message)) => {
+                Outcome::Failed(format!("A record was created but its id was not stored: {message}"))
+            }
         }
     }
 
@@ -94,9 +100,9 @@ impl DomainService {
             let id = provider.create(&zone.zone_id, record, &comment).await?;
             ids.push(id.clone());
             domain.record_ids.push(id);
-            if let Err(error) = self.domains.save(domain).await {
-                log::warn(&format!("server {}: record id not saved: {}", domain.server_id, error.message()));
-            }
+            // Nothing more is written once an id cannot be stored; the record still carries the marker,
+            // so a later pass finds it by name.
+            self.domains.save(domain).await.map_err(|error| Stop::Store(error.message().to_owned()))?;
         }
         for id in &plan.delete {
             if self.still_ours(provider, zone, id, &domain.server_id).await? {

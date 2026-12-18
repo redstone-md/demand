@@ -8,7 +8,7 @@ use voltrs::{Result, log};
 
 use super::DomainService;
 use crate::app::now;
-use crate::domains::domain::{DomainStatus, ServerDomain};
+use crate::domains::domain::{DomainStatus, ServerDomain, publishable};
 use crate::servers::domain::PublicAddress;
 
 /// What one pass did to a server's records.
@@ -107,6 +107,11 @@ pub(super) fn record(domain: &mut ServerDomain, outcome: Outcome) {
 /// The IP in a host, which may be an IPv6 address in brackets.
 pub(super) fn host_ip(host: &str) -> Option<IpAddr> {
     host.strip_prefix('[').and_then(|host| host.strip_suffix(']')).unwrap_or(host).parse().ok()
+}
+
+/// Whether records can point at `host`: an IP reachable from the internet.
+pub fn reachable(host: &str) -> bool {
+    host_ip(host).is_some_and(publishable)
 }
 
 /// The address as `applied_address` spells it; `None` while it is unknown.

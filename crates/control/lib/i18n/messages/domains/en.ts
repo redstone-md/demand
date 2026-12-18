@@ -47,6 +47,7 @@ export const domainsEn = {
     nameHint: "Letters, digits and hyphens, such as smp or play.eu.",
     preview: "Records",
     machineAddress: "machine address",
+    notPublishable: "The server's address {ip} cannot be reached from the internet, so it gets no records. Use a public IP or a bridge.",
     save: "Save domain",
     saving: "Saving…",
     remove: "Remove domain",

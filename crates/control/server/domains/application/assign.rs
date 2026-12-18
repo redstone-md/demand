@@ -25,9 +25,10 @@ impl DomainService {
     /// stored before any record is written; a previous name keeps its records until the new one is applied,
     /// which may wait for the machine's address.
     pub async fn assign(&self, server_id: &str, zone_id: &str, name: &str) -> Result<(ServerDomain, DnsZone)> {
-        let target = self.target(server_id).await?;
         let name = check_name(name)?;
         let _server = self.locks.server(server_id).await;
+        // Read under the lock too, so the owner and address match what this change writes.
+        let target = self.target(server_id).await?;
         // Read under the lock, which a zone's removal waits for, so a removed zone is never written to.
         let zone = match self.zones.get(zone_id).await? {
             Some(zone) if zone.owner_id == target.owner_id => zone,
@@ -47,7 +48,7 @@ impl DomainService {
             Some(domain) if same => domain,
             previous => {
                 let mut retired = previous.as_ref().map(|old| old.retired.clone()).unwrap_or_default();
-                retired.extend(previous.as_ref().map(ServerDomain::retire));
+                retired.extend(previous.as_ref().filter(|old| !old.is_cleanup()).map(ServerDomain::retire));
                 retired.retain(|old| old.zone_id != zone.id || old.name != name);
                 let domain = ServerDomain {
                     server_id: server_id.to_owned(),
@@ -93,8 +94,8 @@ impl DomainService {
     }
 
     /// Puts back the assignment a refused rename replaced. The refused name's records are deleted now; when
-    /// that fails they are kept on the row, as a retired name of the previous assignment, or as the failed
-    /// name itself when there was none, so a later pass or a remove deletes them.
+    /// that fails they are kept on the row as a retired name: of the previous assignment, or of a row with no
+    /// current name when there was none, so a later pass deletes them and the refused name is never applied.
     async fn restore(
         &self,
         zone: &DnsZone,
@@ -114,7 +115,10 @@ impl DomainService {
                 previous.retired.push(refused.retire());
                 self.domains.save(&previous).await
             }
-            (None, Err(_)) => self.domains.save(&refused).await,
+            (None, Err(_)) => {
+                let retired = vec![refused.retire()];
+                self.domains.save(&ServerDomain::cleanup(server_id, retired, now())).await
+            }
         }
     }
 

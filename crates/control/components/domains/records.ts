@@ -7,11 +7,19 @@ export interface PreviewRecord {
   value: string | null;
 }
 
+/** The server's public address as the panel sends it; the server decides whether records can point at it. */
+export interface PreviewAddress {
+  ip: string | null;
+  publishable: boolean;
+}
+
 /**
  * The records of `name` in `zone`, the same set the server computes: an A or AAAA record for the host, then one
- * SRV record per service of the game pointing at the host with the port.
+ * SRV record per service of the game pointing at the host with the port. None while the address is known but cannot
+ * get records, such as a private IP.
  */
-export function previewRecords(name: string, zone: string, ip: string | null, port: number, services: string[]): PreviewRecord[] {
+export function previewRecords(name: string, zone: string, { ip, publishable }: PreviewAddress, port: number, services: string[]): PreviewRecord[] {
+  if (ip !== null && !publishable) return [];
   const host = `${name.trim().replace(/\.+$/, "").toLowerCase()}.${zone}`;
   const type = ip === null ? "A/AAAA" : ip.includes(":") ? "AAAA" : "A";
   const address: PreviewRecord = { type, name: host, value: ip };

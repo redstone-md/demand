@@ -41,7 +41,9 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
     setZoneId(saved?.id ?? panel.zones[0]?.id ?? "");
   }, [panel.zones, zoneId, current?.zoneId]);
   const zone = panel.zones.find((choice) => choice.id === zoneId);
-  const records = zone && name.trim() ? previewRecords(name, zone.name, panel.ip ?? null, panel.port, panel.services) : [];
+  const address = { ip: panel.ip ?? null, publishable: panel.publishable };
+  const records = zone && name.trim() ? previewRecords(name, zone.name, address, panel.port, panel.services) : [];
+  const unreachable = address.ip !== null && !address.publishable;
 
   const run = async (kind: "save" | "remove") => {
     setBusy(kind);
@@ -110,6 +112,7 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
               </ul>
             </div>
           )}
+          {unreachable && <p className="text-sm text-muted-foreground">{t("notPublishable", { ip: address.ip ?? "" })}</p>}
           {current && (
             <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-mono">{current.host}</span>

@@ -48,6 +48,7 @@ export const domainsRu: typeof domainsEn = {
     name: "Имя",
     nameHint: "Латиница, цифры и дефисы, например smp или play.eu.",
     preview: "Записи",
+    notPublishable: "Адрес сервера {ip} недоступен из интернета, поэтому записей не будет. Нужен публичный IP или мост.",
     machineAddress: "адрес машины",
     save: "Сохранить домен",
     saving: "Сохраняем…",

@@ -83,7 +83,7 @@ async fn a_replaced_token_must_edit_the_same_zone() {
 }
 
 #[tokio::test]
-async fn a_record_created_before_a_failure_is_kept_on_the_row() {
+async fn a_refused_first_name_is_kept_only_for_cleanup() {
     let api = MockServer::start().await;
     listing(&api, "new.example.com", json!([])).await;
     listing(&api, "_minecraft._tcp.new.example.com", json!([])).await;
@@ -97,13 +97,21 @@ async fn a_record_created_before_a_failure_is_kept_on_the_row() {
     Mock::given(method("POST")).respond_with(failure(400)).with_priority(2).mount(&api).await;
     let made = named_a("made", "new.example.com", "8.8.4.4", OURS);
     Mock::given(method("GET")).and(path(format!("{RECORDS}/made"))).respond_with(ok(made)).mount(&api).await;
-    Mock::given(method("DELETE")).respond_with(failure(500)).mount(&api).await;
+    Mock::given(method("DELETE")).respond_with(failure(500)).up_to_n_times(1).with_priority(1).mount(&api).await;
+    Mock::given(method("DELETE")).respond_with(ok(json!({}))).expect(1).with_priority(2).mount(&api).await;
     let Fixture { service, memory, .. } = service(&api, "8.8.4.4").await;
 
     service.assign("srv-1", "z1", "new").await.unwrap_err();
+    // The server has no name, and the created id waits on the row for its delete.
+    assert!(service.assignment("srv-1").await.unwrap().is_none());
     let kept = memory.domains.lock().unwrap()[0].clone();
-    assert_eq!((kept.name.as_str(), kept.status), ("new", DomainStatus::Error));
-    assert_eq!(kept.record_ids, ["made"]);
+    assert!(kept.is_cleanup());
+    let refused = RetiredName { zone_id: "z1".into(), name: "new".into(), record_ids: vec!["made".into()] };
+    assert_eq!(kept.retired, [refused]);
+
+    // The next pass deletes the record and the row, and never applies the refused name.
+    service.reconcile_all(false).await.unwrap();
+    assert!(memory.domains.lock().unwrap().is_empty());
 }
 
 #[tokio::test]

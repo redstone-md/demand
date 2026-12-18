@@ -21,7 +21,9 @@ Code: `crates/control/server/domains/`.
 2. **Name a server.** In a server's settings, the *Domain* field takes a zone
    and a name such as `smp` or `play.eu`. The field previews the records and
    shows their status: applied, pending (the machine is offline, so its address
-   is unknown) or error, with the provider's message.
+   is unknown) or error, with the provider's message. When the address is
+   known but cannot get records, such as a private IP, the field says so
+   instead of previewing them; the server decides this, not the browser.
 3. **Records follow the server.** The reconciler points the records at the
    server's public address and keeps them there.
 4. **Connect address.** The server's page shows the name as its address once
@@ -95,7 +97,8 @@ back, and a save reads its zone under the server's lock, so no record is
 written into a zone that is being removed.
 
 A new name is stored, as pending, before its first record is written, and
-each record id is stored as soon as the provider returns it. A crash or a
+each record id is stored as soon as the provider returns it; when an id
+cannot be stored, the change stops there and reports an error. A crash or a
 failure halfway through therefore never loses a record Demand created.
 
 ## Safety
@@ -113,8 +116,10 @@ failure halfway through therefore never loses a record Demand created.
   wait for the machine to connect; then its records are deleted, and a delete
   that fails is retried by the next pass. If the new name is refused, the old
   one stays the server's name with its records, and any record already
-  created for the refused name is deleted, or kept on the row for a retry
-  when that delete fails.
+  created for the refused name is deleted. When that delete fails, the
+  record is kept on the row as a given-up name for the next pass; a server
+  that had no name before gets a row with no current name, which only waits
+  for that delete and is never applied.
 - Right before Demand updates or deletes a record it reads it again and skips
   it when the marker is gone.
 - A server that fails in a reconciler pass is logged and the pass goes on.

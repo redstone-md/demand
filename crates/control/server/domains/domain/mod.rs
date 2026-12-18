@@ -114,6 +114,28 @@ pub struct ServerDomain {
 }
 
 impl ServerDomain {
+    /// A row with no current name, kept only so the records of `retired` names are deleted on a later pass,
+    /// such as after a refused first name whose records could not be deleted at once. Its zone is empty, so
+    /// it never shows as the server's name and is never applied.
+    pub fn cleanup(server_id: &str, retired: Vec<RetiredName>, updated_at: i64) -> Self {
+        Self {
+            server_id: server_id.to_owned(),
+            zone_id: String::new(),
+            name: String::new(),
+            record_ids: Vec::new(),
+            applied_address: None,
+            status: DomainStatus::Pending,
+            message: None,
+            retired,
+            updated_at,
+        }
+    }
+
+    /// Whether the row only holds records still to be deleted.
+    pub fn is_cleanup(&self) -> bool {
+        self.name.is_empty()
+    }
+
     /// The server's current name, as it is retired by a rename.
     pub fn retire(&self) -> RetiredName {
         RetiredName { zone_id: self.zone_id.clone(), name: self.name.clone(), record_ids: self.record_ids.clone() }
