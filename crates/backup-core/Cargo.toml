@@ -1,0 +1,15 @@
+[package]
+name = "demand-backup-core"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Opens Demand's restic repositories through OpenDAL and restores their snapshots; shared by the agent and demand-restore."
+publish = false
+
+[lib]
+name = "demand_backup_core"
+
+[dependencies]
+anyhow = "1"
+rustic_core = "0.14"
+rustic_backend = { version = "0.8", default-features = false, features = ["opendal"] }

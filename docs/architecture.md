@@ -53,10 +53,12 @@ megabytes on disk and in memory.
 crates/
 ├── control/      # volt.rs app: app/ (React UI) and server/ (Rust domains)
 ├── agent/        # demand-agent: enrolment, gateway session, Docker runtime, player counts, snapshots
+├── backup-core/  # restic repositories through OpenDAL, shared by the agent and demand-restore
 ├── eggs/         # egg parsing and placeholders, used by control and agent
 ├── edge/         # TCP/UDP relay and protocol-aware wake
 ├── protocol/     # gRPC schema (compiled with protox) and the enrolment token
 ├── providers/    # compute and storage adapters behind shared traits
+├── restore/      # demand-restore: restores backups from a recovery kit without Demand
 └── saas/         # billing, marketplace, partner payouts (not in self-hosted)
 ```
 

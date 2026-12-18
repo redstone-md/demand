@@ -17,6 +17,7 @@ path = "src/main.rs"
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
+demand-backup-core = { path = "../backup-core" }
 demand-protocol = { path = "../protocol" }
 hex = "0.4"
 hyper-rustls = { version = "0.27", default-features = false, features = ["http2", "ring", "tls12"] }
@@ -41,4 +42,3 @@ craftping = { version = "0.8", default-features = false, features = ["async-toki
 rustic_core = "0.14"
 prost = "0.14"
 libc = "0.2"
-rustic_backend = { version = "0.8", default-features = false, features = ["opendal"] }

@@ -241,8 +241,8 @@ back.
 
 **Download recovery kit**, on each target of the Storage page and on a
 server's Backups tab, saves a JSON file. With it and access to the storage,
-backups can be restored without Demand, with `restic` or `rustic`, or a
-future standalone tool. It holds repository passwords, so keep it safe; it
+backups can be restored without Demand, with `demand-restore` (below),
+`restic` or `rustic`. It holds repository passwords, so keep it safe; it
 never holds S3 secret keys, OAuth tokens or client secrets.
 
 ```json
@@ -275,6 +275,10 @@ never holds S3 secret keys, OAuth tokens or client secrets.
   storage. `repository` is the server's repository from the storage's root.
 - The target's kit lists every server that backs up to it; the server's kit
   lists that server only.
+
+## Restore without Demand
+
+`demand-restore` restores a snapshot from a recovery kit with no Demand instance. See [restore.md](restore.md).
 
 ## Planned
 

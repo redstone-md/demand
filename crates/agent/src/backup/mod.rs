@@ -19,7 +19,6 @@ use demand_protocol::v1::{BackupRequest, SnapshotList, backup_request, backup_up
 
 pub use progress::Emit;
 use progress::Reporter;
-use repository::Store;
 
 /// Runs one request and returns its result, or the error as `Error`. `data` is the server's data directory,
 /// `cache` where rustic keeps its local cache.
@@ -33,7 +32,7 @@ pub fn execute(request: &BackupRequest, data: &Path, cache: &Path, emit: Emit) -
 fn run(request: &BackupRequest, data: &Path, cache: &Path, emit: Emit) -> Result<backup_update::Body> {
     let repository = request.repository.as_ref().context("the request names no repository")?;
     let reporter = Reporter::new(emit);
-    let store = || Store::new(repository, cache, &reporter);
+    let store = || repository::store(repository, cache, &reporter);
     Ok(match request.op.as_ref().context("the request names no operation")? {
         backup_request::Op::Snapshot(op) => {
             backup_update::Body::Snapshot(snapshot::take(&store, data, &request.server_id, op, &reporter)?)
@@ -49,12 +48,12 @@ fn run(request: &BackupRequest, data: &Path, cache: &Path, emit: Emit) -> Result
             // the snapshot count; an absent location is not listed at all.
             let exists = store.exists()?;
             let snapshots = restore::list(store)?;
-            let repository_bytes = if exists { repository::size(backend.as_ref())? } else { 0 };
+            let repository_bytes = if exists { demand_backup_core::size(backend.as_ref())? } else { 0 };
             let space = repository::space(repository);
             backup_update::Body::Snapshots(SnapshotList { snapshots, repository_bytes: Some(repository_bytes), space })
         }
         backup_request::Op::Check(_) => {
-            repository::check(repository)?;
+            demand_backup_core::probe(&repository::location(repository)?)?;
             backup_update::Body::Done(true)
         }
     })
