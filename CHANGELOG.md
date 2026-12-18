@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Russian for the sign-in, sign-up, password reset, email confirmation,
+  settings, admin and error pages, for the messages the server sends to forms,
+  and for the confirmation, reset and invite emails. The sign-in pages get the
+  language menu, and OAuth sign-in returns to the language it started in.
 - Team access: owners invite people by email on the new Team page with a
   preset (Player, Operator, Admin, Co-owner, Owner) or custom permissions over
   servers, machines, clouds, storage, domains and members, for all servers or
