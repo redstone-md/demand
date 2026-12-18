@@ -12,6 +12,16 @@ function duration(ms: number): string {
   return minutes > 0 ? `${minutes} min ${seconds % 60} s` : `${seconds} s`;
 }
 
+/** The message key for what an idle stop does, by policy and by the machine the server runs on. */
+function summary(panel: OnDemandPanel) {
+  if (panel.policy === "release") {
+    return panel.machine === "cloud" ? "releaseCloud" : panel.machine === "own" ? "releaseOwn" : "releaseNone";
+  }
+  if (panel.machine === "own") return "sleepOwn";
+  if (panel.machine === "none") return "sleepNone";
+  return panel.hasBackupTarget ? "sleep" : "sleepNoBackup";
+}
+
 /** What happens to the machine when nobody plays, and the timed stages of the latest wake or release. */
 export function OnDemandTile({ panel }: { panel: OnDemandPanel }) {
   const t = useTranslations("servers.onDemand");
@@ -20,7 +30,7 @@ export function OnDemandTile({ panel }: { panel: OnDemandPanel }) {
   return (
     <BentoTile title={t("title")} icon={CloudOff} className="lg:col-span-3">
       <p className="text-sm text-muted-foreground">
-        {panel.policy === "release" ? t("release") : panel.hasBackupTarget ? t("sleep") : t("sleepNoBackup")}
+        {t(summary(panel))}
       </p>
       {activity ? (
         <div className="grid gap-2">

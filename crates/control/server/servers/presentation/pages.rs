@@ -3,7 +3,7 @@
 use voltrs::prelude::*;
 
 use super::forms::EggForm;
-use super::view::{OnDemandPanel, PlayersView, ServerView};
+use super::view::{MachineKind, OnDemandPanel, PlayersView, ServerView};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::bridges::presentation::view::BridgePanel;
@@ -195,9 +195,11 @@ pub(crate) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
         Some(storage) => storage.has_target(&server.id).await?,
         None => false,
     };
+    let machine = MachineKind::of(&server, fleet).await?;
     let on_demand = OnDemandPanel {
         policy: ondemand.policy(&server).await?,
         has_backup_target,
+        machine,
         activity: ondemand.activity(&server.id),
     };
     let domain = domain_panel(ctx, &server).await;

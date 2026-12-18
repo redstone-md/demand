@@ -46,7 +46,36 @@ pub struct OnDemandPanel {
     pub policy: IdlePolicy,
     /// Release needs one: the machine would go with the only copy otherwise.
     pub has_backup_target: bool,
+    /// What the server runs on now, since release frees an own machine and deletes only a cloud one.
+    pub machine: MachineKind,
     pub activity: Option<Activity>,
+}
+
+#[model]
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum MachineKind {
+    /// A cloud machine Demand created and may delete.
+    Cloud,
+    /// One of the owner's own machines; never deleted.
+    Own,
+    /// No machine: released, or never started.
+    None,
+}
+
+impl MachineKind {
+    pub async fn of(server: &Server, machines: &MachineService) -> Result<Self> {
+        Ok(match server.machine_id.as_deref() {
+            Some(id) if machines.exists(id).await? => {
+                if machines.is_cloud(id).await? {
+                    Self::Cloud
+                } else {
+                    Self::Own
+                }
+            }
+            _ => Self::None,
+        })
+    }
 }
 
 /// The agent's last player count of an online server, with when it stops if it stays empty.
