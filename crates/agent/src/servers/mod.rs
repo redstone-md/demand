@@ -120,6 +120,7 @@ impl Supervisor {
     }
 
     pub fn start(&self, spec: ServerSpec) {
+        self.revive(&spec.id);
         let supervisor = self.clone();
         tokio::spawn(async move {
             let id = spec.id.clone();

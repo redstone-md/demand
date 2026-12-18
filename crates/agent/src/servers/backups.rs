@@ -67,6 +67,9 @@ impl Supervisor {
             bail!("stop the server first");
         }
         backups.insert(request.server_id.clone());
+        if matches!(request.op, Some(backup_request::Op::Restore(_))) {
+            self.revive(&request.server_id);
+        }
         Ok(true)
     }
 
