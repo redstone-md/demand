@@ -2,6 +2,7 @@
 
 use voltrs::prelude::*;
 
+use crate::storage::application::TargetSpace;
 use crate::storage::domain::{BackupPolicy, DEFAULT_KEEP, StorageKind, StorageTarget};
 
 #[model]
@@ -9,20 +10,24 @@ pub struct TargetView {
     pub id: String,
     pub name: String,
     pub kind: StorageKind,
-    /// Where the snapshots go: `bucket/prefix` and the endpoint, or the folder.
+    /// Where the snapshots go: `bucket/prefix` and the endpoint, the folder, or the folder in the drive.
     pub location: String,
     pub endpoint: String,
     /// Unix seconds.
     pub created_at: i64,
+    /// Only the Storage page reads space; other pages leave it out.
+    pub space: Option<TargetSpace>,
 }
 
-impl From<StorageTarget> for TargetView {
-    fn from(target: StorageTarget) -> Self {
+impl TargetView {
+    pub fn new(target: StorageTarget, space: Option<TargetSpace>) -> Self {
         let settings = target.settings;
         let location = match target.kind {
             StorageKind::S3 if settings.prefix.is_empty() => settings.bucket,
             StorageKind::S3 => format!("{}/{}", settings.bucket, settings.prefix),
             StorageKind::Local => settings.path,
+            StorageKind::Managed => String::new(),
+            _ => format!("/{}", settings.prefix),
         };
         Self {
             id: target.id,
@@ -31,7 +36,14 @@ impl From<StorageTarget> for TargetView {
             location,
             endpoint: settings.endpoint,
             created_at: target.created_at,
+            space,
         }
+    }
+}
+
+impl From<StorageTarget> for TargetView {
+    fn from(target: StorageTarget) -> Self {
+        Self::new(target, None)
     }
 }
 

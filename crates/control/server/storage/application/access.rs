@@ -1,0 +1,44 @@
+//! Short-lived access tokens of drives. The control plane keeps each drive's refresh token sealed and trades
+//! it for an access token when a job, a check or a space reading needs one.
+
+use std::time::{Duration, Instant};
+
+use moka::sync::Cache;
+use voltrs::{Result, log};
+
+use super::StorageService;
+use crate::storage::domain::StorageTarget;
+
+/// A token is reused only while it has this much life left, so a long backup does not outlive it.
+const MIN_LIFE: Duration = Duration::from_secs(30 * 60);
+
+/// Access tokens by target id, with the moment each expires.
+pub struct Tokens(Cache<String, (String, Instant)>);
+
+impl Default for Tokens {
+    fn default() -> Self {
+        Self(Cache::builder().max_capacity(10_000).time_to_live(Duration::from_secs(24 * 3600)).build())
+    }
+}
+
+impl StorageService {
+    /// A token with at least half an hour left, refreshed when needed. A refresh token the provider rotates
+    /// is sealed and stored again.
+    pub(super) async fn access_token(&self, target: &StorageTarget) -> Result<String> {
+        if let Some((token, expires)) = self.access.0.get(&target.id)
+            && expires.saturating_duration_since(Instant::now()) >= MIN_LIFE
+        {
+            return Ok(token);
+        }
+        let refresh_token = self.secret(target)?;
+        let tokens = self.drives.refresh(target.kind, &refresh_token).await?;
+        if let Some(rotated) = tokens.refresh_token.filter(|rotated| *rotated != refresh_token)
+            && let Err(error) = self.targets.set_secret(&target.id, &self.sealer.seal(&rotated)?).await
+        {
+            log::error(&format!("storage {}: cannot keep the rotated token: {}", target.id, error.message()));
+        }
+        let expires = Instant::now() + tokens.lifetime;
+        self.access.0.insert(target.id.clone(), (tokens.access_token.clone(), expires));
+        Ok(tokens.access_token)
+    }
+}

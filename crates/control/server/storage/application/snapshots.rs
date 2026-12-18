@@ -20,11 +20,13 @@ pub struct SnapshotView {
     pub time: i64,
     pub files: u64,
     pub bytes: u64,
+    /// New data it added to the repository, after deduplication and compression.
+    pub added_bytes: u64,
 }
 
 impl From<SnapshotInfo> for SnapshotView {
     fn from(info: SnapshotInfo) -> Self {
-        Self { id: info.id, time: info.time, files: info.files, bytes: info.bytes }
+        Self { id: info.id, time: info.time, files: info.files, bytes: info.bytes, added_bytes: info.added_bytes }
     }
 }
 
@@ -39,6 +41,11 @@ impl Default for Known {
 impl Known {
     pub fn forget(&self, server_id: &str) {
         self.0.invalidate(server_id);
+    }
+
+    /// The most any known snapshot of the server added: an estimate of what the next one needs.
+    pub fn largest_addition(&self, server_id: &str) -> Option<u64> {
+        self.0.get(server_id)?.iter().map(|snapshot| snapshot.added_bytes).max()
     }
 }
 
@@ -65,26 +72,23 @@ impl StorageService {
         let request = BackupRequest {
             request_id: 0,
             server_id: server_id.to_owned(),
-            repository: Some(self.repository(&target, server_id, self.sealer.open(&policy.sealed_password)?)?),
+            repository: Some(self.repository(&target, server_id, self.sealer.open(&policy.sealed_password)?).await?),
             op: Some(backup_request::Op::List(ListSnapshots {})),
         };
         let mut stream = self.fleet()?.backup(machine_id, request).await?;
         let answer = tokio::time::timeout(LIST_TIMEOUT, async {
             while let Some(body) = stream.recv().await {
                 match body {
-                    backup_update::Body::Snapshots(list) => return Ok(list.snapshots),
+                    backup_update::Body::Snapshots(list) => return Ok(list),
                     backup_update::Body::Error(error) => return Err(Error::bad_request(error)),
                     _ => {}
                 }
             }
             Err(Error::bad_request("The machine disconnected while listing snapshots."))
         });
-        let list: Vec<SnapshotView> = answer
-            .await
-            .map_err(|_| Error::bad_request("Listing snapshots took too long; try again."))??
-            .into_iter()
-            .map(SnapshotView::from)
-            .collect();
+        let answer = answer.await.map_err(|_| Error::bad_request("Listing snapshots took too long; try again."))??;
+        self.record(&target, server_id, &answer).await?;
+        let list: Vec<SnapshotView> = answer.snapshots.into_iter().map(SnapshotView::from).collect();
         self.snapshots.0.insert(server_id.to_owned(), list.clone());
         Ok(list)
     }

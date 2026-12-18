@@ -20,8 +20,11 @@ impl StorageService {
     /// Queues a job on the server's machine; `hold` keeps that machine awake until the job ends.
     pub async fn enqueue(&self, server: &BackupServer, request: JobRequest, hold: Hold) -> Result<BackupJob> {
         let machine_id = server.machine_id.clone().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
-        if self.policies.get(&server.id).await?.and_then(|policy| policy.target_id).is_none() {
-            return Err(Error::bad_request(NO_STORAGE));
+        let target_id = self.policies.get(&server.id).await?.and_then(|policy| policy.target_id);
+        let target = self.targets.get(target_id.as_deref().unwrap_or_default()).await?;
+        let target = target.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
+        if matches!(request, JobRequest::Snapshot) {
+            self.ensure_room(&target, &server.id).await?;
         }
         let kind = match request {
             JobRequest::Snapshot => BackupJobKind::Snapshot,
@@ -67,7 +70,7 @@ impl StorageService {
                 backup_request::Op::Restore(RestoreSnapshot { snapshot_id: id.clone().unwrap_or_default() })
             }
         };
-        let repository = self.repository(&target, server_id, password)?;
+        let repository = self.repository(&target, server_id, password).await?;
         let message = BackupRequest {
             request_id: 0,
             server_id: server_id.to_owned(),

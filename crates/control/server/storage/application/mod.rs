@@ -1,29 +1,41 @@
 //! Use cases of storage: the owner's targets, each server's backup settings, and snapshot jobs that the
 //! server's agent runs straight against the storage.
 
+mod access;
+mod connect;
 mod jobs;
+mod kit;
+mod managed;
 mod observer;
 mod policy;
 pub mod runner;
 mod snapshots;
+mod space;
 mod targets;
+#[cfg(test)]
+mod tests;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use demand_protocol::v1::{BackupRepository, LocalLocation, S3Location, backup_repository};
+use demand_protocol::v1::{BackupRepository, LocalLocation, OAuthLocation, S3Location, backup_repository};
 use voltrs::{Error, Result};
 
+pub use connect::DriveOption;
 pub use jobs::{BackupJob, BackupJobKind};
+pub use kit::{KitServer, RecoveryKit};
 pub use policy::{MAX_KEEP, PolicyDraft};
 pub use runner::JobRequest;
 pub use snapshots::SnapshotView;
+pub use space::TargetSpace;
 pub use targets::TargetDraft;
 
 use crate::auth::domain::{Role, User};
 use crate::clouds::application::Sealer;
 use crate::machines::application::MachineService;
-use crate::storage::domain::{PolicyRepository, StorageKind, StorageTarget, TargetRepository};
+use crate::storage::config::{ManagedBucket, StorageConfig};
+use crate::storage::domain::{PolicyRepository, StorageKind, StorageTarget, TargetRepository, UsageRepository};
+use crate::storage::oauth::{DriveApp, DriveApps};
 
 /// A server as backups see it.
 #[derive(Clone, Debug)]
@@ -33,10 +45,22 @@ pub struct BackupServer {
     pub machine_id: Option<String>,
 }
 
+/// Where the storage service keeps its records.
+pub struct Stores {
+    pub targets: Arc<dyn TargetRepository>,
+    pub policies: Arc<dyn PolicyRepository>,
+    pub usage: Arc<dyn UsageRepository>,
+}
+
 pub struct StorageService {
     targets: Arc<dyn TargetRepository>,
     policies: Arc<dyn PolicyRepository>,
+    usage: Arc<dyn UsageRepository>,
     sealer: Sealer,
+    drives: DriveApps,
+    managed: Option<ManagedBucket>,
+    access: access::Tokens,
+    spaces: space::Known,
     /// Set at start, once the machines module exists.
     fleet: OnceLock<Arc<MachineService>>,
     jobs: jobs::Jobs,
@@ -47,11 +71,22 @@ pub struct StorageService {
 }
 
 impl StorageService {
-    pub fn new(targets: Arc<dyn TargetRepository>, policies: Arc<dyn PolicyRepository>, sealer: Sealer) -> Arc<Self> {
+    pub fn new(stores: Stores, sealer: Sealer, config: &StorageConfig, app_url: &str) -> Arc<Self> {
+        let apps = config.drives.iter().map(|(kind, credentials)| DriveApp::new(*kind, credentials.clone()));
+        Self::with_drives(stores, sealer, DriveApps::new(apps.collect(), app_url), config.managed.clone())
+    }
+
+    /// As `new`, with the drives' apps given; tests point them at a local token endpoint.
+    pub fn with_drives(stores: Stores, sealer: Sealer, drives: DriveApps, managed: Option<ManagedBucket>) -> Arc<Self> {
         Arc::new_cyclic(|me| Self {
-            targets,
-            policies,
+            targets: stores.targets,
+            policies: stores.policies,
+            usage: stores.usage,
             sealer,
+            drives,
+            managed,
+            access: access::Tokens::default(),
+            spaces: space::Known::default(),
             fleet: OnceLock::new(),
             jobs: jobs::Jobs::default(),
             queues: Mutex::default(),
@@ -78,9 +113,9 @@ impl StorageService {
         }
     }
 
-    /// Where the repository of `server_id` lives in `target`; an empty id names the target's own folder.
-    fn repository(&self, target: &StorageTarget, server_id: &str, password: String) -> Result<BackupRepository> {
-        let secret = target.sealed_secret.as_deref().map(|sealed| self.sealer.open(sealed)).transpose()?;
+    /// Where the repository of `server_id` lives in `target`; an empty id names the target's own folder. A drive
+    /// gets a fresh access token, never its refresh token.
+    async fn repository(&self, target: &StorageTarget, server_id: &str, password: String) -> Result<BackupRepository> {
         let settings = &target.settings;
         let location = match target.kind {
             StorageKind::S3 => backup_repository::Location::S3(S3Location {
@@ -89,13 +124,24 @@ impl StorageService {
                 bucket: settings.bucket.clone(),
                 root: join(&settings.prefix, server_id),
                 access_key_id: settings.access_key_id.clone(),
-                secret_access_key: secret.unwrap_or_default(),
+                secret_access_key: self.secret(target)?,
             }),
             StorageKind::Local => {
                 backup_repository::Location::Local(LocalLocation { path: join(&settings.path, server_id) })
             }
+            StorageKind::Managed => backup_repository::Location::S3(self.managed_location(target, server_id)?),
+            drive => backup_repository::Location::Oauth(OAuthLocation {
+                service: drive.as_str().to_owned(),
+                root: join(&settings.prefix, server_id),
+                access_token: self.access_token(target).await?,
+            }),
         };
         Ok(BackupRepository { password, location: Some(location) })
+    }
+
+    fn secret(&self, target: &StorageTarget) -> Result<String> {
+        let sealed = target.sealed_secret.as_deref().ok_or_else(|| Error::internal("the storage has no secret"))?;
+        self.sealer.open(sealed)
     }
 
     fn queue(&self, server_id: &str) -> Arc<tokio::sync::Mutex<()>> {

@@ -2,6 +2,7 @@
 
 mod entity;
 mod migration;
+mod usage;
 
 use async_trait::async_trait;
 use sea_orm::sea_query::OnConflict;
@@ -12,6 +13,8 @@ use voltrs::Result;
 
 use entity::{policy, target};
 
+pub use usage::SqlUsage;
+
 use crate::app::ResultExt;
 use crate::storage::domain::{
     BackupPolicy, PolicyRepository, StorageKind, StorageTarget, TargetRepository, TargetSettings,
@@ -19,7 +22,7 @@ use crate::storage::domain::{
 
 /// The storage module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateStorage)]
+    vec![Box::new(migration::CreateStorage), Box::new(migration::CreateUsage)]
 }
 
 pub struct SqlTargets {
@@ -83,6 +86,16 @@ impl TargetRepository for SqlTargets {
         target::Entity::delete_by_id(id).exec(&self.db).await.or_internal("cannot delete the storage")?;
         Ok(())
     }
+
+    async fn set_secret(&self, id: &str, sealed_secret: &str) -> Result<()> {
+        let row = target::ActiveModel {
+            id: Set(id.to_owned()),
+            sealed_secret: Set(Some(sealed_secret.to_owned())),
+            ..Default::default()
+        };
+        target::Entity::update(row).exec(&self.db).await.or_internal("cannot update the storage")?;
+        Ok(())
+    }
 }
 
 pub struct SqlPolicies {
@@ -99,14 +112,7 @@ impl SqlPolicies {
 impl PolicyRepository for SqlPolicies {
     async fn get(&self, server_id: &str) -> Result<Option<BackupPolicy>> {
         let row = policy::Entity::find_by_id(server_id).one(&self.db).await.or_internal("cannot load backups")?;
-        Ok(row.map(|row| BackupPolicy {
-            server_id: row.server_id,
-            target_id: row.target_id,
-            keep_snapshots: u32::try_from(row.keep_snapshots).unwrap_or(1),
-            after_stop: row.after_stop,
-            sealed_password: row.sealed_password,
-            updated_at: row.updated_at,
-        }))
+        Ok(row.map(BackupPolicy::from))
     }
 
     async fn save(&self, value: &BackupPolicy) -> Result<()> {
@@ -139,5 +145,27 @@ impl PolicyRepository for SqlPolicies {
             .count(&self.db)
             .await
             .or_internal("cannot count servers using the storage")
+    }
+
+    async fn using(&self, target_id: &str) -> Result<Vec<BackupPolicy>> {
+        let rows = policy::Entity::find()
+            .filter(policy::Column::TargetId.eq(target_id))
+            .all(&self.db)
+            .await
+            .or_internal("cannot list servers using the storage")?;
+        Ok(rows.into_iter().map(BackupPolicy::from).collect())
+    }
+}
+
+impl From<policy::Model> for BackupPolicy {
+    fn from(row: policy::Model) -> Self {
+        Self {
+            server_id: row.server_id,
+            target_id: row.target_id,
+            keep_snapshots: u32::try_from(row.keep_snapshots).unwrap_or(1),
+            after_stop: row.after_stop,
+            sealed_password: row.sealed_password,
+            updated_at: row.updated_at,
+        }
     }
 }

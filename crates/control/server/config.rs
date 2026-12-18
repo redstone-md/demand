@@ -32,6 +32,8 @@ pub struct Config {
     pub agent_download_url: String,
     /// An EC2 emulator such as LocalStack, for tests.
     pub ec2_endpoint: Option<String>,
+    /// OAuth apps of cloud drives and the managed "Demand storage" bucket.
+    pub storage: crate::storage::config::StorageConfig,
 }
 
 impl Config {
@@ -62,6 +64,7 @@ impl Config {
             agent_download_url: var("AGENT_DOWNLOAD_URL")
                 .unwrap_or_else(|| format!("{}/downloads/demand-agent-linux-{{arch}}", app_url.trim_end_matches('/'))),
             ec2_endpoint: var("AWS_ENDPOINT_URL_EC2"),
+            storage: crate::storage::config::StorageConfig::from_env()?,
         })
     }
 }
@@ -77,13 +80,13 @@ fn default_database_url() -> Option<String> {
     cfg!(feature = "sqlite").then(|| "sqlite://data/app.db?mode=rwc".to_owned())
 }
 
-fn credentials(provider: &str) -> Option<OAuthCredentials> {
+pub(crate) fn credentials(provider: &str) -> Option<OAuthCredentials> {
     Some(OAuthCredentials {
         client_id: var(&format!("{provider}_CLIENT_ID"))?,
         client_secret: var(&format!("{provider}_CLIENT_SECRET"))?,
     })
 }
 
-fn var(name: &str) -> Option<String> {
+pub(crate) fn var(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|value| !value.trim().is_empty())
 }

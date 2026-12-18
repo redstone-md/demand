@@ -69,6 +69,7 @@ impl StorageService {
                 }
                 (TargetSettings { path: path.trim_end_matches('/').to_owned(), ..TargetSettings::default() }, None)
             }
+            _ => return Err(invalid("kind", "Connect a cloud drive with its Connect button.")),
         };
         let target = StorageTarget {
             id: uuid::Uuid::now_v7().to_string(),
@@ -83,12 +84,20 @@ impl StorageService {
         Ok(target)
     }
 
+    /// The owner's targets, Demand storage first when this instance offers it.
     pub async fn targets(&self, owner_id: &str) -> Result<Vec<StorageTarget>> {
-        self.targets.list(owner_id).await
+        self.ensure_managed(owner_id).await?;
+        let mut targets = self.targets.list(owner_id).await?;
+        targets.retain(|target| target.kind != StorageKind::Managed || self.offers_managed());
+        targets.sort_by_key(|target| target.kind != StorageKind::Managed);
+        Ok(targets)
     }
 
     pub async fn remove_target(&self, viewer: &User, id: &str) -> Result<StorageTarget> {
         let target = self.target(viewer, id).await?;
+        if target.kind == StorageKind::Managed {
+            return Err(Error::bad_request("Demand storage comes with the account and cannot be deleted."));
+        }
         if self.policies.count_using(&target.id).await? > 0 {
             return Err(Error::bad_request("Servers back up to this storage. Choose another one for them first."));
         }
@@ -111,7 +120,7 @@ impl StorageService {
         let request = BackupRequest {
             request_id: 0,
             server_id: String::new(),
-            repository: Some(self.repository(&target, "", String::new())?),
+            repository: Some(self.repository(&target, "", String::new()).await?),
             op: Some(backup_request::Op::Check(CheckStorage {})),
         };
         let mut stream = fleet.backup(&machine.id, request).await?;

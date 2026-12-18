@@ -7,22 +7,18 @@ use std::sync::Arc;
 
 use crate::app::Services;
 use crate::db::Database;
-use crate::storage::domain::{PolicyRepository, TargetRepository};
+use crate::storage::application::Stores;
 
 #[cfg(feature = "sql")]
 pub use sql::migrations;
 
-pub struct Repositories {
-    pub targets: Arc<dyn TargetRepository>,
-    pub policies: Arc<dyn PolicyRepository>,
-}
-
-pub fn repositories(services: &Services) -> Repositories {
+pub fn repositories(services: &Services) -> Stores {
     match &services.db {
         #[cfg(feature = "sql")]
-        Database::Sql(db) => Repositories {
+        Database::Sql(db) => Stores {
             targets: Arc::new(sql::SqlTargets::new(db.clone())),
             policies: Arc::new(sql::SqlPolicies::new(db.clone())),
+            usage: Arc::new(sql::SqlUsage::new(db.clone())),
         },
     }
 }

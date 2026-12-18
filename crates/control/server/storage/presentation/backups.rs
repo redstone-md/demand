@@ -10,6 +10,7 @@ use crate::servers::Servers;
 use crate::servers::presentation::pages::{ServerDetailPage, detail};
 use crate::storage::Storage;
 use crate::storage::application::{BackupServer, MAX_KEEP, PolicyDraft, SnapshotView};
+use crate::storage::domain::StorageKind;
 
 #[model]
 struct BackupsPage {
@@ -51,8 +52,14 @@ async fn backups(ctx: Ctx) -> Result<BackupsPage> {
     let detail = detail(&ctx).await?;
     let server = backup_server(&ctx, ctx.param("id").unwrap_or_default()).await?;
     let storage = ctx.state::<Storage>().service()?;
-    let settings = BackupSettingsView::from(storage.policy(&server.id).await?);
-    let targets = storage.targets(&server.owner_id).await?.into_iter().map(TargetView::from).collect();
+    let policy = storage.policy(&server.id).await?;
+    let fresh = policy.is_none();
+    let mut settings = BackupSettingsView::from(policy);
+    let targets: Vec<TargetView> = storage.targets(&server.owner_id).await?.into_iter().map(TargetView::from).collect();
+    // A server never configured is offered Demand storage, which every account has when the instance offers it.
+    if let Some(managed) = targets.iter().find(|target| fresh && target.kind == StorageKind::Managed) {
+        settings.target_id = managed.id.clone();
+    }
     Ok(BackupsPage { detail, settings, targets, max_keep: MAX_KEEP })
 }
 
