@@ -57,6 +57,7 @@ export const teamRu: typeof teamEn = {
     removeTitle: "Удалить {name}?",
     removeText: "Доступ пропадёт при следующем клике. Сам аккаунт останется.",
     cancel: "Отмена",
+    close: "Закрыть",
   },
   pending: {
     title: "Ожидают ответа",

@@ -56,6 +56,7 @@ export const teamEn = {
     removeTitle: "Remove {name}?",
     removeText: "They lose access with their next click. Their own account stays.",
     cancel: "Cancel",
+    close: "Close",
   },
   pending: {
     title: "Pending invites",

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
 import { Button } from "@/components/ui/button";
+import { useServerText } from "@/lib/i18n/server-text";
 
 import { InviteLinkBox } from "./invite-link";
 import { errorText } from "./rights";
@@ -18,6 +19,7 @@ export function InviteRow({ invite }: { invite: InviteView }) {
   const [busy, setBusy] = useState<"renew" | "revoke">();
   const [link, setLink] = useState<InviteLink>();
   const [error, setError] = useState<string>();
+  const text = useServerText();
   const expired = invite.expiresAt * 1000 < Date.now();
   const date = new Date(invite.expiresAt * 1000).toLocaleDateString(locale, {
     dateStyle: "medium",
@@ -32,7 +34,7 @@ export function InviteRow({ invite }: { invite: InviteView }) {
       else await revokeInvite({ id: invite.id });
       router.refresh();
     } catch (failure) {
-      setError(errorText(failure));
+      setError(text(errorText(failure)));
     } finally {
       setBusy(undefined);
     }

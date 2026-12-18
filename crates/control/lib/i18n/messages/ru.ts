@@ -1,3 +1,7 @@
+import { adminRu } from "./admin/ru";
+import { authRu } from "./auth/ru";
+import { errorsRu } from "./errors/ru";
+import { settingsRu } from "./settings/ru";
 import { cloudsRu } from "./clouds/ru";
 import { domainsRu } from "./domains/ru";
 import { machinesRu } from "./machines/ru";
@@ -119,6 +123,10 @@ export const ru: Messages = {
   storage: storageRu,
   team: teamRu,
   domains: domainsRu,
+  auth: authRu,
+  settings: settingsRu,
+  admin: adminRu,
+  errors: errorsRu,
   games: {
     title: "Игры",
     lead: "Яйца Pterodactyl и Pelican. Каждый сервер создаётся из одного из них.",

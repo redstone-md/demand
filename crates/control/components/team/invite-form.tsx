@@ -7,6 +7,7 @@ import { useRouter } from "volt-rs/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useServerText } from "@/lib/i18n/server-text";
 
 import { InviteLinkBox } from "./invite-link";
 import { DEFAULT_RIGHTS, errorText, type RightsValue } from "./rights";
@@ -26,6 +27,7 @@ export function InviteForm({ owner, servers, canGrantOwnership }: InviteFormProp
   const [rights, setRights] = useState<RightsValue>(DEFAULT_RIGHTS);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+  const text = useServerText();
   const [link, setLink] = useState<InviteLink>();
 
   const submit = async (event: FormEvent) => {
@@ -37,7 +39,7 @@ export function InviteForm({ owner, servers, canGrantOwnership }: InviteFormProp
       setEmail("");
       router.refresh();
     } catch (failure) {
-      setError(errorText(failure));
+      setError(text(errorText(failure)));
     } finally {
       setPending(false);
     }

@@ -7,7 +7,7 @@ use super::validation::{Validator, normalize_email};
 use crate::app::now;
 use crate::auth::domain::{Token, TokenPurpose, User};
 use crate::auth::infrastructure::Repositories;
-use crate::mail::{Email, Mailer};
+use crate::mail::{Lang, Mailer, templates};
 
 const VERIFY_TTL: i64 = 24 * 60 * 60;
 const RESET_TTL: i64 = 60 * 60;
@@ -24,19 +24,10 @@ impl RecoveryService {
         Self { repos, mailer, app_url }
     }
 
-    pub async fn send_verification(&self, user: &User) -> Result<()> {
+    pub async fn send_verification(&self, user: &User, lang: Lang) -> Result<()> {
         let token = self.issue(user, TokenPurpose::VerifyEmail, VERIFY_TTL).await?;
-        let link = format!("{}/verify-email?token={token}", self.app_url);
-        self.mailer
-            .send(Email {
-                to: user.email.clone(),
-                subject: "Confirm your email".into(),
-                body: format!(
-                    "Hi {},\n\nConfirm your email address:\n{link}\n\nThe link works for 24 hours.",
-                    user.name
-                ),
-            })
-            .await
+        let link = format!("{}{}?token={token}", self.app_url, lang.page("/verify-email"));
+        self.mailer.send(templates::verify_email(lang, &user.email, &user.name, &link)).await
     }
 
     /// Marks the email of the token's user as verified.
@@ -47,21 +38,11 @@ impl RecoveryService {
     }
 
     /// Emails a reset link if the address has an account; answers the same either way.
-    pub async fn request_reset(&self, email: &str) -> Result<()> {
+    pub async fn request_reset(&self, email: &str, lang: Lang) -> Result<()> {
         let Some(user) = self.repos.users.by_email(&normalize_email(email)).await? else { return Ok(()) };
         let token = self.issue(&user, TokenPurpose::ResetPassword, RESET_TTL).await?;
-        let link = format!("{}/reset-password?token={token}", self.app_url);
-        self.mailer
-            .send(Email {
-                to: user.email.clone(),
-                subject: "Reset your password".into(),
-                body: format!(
-                    "Hi {},\n\nSet a new password:\n{link}\n\nThe link works for one hour. If you did not ask for it, \
-                     ignore this email.",
-                    user.name
-                ),
-            })
-            .await
+        let link = format!("{}{}?token={token}", self.app_url, lang.page("/reset-password"));
+        self.mailer.send(templates::reset_password(lang, &user.email, &user.name, &link)).await
     }
 
     /// Sets the new password and signs out every device, since the old password may be known to someone else.

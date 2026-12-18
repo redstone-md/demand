@@ -8,7 +8,7 @@ use crate::app::now;
 use crate::auth::application::secrets::{digest, random_token};
 use crate::auth::application::validation::{Validator, normalize_email};
 use crate::auth::domain::User;
-use crate::mail::Email;
+use crate::mail::{Lang, templates};
 
 /// How long an invite link works, in seconds.
 pub const INVITE_TTL: i64 = 7 * 24 * 60 * 60;
@@ -25,8 +25,16 @@ pub struct IssuedInvite {
 }
 
 impl AccessService {
-    /// Invites `email` into the team of `owner_id` with `rights`.
-    pub async fn invite(&self, actor: &Actor, owner: &User, email: &str, rights: Rights) -> Result<IssuedInvite> {
+    /// Invites `email` into the team of `owner_id` with `rights`; the email and link are in `lang`, the language of
+    /// the person who sends it, since the invitee's is not known.
+    pub async fn invite(
+        &self,
+        actor: &Actor,
+        owner: &User,
+        email: &str,
+        rights: Rights,
+        lang: Lang,
+    ) -> Result<IssuedInvite> {
         actor.require(&owner.id, Capability::MembersManage, None)?;
         may_grant(actor, &owner.id, &rights)?;
         let email = normalize_email(email);
@@ -59,8 +67,8 @@ impl AccessService {
             expires_at: at + INVITE_TTL,
         };
         self.invites.insert(&invite).await?;
-        let link = self.link(&token);
-        let emailed = self.send(&invite, owner, &link).await;
+        let link = self.link(&token, lang);
+        let emailed = self.send(&invite, owner, &link, lang).await;
         Ok(IssuedInvite { invite, link, emailed })
     }
 
@@ -71,13 +79,13 @@ impl AccessService {
 
     /// A fresh link for a pending invite, for copying again: only token hashes are kept, so the old link
     /// cannot be shown and stops working.
-    pub async fn renew(&self, actor: &Actor, id: &str) -> Result<IssuedInvite> {
+    pub async fn renew(&self, actor: &Actor, id: &str, lang: Lang) -> Result<IssuedInvite> {
         let mut invite = self.managed_invite(actor, id).await?;
         let token = random_token();
         invite.token_hash = digest(&token);
         invite.expires_at = now() + INVITE_TTL;
         self.invites.rotate(&invite.id, &invite.token_hash, invite.expires_at).await?;
-        Ok(IssuedInvite { invite, link: self.link(&token), emailed: false })
+        Ok(IssuedInvite { invite, link: self.link(&token, lang), emailed: false })
     }
 
     pub async fn revoke(&self, actor: &Actor, id: &str) -> Result<()> {
@@ -145,21 +153,13 @@ impl AccessService {
         Ok(invite)
     }
 
-    fn link(&self, token: &str) -> String {
-        format!("{}/invite?token={token}", self.app_url)
+    fn link(&self, token: &str, lang: Lang) -> String {
+        format!("{}{}?token={token}", self.app_url, lang.page("/invite"))
     }
 
     /// Emails the link when SMTP is set up. A failed send is logged and the link is still shown to copy.
-    async fn send(&self, invite: &Invite, owner: &User, link: &str) -> bool {
-        let email = Email {
-            to: invite.email.clone(),
-            subject: format!("{} invited you to their Demand", owner.name),
-            body: format!(
-                "{} invited you to play on their game servers.\n\nCreate your account or sign in:\n{link}\n\nThe link \
-                 works once, for 7 days.",
-                owner.name
-            ),
-        };
+    async fn send(&self, invite: &Invite, owner: &User, link: &str, lang: Lang) -> bool {
+        let email = templates::invite(lang, &invite.email, &owner.name, link);
         match self.mailer.send(email).await {
             Ok(()) => self.mailer.kind() == "smtp",
             Err(_) => false,

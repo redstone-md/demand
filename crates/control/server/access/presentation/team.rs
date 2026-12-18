@@ -11,6 +11,7 @@ use crate::app::{Notice, page_query};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::auth::presentation::limits::RateLimit;
+use crate::mail::Lang;
 use crate::servers::Servers;
 
 #[model]
@@ -88,14 +89,19 @@ async fn invite_member(ctx: Ctx, input: InviteMember) -> Result<InviteLink> {
     let actor = current_actor(&ctx)?;
     let owner = owner_for(&ctx, &actor, input.owner.as_deref(), Capability::MembersManage).await?;
     let rights = settle(&ctx, input.rights, &owner.id).await?;
-    let issued = ctx.state::<Access>().service.invite(&actor, &owner, &input.email, rights).await?;
+    let issued = ctx
+        .state::<Access>()
+        .service
+        .invite(&actor, &owner, &input.email, rights, Lang::from_locale(ctx.locale()))
+        .await?;
     ctx.revalidate_path("/team");
     Ok(link(issued))
 }
 
 #[action(guard = signed_in)]
 async fn renew_invite(ctx: Ctx, input: TeamItem) -> Result<InviteLink> {
-    let issued = ctx.state::<Access>().service.renew(&current_actor(&ctx)?, &input.id).await?;
+    let issued =
+        ctx.state::<Access>().service.renew(&current_actor(&ctx)?, &input.id, Lang::from_locale(ctx.locale())).await?;
     ctx.revalidate_path("/team");
     Ok(link(issued))
 }

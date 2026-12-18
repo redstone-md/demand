@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { useServerText } from "@/lib/i18n/server-text";
 
 export interface FieldProps {
   name: string;
@@ -53,6 +54,7 @@ export function FormField({
 }: FieldProps) {
   // Unique per instance: a page can hold several forms with fields of the same name.
   const id = `${useId()}-${name}`;
+  const text = useServerText();
   const messages = error?.fieldErrors?.[name] ?? [];
   const hintId = hint || link ? `${id}-hint` : undefined;
   const errorIds = messages.map((_, i) => `${id}-error-${i}`);
@@ -83,7 +85,7 @@ export function FormField({
       )}
       {messages.map((message, i) => (
         <p key={message} id={errorIds[i]} className="text-xs text-danger">
-          {message}
+          {text(message)}
         </p>
       ))}
     </>

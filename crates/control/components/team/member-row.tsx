@@ -7,6 +7,7 @@ import { useRouter } from "volt-rs/navigation";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { Button } from "@/components/ui/button";
+import { useServerText } from "@/lib/i18n/server-text";
 
 import { MemberEditor } from "./member-editor";
 import { errorText } from "./rights";
@@ -27,6 +28,7 @@ export function MemberRow({ member, servers, canGrantOwnership }: MemberRowProps
   const [confirm, setConfirm] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+  const text = useServerText();
   const seen = member.lastSeenAt
     ? t("members.lastSeen", {
         date: new Date(member.lastSeenAt * 1000).toLocaleString(locale, {
@@ -44,7 +46,7 @@ export function MemberRow({ member, servers, canGrantOwnership }: MemberRowProps
       setConfirm(false);
       router.refresh();
     } catch (failure) {
-      setError(errorText(failure));
+      setError(text(errorText(failure)));
     } finally {
       setPending(false);
     }

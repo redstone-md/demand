@@ -27,7 +27,16 @@ from [`use-intl`](https://next-intl.dev/docs/environments/core-library).
 `Messages` is the type of the English object, so a missing or extra Russian key
 fails the type check. Dates render in UTC to keep server and browser output equal.
 
-Not yet translated: sign-in, sign-up, password reset, settings and admin pages.
+Every page is translated, the sign-in, settings, admin and error pages included.
+Rust actions and loaders answer in English; `errors.server` in the catalogue lists
+the messages users see, each equal to its Rust string with `{name}` for the filled-in
+parts, and `useServerText` (`lib/i18n/server-text`) shows them in the page's language.
+`ActionForm`, `FormField`, `ServerError` and the error page use it; a message not listed
+is shown as Rust sent it, so a new Rust message needs its line there. OAuth sign-in and
+linking pass `?locale=`, so the callback opens the next page in the same language.
+Emails (confirmation, password reset, invite) are written in the language of the page
+that sent them (`server/mail/templates.rs`), and their links open that language.
+Page titles in `<title>` stay English: `generateMetadata` gets no locale in volt.
 
 ## Layout
 

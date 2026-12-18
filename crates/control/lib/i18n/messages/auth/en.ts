@@ -1,0 +1,45 @@
+/** English texts of the sign-in, sign-up, password and email confirmation pages. */
+export const authEn = {
+  email: "Email",
+  password: "Password",
+  name: "Name",
+  continueWith: "Continue with {provider}",
+  orEmail: "or with email",
+  quote: "Servers sleep while nobody plays and wake up when a friend joins.",
+  quoteFooter: "Demand, on-demand game servers",
+  signIn: {
+    title: "Welcome back",
+    lead: "Sign in to your account.",
+    submit: "Sign in",
+    forgot: "Forgot your password?",
+    noAccount: "No account yet?",
+    create: "Create one",
+  },
+  signUp: {
+    title: "Create an account",
+    lead: "The first account becomes the admin.",
+    submit: "Create account",
+    inviteOnly: "This Demand is invite only. Ask its owner for an invite link; it opens a sign-up form for your address.",
+    registered: "Already registered?",
+    signIn: "Sign in",
+  },
+  forgot: {
+    title: "Reset your password",
+    lead: "We will email you a link to set a new one.",
+    submit: "Send the link",
+    back: "Back to sign in",
+  },
+  reset: {
+    title: "Set a new password",
+    lead: "Every device signed in to your account will be signed out.",
+    password: "New password",
+    submit: "Save and sign in",
+    noToken: "This page needs the link from the email.",
+    askAgain: "Ask for a new one",
+  },
+  verify: {
+    title: "Confirm your email",
+    lead: "One click and your address is confirmed.",
+    submit: "Confirm my email",
+  },
+};

@@ -17,6 +17,10 @@ and [Semantic Versioning](https://semver.org/).
   one-line command.
 - `deploy/install/panel.sh` and `deploy/compose.caddy.yaml`: the panel behind
   Caddy with automatic HTTPS for `DEMAND_DOMAIN`, with generated secrets.
+- Russian for the sign-in, sign-up, password reset, email confirmation,
+  settings, admin and error pages, for the messages the server sends to forms,
+  and for the confirmation, reset and invite emails. The sign-in pages get the
+  language menu, and OAuth sign-in returns to the language it started in.
 - Google Drive connects with no Google Cloud setup: without
   `GDRIVE_CLIENT_ID` the panel uses Demand's built-in desktop client. Connect
   opens Google in a new tab; after allowing access the browser lands on a

@@ -60,5 +60,9 @@ export const fieldsOf = (rights: RightsView): RightsValue => ({
   servers: rights.servers,
 });
 
-/** The message of a failed action. */
-export const errorText = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
+/** The message of a failed action: the first field message of a validation error, which says what to fix. */
+export const errorText = (failure: unknown) => {
+  const fields = (failure as { fieldErrors?: Record<string, string[]> } | null)?.fieldErrors;
+  const first = fields ? Object.values(fields).flat()[0] : undefined;
+  return first ?? (failure instanceof Error ? failure.message : String(failure));
+};

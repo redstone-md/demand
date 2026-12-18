@@ -5,7 +5,7 @@ use voltrs::prelude::*;
 use voltrs::serde_json;
 
 use crate::access::Access;
-use crate::app::ResultExt;
+use crate::app::{ResultExt, localized, plain_locale};
 use crate::auth::Auth;
 use crate::auth::presentation::SessionCookie;
 use crate::auth::presentation::guards::resolve;
@@ -24,10 +24,13 @@ struct Pending {
     /// The token of the invite link the sign-in started from: it allows a new account and is accepted after.
     #[serde(default)]
     invite: Option<String>,
+    /// The page's locale, so the callback opens the next page in the same language; empty for the default.
+    #[serde(default)]
+    locale: String,
 }
 
 /// `?next=/path` opens that page after signing in; `?link=1` adds the provider to the current account;
-/// `?invite=<token>` signs up or in through an invite link and accepts it.
+/// `?invite=<token>` signs up or in through an invite link and accepts it; `?locale=` keeps the page's language.
 #[get("/auth/[provider]")]
 async fn start(ctx: Ctx) -> Result<Response> {
     let auth = ctx.state::<Auth>();
@@ -41,6 +44,7 @@ async fn start(ctx: Ctx) -> Result<Response> {
         next: crate::auth::presentation::local_path(next.as_deref(), "/dashboard"),
         link: ctx.query_param("link").is_some(),
         invite: ctx.query_param("invite").filter(|token| !token.is_empty()),
+        locale: plain_locale(ctx.query_param("locale").as_deref()),
     };
     let value = serde_json::to_string(&pending).or_internal("cannot encode the OAuth state")?;
     // Lax, not Strict: the provider sends the browser back with a cross-site top-level GET.
@@ -55,8 +59,10 @@ async fn callback(ctx: Ctx) -> Result<Response> {
     let pending = ctx.private_cookie(PENDING_COOKIE).and_then(|value| serde_json::from_str::<Pending>(&value).ok());
     ctx.remove_cookie(PENDING_COOKIE);
     let failure_page = if pending.as_ref().is_some_and(|p| p.link) { "/settings" } else { "/sign-in" };
+    let locale = pending.as_ref().map(|p| p.locale.clone()).unwrap_or_default();
+    let failure_page = localized(&locale, failure_page);
     let location = match finish(&ctx, pending).await {
-        Ok(location) => location,
+        Ok(location) => localized(&locale, &location),
         Err(error) => {
             let message: String = url::form_urlencoded::byte_serialize(error.message().as_bytes()).collect();
             format!("{failure_page}?error={message}")
