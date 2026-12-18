@@ -130,7 +130,9 @@ KMS key (envelope encryption).
 - reports the machine's hardware and usage (built);
 - pulls egg images and runs install scripts and game containers (built, Docker);
 - patches config files per `config.files` (built for `properties` and `file`);
-- streams the console and takes commands (built); files while someone watches;
+- streams the console and takes commands (built);
+- lists, reads, writes, renames and deletes a server's files on request, inside
+  its data directory only (built);
 - queries players and reports idle time;
 - runs the save sequence, snapshots and restores;
 - watches cloud preemption notices.
