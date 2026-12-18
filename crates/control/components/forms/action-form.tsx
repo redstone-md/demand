@@ -89,9 +89,13 @@ export function ActionForm<Input, Output>({
   );
   const status = (
     <>
-      {error && !error.fieldErrors && <p className="text-sm text-danger">{text(error.message)}</p>}
+      {error && !error.fieldErrors && (
+        <p role="alert" className="text-sm text-danger">
+          {text(error.message)}
+        </p>
+      )}
       {unplaced.map((message) => (
-        <p key={message} className="text-sm text-danger">
+        <p key={message} role="alert" className="text-sm text-danger">
           {text(message)}
         </p>
       ))}
