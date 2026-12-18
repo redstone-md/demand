@@ -9,6 +9,7 @@ use demand_protocol::v1::{ControlMessage, control_message};
 use tokio::sync::{mpsc, oneshot};
 use tonic::Status;
 
+use super::console::{ConsoleLog, ConsoleSlice};
 use crate::machines::domain::{MachineFacts, ProcessUsage, RunPhase, Sample, ServerRun};
 
 /// One heartbeat's figures.
@@ -55,6 +56,8 @@ struct Entry {
     outbound: Outbound,
     /// The servers this agent reported, by id; gone with the connection, since the agent repeats them.
     servers: HashMap<String, ServerRun>,
+    /// What each server printed, as the agent sent it on this connection.
+    consoles: HashMap<String, ConsoleLog>,
 }
 
 #[derive(Default)]
@@ -78,7 +81,10 @@ impl Live {
         let serial = self.serials.fetch_add(1, Ordering::Relaxed);
         let (kick, kicked) = oneshot::channel();
         let status = LiveStatus { since, memory_total: facts.memory_bytes, disk_total: facts.disk_bytes, last: None };
-        let old = self.lock().insert(id.to_owned(), Entry { serial, status, kick, outbound, servers: HashMap::new() });
+        let old = self.lock().insert(
+            id.to_owned(),
+            Entry { serial, status, kick, outbound, servers: HashMap::new(), consoles: HashMap::new() },
+        );
         if let Some(old) = old {
             let _ = old.kick.send(());
         }
@@ -101,8 +107,31 @@ impl Live {
         let entry = entries.get_mut(id).filter(|entry| entry.serial == serial)?;
         match run {
             Some(run) => entry.servers.insert(server_id.to_owned(), run),
-            None => entry.servers.remove(server_id),
+            None => {
+                entry.consoles.remove(server_id);
+                entry.servers.remove(server_id)
+            }
         }
+    }
+
+    /// Adds console lines of a server, sent on connection `serial`.
+    pub fn console_output(&self, id: &str, serial: u64, server_id: &str, lines: Vec<String>) {
+        let mut entries = self.lock();
+        if let Some(entry) = entries.get_mut(id).filter(|entry| entry.serial == serial) {
+            entry.consoles.entry(server_id.to_owned()).or_default().append(lines);
+        }
+    }
+
+    /// The server's console lines after `after`, a session and line number from an earlier slice; `None`
+    /// while machine `id` is offline.
+    pub fn console(&self, id: &str, server_id: &str, after: Option<(u64, u64)>) -> Option<ConsoleSlice> {
+        let entries = self.lock();
+        let entry = entries.get(id)?;
+        let slice = match entry.consoles.get(server_id) {
+            Some(log) => log.since(entry.serial, after),
+            None => ConsoleLog::default().since(entry.serial, after),
+        };
+        Some(slice)
     }
 
     /// The server's phase on machine `id`; `None` while the machine is offline. A connected machine that

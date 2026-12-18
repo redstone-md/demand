@@ -2,6 +2,7 @@
 //! and stop it on its machine.
 
 mod claim;
+mod console;
 mod launch;
 mod settings;
 

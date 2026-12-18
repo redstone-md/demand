@@ -85,16 +85,17 @@ React pages in `app/`, Rust loaders, actions and API routes in `server/`, a
 generated TypeScript client, i18n routing for English and Russian. The
 scheduler and the reconciler run as `App::task` background tasks.
 
-volt.rs has no WebSocket support. Agents and the browser console need
-long-lived two-way streams, so the agent gateway listens on its own port as a
-task inside the same process. See [ADR 0001](adr/0001-use-volt-rs.md).
+volt.rs has no WebSocket support. Agents need long-lived two-way streams, so
+the agent gateway listens on its own port as a task inside the same process.
+The browser console polls an action once a second (see
+[Servers](domains/servers.md#console)). See [ADR 0001](adr/0001-use-volt-rs.md).
 
 ## Communication
 
 | From → to | Transport | Why |
 |---|---|---|
 | Agent → gateway | gRPC over TLS, agent dials out | works behind NAT and home routers |
-| Browser → gateway | WebSocket, short-lived token from the control plane | live console and file manager |
+| Browser → control | volt actions, the console polled once a second | live console; the file manager is planned |
 | Control → edge | in-process call, or gRPC when the edge runs alone | route table and wake events |
 | Agent → edge | QUIC tunnel, agent dials out, only while a server runs | game traffic to machines behind NAT |
 | Agent → storage | direct, through OpenDAL | world data never passes through the control host |

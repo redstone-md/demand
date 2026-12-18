@@ -6,26 +6,26 @@
 mod console;
 mod docker;
 mod files;
+mod output;
 mod patch;
+mod stopping;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::time::Duration;
 
 use anyhow::{Context, Result};
-use demand_protocol::v1::{ServerPhase, ServerSpec, ServerStatus};
+use demand_protocol::v1::{ConsoleOutput, ServerPhase, ServerSpec, ServerStatus, agent_message};
 use futures_util::StreamExt;
 use tokio::sync::mpsc;
 
 use crate::session::log;
-use console::{last_line, signal_name, telling};
+use console::{last_line, telling};
 use docker::DockerRuntime;
 use files::own;
+use output::Output;
 
-/// How long a server may take to stop after its stop command before it is killed.
-const STOP_GRACE: Duration = Duration::from_secs(60);
 const NO_RUNTIME: &str = "this machine has no container runtime yet: install Docker, or wait for the built-in runtime";
 
 /// Shared by the session and the tasks that watch servers.
@@ -44,12 +44,14 @@ struct Inner {
     halted: Mutex<HashSet<String>>,
     /// Deleted servers, whose late reports from a watcher or a start are dropped.
     removed: Mutex<HashSet<String>>,
-    updates: mpsc::UnboundedSender<ServerStatus>,
+    output: Mutex<Output>,
+    /// Statuses and console lines for the gateway session.
+    updates: mpsc::UnboundedSender<agent_message::Body>,
 }
 
 impl Supervisor {
     /// Connects to the runtime and adopts servers that were running before the agent started.
-    pub async fn new(data_dir: &Path) -> (Self, mpsc::UnboundedReceiver<ServerStatus>) {
+    pub async fn new(data_dir: &Path) -> (Self, mpsc::UnboundedReceiver<agent_message::Body>) {
         let (updates, receiver) = mpsc::unbounded_channel();
         let runtime = DockerRuntime::connect().await;
         if runtime.is_none() {
@@ -62,6 +64,7 @@ impl Supervisor {
             stops: Mutex::default(),
             halted: Mutex::default(),
             removed: Mutex::default(),
+            output: Mutex::default(),
             updates,
         };
         let supervisor = Self { inner: Arc::new(inner) };
@@ -74,21 +77,17 @@ impl Supervisor {
         lock(&self.inner.statuses).values().cloned().collect()
     }
 
+    /// Every server's recent console lines, for a new session.
+    pub fn consoles(&self) -> Vec<ConsoleOutput> {
+        lock(&self.inner.output).kept().into_iter().map(|(id, lines)| ConsoleOutput { id, lines }).collect()
+    }
+
     pub fn start(&self, spec: ServerSpec) {
         let supervisor = self.clone();
         tokio::spawn(async move {
             let id = spec.id.clone();
             if let Err(error) = supervisor.run(spec).await {
                 supervisor.report(&id, ServerPhase::Failed, &format!("{error:#}"));
-            }
-        });
-    }
-
-    pub fn stop(&self, id: String, kill: bool) {
-        let supervisor = self.clone();
-        tokio::spawn(async move {
-            if let Err(error) = supervisor.halt(&id, kill).await {
-                log(&format!("server {id}: {error:#}"));
             }
         });
     }
@@ -112,6 +111,7 @@ impl Supervisor {
             match result.await {
                 Ok(()) => {
                     lock(&supervisor.inner.statuses).remove(&id);
+                    lock(&supervisor.inner.output).forget(&id);
                     let _ = supervisor.inner.updates.send(status(&id, ServerPhase::Removed, ""));
                 }
                 Err(error) => log(&format!("server {id}: cannot remove: {error:#}")),
@@ -192,7 +192,12 @@ impl Supervisor {
                 tokio::select! {
                     exit = &mut exited => break exit,
                     Some(chunk) = console.next() => {
-                        for line in chunk.lines().map(str::trim).filter(|line| telling(line)) {
+                        let lines = lock(&supervisor.inner.output).push(&id, &chunk);
+                        if !lines.is_empty() {
+                            let output = ConsoleOutput { id: id.clone(), lines: lines.clone() };
+                            let _ = supervisor.inner.updates.send(agent_message::Body::ConsoleOutput(output));
+                        }
+                        for line in lines.iter().map(|line| line.trim()).filter(|line| telling(line)) {
                             last = line.chars().take(300).collect();
                             if supervisor.phase(&id) == Some(ServerPhase::Starting)
                                 && done.iter().any(|marker| line.contains(marker.as_str()))
@@ -225,44 +230,6 @@ impl Supervisor {
         halted || removed
     }
 
-    async fn halt(&self, id: &str, kill: bool) -> Result<()> {
-        let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
-        let phase = self.phase(id);
-        if !matches!(
-            phase,
-            Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online | ServerPhase::Stopping)
-        ) {
-            return Ok(());
-        }
-        // The container may not exist yet: `run` sees the mark before it creates one.
-        if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting)) {
-            lock(&self.inner.halted).insert(id.to_owned());
-        }
-        self.report(id, ServerPhase::Stopping, "");
-        if phase == Some(ServerPhase::Installing) {
-            return Ok(());
-        }
-        let stop = lock(&self.inner.stops).get(id).cloned().unwrap_or_else(|| "^SIGTERM".into());
-        if kill {
-            return runtime.signal(id, "SIGKILL").await;
-        }
-        match stop.strip_prefix('^') {
-            Some(signal) => runtime.signal(id, &signal_name(signal)).await?,
-            // Before the container is up there is no console; the grace period below still applies.
-            None => {
-                if let Err(error) = runtime.send(id, &stop).await {
-                    log(&format!("server {id}: cannot send the stop command: {error:#}"));
-                }
-            }
-        }
-        tokio::time::sleep(STOP_GRACE).await;
-        if self.phase(id) == Some(ServerPhase::Stopping) {
-            log(&format!("server {id} did not stop within {}s; killing it", STOP_GRACE.as_secs()));
-            runtime.signal(id, "SIGKILL").await?;
-        }
-        Ok(())
-    }
-
     fn phase(&self, id: &str) -> Option<ServerPhase> {
         lock(&self.inner.statuses).get(id).map(ServerStatus::phase)
     }
@@ -271,9 +238,9 @@ impl Supervisor {
         if lock(&self.inner.removed).contains(id) {
             return;
         }
-        let update = status(id, phase, detail);
+        let update = ServerStatus { id: id.to_owned(), phase: phase.into(), detail: detail.to_owned() };
         lock(&self.inner.statuses).insert(id.to_owned(), update.clone());
-        let _ = self.inner.updates.send(update);
+        let _ = self.inner.updates.send(agent_message::Body::ServerStatus(update));
     }
 
     /// The server's data directory; ids come from the control plane, so they are checked to be plain.
@@ -291,8 +258,12 @@ impl Supervisor {
     }
 }
 
-fn status(id: &str, phase: ServerPhase, detail: &str) -> ServerStatus {
-    ServerStatus { id: id.to_owned(), phase: phase.into(), detail: detail.to_owned() }
+fn status(id: &str, phase: ServerPhase, detail: &str) -> agent_message::Body {
+    agent_message::Body::ServerStatus(ServerStatus {
+        id: id.to_owned(),
+        phase: phase.into(),
+        detail: detail.to_owned(),
+    })
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {

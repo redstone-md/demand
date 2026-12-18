@@ -1,0 +1,77 @@
+//! The recent console of each server on a connected machine, numbered so a browser can ask for what it
+//! has not seen yet.
+
+use std::collections::VecDeque;
+
+/// Lines kept per server; the agent keeps as many and sends them again on reconnect.
+const KEPT: usize = 500;
+/// Lines taken from one agent message; the agent never sends more.
+pub const MAX_BATCH: usize = 500;
+/// Characters kept of one line.
+const LINE_CHARS: usize = 1000;
+
+#[derive(Default)]
+pub struct ConsoleLog {
+    lines: VecDeque<String>,
+    /// The number of the line after the last one.
+    next: u64,
+}
+
+/// Lines a browser has not seen, and where to continue.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ConsoleSlice {
+    /// The connection the lines came from: a new one starts the numbering again.
+    pub session: u64,
+    /// Pass back to get the lines after these.
+    pub next: u64,
+    pub lines: Vec<String>,
+    /// The lines replace what the browser shows: it asked from another session, or lines it missed are gone.
+    pub reset: bool,
+}
+
+impl ConsoleLog {
+    pub fn append(&mut self, lines: impl IntoIterator<Item = String>) {
+        for line in lines.into_iter().take(MAX_BATCH) {
+            if self.lines.len() == KEPT {
+                self.lines.pop_front();
+            }
+            self.lines.push_back(line.chars().take(LINE_CHARS).collect());
+            self.next += 1;
+        }
+    }
+
+    /// The lines after `after` of session `session`; every kept line when the browser has none of them.
+    pub fn since(&self, session: u64, after: Option<(u64, u64)>) -> ConsoleSlice {
+        let first = self.next - self.lines.len() as u64;
+        let from = match after {
+            Some((seen, next)) if seen == session && (first..=self.next).contains(&next) => Some(next),
+            _ => None,
+        };
+        let skip = from.map_or(0, |next| (next - first) as usize);
+        ConsoleSlice {
+            session,
+            next: self.next,
+            lines: self.lines.iter().skip(skip).cloned().collect(),
+            reset: from.is_none(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sends_only_new_lines_and_resets_when_lines_were_dropped() {
+        let mut log = ConsoleLog::default();
+        log.append((0..KEPT).map(|n| n.to_string()));
+        let all = log.since(7, None);
+        assert!(all.reset && all.lines.len() == KEPT);
+        log.append(["new".to_owned()]);
+        let next = log.since(7, Some((7, all.next)));
+        assert_eq!((next.reset, next.lines), (false, vec!["new".to_owned()]));
+        // Line 0 was dropped to make room, so a browser that stopped before it starts over.
+        assert!(log.since(7, Some((7, 0))).reset);
+        assert!(log.since(8, Some((7, next.next))).reset);
+    }
+}

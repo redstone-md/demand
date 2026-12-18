@@ -108,6 +108,9 @@ async fn session(
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::ServerStatus(server)) })) => {
                     service.server_reported(&id, attached.serial, server);
                 }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::ConsoleOutput(output)) })) => {
+                    service.console_reported(&id, attached.serial, output);
+                }
                 Ok(Some(_)) => {}
                 _ => break,
             },

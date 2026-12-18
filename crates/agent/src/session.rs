@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use anyhow::{Result, bail};
 use demand_protocol::v1::gateway_client::GatewayClient;
-use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, ServerStatus, agent_message, control_message};
+use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, agent_message, control_message};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::Code;
@@ -58,7 +58,7 @@ async fn session(
     mut client: GatewayClient<tonic::transport::Channel>,
     probe: &mut Probe,
     supervisor: &Supervisor,
-    updates: &mut mpsc::UnboundedReceiver<ServerStatus>,
+    updates: &mut mpsc::UnboundedReceiver<agent_message::Body>,
 ) -> Ended {
     let (outbound, receiver) = mpsc::channel(16);
     let hello = Hello { agent_version: env!("CARGO_PKG_VERSION").to_owned(), facts: Some(probe.facts()) };
@@ -78,10 +78,12 @@ async fn session(
         Ok(None) => return Ended::Lost("the gateway closed the session".into()),
         Err(status) => return ended(status),
     };
-    // Updates queued while disconnected are already in the statuses sent here.
+    // Updates queued while disconnected are already in the statuses and lines sent here.
     while updates.try_recv().is_ok() {}
-    for status in supervisor.statuses() {
-        let _ = outbound.send(server_status(status)).await;
+    let statuses = supervisor.statuses().into_iter().map(agent_message::Body::ServerStatus);
+    let consoles = supervisor.consoles().into_iter().map(agent_message::Body::ConsoleOutput);
+    for body in statuses.chain(consoles) {
+        let _ = outbound.send(AgentMessage { body: Some(body) }).await;
     }
     let mut ticker = tokio::time::interval(Duration::from_secs(u64::from(heartbeat.max(1))));
     loop {
@@ -92,8 +94,8 @@ async fn session(
                     return Ended::Lost("the session closed".into());
                 }
             }
-            Some(status) = updates.recv() => {
-                if outbound.send(server_status(status)).await.is_err() {
+            Some(body) = updates.recv() => {
+                if outbound.send(AgentMessage { body: Some(body) }).await.is_err() {
                     return Ended::Lost("the session closed".into());
                 }
             }
@@ -106,10 +108,6 @@ async fn session(
     }
 }
 
-fn server_status(status: ServerStatus) -> AgentMessage {
-    AgentMessage { body: Some(agent_message::Body::ServerStatus(status)) }
-}
-
 /// Hands a gateway command to the supervisor; each runs in its own task, so the session keeps reading.
 fn command(supervisor: &Supervisor, message: ControlMessage) {
     match message.body {
@@ -120,6 +118,7 @@ fn command(supervisor: &Supervisor, message: ControlMessage) {
         }
         Some(control_message::Body::StopServer(stop)) => supervisor.stop(stop.id, stop.kill),
         Some(control_message::Body::RemoveServer(remove)) => supervisor.remove(remove.id),
+        Some(control_message::Body::ConsoleInput(input)) => supervisor.input(input.id, input.line),
         Some(control_message::Body::Welcome(_)) | None => {}
     }
 }
