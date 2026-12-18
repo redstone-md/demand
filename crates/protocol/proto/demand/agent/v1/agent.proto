@@ -204,6 +204,8 @@ message FileRequest {
     MakeFolder make_folder = 6;
     RenameFile rename = 7;
     DeleteFile delete = 8;
+    DownloadFile download = 9;
+    HashFiles hash = 10;
   }
 }
 
@@ -238,6 +240,27 @@ message DeleteFile {
   string path = 1;
 }
 
+// Fetches a file over HTTPS into the data directory. The agent fetches only from hosts it allows (Modrinth's
+// CDN), writes under a hidden temporary name in the target folder, creates that folder if needed, checks the
+// digest, and only then puts the file in place. A failed download leaves nothing behind.
+message DownloadFile {
+  string path = 1;
+  string url = 2;
+  // Lowercase hex digests; at least one is required, and sha512 wins when both are set.
+  string sha512 = 3;
+  string sha1 = 4;
+  // The download fails once it grows past this many bytes.
+  uint64 max_bytes = 5;
+  // Deleted after the check and before the rename, unless it is `path` itself: the version it replaces.
+  string replace = 6;
+}
+
+// The SHA-1 of named files in one folder; names that are missing or not regular files are left out.
+message HashFiles {
+  string folder = 1;
+  repeated string names = 2;
+}
+
 // The agent's answer to one FileRequest.
 message FileReply {
   uint64 request_id = 1;
@@ -246,9 +269,23 @@ message FileReply {
     string error = 2;
     FileList list = 3;
     FileContent content = 4;
-    // Write, MakeFolder, Rename and Delete succeeded.
+    // Write, MakeFolder, Rename, Delete and Download succeeded.
     bool done = 5;
+    FileHashes hashes = 6;
   }
+}
+
+message FileHashes {
+  repeated FileHash files = 1;
+}
+
+message FileHash {
+  string name = 1;
+  // Lowercase hex.
+  string sha1 = 2;
+  uint64 size = 3;
+  // Unix seconds of the last change.
+  uint64 modified = 4;
 }
 
 message FileList {
