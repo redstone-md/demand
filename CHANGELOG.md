@@ -7,6 +7,16 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Releases: a `v*` tag makes CI push multi-arch images (`linux/amd64`,
+  `linux/arm64`) to `ghcr.io/redstone-md/demand` and `demand-agent` as
+  `X.Y.Z`, `X.Y` and `latest`, and create a GitHub Release with static agent
+  binaries, `SHA256SUMS` and the version's notes from this file.
+- `deploy/install/agent.sh`: installs the agent from a release with a checksum
+  check, enrols it and runs it as the `demand-agent` systemd service;
+  `--install-docker`, `--uninstall`. Machines → Add machine shows it as a
+  one-line command.
+- `deploy/install/panel.sh` and `deploy/compose.caddy.yaml`: the panel behind
+  Caddy with automatic HTTPS for `DEMAND_DOMAIN`, with generated secrets.
 - Team access: owners invite people by email on the new Team page with a
   preset (Player, Operator, Admin, Co-owner, Owner) or custom permissions over
   servers, machines, clouds, storage, domains and members, for all servers or
@@ -235,6 +245,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The control image defaults `AGENT_DOWNLOAD_URL` to the agent binaries of
+  its own release.
 - Registration is invite only by default: on an instance that already has an
   account, sign-up and OAuth sign-up of unknown addresses need an invite link.
   Switch to open registration on the admin page.

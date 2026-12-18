@@ -9,7 +9,7 @@
 | [frontend.md](frontend.md) | theme, languages, app shell, UI sources |
 | [architecture.md](architecture.md) | components, repository layout, communication, resource budget |
 | [editions.md](editions.md) | self-hosted and SaaS: what each includes |
-| [deployment.md](deployment.md) | artifacts, one-click installs (Unraid, TrueNAS, CasaOS, Umbrel, Proxmox), CI |
+| [deployment.md](deployment.md) | one-line panel and agent installs, Docker Compose, Unraid, upgrades, backups, releasing |
 | [roadmap.md](roadmap.md) | delivery phases |
 | [domains/games.md](domains/games.md) | eggs, overlays, player queries, voice servers |
 | [domains/servers.md](domains/servers.md) | servers, libraries, sizing, swap |
