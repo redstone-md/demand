@@ -36,7 +36,7 @@ export function MotdToolbar({ inputId, value, onChange }: MotdToolbarProps) {
     });
   };
   return (
-    <div role="toolbar" aria-label={t("toolbar")} className="flex flex-wrap items-center gap-1">
+    <div role="group" aria-label={t("toolbar")} className="flex flex-wrap items-center gap-1">
       {(Object.entries(MOTD_COLORS) as [ColorId, string][]).map(([code, color]) => (
         <button
           key={code}

@@ -43,9 +43,9 @@ export function PropertyGroup({ group, context }: { group: GroupDef; context: Gr
           <Icon className="size-4" />
         </span>
         <div className="min-w-0 space-y-1">
-          <h3 id={`group-${group.id}`} className="text-sm font-semibold">
+          <h2 id={`group-${group.id}`} className="text-sm font-semibold">
             {t(`groups.${group.id}.title`)}
-          </h3>
+          </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">{t(`groups.${group.id}.text`)}</p>
           {group.id === "connection" && (
             <p className="flex items-start gap-1.5 pt-1 text-xs leading-relaxed text-muted-foreground">

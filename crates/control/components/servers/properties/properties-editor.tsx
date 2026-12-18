@@ -130,8 +130,9 @@ export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
             <TabsTrigger key={id} value={id} className="flex-none gap-2 px-3 py-1.5">
               {t(`tabs.${id}`)}
               {tabs[id] > 0 && (
-                <span className="rounded-full bg-primary px-1.5 text-[0.6875rem] leading-4 text-primary-foreground tabular-nums" aria-label={t("tabChanges", { count: tabs[id] })}>
-                  {tabs[id]}
+                <span className="rounded-full bg-primary px-1.5 text-[0.6875rem] leading-4 text-primary-foreground tabular-nums">
+                  <span aria-hidden="true">{tabs[id]}</span>
+                  <span className="sr-only">{t("tabChanges", { count: tabs[id] })}</span>
                 </span>
               )}
             </TabsTrigger>

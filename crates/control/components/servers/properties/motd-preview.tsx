@@ -46,10 +46,8 @@ export function MotdPreview({ name, motd, maxPlayers, icon }: MotdPreviewProps) 
   const tick = useScrambleTick(lines.some((line) => line.some((span) => span.obfuscated)));
   const slots = maxPlayers.trim() || "20";
   return (
-    <figure className="grid gap-2">
+    <figure className="grid gap-2" aria-label={t("preview")}>
       <div
-        aria-label={t("preview")}
-        role="img"
         className="flex gap-2 overflow-hidden rounded-md border border-black/60 p-1.5 font-mono text-sm leading-5 shadow-inner"
         style={{
           // The dark dirt texture of the server list, drawn with gradients instead of a game asset.

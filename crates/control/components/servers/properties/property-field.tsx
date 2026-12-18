@@ -53,7 +53,7 @@ export function PropertyField({ field, value, changed, onChange, managed, warnin
   const error = field.kind === "number" && changed && (touched || showErrors) ? numberError(field, value) : null;
   const errorText = error && t(`errors.${error}`, { min: field.min ?? 0, max: field.max ?? 0 });
   const describedBy = `${id}-hint`;
-  const control = { id, disabled: managed, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined };
+  const control = { id, disabled: managed, "aria-describedby": error ? `${describedBy} ${id}-error` : describedBy, "aria-invalid": error ? true : undefined };
 
   let input: ReactNode;
   switch (field.kind) {
@@ -142,7 +142,7 @@ export function PropertyField({ field, value, changed, onChange, managed, warnin
       <p id={describedBy} className="text-xs leading-relaxed text-muted-foreground empty:hidden">
         {hint}
       </p>
-      {errorText && <p className="text-xs text-danger">{errorText}</p>}
+      {errorText && <p id={`${id}-error`} className="text-xs text-danger">{errorText}</p>}
       {warning && (
         <p className="flex items-start gap-1.5 text-xs leading-relaxed text-chart-4">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> {warning}

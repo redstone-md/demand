@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,8 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
   const [query, setQuery] = useState("");
   const [newKey, setNewKey] = useState("");
   const [newValue, setNewValue] = useState("");
+  // One instance of each value input, placed in the key cell on narrow screens and its own column otherwise.
+  const mobile = useIsMobile();
   const keys = [...new Set([...saved.values.keys(), ...Object.keys(draft.changes)])]
     .filter((key) => !FIELDS.has(key))
     .sort((a, b) => a.localeCompare(b));
@@ -79,7 +82,7 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
     <section className="rounded-2xl border bg-card p-5 sm:p-6" aria-labelledby="other-title">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h3 id="other-title" className="text-sm font-semibold">{t("title")}</h3>
+          <h2 id="other-title" className="text-sm font-semibold">{t("title")}</h2>
           <p className="text-sm text-muted-foreground">{t("text")}</p>
         </div>
         <div className="relative w-full sm:w-64">
@@ -90,19 +93,19 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="sm:w-[42%]">{t("key")}</TableHead>
-            <TableHead className="hidden sm:table-cell">{t("value")}</TableHead>
-            <TableHead className="w-12 text-right sm:w-24"><span className="sr-only">{t("actions")}</span></TableHead>
+            <TableHead className="md:w-[42%]">{t("key")}</TableHead>
+            <TableHead className="hidden md:table-cell">{t("value")}</TableHead>
+            <TableHead className="w-12 text-right md:w-24"><span className="sr-only">{t("actions")}</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow className="hover:bg-transparent">
             <TableCell className="align-top">
-              <Input value={newKey} onChange={(event) => setNewKey(event.target.value)} onKeyDown={enter} placeholder={t("newKey")} aria-label={t("newKey")} aria-invalid={keyError ? true : undefined} className="h-8 font-mono text-xs md:text-xs" />
-              {keyError && <p className="mt-1 text-xs whitespace-normal text-danger">{keyError}</p>}
-              <div className="mt-1.5 sm:hidden">{newValueInput}</div>
+              <Input value={newKey} onChange={(event) => setNewKey(event.target.value)} onKeyDown={enter} placeholder={t("newKey")} aria-label={t("newKey")} aria-invalid={keyError ? true : undefined} aria-describedby={keyError ? "other-key-error" : undefined} className="h-8 font-mono text-xs md:text-xs" />
+              {keyError && <p id="other-key-error" className="mt-1 text-xs whitespace-normal text-danger">{keyError}</p>}
+              {mobile && <div className="mt-1.5">{newValueInput}</div>}
             </TableCell>
-            <TableCell className="hidden align-top sm:table-cell">{newValueInput}</TableCell>
+            <TableCell className="hidden align-top md:table-cell">{!mobile && newValueInput}</TableCell>
             <TableCell className="text-right align-top">
               <Button type="button" size="sm" onClick={add} disabled={!validKey(newKey.trim())} aria-label={t("add")}>
                 <Plus /> <span className="max-sm:sr-only">{t("add")}</span>
@@ -119,13 +122,13 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
               <TableRow key={key} className={cn(removed && "opacity-60")}>
                 <TableCell className="font-mono text-xs">
                   <span className={cn("flex min-w-0 items-center gap-1.5", removed && "line-through")}>
-                    {isChanged(draft, key) && <span className="size-1.5 shrink-0 rounded-full bg-link" aria-label={t("changed")} />}
+                    {isChanged(draft, key) && <span className="size-1.5 shrink-0 rounded-full bg-link"><span className="sr-only">{t("changed")}</span></span>}
                     <span className="truncate" title={key}>{key}</span>
-                    {locked && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label={t("managed")} />}
+                    {locked && <Lock className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only">{t("managed")}</span>}
                   </span>
-                  <div className="mt-1.5 sm:hidden">{input}</div>
+                  {mobile && <div className="mt-1.5">{input}</div>}
                 </TableCell>
-                <TableCell className="hidden sm:table-cell">{input}</TableCell>
+                <TableCell className="hidden md:table-cell">{!mobile && input}</TableCell>
                 <TableCell className="text-right">
                   {removed ? (
                     <Button type="button" variant="ghost" size="sm" onClick={() => onRestore(key)}>
