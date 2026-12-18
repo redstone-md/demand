@@ -9,7 +9,7 @@ use super::StorageService;
 use crate::app::now;
 use crate::storage::domain::{StorageKind, StorageTarget, TargetSettings};
 
-const NOT_OFFERED: &str = "Demand storage is not offered on this instance any more. Choose another storage.";
+pub(super) const NOT_OFFERED: &str = "Demand storage is not offered on this instance any more. Choose another storage.";
 
 impl StorageService {
     /// Whether this instance offers Demand storage.

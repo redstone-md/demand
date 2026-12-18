@@ -4,6 +4,7 @@
 use std::time::{Duration, Instant};
 
 use moka::sync::Cache;
+use tokio::sync::Mutex;
 use voltrs::{Result, log};
 
 use super::StorageService;
@@ -12,12 +13,24 @@ use crate::storage::domain::StorageTarget;
 /// A token is reused only while it has this much life left, so a long backup does not outlive it.
 const MIN_LIFE: Duration = Duration::from_secs(30 * 60);
 
-/// Access tokens by target id, with the moment each expires.
-pub struct Tokens(Cache<String, (String, Instant)>);
+/// Access tokens by target id, with the moment each expires. Refreshes run one at a time, so two jobs never
+/// spend the same refresh token of a provider that rotates it.
+pub struct Tokens {
+    cache: Cache<String, (String, Instant)>,
+    refreshing: Mutex<()>,
+}
 
 impl Default for Tokens {
     fn default() -> Self {
-        Self(Cache::builder().max_capacity(10_000).time_to_live(Duration::from_secs(24 * 3600)).build())
+        let cache = Cache::builder().max_capacity(10_000).time_to_live(Duration::from_secs(24 * 3600)).build();
+        Self { cache, refreshing: Mutex::new(()) }
+    }
+}
+
+impl Tokens {
+    fn fresh(&self, target_id: &str) -> Option<String> {
+        let (token, expires) = self.cache.get(target_id)?;
+        (expires.saturating_duration_since(Instant::now()) >= MIN_LIFE).then_some(token)
     }
 }
 
@@ -25,20 +38,24 @@ impl StorageService {
     /// A token with at least half an hour left, refreshed when needed. A refresh token the provider rotates
     /// is sealed and stored again.
     pub(super) async fn access_token(&self, target: &StorageTarget) -> Result<String> {
-        if let Some((token, expires)) = self.access.0.get(&target.id)
-            && expires.saturating_duration_since(Instant::now()) >= MIN_LIFE
-        {
+        if let Some(token) = self.access.fresh(&target.id) {
+            return Ok(token);
+        }
+        let _refreshing = self.access.refreshing.lock().await;
+        if let Some(token) = self.access.fresh(&target.id) {
             return Ok(token);
         }
         let refresh_token = self.secret(target)?;
         let tokens = self.drives.refresh(target.kind, &refresh_token).await?;
+        // The old refresh token is dead once the provider rotates it: a job must not run on a token we failed to keep.
         if let Some(rotated) = tokens.refresh_token.filter(|rotated| *rotated != refresh_token)
             && let Err(error) = self.targets.set_secret(&target.id, &self.sealer.seal(&rotated)?).await
         {
             log::error(&format!("storage {}: cannot keep the rotated token: {}", target.id, error.message()));
+            return Err(error);
         }
         let expires = Instant::now() + tokens.lifetime;
-        self.access.0.insert(target.id.clone(), (tokens.access_token.clone(), expires));
+        self.access.cache.insert(target.id.clone(), (tokens.access_token.clone(), expires));
         Ok(tokens.access_token)
     }
 }

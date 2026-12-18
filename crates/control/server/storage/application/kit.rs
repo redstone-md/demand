@@ -2,7 +2,7 @@
 //! Demand. It holds repository passwords and never any credential of the storage itself.
 
 use serde::Serialize;
-use voltrs::Result;
+use voltrs::{Error, Result};
 
 use super::{StorageService, join};
 use crate::app::now;
@@ -59,7 +59,7 @@ pub struct KitServer {
 impl StorageService {
     /// The kit of `target` for the given servers; servers that back up elsewhere are left out.
     pub async fn recovery_kit(&self, target: &StorageTarget, servers: &[KitServer]) -> Result<RecoveryKit> {
-        let location = self.kit_target(target);
+        let location = self.kit_target(target)?;
         let mut repositories = Vec::new();
         for server in servers {
             let Some(policy) = self.policies.get(&server.id).await? else { continue };
@@ -87,7 +87,8 @@ impl StorageService {
         Ok(self.policies.using(target_id).await?.into_iter().map(|policy| policy.server_id).collect())
     }
 
-    fn kit_target(&self, target: &StorageTarget) -> KitTarget {
+    /// Refuses a Demand storage target while the bucket is not configured: a kit without it could not restore.
+    fn kit_target(&self, target: &StorageTarget) -> Result<KitTarget> {
         let settings = target.settings.clone();
         let mut kit = KitTarget {
             name: target.name.clone(),
@@ -105,13 +106,12 @@ impl StorageService {
             StorageKind::Local => (kit.service, kit.root) = ("fs", settings.path),
             StorageKind::Managed => {
                 (kit.service, kit.root) = ("s3", target.owner_id.clone());
-                if let Some(bucket) = &self.managed {
-                    (kit.endpoint, kit.region) = (bucket.endpoint.clone(), bucket.region.clone());
-                    kit.bucket = bucket.bucket.clone();
-                }
+                let bucket = self.managed.as_ref().ok_or_else(|| Error::bad_request(super::managed::NOT_OFFERED))?;
+                (kit.endpoint, kit.region) = (bucket.endpoint.clone(), bucket.region.clone());
+                kit.bucket = bucket.bucket.clone();
             }
             _ => {}
         }
-        kit
+        Ok(kit)
     }
 }
