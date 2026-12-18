@@ -124,6 +124,7 @@ fn list(dir: &Dir, path: &str) -> Outcome {
 
 fn read(dir: &Dir, path: &str) -> Outcome {
     let relative = entry(path)?;
+    refuse_link(dir, &relative, path)?;
     let file = dir.open(&relative).map_err(|error| explain(path, error))?;
     let meta = file.metadata().map_err(|error| explain(path, error))?;
     if !meta.is_file() {
@@ -146,6 +147,7 @@ fn write(dir: &Dir, path: &str, content: &[u8]) -> Outcome {
     if content.len() > MAX_WRITE {
         return Err(format!("{path} is too large"));
     }
+    refuse_link(dir, &relative, path)?;
     if dir.symlink_metadata(&relative).is_ok_and(|meta| meta.is_dir()) {
         return Err(format!("{path} is a folder"));
     }
@@ -181,6 +183,14 @@ fn delete(dir: &Dir, path: &str) -> Outcome {
     let removed = if meta.is_dir() { dir.remove_dir_all(&relative) } else { dir.remove_file(&relative) };
     removed.map_err(|error| explain(path, error))?;
     Ok(file_reply::Result::Done(true))
+}
+
+/// Links are listed but never followed, even to a file inside the server's directory.
+fn refuse_link(dir: &Dir, relative: &Path, path: &str) -> Result<(), String> {
+    if dir.symlink_metadata(relative).is_ok_and(|meta| meta.is_symlink()) {
+        return Err(format!("{path} is a link; open the file it points to"));
+    }
+    Ok(())
 }
 
 /// Files the agent creates as root would be read-only to the game, so a new entry takes the owner of the
@@ -241,18 +251,24 @@ mod tests {
         std::fs::write(base.join("secret"), "host").unwrap();
         std::os::unix::fs::symlink(base.join("secret"), root.join("link")).unwrap();
         std::os::unix::fs::symlink(&base, root.join("up")).unwrap();
+        std::fs::create_dir(root.join("world")).unwrap();
+        std::fs::write(root.join("world/level"), "game").unwrap();
+        std::os::unix::fs::symlink(root.join("world/level"), root.join("inner")).unwrap();
 
-        for path in ["../secret", "/etc/passwd", "link", "up/secret", "a/../../secret"] {
+        for path in ["../secret", "/etc/passwd", "link", "up/secret", "a/../../secret", "inner"] {
             let read = op(&root, file_request::Op::Read(ReadFile { path: path.into() }));
             assert!(matches!(read, file_reply::Result::Error(_)), "{path} was readable");
         }
         let escape = file_request::Op::Write(WriteFile { path: "up/secret".into(), content: b"game".to_vec() });
         assert!(matches!(op(&root, escape), file_reply::Result::Error(_)));
         assert_eq!(std::fs::read_to_string(base.join("secret")).unwrap(), "host");
+        let through = file_request::Op::Write(WriteFile { path: "inner".into(), content: Vec::new() });
+        assert!(matches!(op(&root, through), file_reply::Result::Error(_)));
+        assert_eq!(std::fs::read_to_string(root.join("world/level")).unwrap(), "game");
 
         let listed = op(&root, file_request::Op::List(ListFiles { path: String::new() }));
         let file_reply::Result::List(list) = listed else { panic!("root listing failed") };
-        assert!(list.entries.iter().all(|entry| entry.kind() == FileKind::Link));
+        assert!(list.entries.iter().all(|entry| entry.kind() == FileKind::Link || entry.name == "world"));
         let folder = op(&root, file_request::Op::MakeFolder(demand_protocol::v1::MakeFolder { path: "new".into() }));
         assert_eq!(folder, file_reply::Result::Done(true));
         std::fs::remove_dir_all(&base).unwrap();

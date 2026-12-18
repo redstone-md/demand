@@ -9,7 +9,7 @@ use crate::app::Notice;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::machines::Machines;
 use crate::servers::Servers;
-use crate::servers::application::{MAX_TEXT, MAX_UPLOAD, clean_name, join};
+use crate::servers::application::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
 
 #[model]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -94,6 +94,8 @@ async fn files(ctx: Ctx) -> Result<FilesPage> {
             error: None,
         },
         Err(error) => {
+            // A refused path is not shown as the current folder.
+            let path = clean_path(&path).unwrap_or_default();
             FolderView { path, entries: Vec::new(), truncated: false, error: Some(error.message().to_owned()) }
         }
     };

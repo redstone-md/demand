@@ -91,7 +91,7 @@ impl ServerService {
             return Err(Error::bad_request("Choose a file."));
         }
         if content.len() > limit {
-            return Err(Error::validation([("file", "The file is too large")]));
+            return Err(Error::bad_request("The file is too large."));
         }
         self.done(server, machines, file_request::Op::Write(WriteFile { path, content })).await
     }
