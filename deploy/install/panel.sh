@@ -54,9 +54,13 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$domain" ] || { usage >&2; die "--domain is required"; }
+# Letters, digits and inner hyphens in each dot-separated label, such as demand.example.com. The case
+# also rejects a newline, which grep would read as two names.
 case "$domain" in
     *[!A-Za-z0-9.-]*) die "--domain takes a host name only, such as demand.example.com" ;;
 esac
+printf '%s\n' "$domain" | grep -Eq '^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$' ||
+    die "--domain takes a host name only, such as demand.example.com"
 [ "$(id -u)" = 0 ] || die "run as root, e.g. curl -fsSL ... | sudo sh -s -- --domain $domain"
 [ -n "$source_url" ] || source_url=$RAW_URL/$ref/deploy
 

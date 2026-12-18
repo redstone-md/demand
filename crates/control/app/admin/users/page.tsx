@@ -23,7 +23,7 @@ export default function UsersPage({ data }: PageProps<"/admin/users">) {
     <>
       <PageHeader title={t("title")} description={t("count", { count: data.total })} />
       <form method="get" className="mb-4 flex max-w-sm gap-2">
-        <Input name="q" defaultValue={data.query} placeholder={t("search")} />
+        <Input name="q" defaultValue={data.query} placeholder={t("search")} aria-label={t("search")} />
         <Button type="submit" variant="outline">
           {t("searchButton")}
         </Button>

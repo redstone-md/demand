@@ -188,6 +188,7 @@ export const en = {
     copy: "Copy",
     copied: "Copied",
     copyFailed: "Copy failed. Select the text and copy it.",
+    close: "Close",
   },
 };
 
