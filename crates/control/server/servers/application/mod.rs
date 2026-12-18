@@ -3,6 +3,7 @@
 
 mod claim;
 mod console;
+mod files;
 mod launch;
 mod settings;
 
@@ -13,6 +14,7 @@ use demand_eggs::Egg;
 use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer, control_message};
 use voltrs::{Error, Result, log};
 
+pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, join};
 pub use settings::{
     DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT, ServerDraft, owner_editable,
     variable_field,
