@@ -8,9 +8,10 @@ mod files;
 mod launch;
 mod properties;
 mod settings;
+mod wake;
 
 use std::collections::{BTreeMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use demand_eggs::Egg;
 use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer, control_message};
@@ -30,17 +31,18 @@ use crate::app::now;
 use crate::auth::domain::{Role, User};
 use crate::machines::application::MachineService;
 use crate::machines::domain::ServerRun;
-use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState, SettingsPart};
+use crate::servers::domain::{BridgeDirectory, Server, ServerPage, ServerRepository, ServerState, SettingsPart};
 
 pub struct ServerService {
     servers: Arc<dyn ServerRepository>,
     /// Servers whose machine is being created.
     placing: Mutex<HashSet<String>>,
+    bridges: OnceLock<Arc<dyn BridgeDirectory>>,
 }
 
 impl ServerService {
     pub fn new(servers: Arc<dyn ServerRepository>) -> Self {
-        Self { servers, placing: Mutex::default() }
+        Self { servers, placing: Mutex::default(), bridges: OnceLock::new() }
     }
 
     pub async fn create(
@@ -245,10 +247,14 @@ impl ServerService {
         }
         match self.servers.port_user(machine_id, general.port).await? {
             Some(user) if user != id => {
-                Err(Error::validation([("port", "Another server on this machine uses this port")]))
+                return Err(Error::validation([("port", "Another server on this machine uses this port")]));
             }
-            _ => Ok(()),
+            _ => {}
         }
+        if self.bridge_port_user(machine_id, general.port).await?.is_some() {
+            return Err(Error::validation([("port", "A bridge on this machine uses this port")]));
+        }
+        Ok(())
     }
 }
 

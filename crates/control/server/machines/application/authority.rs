@@ -1,7 +1,7 @@
 //! The gateway's certificate authority: it signs the gateway's server certificate and one client
 //! certificate per machine. Agents pin it at enrolment, so it needs no public CA or domain name.
 
-use demand_protocol::GATEWAY_SERVER_NAME;
+use demand_protocol::{GATEWAY_SERVER_NAME, bridge_server_name};
 use rcgen::{
     BasicConstraints, CertificateParams, CertificateSigningRequestParams, DnType, ExtendedKeyUsagePurpose, IsCa,
     Issuer, KeyPair, KeyUsagePurpose,
@@ -62,6 +62,22 @@ impl Authority {
         let key = KeyPair::generate().map_err(failed)?;
         let mut params = CertificateParams::new(vec![GATEWAY_SERVER_NAME.to_owned()]).map_err(failed)?;
         params.distinguished_name.push(DnType::CommonName, GATEWAY_SERVER_NAME);
+        params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
+        validity(&mut params, Duration::days(SERVER_DAYS));
+        let certificate = params.signed_by(&key, &self.issuer).map_err(failed)?;
+        Ok(Identity {
+            certificate_pem: format!("{}{}", certificate.pem(), self.certificate_pem),
+            key_pem: key.serialize_pem(),
+        })
+    }
+
+    /// A fresh server certificate for the tunnel listener of bridge machine `id`. Game hosts check its
+    /// name, so a certificate of one bridge cannot stand in for another.
+    pub fn bridge_identity(&self, id: &str) -> Result<Identity> {
+        let name = bridge_server_name(id);
+        let key = KeyPair::generate().map_err(failed)?;
+        let mut params = CertificateParams::new(vec![name.clone()]).map_err(failed)?;
+        params.distinguished_name.push(DnType::CommonName, name);
         params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
         validity(&mut params, Duration::days(SERVER_DAYS));
         let certificate = params.signed_by(&key, &self.issuer).map_err(failed)?;

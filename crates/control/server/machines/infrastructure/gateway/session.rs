@@ -15,7 +15,7 @@ use tonic::{Request, Response, Status, Streaming};
 use voltrs::{StatusCode, log};
 
 use crate::machines::application::{Attached, HEARTBEAT_SECONDS, Heartbeat, MachineService, REMOVED};
-use crate::machines::domain::{MachineFacts, MachineRuntime, ProcessUsage};
+use crate::machines::domain::{BridgeTraffic, MachineFacts, MachineRuntime, ProcessUsage};
 
 /// How long a new connection may take to say Hello.
 const HELLO_WAIT: Duration = Duration::from_secs(10);
@@ -74,6 +74,7 @@ impl gateway_server::Gateway for Gateway {
         let welcome = Welcome { machine_id: machine.id.clone(), heartbeat_seconds: HEARTBEAT_SECONDS };
         let _ = outbound.send(Ok(ControlMessage { body: Some(control_message::Body::Welcome(welcome)) })).await;
         self.service.deliver_queued(&machine.id).await;
+        self.service.ready(&machine.id);
         tokio::spawn(session(self.service.clone(), machine.id, attached, inbound, outbound));
         Ok(Response::new(Box::pin(ReceiverStream::new(receiver))))
     }
@@ -121,6 +122,9 @@ async fn session(
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::BackupUpdate(update)) })) => {
                     service.backup_answered(&id, update);
                 }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::WakeRequest(wake)) })) => {
+                    service.wake_requested(&id, &wake.server_id);
+                }
                 Ok(Some(_)) => {}
                 _ => break,
             },
@@ -132,7 +136,14 @@ async fn session(
 }
 
 fn heartbeat(beat: demand_protocol::v1::Heartbeat) -> Heartbeat {
+    let bridge_traffic = beat.bridge_traffic.map(|traffic| BridgeTraffic {
+        links: traffic.links,
+        streams: traffic.streams,
+        bytes_sent: traffic.bytes_sent,
+        bytes_received: traffic.bytes_received,
+    });
     Heartbeat {
+        bridge_traffic,
         memory_available_bytes: beat.memory_available_bytes,
         disk_available_bytes: beat.disk_available_bytes,
         load: beat.load,

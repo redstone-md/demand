@@ -23,6 +23,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
+use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_protocol::v1::{ConsoleOutput, ServerPhase, ServerSpec, ServerStatus, agent_message};
 use futures_util::StreamExt;
 use tokio::sync::mpsc;
@@ -67,6 +68,8 @@ struct Inner {
     updates: mpsc::UnboundedSender<agent_message::Body>,
     /// Console lines; bounded, since a new session gets the kept lines instead of a backlog.
     console: mpsc::Sender<ConsoleOutput>,
+    /// Game ports behind a bridge that sends PROXY headers; the player counter sends one too.
+    proxied: ProxiedPorts,
 }
 
 /// What the supervisor reports, for the gateway session.
@@ -77,7 +80,7 @@ pub struct Feeds {
 
 impl Supervisor {
     /// Connects to the runtime and adopts servers that were running before the agent started.
-    pub async fn new(data_dir: &Path) -> (Self, Feeds) {
+    pub async fn new(data_dir: &Path, proxied: ProxiedPorts) -> (Self, Feeds) {
         let (updates, receiver) = mpsc::unbounded_channel();
         let (console, console_receiver) = mpsc::channel(CONSOLE_BACKLOG);
         let runtime = DockerRuntime::connect().await;
@@ -97,6 +100,7 @@ impl Supervisor {
             output: Mutex::default(),
             updates,
             console,
+            proxied,
         };
         let supervisor = Self { inner: Arc::new(inner) };
         supervisor.adopt().await;

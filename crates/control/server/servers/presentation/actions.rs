@@ -9,6 +9,7 @@ use voltrs::prelude::*;
 
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::bridges::Bridges;
 use crate::games::Games;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
@@ -111,7 +112,9 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         idle_after: input.idle_after,
     };
     let machines = &ctx.state::<Machines>().service;
+    let previous_host = server.machine_id.clone();
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
+    ctx.state::<Bridges>().service.server_changed(&server.id, previous_host.as_deref()).await?;
     crate::domains::presentation::refresh_later(&ctx, &server.id);
     saved(&ctx, &server)
 }
@@ -129,6 +132,10 @@ async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
     let viewer = current_user(&ctx)?;
     let server = service.visible(&viewer, &input.id).await?;
     service.delete(&viewer, &server, &ctx.state::<Machines>().service).await?;
+    // The server is gone either way; a bridge left behind only keeps its port until the next change.
+    if let Err(error) = ctx.state::<Bridges>().service.forget(&server.id, server.machine_id.as_deref()).await {
+        voltrs::log::warn(&format!("server {}: bridge kept: {}", server.id, error.message()));
+    }
     if let Some(storage) = &ctx.state::<Storage>().service {
         // The server is already gone, so the delete stands; a row left behind is logged for the operator.
         if let Err(error) = storage.forget_server(&server.id).await {

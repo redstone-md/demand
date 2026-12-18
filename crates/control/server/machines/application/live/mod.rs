@@ -17,7 +17,7 @@ use tonic::Status;
 use crate::app::now_ms;
 use crate::machines::application::console::{ConsoleLog, ConsoleSlice};
 use crate::machines::domain::{
-    ConsoleEvent, ConsoleLine, MachineFacts, Players, ProcessUsage, RunPhase, Sample, ServerRun,
+    BridgeTraffic, ConsoleEvent, ConsoleLine, MachineFacts, Players, ProcessUsage, RunPhase, Sample, ServerRun,
 };
 
 /// One heartbeat's figures.
@@ -30,6 +30,8 @@ pub struct Heartbeat {
     /// Share of all CPUs, 0 to 1.
     pub cpu: f32,
     pub processes: Vec<ProcessUsage>,
+    /// Present on machines that serve a bridge.
+    pub bridge_traffic: Option<BridgeTraffic>,
 }
 
 /// A connection and what its machine last reported.

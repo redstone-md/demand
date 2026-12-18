@@ -4,7 +4,7 @@ use voltrs::prelude::*;
 
 use crate::app::now;
 use crate::machines::application::MachineState;
-use crate::machines::domain::{EnrolmentToken, MachineFacts, ProcessUsage};
+use crate::machines::domain::{BridgeTraffic, EnrolmentToken, MachineFacts, ProcessUsage};
 
 #[model]
 pub struct MachineView {
@@ -26,6 +26,10 @@ pub struct MachineView {
     pub processes: Vec<ProcessUsage>,
     /// Seconds since the machine booted, while connected.
     pub uptime_seconds: Option<i64>,
+    /// How many servers this machine is the bridge of.
+    pub bridge_for: u32,
+    /// What its links to game machines carry, from the last heartbeat, while it serves a bridge.
+    pub bridge_traffic: Option<BridgeTraffic>,
 }
 
 impl From<MachineState> for MachineView {
@@ -48,8 +52,10 @@ impl From<MachineState> for MachineView {
             disk_available_bytes: last.as_ref().map(|beat| beat.disk_available_bytes),
             load: last.as_ref().map(|beat| beat.load),
             cpu: last.as_ref().map(|beat| beat.cpu),
+            bridge_traffic: last.as_ref().and_then(|beat| beat.bridge_traffic),
             processes: last.map(|beat| beat.processes).unwrap_or_default(),
             uptime_seconds,
+            bridge_for: 0,
         }
     }
 }

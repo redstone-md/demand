@@ -77,6 +77,9 @@ impl MachineService {
         };
         let detail = status.detail.chars().take(MAX_DETAIL).collect();
         let before = self.live.server(id, serial, &status.id, Some(ServerRun { phase, detail }));
+        if before.as_ref().is_none_or(|run| run.phase != phase) {
+            self.phase_changed(id, &status.id);
+        }
         let Some(before) = before.map(|run| run.phase) else { return };
         let stopped = matches!(phase, RunPhase::Offline | RunPhase::Failed)
             && !matches!(before, RunPhase::Offline | RunPhase::Failed);

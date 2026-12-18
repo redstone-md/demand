@@ -47,8 +47,9 @@ HTTP and cannot pass Cloudflare's proxy.
 `ServerService::public_address` in the servers domain is the one place that
 says where players reach a server. Today it is the address the machine's agent
 connects to the gateway from (`LiveStatus.address`), with the server's port;
-its host is `None` while the machine is offline. Bridges answer first for
-servers behind one, with the bridge's address and port.
+its host is `None` while the machine is offline. For a server behind a
+[bridge](bridges.md) it is the bridge's port and the bridge's public host, or
+else the IP its machine connects from, so the records point at the bridge.
 
 Only global unicast addresses are published. Private, loopback, link-local,
 carrier-grade NAT, documentation, multicast and reserved ranges set the domain
@@ -67,6 +68,7 @@ endpoint.
 |---|---|
 | Saving the Domain field | that server, at once |
 | Saving the server's settings (machine, port) | that server, after the response |
+| Saving or turning off the server's bridge | that server, after the response |
 | Deleting the server | its records are deleted after the response |
 | Every 15 s | servers whose public address differs from the one last applied: an automatic machine created at the first start, a woken cloud machine with a new IP |
 | At start and every 5 min | every server, compared with the provider, which puts back records edited by hand and retries errors |

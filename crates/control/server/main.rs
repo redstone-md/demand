@@ -2,6 +2,7 @@
 
 mod app;
 mod auth;
+mod bridges;
 mod cache;
 mod clouds;
 mod config;

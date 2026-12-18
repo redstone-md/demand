@@ -15,6 +15,7 @@ import { HistorySection } from "@/components/machines/history-section";
 import { MetricTile } from "@/components/machines/metric-tile";
 import { OsIcon } from "@/components/machines/os-icon";
 import { ProcessList } from "@/components/machines/process-list";
+import { BridgeBadge } from "@/components/machines/bridge-badge";
 import { MachineStatus } from "@/components/machines/status-badge";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="truncate text-2xl font-semibold tracking-tight">{machine.name}</h1>
             <MachineStatus online={machine.online} />
+            <BridgeBadge count={machine.bridgeFor} traffic={machine.bridgeTraffic} />
           </div>
           <p className="truncate text-sm text-muted-foreground">
             {connected ? [facts.hostname, facts.os, facts.arch].filter(Boolean).join(" · ") : machines("waiting")}

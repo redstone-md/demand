@@ -2,7 +2,7 @@
 
 mod address;
 
-pub use address::PublicAddress;
+pub use address::{BridgeDirectory, PublicAddress};
 
 use async_trait::async_trait;
 use voltrs::prelude::*;
