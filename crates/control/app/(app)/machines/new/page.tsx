@@ -35,9 +35,12 @@ export default function AddMachinePage({ data }: PageProps<"/machines/new">) {
           {t("resultText", { time: formatMoment(output.expiresAt, locale) })}
         </p>
       </div>
-      <CommandBlock command={output.command} />
+      <p className="text-sm text-muted-foreground">{t("oneLine")}</p>
+      <CommandBlock command={output.install} label={t("copyInstall")} />
+      <p className="text-sm text-muted-foreground">{t("manual")}</p>
+      <CommandBlock command={output.command} label={t("copyJoin")} />
       <p className="text-sm text-muted-foreground">{t("then")}</p>
-      <CommandBlock command={RUN_COMMAND} />
+      <CommandBlock command={RUN_COMMAND} label={t("copyRun")} />
       <Button asChild variant="outline" className="justify-self-start">
         <Link href="/machines">{t("done")}</Link>
       </Button>

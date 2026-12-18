@@ -53,18 +53,31 @@ Demand запускает игровые и голосовые серверы т
 
 ## Быстрый старт
 
+### На сервере с доменом
+
+Направьте домен на сервер, откройте порты 80, 443 и 8443, затем:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/panel.sh \
+  | sudo sh -s -- --domain demand.example.com
+```
+
+Скрипт ставит панель через Docker Compose и Caddy с HTTPS. Зарегистрируйтесь
+на `https://demand.example.com` (первый аккаунт становится администратором),
+откройте «Машины» → «Добавить машину» и выполните показанную команду на каждой
+машине, где будут работать игры.
+
 ### Docker Compose
 
 ```bash
 git clone https://github.com/redstone-md/demand.git
 cd demand/deploy
 cp .env.example .env    # в VOLT_SECRET вставьте вывод openssl rand -base64 48
-docker compose build    # образы пока не опубликованы
 docker compose up -d
 ```
 
-Откройте http://localhost:8080. Агент, PostgreSQL и Unraid описаны в
-[docs/deployment.md](docs/deployment.md).
+Откройте http://localhost:8080. HTTPS, агенты, PostgreSQL, Unraid и релизы
+описаны в [docs/deployment.md](docs/deployment.md).
 
 ### Из исходников
 

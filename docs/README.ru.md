@@ -11,7 +11,7 @@
 | [frontend.md](frontend.md) | тема, языки, оболочка приложения, источники UI |
 | [architecture.md](architecture.md) | компоненты, структура репозитория, связь между частями, бюджет ресурсов |
 | [editions.md](editions.md) | self-hosted и SaaS: что входит в каждую редакцию |
-| [deployment.md](deployment.md) | сборки, установка в один клик (Unraid, TrueNAS, CasaOS, Umbrel, Proxmox), CI |
+| [deployment.md](deployment.md) | установка панели и агента одной командой, Docker Compose, Unraid, обновление, бэкапы, выпуск релиза |
 | [roadmap.md](roadmap.md) | этапы разработки |
 | [domains/games.md](domains/games.md) | eggs, overlay, подсчёт игроков, голосовые серверы |
 | [domains/servers.md](domains/servers.md) | серверы, библиотеки, расчёт ресурсов, смена игры |

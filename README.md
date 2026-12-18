@@ -51,18 +51,31 @@ from the server's page. The edge comes next, following the
 
 ## Quick start
 
+### On a server with a domain
+
+Point the domain at the server, open ports 80, 443 and 8443, then:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/panel.sh \
+  | sudo sh -s -- --domain demand.example.com
+```
+
+It installs the panel with Docker Compose and Caddy for HTTPS. Sign up at
+`https://demand.example.com` (the first account is the admin), open
+Machines → Add machine and run the command it shows on each machine that
+runs games.
+
 ### Docker Compose
 
 ```bash
 git clone https://github.com/redstone-md/demand.git
 cd demand/deploy
 cp .env.example .env    # set VOLT_SECRET to: openssl rand -base64 48
-docker compose build    # the images are not published yet
 docker compose up -d
 ```
 
-Open http://localhost:8080. The agent, PostgreSQL and Unraid are covered in
-[docs/deployment.md](docs/deployment.md).
+Open http://localhost:8080. HTTPS, agents, PostgreSQL, Unraid and releases
+are covered in [docs/deployment.md](docs/deployment.md).
 
 ### From source
 

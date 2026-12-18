@@ -14,6 +14,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked -p demand-agent \
  && cp target/release/demand-agent /demand-agent
 
+# `--target binary --output type=local,dest=out` extracts the static binary; CI attaches it to releases.
+FROM scratch AS binary
+COPY --from=build /demand-agent /demand-agent
+
 FROM ${RUNTIME_IMAGE}
 COPY --from=build /demand-agent /usr/local/bin/demand-agent
 COPY --chmod=755 deploy/docker/agent-entrypoint.sh /usr/local/bin/entrypoint
@@ -21,6 +25,7 @@ COPY --chmod=755 deploy/docker/agent-entrypoint.sh /usr/local/bin/entrypoint
 # the same path on the host and in the container.
 ENV DEMAND_AGENT_STATE=/var/lib/demand-agent \
     DEMAND_AGENT_DATA=/var/lib/demand-agent
-# Root, because the Docker socket is root-equivalent anyway and its group id differs per host.
+# Root: the agent hands game folders to the game user with chown, the Docker socket is root-equivalent
+# anyway and its group id differs per host.
 ENTRYPOINT ["/usr/local/bin/entrypoint"]
 CMD ["run"]

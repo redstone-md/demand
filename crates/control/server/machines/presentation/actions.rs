@@ -20,6 +20,8 @@ pub struct AddMachine {
 #[model]
 pub struct JoinCommand {
     pub message: String,
+    /// Installs the agent, joins and starts the service in one line.
+    pub install: String,
     pub command: String,
     pub expires_at: i64,
 }
@@ -50,6 +52,7 @@ async fn add_machine(ctx: Ctx, input: AddMachine) -> Result<JoinCommand> {
     ctx.revalidate_path("/machines");
     Ok(JoinCommand {
         message: format!("Run this on {} as root.", issued.token.name),
+        install: issued.install_command(),
         command: issued.command,
         expires_at: issued.token.expires_at,
     })

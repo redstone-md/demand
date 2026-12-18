@@ -58,8 +58,9 @@ VOLT_SECRET="$(openssl rand -base64 48)" npm run start
 `npm run build` compiles the Rust server in release mode and writes the
 binary to `target/release/demand` at the repository root.
 
-To run it in Docker instead, see [deployment.md](deployment.md): the images
-are built from `deploy/docker/` and started with `deploy/compose.yaml`.
+To run it in Docker instead, see [deployment.md](deployment.md): releases
+publish the images built from `deploy/docker/`, and `deploy/compose.yaml`
+starts them.
 
 ## Layout of the control plane
 
