@@ -1905,7 +1905,9 @@ dependencies = [
  "sha2 0.10.9",
  "sysinfo",
  "tokio",
+ "tokio-rustls",
  "tokio-stream",
+ "tokio-yamux",
  "tonic",
  "tower",
 ]
@@ -7633,6 +7635,20 @@ dependencies = [
  "libc",
  "pin-project-lite",
  "tokio",
+]
+
+[[package]]
+name = "tokio-yamux"
+version = "0.3.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "873dfce4673520264885b93f8a1e9a9a033f9912e0de866351ed9fae796baba7"
+dependencies = [
+ "bytes",
+ "futures",
+ "log",
+ "tokio",
+ "tokio-util",
+ "web-time",
 ]
 
 [[package]]
