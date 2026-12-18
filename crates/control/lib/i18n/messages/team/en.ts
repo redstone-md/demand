@@ -80,7 +80,8 @@ export const teamEn = {
     existing: "{email} already has an account. Sign in to accept the invite.",
     signIn: "Sign in",
     signedInAs: "You are signed in as {email}.",
-    otherAccount: "The invite was sent to {email}; it will be added to the account you are signed in with.",
+    wrongAccount: "This invite is for {email}; sign in with that account to accept it.",
+    switchAccount: "Sign out and continue",
     accept: "Accept invite",
   },
 };

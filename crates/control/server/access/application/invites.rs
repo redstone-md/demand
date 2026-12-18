@@ -89,6 +89,11 @@ impl AccessService {
         if invite.grantor_id == user.id {
             return Err(Error::bad_request("This invite is for your own Demand. Send it to the person you invited."));
         }
+        // The link may have been forwarded or leaked: only the invited address can use it.
+        if !invite.is_for(&user.email) {
+            let to = invite.masked_email();
+            return Err(Error::forbidden(format!("This invite is for {to}; sign in with that account.")));
+        }
         let invite = self.invites.take(&invite.token_hash).await?.ok_or_else(|| Error::bad_request(INVALID))?;
         let at = now();
         let grant = Grant {

@@ -71,3 +71,22 @@ pub struct Invite {
     pub created_at: i64,
     pub expires_at: i64,
 }
+
+impl Invite {
+    /// Whether the invite was sent to `email`, compared the way addresses are stored.
+    pub fn is_for(&self, email: &str) -> bool {
+        email.trim().to_lowercase() == self.email
+    }
+
+    /// The address with only its first letter and domain shown, for telling a different account that the
+    /// link is not theirs without giving the whole address away.
+    pub fn masked_email(&self) -> String {
+        match self.email.split_once('@') {
+            Some((local, domain)) => {
+                let first: String = local.chars().take(1).collect();
+                format!("{first}…@{domain}")
+            }
+            None => "another address".to_owned(),
+        }
+    }
+}

@@ -1,4 +1,4 @@
-import { acceptInvite, registerWithInvite, type PageProps } from "@volt/api";
+import { acceptInvite, registerWithInvite, signOut, type PageProps } from "@volt/api";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
@@ -36,12 +36,16 @@ export default function InvitePage({ data }: PageProps<"/invite">) {
       {data.viewer ? (
         <div className="space-y-4">
           <p className="text-sm">{t("signedInAs", { email: data.viewer.email })}</p>
-          {data.viewer.email.toLowerCase() !== invite.email.toLowerCase() && (
-            <p className="rounded-md border p-3 text-sm text-muted-foreground">
-              {t("otherAccount", { email: invite.email })}
-            </p>
+          {invite.wrongAccount ? (
+            <>
+              <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm">
+                {t("wrongAccount", { email: invite.email })}
+              </p>
+              <ActionForm action={signOut} hidden={{ next: here }} block submit={t("switchAccount")} />
+            </>
+          ) : (
+            <ActionForm action={acceptInvite} hidden={{ token: data.token }} block submit={t("accept")} />
           )}
-          <ActionForm action={acceptInvite} hidden={{ token: data.token }} block submit={t("accept")} />
         </div>
       ) : data.accountExists ? (
         <div className="space-y-4">

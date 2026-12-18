@@ -47,8 +47,10 @@ Team page with a preset or custom permissions and a server scope.
   email already verified, and the grant is attached.
 - If the address already has an account, the page asks to sign in and returns
   to the invite to accept it.
-- A signed-in visitor accepts the invite into the account they are signed in
-  with. The link is a bearer link: the address does not have to match.
+- An invite is bound to its address. A visitor signed in with another account
+  sees the address masked (`f…@example.com`) and is offered to sign out and
+  continue; accepting is refused. OAuth through an invite link creates an
+  account only when the provider's verified email is the invited one.
 
 Accepting a second invite from the same owner replaces the earlier grant.
 
@@ -60,13 +62,13 @@ Accepting a second invite from the same owner replaces the earlier grant.
 | `server.power` | start and stop |
 | `server.console` | read the console and send commands |
 | `server.files` | files, plugins and mods |
-| `server.settings` | settings, game variables, `server.properties`, bridge |
+| `server.settings` | settings, game variables, `server.properties`, bridge, the server's domain |
 | `server.backups` | back up and restore |
 | `server.create_delete` | create servers in the owner's account and delete them |
 | `machines.manage` | add, remove and see the owner's machines |
 | `clouds.manage` | cloud keys, budgets and cloud machines |
 | `storage.manage` | storage targets and drives |
-| `domains.manage` | the owner's domains |
+| `domains.manage` | the owner's DNS zones: connect, replace the token, remove |
 | `members.manage` | invite, edit and remove the owner's members |
 
 Any server permission includes `server.view`. A grant's scope is all servers,
@@ -117,13 +119,12 @@ so a removed or changed grant applies on the next request.
 - Bridge wake, the agent gateway and background tasks run as the system and do
   not use grants.
 
-Actions on someone else's server (power, settings, files, backups, restores)
+Actions on someone else's server (power, settings, domain, files, backups, restores)
 are written to the server's console log with the member's name.
 
 ## Limits
 
 - Spending on the Clouds page is the viewer's own.
-- `domains.manage` has nothing to guard until domains ship.
 - The admin's server list shows their own and shared servers; other servers
   open by URL.
 - Plugin installs are not written to the console log.

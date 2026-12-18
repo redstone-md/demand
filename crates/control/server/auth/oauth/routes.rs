@@ -86,8 +86,10 @@ async fn finish(ctx: &Ctx, pending: Option<Pending>) -> Result<String> {
         return Ok("/settings".into());
     }
     let access = &ctx.state::<Access>().service;
+    // An invite opens registration only for the address it was sent to.
+    let email = profile.email.as_deref().filter(|_| profile.email_verified).unwrap_or_default();
     let invited = match &pending.invite {
-        Some(token) => access.preview(token).await?.is_some(),
+        Some(token) => access.preview(token).await?.is_some_and(|(invite, _)| invite.is_for(email)),
         None => false,
     };
     let may_register = invited || auth.accounts.may_register().await?;

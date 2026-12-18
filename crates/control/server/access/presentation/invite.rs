@@ -17,7 +17,10 @@ const AFTER: &str = "/servers";
 #[model]
 pub struct InviteSummary {
     pub owner_name: String,
+    /// The invited address; masked when another account is signed in.
     pub email: String,
+    /// Whether the signed-in account is not the invited one, which cannot accept it.
+    pub wrong_account: bool,
     pub rights: RightsView,
     pub expires_at: i64,
 }
@@ -54,9 +57,11 @@ async fn invite_page(ctx: Ctx) -> Result<InvitePage> {
     let (invite, account_exists) = match ctx.state::<Access>().service.preview(&token).await? {
         Some((invite, owner)) => {
             let exists = auth.accounts.by_email(&invite.email).await?.is_some();
+            let wrong_account = viewer.as_ref().is_some_and(|viewer| !invite.is_for(&viewer.email));
             let summary = InviteSummary {
                 owner_name: owner.name,
-                email: invite.email,
+                email: if wrong_account { invite.masked_email() } else { invite.email.clone() },
+                wrong_account,
                 rights: invite.rights.into(),
                 expires_at: invite.expires_at,
             };

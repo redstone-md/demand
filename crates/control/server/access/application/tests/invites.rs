@@ -1,4 +1,5 @@
-//! Invite links: registering, attaching, single use, expiry, revocation and invite-only sign-up.
+//! Invite links: registering, attaching, binding to the address, single use, expiry, revocation and
+//! invite-only sign-up.
 
 use super::{World, preset_rights, token};
 use crate::access::domain::{Capability, Preset};
@@ -37,17 +38,31 @@ async fn an_invite_link_works_once_expires_and_can_be_revoked() {
 
     let used = world.invite(&owner, &owner, "first@example.com", preset_rights(Preset::Player)).await.unwrap();
     world.access.accept(token(&used), &first).await.unwrap();
-    assert!(world.access.accept(token(&used), &second).await.is_err(), "a second use");
+    assert!(world.access.accept(token(&used), &first).await.is_err(), "a second use");
 
-    let expired = world.invite(&owner, &owner, "late@example.com", preset_rights(Preset::Player)).await.unwrap();
+    let expired = world.invite(&owner, &owner, "second@example.com", preset_rights(Preset::Player)).await.unwrap();
     world.stores.invites.rotate(&expired.invite.id, &digest(token(&expired)), 0).await.unwrap();
     assert!(world.access.preview(token(&expired)).await.unwrap().is_none());
     assert!(world.access.accept(token(&expired), &second).await.is_err(), "an expired link");
 
-    let revoked = world.invite(&owner, &owner, "gone@example.com", preset_rights(Preset::Player)).await.unwrap();
+    let revoked = world.invite(&owner, &owner, "second@example.com", preset_rights(Preset::Player)).await.unwrap();
     world.access.revoke(&world.actor(&owner).await, &revoked.invite.id).await.unwrap();
     assert!(world.access.accept(token(&revoked), &second).await.is_err(), "a revoked link");
     assert!(world.actor(&second).await.grant_from(&owner.id).is_none());
+}
+
+#[tokio::test]
+async fn another_signed_in_account_cannot_accept_an_invite() {
+    let world = World::new().await;
+    let owner = world.user("Owner").await;
+    let (invited, other) = (world.user("Invited").await, world.user("Other").await);
+    let issued = world.invite(&owner, &owner, &invited.email, preset_rights(Preset::Admin)).await.unwrap();
+    let refused = world.access.accept(token(&issued), &other).await.unwrap_err();
+    assert_eq!(refused.status(), voltrs::StatusCode::FORBIDDEN);
+    assert!(refused.message().contains("i…@example.com"), "{}", refused.message());
+    assert!(world.actor(&other).await.grant_from(&owner.id).is_none());
+    // The refusal does not spend the link: the invited account still accepts it.
+    world.access.accept(token(&issued), &invited).await.unwrap();
 }
 
 #[tokio::test]

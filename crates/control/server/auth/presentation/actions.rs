@@ -51,12 +51,18 @@ async fn sign_in(ctx: Ctx, input: SignIn) -> Result<()> {
     start_session(&ctx, &user, input.next.as_deref()).await
 }
 
+#[model]
+pub struct SignOut {
+    /// Local path to open after signing out, such as an invite meant for another account.
+    pub next: Option<String>,
+}
+
 #[action(guard = signed_in)]
-async fn sign_out(ctx: Ctx) -> Result<()> {
+async fn sign_out(ctx: Ctx, input: SignOut) -> Result<()> {
     let (user, session) = (current_user(&ctx)?, current_session(&ctx)?);
     ctx.state::<Auth>().sessions.revoke(&user, &session.id).await?;
     SessionCookie::clear(&ctx);
-    Err(redirect("/"))
+    Err(redirect(local_path(input.next.as_deref(), "/")))
 }
 
 #[action]
