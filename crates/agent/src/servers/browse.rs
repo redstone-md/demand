@@ -11,8 +11,11 @@ use std::time::UNIX_EPOCH;
 
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, Metadata};
-use demand_protocol::v1::{FileContent, FileEntry, FileKind, FileList, file_reply, file_request};
+use demand_protocol::v1::{
+    FileContent, FileEntry, FileKind, FileList, FileReply, FileRequest, agent_message, file_reply, file_request,
+};
 
+use super::Supervisor;
 use super::docker::CONTAINER_USER;
 
 /// Larger files cannot be opened in the browser's editor.
@@ -24,6 +27,22 @@ const MAX_PATH: usize = 4096;
 const MAX_ENTRIES: usize = 5000;
 
 type Outcome = Result<file_reply::Result, String>;
+
+impl Supervisor {
+    /// Runs one file manager operation in the server's data directory and sends the answer back.
+    pub fn file(&self, request: FileRequest) {
+        let supervisor = self.clone();
+        tokio::task::spawn_blocking(move || {
+            let result = match (supervisor.data(&request.server_id), request.op) {
+                (Ok(data), Some(op)) => run(&data, op),
+                (Err(error), _) => file_reply::Result::Error(format!("{error:#}")),
+                (_, None) => file_reply::Result::Error("unknown file operation".into()),
+            };
+            let reply = FileReply { request_id: request.request_id, result: Some(result) };
+            let _ = supervisor.inner.updates.send(agent_message::Body::FileReply(reply));
+        });
+    }
+}
 
 /// Runs one operation inside `root`; failures come back as a message for the user.
 pub fn run(root: &Path, op: file_request::Op) -> file_reply::Result {
