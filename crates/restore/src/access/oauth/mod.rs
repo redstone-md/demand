@@ -23,15 +23,21 @@ pub fn access_token(service: &str, credentials: &Credentials, prompter: &Prompte
         return Ok(token.clone());
     }
     let provider = Provider::find(service).with_context(|| format!("no sign-in for `{service}`"))?;
-    let client_id = match credentials.client_id.clone().or_else(|| provider.env("CLIENT_ID")) {
-        Some(id) => id,
-        None => prompter.text(
-            "OAuth client id of the desktop app",
-            None,
-            &format!("--client-id, DEMAND_RESTORE_{}_CLIENT_ID or --access-token", provider.env_prefix),
-        )?,
+    let given_secret = || credentials.client_secret.clone().or_else(|| provider.env("CLIENT_SECRET"));
+    let given = credentials.client_id.clone().or_else(|| provider.env("CLIENT_ID"));
+    let (client_id, client_secret) = match (given, provider.builtin) {
+        (Some(id), _) => (id, given_secret()),
+        // The panel's built-in client: Drive's per-app scope lets only it see the folders the panel wrote.
+        (None, Some(client)) => (client.client_id.to_owned(), Some(client.client_secret.to_owned())),
+        (None, None) => {
+            let id = prompter.text(
+                "OAuth client id of the desktop app",
+                None,
+                &format!("--client-id, DEMAND_RESTORE_{}_CLIENT_ID or --access-token", provider.env_prefix),
+            )?;
+            (id, given_secret())
+        }
     };
-    let client_secret = credentials.client_secret.clone().or_else(|| provider.env("CLIENT_SECRET"));
     SignIn { provider, client_id, client_secret }.run(credentials.redirect_port)
 }
 

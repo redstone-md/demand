@@ -9,7 +9,7 @@ use oauth2::{
 };
 use voltrs::{Error, Result};
 
-use super::providers::{DriveApp, offline_params, scopes};
+use super::providers::{DriveApp, LOOPBACK_ORIGIN, Return, offline_params, scopes};
 use crate::app::ResultExt;
 use crate::storage::domain::StorageKind;
 
@@ -54,12 +54,22 @@ impl DriveApps {
     }
 
     pub fn enabled(&self, kind: StorageKind) -> bool {
-        self.apps.iter().any(|app| app.kind == kind)
+        self.app(kind).is_some()
     }
 
-    /// `<APP_URL>/storage/oauth/<drive>/callback`, as registered with the provider.
+    /// How the drive's answer comes back; `None` when the drive has no app here.
+    pub fn returns(&self, kind: StorageKind) -> Option<Return> {
+        self.app(kind).map(|app| app.returns)
+    }
+
+    /// `<APP_URL>/storage/oauth/<drive>/callback`, as registered with the provider, or the same path on the
+    /// loopback origin for a built-in desktop client.
     pub fn redirect_uri(&self, kind: StorageKind) -> String {
-        format!("{}/storage/oauth/{}/callback", self.app_url, kind.as_str())
+        let origin = match self.returns(kind) {
+            Some(Return::Paste) => LOOPBACK_ORIGIN,
+            _ => self.app_url.as_str(),
+        };
+        format!("{origin}/storage/oauth/{}/callback", kind.as_str())
     }
 
     pub fn authorize(&self, kind: StorageKind) -> Result<Authorization> {
@@ -104,15 +114,19 @@ impl DriveApps {
         Ok(tokens(&answer))
     }
 
+    fn app(&self, kind: StorageKind) -> Option<&DriveApp> {
+        self.apps.iter().find(|app| app.kind == kind)
+    }
+
     fn client(&self, kind: StorageKind) -> Result<Client> {
-        let app = self.apps.iter().find(|app| app.kind == kind).ok_or_else(|| Error::bad_request(DISABLED))?;
+        let app = self.app(kind).ok_or_else(|| Error::bad_request(DISABLED))?;
         // Every drive accepts the secret in the body; Microsoft does not take HTTP Basic for all app types.
         Ok(BasicClient::new(ClientId::new(app.credentials.client_id.clone()))
             .set_client_secret(ClientSecret::new(app.credentials.client_secret.clone()))
             .set_auth_type(AuthType::RequestBody)
             .set_auth_uri(AuthUrl::new(app.auth_url.clone()).or_internal("invalid auth URL")?)
             .set_token_uri(TokenUrl::new(app.token_url.clone()).or_internal("invalid token URL")?)
-            .set_redirect_uri(RedirectUrl::new(self.redirect_uri(kind)).or_internal("invalid APP_URL")?))
+            .set_redirect_uri(RedirectUrl::new(self.redirect_uri(kind)).or_internal("invalid redirect URI")?))
     }
 }
 

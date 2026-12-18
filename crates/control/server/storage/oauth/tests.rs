@@ -3,7 +3,7 @@
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-use super::{DriveApp, DriveApps};
+use super::{DriveApp, DriveApps, Return};
 use crate::config::OAuthCredentials;
 use crate::storage::domain::StorageKind;
 
@@ -92,4 +92,22 @@ async fn a_drive_without_a_refresh_token_is_not_connected() {
     let (url, _server) = token_endpoint(vec![r#"{"access_token":"brief","token_type":"bearer"}"#]).await;
     let error = apps(url).exchange(StorageKind::Dropbox, "code".into(), "verifier".into()).await.unwrap_err();
     assert!(error.message().contains("no lasting access"));
+}
+
+#[test]
+fn google_drive_falls_back_to_the_built_in_client_and_its_loopback_redirect() {
+    let builtin = DriveApp::choose(StorageKind::Gdrive, None).expect("a built-in client");
+    assert_eq!(builtin.returns, Return::Paste);
+    assert_eq!(builtin.credentials.client_id, demand_oauth_clients::GDRIVE.client_id);
+    let apps = DriveApps::new(vec![builtin], "https://panel.example");
+    assert_eq!(apps.redirect_uri(StorageKind::Gdrive), "http://127.0.0.1:47913/storage/oauth/gdrive/callback");
+
+    let own = OAuthCredentials { client_id: "web".into(), client_secret: "shh".into() };
+    let configured = DriveApp::choose(StorageKind::Gdrive, Some(own)).unwrap();
+    assert_eq!((configured.returns, configured.credentials.client_id.as_str()), (Return::Callback, "web"));
+    let apps = DriveApps::new(vec![configured], "https://panel.example");
+    assert_eq!(apps.redirect_uri(StorageKind::Gdrive), "https://panel.example/storage/oauth/gdrive/callback");
+
+    // Other drives have no built-in client.
+    assert!(DriveApp::choose(StorageKind::Dropbox, None).is_none());
 }

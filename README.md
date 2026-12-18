@@ -99,6 +99,7 @@ crates/
 ├── agent/      # demand-agent: enrols a machine and keeps it connected
 ├── backup-core/ # backup repositories, shared by the agent and demand-restore
 ├── eggs/       # Pterodactyl and Pelican eggs parsed into one model
+├── oauth-clients/ # OAuth clients built into Demand, shared by control and demand-restore
 ├── edge/       # (planned) stable address, wake on join, TCP/UDP relay
 ├── protocol/   # gRPC schema between the agent and the gateway
 ├── providers/  # cloud adapters: AWS EC2; storage adapters next
