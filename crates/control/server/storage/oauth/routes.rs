@@ -68,7 +68,7 @@ async fn callback(ctx: Ctx) -> Result<Response> {
     ctx.remove_cookie(PENDING_COOKIE);
     let page = storage_page(pending.as_ref().map_or("", |pending| pending.locale.as_str()));
     let consent = Consent::from_query(&ctx);
-    let location = match finish(&ctx, pending, ctx.param("drive").unwrap_or_default(), consent).await {
+    let location = match finish(&ctx, pending, ctx.param("drive").unwrap_or_default(), None, consent).await {
         Ok(name) => format!("{page}?connected={}", encode(&name)),
         Err(problem) => format!("{page}?error={}", encode(&problem.message())),
     };
@@ -91,9 +91,14 @@ pub(super) async fn finish(
     ctx: &Ctx,
     pending: Option<Pending>,
     drive: &str,
+    owner: Option<&str>,
     consent: Consent,
 ) -> std::result::Result<String, Problem> {
     let pending = pending.filter(|pending| pending.drive == drive).ok_or(Problem::Expired)?;
+    // A paste form names the account it was opened for; a later Connect for another account replaced the cookie.
+    if owner.is_some_and(|owner| owner != pending.owner_id) {
+        return Err(Problem::Mismatch);
+    }
     let actor = current_actor(ctx).map_err(Problem::Other)?;
     if pending.user_id != actor.id() {
         return Err(Problem::OtherAccount);

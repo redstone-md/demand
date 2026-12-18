@@ -13,7 +13,7 @@ type ProblemCode = (typeof PROBLEMS)[number];
 
 /** The step after Connect for a drive on Demand's built-in client: the provider redirects to a loopback address
  * that does not load, and the owner pastes that address here to finish. */
-export function PasteDrivePanel({ drive, onClose }: { drive: string; onClose: () => void }) {
+export function PasteDrivePanel({ drive, owner, onClose }: { drive: string; owner: string; onClose: () => void }) {
   const t = useTranslations("storage.drives.paste");
   const id = `${useId()}-url`;
   // Controlled, so a refused paste stays in the field to be corrected.
@@ -28,6 +28,8 @@ export function PasteDrivePanel({ drive, onClose }: { drive: string; onClose: ()
   return (
     <form action={dispatch as (formData: FormData) => void} className="grid gap-2 rounded-lg bg-muted/40 p-3">
       <input type="hidden" name="drive" value={drive} />
+      {/* Finishes only the attempt for this account, even if a later Connect for another one replaced it. */}
+      {owner && <input type="hidden" name="owner" value={owner} />}
       <ol className="list-decimal space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
         <li>{t("allow")}</li>
         <li>{t("copy")}</li>

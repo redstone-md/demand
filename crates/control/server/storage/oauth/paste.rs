@@ -107,6 +107,8 @@ pub struct FinishDrive {
     pub drive: String,
     /// The address the provider redirected to, or just its code.
     pub url: String,
+    /// The account the form was opened for, when the page offered a choice.
+    pub owner: Option<String>,
 }
 
 #[model]
@@ -120,7 +122,9 @@ pub struct DriveConnected {
 async fn finish_drive(ctx: Ctx, input: FinishDrive) -> Result<DriveConnected> {
     let invalid = |problem: Problem| Error::validation([("url", problem.code())]);
     let consent = Consent::parse(&input.url).ok_or_else(|| invalid(Problem::Malformed))?;
-    let outcome = finish(&ctx, pending(&ctx), &input.drive, consent).await;
+    let outcome =
+        finish(&ctx, pending(&ctx), &input.drive, input.owner.as_deref().filter(|owner| !owner.is_empty()), consent)
+            .await;
     match outcome {
         Ok(name) => {
             forget(&ctx);

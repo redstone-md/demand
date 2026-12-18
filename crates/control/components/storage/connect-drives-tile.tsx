@@ -23,9 +23,11 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
   // The OAuth callback returns to the Storage page in this locale.
   const locale = useLocale();
   const [owner, setOwner] = useState(owners[0]?.id ?? "");
-  // The drive waiting for its pasted address, after Connect opened the provider in a new tab.
-  const [pasting, setPasting] = useState<string | null>(null);
-  const query = new URLSearchParams({ locale, ...(owners.length > 1 && { owner }) });
+  const chosenOwner = owners.length > 1 ? owner : "";
+  // The drive waiting for its pasted address, after Connect opened the provider in a new tab, and the account
+  // that Connect was for.
+  const [pasting, setPasting] = useState<{ kind: string; owner: string } | null>(null);
+  const query = new URLSearchParams({ locale, ...(chosenOwner && { owner: chosenOwner }) });
   return (
     <BentoTile title={t("title")} icon={CloudCog}>
       <p className="text-xs leading-relaxed text-muted-foreground">{t("lead")}</p>
@@ -50,9 +52,10 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
                       {...(drive.paste && {
                         target: "_blank",
                         rel: "noopener noreferrer",
-                        onClick: () => setPasting(drive.kind),
+                        onClick: () => setPasting({ kind: drive.kind, owner: chosenOwner }),
                         // A middle click opens the tab without a click event.
-                        onAuxClick: (event: { button: number }) => event.button === 1 && setPasting(drive.kind),
+                        onAuxClick: (event: { button: number }) =>
+                          event.button === 1 && setPasting({ kind: drive.kind, owner: chosenOwner }),
                       })}>
                       {t("connect")}
                     </a>
@@ -63,7 +66,9 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
                   </Button>
                 )}
               </div>
-              {pasting === drive.kind && <PasteDrivePanel drive={drive.kind} onClose={() => setPasting(null)} />}
+              {pasting?.kind === drive.kind && (
+                <PasteDrivePanel drive={drive.kind} owner={pasting.owner} onClose={() => setPasting(null)} />
+              )}
               {!drive.enabled && (
                 <p id={hintId} className="text-xs text-muted-foreground">
                   {t("notSetUp")}{" "}
