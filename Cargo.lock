@@ -1973,6 +1973,7 @@ dependencies = [
  "aws-sdk-sts",
  "base64 0.22.1",
  "demand-eggs",
+ "demand-oauth-clients",
  "demand-protocol",
  "demand-providers",
  "hex",
@@ -2014,6 +2015,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "demand-oauth-clients"
+version = "0.1.0"
+
+[[package]]
 name = "demand-protocol"
 version = "0.1.0"
 dependencies = [
@@ -2042,6 +2047,7 @@ dependencies = [
  "anyhow",
  "clap",
  "demand-backup-core",
+ "demand-oauth-clients",
  "dialoguer",
  "env_logger",
  "indicatif",

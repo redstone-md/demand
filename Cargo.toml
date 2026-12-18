@@ -5,6 +5,7 @@ members = [
     "crates/backup-core",
     "crates/control",
     "crates/eggs",
+    "crates/oauth-clients",
     "crates/protocol",
     "crates/providers",
     "crates/restore",

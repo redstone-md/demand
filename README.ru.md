@@ -88,6 +88,7 @@ crates/
 ├── agent/      # demand-agent: регистрирует машину и держит её на связи
 ├── backup-core/ # репозитории бэкапов, общие для агента и demand-restore
 ├── eggs/       # eggs Pterodactyl и Pelican, разобранные в одну модель
+├── oauth-clients/ # встроенные OAuth-клиенты Demand, общие для control и demand-restore
 ├── edge/       # (в планах) постоянный адрес, пробуждение при входе, ретрансляция TCP/UDP
 ├── protocol/   # gRPC-схема между агентом и шлюзом
 ├── providers/  # адаптеры облаков: AWS EC2; дальше хранилища

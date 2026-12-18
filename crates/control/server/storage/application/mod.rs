@@ -37,7 +37,7 @@ use crate::clouds::application::Sealer;
 use crate::machines::application::MachineService;
 use crate::storage::config::{ManagedBucket, StorageConfig};
 use crate::storage::domain::{PolicyRepository, StorageKind, StorageTarget, TargetRepository, UsageRepository};
-use crate::storage::oauth::{DriveApp, DriveApps};
+use crate::storage::oauth::DriveApps;
 use crate::storage::sts::Issuer;
 
 /// A server as backups see it.
@@ -78,8 +78,7 @@ pub struct StorageService {
 
 impl StorageService {
     pub fn new(stores: Stores, sealer: Sealer, config: &StorageConfig, app_url: &str) -> Arc<Self> {
-        let apps = config.drives.iter().map(|(kind, credentials)| DriveApp::new(*kind, credentials.clone()));
-        Self::with_drives(stores, sealer, DriveApps::new(apps.collect(), app_url), config.managed.clone())
+        Self::with_drives(stores, sealer, DriveApps::new(config.drives.clone(), app_url), config.managed.clone())
     }
 
     /// As `new`, with the drives' apps given; tests point them at a local token endpoint.

@@ -55,6 +55,7 @@ crates/
 ├── agent/        # demand-agent: enrolment, gateway session, Docker runtime, player counts, snapshots
 ├── backup-core/  # restic repositories through OpenDAL, shared by the agent and demand-restore
 ├── eggs/         # egg parsing and placeholders, used by control and agent
+├── oauth-clients/ # OAuth clients built into Demand (Google Drive desktop client), shared by control and demand-restore
 ├── edge/         # TCP/UDP relay and protocol-aware wake
 ├── protocol/     # gRPC schema (compiled with protox) and the enrolment token
 ├── providers/    # compute and storage adapters behind shared traits

@@ -38,9 +38,12 @@ provider has one that reaches Demand's folder (`Files.Read` on OneDrive, no
 The desktop OAuth app is registered by whoever distributes the tool, and it
 must be able to see what Demand wrote:
 
-- **Google Drive:** `drive.file` only reaches files created by the same
-  Google Cloud project, so add an OAuth client of type "Desktop app" in the
-  project of Demand's web client. Google accepts any loopback port.
+- **Google Drive:** with no client given, the tool signs in with the
+  desktop client built into Demand, the one the panel uses when
+  `GDRIVE_CLIENT_ID` is unset. `drive.file` only reaches files created by the
+  same Google Cloud project, so if the panel used your own web client, add an
+  OAuth client of type "Desktop app" in that project and pass it with
+  `--client-id` and `--client-secret`. Google accepts any loopback port.
 - **Dropbox:** the app folder belongs to one app, so use Demand's app key
   (PKCE needs no secret) and register
   `http://127.0.0.1:<port>/callback` as a redirect URI; pass the same port
@@ -64,6 +67,7 @@ cargo build -p demand-restore --release             # lean: LTO, one codegen uni
 
 The binary depends on `demand-backup-core` (`crates/backup-core`, shared with
 the agent: opening a repository's storage, listing and restoring snapshots),
+`demand-oauth-clients` (the built-in Google Drive client, shared with control),
 `rustic_core`, `clap`, `dialoguer`, `indicatif`, `oauth2` and `webbrowser`;
 not on control or volt. `rustic_backend`'s `opendal` feature compiles 24
 OpenDAL services (23 on Windows; S3, fs and the four drives among them) and

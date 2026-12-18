@@ -8,7 +8,7 @@ use crate::app::now;
 use crate::auth::domain::User;
 use crate::storage::config::env_prefix;
 use crate::storage::domain::{StorageKind, StorageTarget, TargetSettings};
-use crate::storage::oauth::Authorization;
+use crate::storage::oauth::{Authorization, Return};
 
 const MAX_NAME: usize = 60;
 
@@ -25,6 +25,9 @@ pub struct DriveOption {
     pub redirect_uri: String,
     /// Where the Connect button goes.
     pub connect_path: String,
+    /// The provider redirects to a loopback address that does not load, and the owner pastes it back: the
+    /// drive uses a client built into Demand.
+    pub paste: bool,
 }
 
 impl StorageService {
@@ -38,6 +41,7 @@ impl StorageService {
                 env_prefix: env_prefix(kind).to_owned(),
                 redirect_uri: self.drives.redirect_uri(kind),
                 connect_path: format!("/storage/oauth/{}", kind.as_str()),
+                paste: self.drives.returns(kind) == Some(Return::Paste),
             })
             .collect()
     }

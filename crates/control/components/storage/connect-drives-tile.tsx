@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { BentoTile } from "@/components/app/bento-tile";
 import { OwnerSelect } from "@/components/team/owners";
+import { PasteDrivePanel } from "@/components/storage/paste-drive-panel";
 import { Button } from "@/components/ui/button";
 
 interface ConnectDrivesTileProps {
@@ -22,6 +23,8 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
   // The OAuth callback returns to the Storage page in this locale.
   const locale = useLocale();
   const [owner, setOwner] = useState(owners[0]?.id ?? "");
+  // The drive waiting for its pasted address, after Connect opened the provider in a new tab.
+  const [pasting, setPasting] = useState<string | null>(null);
   const query = new URLSearchParams({ locale, ...(owners.length > 1 && { owner }) });
   return (
     <BentoTile title={t("title")} icon={CloudCog}>
@@ -39,10 +42,16 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
                 </span>
                 {drive.enabled ? (
                   <Button asChild size="sm" variant="outline">
-                    {/* A full page load: the route redirects to the provider's consent page. */}
+                    {/* A full page load: the route redirects to the provider's consent page. A built-in
+                        client cannot come back here, so the provider opens in a new tab and this one waits. */}
                     <a
                       href={`${drive.connectPath}?${query}`}
-                      aria-label={`${t("connect")}: ${kinds(drive.kind)}`}>
+                      aria-label={`${t("connect")}: ${kinds(drive.kind)}`}
+                      {...(drive.paste && {
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        onClick: () => setPasting(drive.kind),
+                      })}>
                       {t("connect")}
                     </a>
                   </Button>
@@ -52,6 +61,7 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
                   </Button>
                 )}
               </div>
+              {pasting === drive.kind && <PasteDrivePanel drive={drive.kind} onClose={() => setPasting(null)} />}
               {!drive.enabled && (
                 <p id={hintId} className="text-xs text-muted-foreground">
                   {t("notSetUp")}{" "}

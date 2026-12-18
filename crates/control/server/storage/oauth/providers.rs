@@ -3,20 +3,55 @@
 use crate::config::OAuthCredentials;
 use crate::storage::domain::StorageKind;
 
+/// The loopback address the built-in Google Drive client redirects to. Google's desktop flow lets the app pick
+/// any port; this one is fixed so the address is predictable, and nothing is expected to listen on it.
+pub const LOOPBACK_ORIGIN: &str = "http://127.0.0.1:47913";
+
+/// How the provider's answer gets back to the panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Return {
+    /// To `<APP_URL>/storage/oauth/<drive>/callback`: a web client the operator registered for this panel.
+    Callback,
+    /// To a loopback address that does not load; the owner copies it from the address bar into the Storage
+    /// page. Used by the desktop clients built into Demand, which accept only loopback redirects.
+    Paste,
+}
+
 /// A drive's OAuth app as the control plane uses it. The URLs are fields so tests can point them at a local
 /// server.
 #[derive(Clone)]
 pub struct DriveApp {
     pub kind: StorageKind,
     pub credentials: OAuthCredentials,
+    pub returns: Return,
     pub auth_url: String,
     pub token_url: String,
 }
 
 impl DriveApp {
+    /// An app the operator registered, which redirects to this panel.
     pub fn new(kind: StorageKind, credentials: OAuthCredentials) -> Self {
         let (auth_url, token_url) = endpoints(kind);
-        Self { kind, credentials, auth_url: auth_url.into(), token_url: token_url.into() }
+        Self { kind, credentials, returns: Return::Callback, auth_url: auth_url.into(), token_url: token_url.into() }
+    }
+
+    /// The client built into Demand for `kind`, if there is one.
+    pub fn builtin(kind: StorageKind) -> Option<Self> {
+        let client = match kind {
+            StorageKind::Gdrive => demand_oauth_clients::GDRIVE,
+            _ => return None,
+        };
+        let credentials =
+            OAuthCredentials { client_id: client.client_id.into(), client_secret: client.client_secret.into() };
+        Some(Self { returns: Return::Paste, ..Self::new(kind, credentials) })
+    }
+
+    /// The operator's app when `configured` is set, else the built-in one.
+    pub fn choose(kind: StorageKind, configured: Option<OAuthCredentials>) -> Option<Self> {
+        match configured {
+            Some(credentials) => Some(Self::new(kind, credentials)),
+            None => Self::builtin(kind),
+        }
     }
 }
 
