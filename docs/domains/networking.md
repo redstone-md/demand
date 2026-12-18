@@ -4,6 +4,9 @@ The edge gives every server a stable address, wakes sleeping servers when a
 player connects, and relays traffic to wherever the server runs now. Cloud VMs
 get a new IP on each start; the address players use never changes.
 
+Bridges ([bridges.md](bridges.md)) are what ships today: the edge role on a
+machine the owner enrolled, set per server.
+
 ## Where the edge runs
 
 | Edition | Edge |

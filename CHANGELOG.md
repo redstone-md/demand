@@ -7,6 +7,20 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Bridges: an optional Bridge section in a server's settings makes one of the
+  owner's online machines listen on a public port for that server and relay
+  TCP, UDP or both to it. A direct bridge dials the game machine; a tunnel
+  bridge is dialled by the game machine's agent over mutual TLS with the
+  gateway's PKI and carries TCP over yamux, for machines behind NAT. While the
+  server sleeps, the bridge answers Minecraft Java's Server List Ping with
+  "Sleeping — join to start", turns a join away with "Starting, rejoin in ~1
+  min" and asks control to start the server; other games start on the first
+  connection or packet. Control starts it only for its own bridge, at most once
+  a minute. Machines show how many servers they bridge. New protocol messages:
+  `BridgeSet` (`ControlMessage` 8), `TunnelSet` (`ControlMessage` 9) and
+  `WakeRequest` (`AgentMessage` 8); new setting `BRIDGE_TUNNEL_PORT`
+  (default 8444). See `docs/domains/bridges.md`.
+
 - Cloud drives for backups: Google Drive, Dropbox, OneDrive and Yandex Disk
   connect from the Storage page with OAuth 2.0 and PKCE. Refresh tokens are
   sealed with the master key; agents get a short-lived access token per job.
