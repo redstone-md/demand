@@ -27,7 +27,7 @@ there through the agent.
 | `/servers/[id]/files` | the server's files: browse, edit, upload, rename, delete |
 | `/servers/[id]/properties` | `server.properties` of a Minecraft Java server as typed settings |
 | `/servers/[id]/plugins` | plugins or mods: installed jars, Modrinth catalog, installs and updates |
-| `/servers/[id]/settings` | name, runtime image, memory, machine and port; deletion |
+| `/servers/[id]/settings` | name, runtime image, memory, machine, port and sleep; deletion |
 | `/servers/[id]/game` | the egg's variables; those the owner cannot edit are read-only |
 
 The tabs of a server are separate routes, so each has its own address and
@@ -46,6 +46,7 @@ Settings are checked on the server, whatever the form sends:
 | Memory | 256 to 262144 MiB; becomes the container limit and `SERVER_MEMORY` |
 | Machine | empty, one of the owner's machines, or *Cheapest cloud, automatic* when the owner has a cloud account |
 | Port | 1024 to 65535, free among the servers on the same machine; becomes `SERVER_PORT` |
+| Sleep after | 0 to 1440 minutes without players, default 10; 0 never stops the server |
 | Variables | the egg's Laravel `rules`, checked by `Variable::check` in `demand-eggs` |
 
 ### Power
@@ -64,6 +65,21 @@ memory, not in the database:
 Every tab of a server reloads every 3 seconds while the server installs, starts or
 stops, and every 30 seconds otherwise. A failed start shows the exit code and
 the last console line. Its address is shown as the machine's name and the port.
+
+### Sleep on idle
+
+A server that is online with nobody playing for its **Sleep after** minutes
+stops by itself, through the same stop as the Stop button, so a cloud machine
+goes to sleep with its last server (see [Lifecycle](lifecycle.md#sleep-on-idle)).
+
+| Part | Behaviour |
+|---|---|
+| Counting | the agent asks the game every 30 s while it is online; today Minecraft Java eggs (`server.properties` patched, a Java image), through the Server List Ping on `127.0.0.1` and the server's port |
+| Other games | no count is sent; the count is unknown and the server never stops for being empty |
+| Timer | `lifecycle` checks every 15 s; the clock starts at the first count of 0 after the server is online and resets on any player, on an unknown or stale (over 90 s) count, and on a restart of the control plane |
+| Stop | written into the console as a `system` line by *Demand*: "stopped the server after 10 min without players" |
+| Overview | players as "3 / 20 online", "—" while unknown, and "Sleeps in 7 min" while empty |
+| Console rail | the agent's count and names first; the console's joins and leaves fill in for other games and for names past Minecraft's 12-name sample |
 
 ### Console
 
@@ -104,7 +120,8 @@ The browser keeps up to 5000 lines per open server
 | Suggestions | history that starts with the input, players whose name starts with the last word, then common commands; Enter or Tab takes one without sending |
 | Rail | address (machine name and port), version (the egg's version variable), players, status, uptime since the control plane saw the server come online, age of the machine's last message (green under 15 s, amber under 45 s), buffered lines |
 
-The agent reports no players yet, so the rail reads them from the console:
+The rail shows the agent's player count when it has one (see
+[Sleep on idle](#sleep-on-idle)); otherwise it reads players from the console:
 joins, leaves and the answer to `list`, which also gives the maximum. Player
 actions put `msg`, `kick` or `op` into the command field to check and send.
 

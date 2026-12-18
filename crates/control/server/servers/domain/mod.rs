@@ -53,6 +53,8 @@ pub struct Server {
     pub auto_placed: bool,
     /// Published on the machine for TCP and UDP, and given to the game as `SERVER_PORT`.
     pub port: u16,
+    /// Minutes without players before the server stops by itself; 0 never stops it.
+    pub idle_after: u32,
     pub variables: Vec<ServerVariable>,
     pub state: ServerState,
     /// Unix seconds.
@@ -69,7 +71,7 @@ pub struct ServerPage {
 /// Which settings an update writes, so saves of different tabs do not overwrite each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsPart {
-    /// Name, image, memory, machine and port.
+    /// Name, image, memory, machine, port and idle stop.
     General,
     /// The egg variables.
     Variables,

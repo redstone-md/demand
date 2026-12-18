@@ -3,8 +3,10 @@
 use voltrs::prelude::*;
 
 use super::pages::{ServerDetailPage, detail};
+use super::view::PlayersView;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::{ConsoleLine, ServerRun};
 use crate::servers::Servers;
@@ -37,6 +39,8 @@ pub struct ConsoleView {
     pub contact_at: Option<i64>,
     /// Where the server is now, so the page can follow a start or a stop.
     pub run: Option<ServerRun>,
+    /// The agent's player count; `None` while unknown.
+    pub players: Option<PlayersView>,
 }
 
 #[model]
@@ -52,6 +56,7 @@ async fn read_console(ctx: Ctx, input: ReadConsole) -> Result<ConsoleView> {
     let server = service.visible(&current_user(&ctx)?, &input.id).await?;
     let after = input.session.zip(input.next);
     let run = service.run(&server, machines).await?;
+    let players = PlayersView::of(&server, machines, &ctx.state::<Lifecycle>().idle);
     Ok(match service.console(&server, machines, after) {
         Some(slice) => ConsoleView {
             online: true,
@@ -62,6 +67,7 @@ async fn read_console(ctx: Ctx, input: ReadConsole) -> Result<ConsoleView> {
             online_since: slice.online_since,
             contact_at: slice.contact_at,
             run,
+            players,
         },
         None => ConsoleView {
             online: false,
@@ -72,6 +78,7 @@ async fn read_console(ctx: Ctx, input: ReadConsole) -> Result<ConsoleView> {
             online_since: None,
             contact_at: None,
             run,
+            players,
         },
     })
 }

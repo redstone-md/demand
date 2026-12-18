@@ -3,15 +3,18 @@
 use voltrs::prelude::*;
 
 use super::forms::EggForm;
-use super::view::ServerView;
+use super::view::{PlayersView, ServerView};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::clouds::presentation::plan::{CloudPlan, plan};
 use crate::games::Games;
 use crate::games::domain::EggSummary;
+use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::servers::Servers;
-use crate::servers::application::{DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT};
+use crate::servers::application::{
+    DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT,
+};
 
 const PER_PAGE: u64 = 24;
 const MAX_PAGE: u64 = 1_000_000;
@@ -34,6 +37,15 @@ pub struct PortLimits {
 }
 
 const PORTS: PortLimits = PortLimits { min: MIN_PORT, default: DEFAULT_PORT };
+
+/// Bounds of the minutes without players before a server stops; 0 never stops it.
+#[model]
+pub struct IdleLimits {
+    pub max: u32,
+    pub default: u32,
+}
+
+const IDLE: IdleLimits = IdleLimits { max: MAX_IDLE_AFTER, default: DEFAULT_IDLE_AFTER };
 
 /// A machine the owner can place a server on.
 #[model]
@@ -76,6 +88,7 @@ struct NewServerPage {
     egg: EggForm,
     memory: MemoryLimits,
     ports: PortLimits,
+    idle: IdleLimits,
     machines: Vec<MachineChoice>,
     /// What automatic placement in the owner's clouds would pick; `None` without cloud accounts.
     cloud: Option<CloudPlan>,
@@ -89,6 +102,7 @@ pub(crate) struct ServerDetailPage {
     egg: Option<EggForm>,
     memory: MemoryLimits,
     ports: PortLimits,
+    idle: IdleLimits,
     /// The server owner's machines.
     machines: Vec<MachineChoice>,
     cloud: Option<CloudPlan>,
@@ -123,7 +137,7 @@ async fn list(ctx: Ctx) -> Result<ServersPage> {
     let mut servers = Vec::with_capacity(result.servers.len());
     for server in result.servers {
         let run = service.run(&server, machines).await?;
-        servers.push(ServerView::new(server, run));
+        servers.push(ServerView::new(server, run, None));
     }
     Ok(ServersPage { viewer, servers, total: result.total, page, pages })
 }
@@ -150,7 +164,8 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let viewer = current_user(&ctx)?;
     let machines = machine_choices(&ctx, &viewer.id).await?;
     let cloud = plan(&ctx, &viewer.id).await?;
-    Ok(NewServerPage { viewer, egg: EggForm::new(&egg, &[]), memory: LIMITS, ports: PORTS, machines, cloud })
+    let egg = EggForm::new(&egg, &[]);
+    Ok(NewServerPage { viewer, egg, memory: LIMITS, ports: PORTS, idle: IDLE, machines, cloud })
 }
 
 /// The server `id` from the path, with the forms of its egg, for every tab of a server's page.
@@ -162,10 +177,12 @@ pub(crate) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?.map(|egg| EggForm::new(&egg, &server.variables));
     // An admin places a server on its owner's machines, not on their own.
     let machines = machine_choices(ctx, &server.owner_id).await?;
-    let run = service.run(&server, &ctx.state::<Machines>().service).await?;
+    let fleet = &ctx.state::<Machines>().service;
+    let run = service.run(&server, fleet).await?;
     let cloud = plan(ctx, &server.owner_id).await?;
-    let server = ServerView::new(server, run);
-    Ok(ServerDetailPage { viewer, server, egg, memory: LIMITS, ports: PORTS, machines, cloud })
+    let players = PlayersView::of(&server, fleet, &ctx.state::<Lifecycle>().idle);
+    let server = ServerView::new(server, run, players);
+    Ok(ServerDetailPage { viewer, server, egg, memory: LIMITS, ports: PORTS, idle: IDLE, machines, cloud })
 }
 
 #[loader("/servers/[id]", guard = signed_in)]

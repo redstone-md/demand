@@ -27,6 +27,8 @@ pub struct CreateServer {
     #[serde(default)]
     pub machine: String,
     pub port: String,
+    #[serde(default)]
+    pub idle_after: String,
     /// Egg variables, as `var.<ENV>` fields.
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
@@ -43,6 +45,8 @@ pub struct UpdateServer {
     #[serde(default)]
     pub machine: String,
     pub port: String,
+    #[serde(default)]
+    pub idle_after: String,
 }
 
 /// The game settings form: the egg variables, as `var.<ENV>` fields.
@@ -85,6 +89,7 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
         memory: input.memory,
         machine: input.machine,
         port: input.port,
+        idle_after: input.idle_after,
     };
     let draft = ServerDraft { general, fields: input.fields };
     let machines = &ctx.state::<Machines>().service;
@@ -102,6 +107,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         memory: input.memory,
         machine: input.machine,
         port: input.port,
+        idle_after: input.idle_after,
     };
     let machines = &ctx.state::<Machines>().service;
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;

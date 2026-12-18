@@ -115,6 +115,7 @@ mod tests {
             machine_id: Some("m1".into()),
             auto_placed: false,
             port: 25570,
+            idle_after: 10,
             variables: vec![ServerVariable { env: "SERVER_JARFILE".into(), value: "paper.jar".into() }],
             state: ServerState::Archived,
             created_at: 0,

@@ -3,6 +3,10 @@
 
 use voltrs::prelude::*;
 
+use crate::app::now_ms;
+use crate::lifecycle::application::IdleService;
+use crate::lifecycle::domain::current_count;
+use crate::machines::application::MachineService;
 use crate::machines::domain::ServerRun;
 use crate::plugins::domain::{ContentKind, Software};
 use crate::servers::domain::{Server, ServerState};
@@ -19,6 +23,10 @@ pub struct ServerView {
     /// Placed in the owner's cheapest cloud; the machine is created at the first start.
     pub auto_placed: bool,
     pub port: u16,
+    /// Minutes without players before the server stops by itself; 0 never.
+    pub idle_after: u32,
+    /// Who plays, while the server is online and its agent counts players; `None` when the count is unknown.
+    pub players: Option<PlayersView>,
     /// Where the server is on its machine; `None` without a machine or while the machine is offline.
     pub run: Option<ServerRun>,
     pub state: ServerState,
@@ -29,8 +37,28 @@ pub struct ServerView {
     pub updated_at: i64,
 }
 
+/// The agent's last player count of an online server, with when it stops if it stays empty.
+#[model]
+pub struct PlayersView {
+    pub online: u32,
+    pub max: Option<u32>,
+    /// Names the game listed; can be fewer than `online`.
+    pub names: Vec<String>,
+    /// Unix milliseconds when the server stops if nobody joins; `None` while someone plays or it never sleeps.
+    pub sleeps_at: Option<i64>,
+}
+
+impl PlayersView {
+    /// The current count of `server`; `None` without a connected machine or a recent count.
+    pub fn of(server: &Server, machines: &MachineService, idle: &IdleService) -> Option<Self> {
+        let players = machines.live().players_of(server.machine_id.as_deref()?, &server.id)?;
+        let online = current_count(Some(&players), now_ms())?;
+        Some(Self { online, max: players.max, names: players.names, sleeps_at: idle.sleeps_at(server) })
+    }
+}
+
 impl ServerView {
-    pub fn new(server: Server, run: Option<ServerRun>) -> Self {
+    pub fn new(server: Server, run: Option<ServerRun>, players: Option<PlayersView>) -> Self {
         let content = Software::detect(&server.egg_name).map(Software::kind);
         Self {
             id: server.id,
@@ -42,6 +70,8 @@ impl ServerView {
             machine_id: server.machine_id,
             auto_placed: server.auto_placed,
             port: server.port,
+            idle_after: server.idle_after,
+            players,
             run,
             state: server.state,
             content,

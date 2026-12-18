@@ -127,6 +127,7 @@ export function LiveConsole({ server, egg, machines }: LiveConsoleProps) {
         version={gameVersion}
         status={label}
         roster={roster}
+        players={feed.players}
         onlineSince={feed.onlineSince}
         contactAt={feed.contactAt}
         buffered={buffer.entries.length}

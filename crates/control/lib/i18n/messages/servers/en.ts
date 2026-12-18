@@ -42,6 +42,8 @@ export const serversEn = {
     offline: "{name} (offline)",
     port: "Port",
     portHint: "Players connect to this port of the machine, TCP and UDP. {min} or higher.",
+    idleAfter: "Sleep after, minutes",
+    idleAfterHint: "Minutes without players before the server stops and its cloud machine sleeps. 0 means never. Up to {max}.",
     create: "Create server",
     save: "Save",
   },
@@ -77,6 +79,14 @@ export const serversEn = {
   },
   tabs: { label: "Server sections", overview: "Overview", console: "Console", settings: "Settings", game: "Game", files: "Files", properties: "Properties", plugins: "Plugins", mods: "Mods" },
   console: consoleEn,
+  idle: {
+    players: "Players",
+    online: "{online} online",
+    onlineMax: "{online} / {max} online",
+    unknown: "—",
+    sleepsIn: "Sleeps in {minutes} min",
+    sleepsNow: "Going to sleep",
+  },
   files: {
     label: "Server files",
     root: "Files",
@@ -118,6 +128,10 @@ export const serversEn = {
     general: { title: "General", text: "How the server is called and which runtime image runs it." },
     resources: { title: "Resources", text: "Memory reserved for the server on its machine." },
     placement: { title: "Placement", text: "The machine the server runs on and the port players connect to." },
+    sleep: {
+      title: "Sleep",
+      text: "An empty server stops by itself. Players are counted for Minecraft Java servers; other games stop only by hand.",
+    },
     game: {
       title: "Game settings",
       text: "Values the game reads at start, such as its version and port.",

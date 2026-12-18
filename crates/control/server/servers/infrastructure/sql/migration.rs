@@ -100,3 +100,28 @@ impl MigrationTrait for AddAutoPlacement {
         manager.alter_table(drop).await
     }
 }
+
+/// Adds the minutes without players after which a server stops by itself.
+pub struct AddIdleAfter;
+
+impl MigrationName for AddIdleAfter {
+    fn name(&self) -> &str {
+        "m20261223_000001_add_server_idle_after"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddIdleAfter {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column("servers", "idle_after").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("idle_after")).integer().not_null().default(10).to_owned();
+        manager.alter_table(Table::alter().table(Alias::new("servers")).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new("servers")).drop_column(Alias::new("idle_after")).to_owned();
+        manager.alter_table(drop).await
+    }
+}

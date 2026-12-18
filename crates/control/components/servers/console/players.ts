@@ -11,8 +11,8 @@ const JOINED = /^(\w{1,16}) joined the game/;
 const LEFT = /^(\w{1,16}) left the game/;
 const LIST = /There are (\d+) of a max(?: of)? (\d+) players online:?\s*(.*)$/;
 
-/** Reads joins, leaves and answers to `list` from the console, since the agent reports no players yet. A
- * start, stop or crash empties the list. */
+/** Reads joins, leaves and answers to `list` from the console, for games the agent does not count and for
+ * names beyond the sample it reports. A start, stop or crash empties the list. */
 export function rosterOf(entries: readonly ConsoleEntry[]): Roster {
   const names = new Set<string>();
   let max: number | undefined;

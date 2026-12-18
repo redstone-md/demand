@@ -69,7 +69,7 @@ export const ConsoleRow = memo(function ConsoleRow({ entry, sentence }: ConsoleR
           <TooltipContent className="grid gap-0.5">
             {entry.actor && <span>{t("eventBy", { actor: entry.actor })}</span>}
             <span>{t("eventAt", { time: new Date(entry.at).toLocaleString() })}</span>
-            {entry.plain && <span>{entry.plain}</span>}
+            {entry.plain && entry.event !== "idle" && <span>{entry.plain}</span>}
           </TooltipContent>
         </Tooltip>
         <span className="min-w-0 flex-1 font-sans text-event">{sentence}</span>

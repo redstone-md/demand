@@ -111,6 +111,9 @@ async fn session(
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::ConsoleOutput(output)) })) => {
                     service.console_reported(&id, attached.serial, output);
                 }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::PlayerCount(count)) })) => {
+                    service.players_reported(&id, attached.serial, count);
+                }
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::FileReply(reply)) })) => {
                     service.file_answered(&id, reply);
                 }
