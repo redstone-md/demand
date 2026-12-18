@@ -9,6 +9,16 @@ use crate::app::now;
 use crate::auth::application::secrets::digest;
 use crate::machines::domain::{EnrolmentToken, Machine, MachineFacts};
 
+/// The script that installs the agent from the latest release, enrols the machine and starts the service.
+pub const AGENT_INSTALL_URL: &str = "https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/agent.sh";
+
+impl IssuedToken {
+    /// One line that installs the agent with the install script, joins and starts it as a service.
+    pub fn install_command(&self) -> String {
+        format!("curl -fsSL {AGENT_INSTALL_URL} | sh -s -- --join {}", self.join)
+    }
+}
+
 impl MachineService {
     /// A one-time token that enrols a machine named `name` for `owner_id`, with the command that uses it.
     pub async fn issue(&self, owner_id: &str, name: &str) -> Result<IssuedToken> {
@@ -88,5 +98,17 @@ impl MachineService {
             let _ = self.tokens.insert(&token).await;
         }
         stored
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AGENT_INSTALL_URL;
+
+    #[test]
+    fn the_install_url_names_the_script_in_this_repository() {
+        let path = AGENT_INSTALL_URL.split("/main/").nth(1).expect("a path on main");
+        let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(path);
+        assert!(script.is_file(), "{} is missing", script.display());
     }
 }

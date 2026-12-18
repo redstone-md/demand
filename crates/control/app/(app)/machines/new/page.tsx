@@ -35,6 +35,9 @@ export default function AddMachinePage({ data }: PageProps<"/machines/new">) {
           {t("resultText", { time: formatMoment(output.expiresAt, locale) })}
         </p>
       </div>
+      <p className="text-sm text-muted-foreground">{t("oneLine")}</p>
+      <CommandBlock command={output.install} />
+      <p className="text-sm text-muted-foreground">{t("manual")}</p>
       <CommandBlock command={output.command} />
       <p className="text-sm text-muted-foreground">{t("then")}</p>
       <CommandBlock command={RUN_COMMAND} />
