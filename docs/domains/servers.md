@@ -66,22 +66,46 @@ the last console line. Its address is shown as the machine's name and the port.
 
 ### Console
 
-The **Console** tab shows the last lines the server printed and, while it is
-online, takes one-line commands (`send_console`, up to 1000 characters). The agent strips terminal colours, keeps the last 500 lines of
-each server and sends them to the gateway as `ConsoleOutput`; commands reach it
-as `ConsoleInput` and are written to the container's stdin.
+The **Console** tab shows what the server printed and, while it is online,
+takes one-line commands (`send_console`, up to 1000 characters). The agent
+strips terminal colours, keeps the last 500 lines of each server and sends
+them to the gateway as `ConsoleOutput`; commands reach it as `ConsoleInput`
+and are written to the container's stdin.
 
 The control plane keeps the last 500 lines per server in memory, with the
-machine's connection (`machines/application/console.rs`). volt.rs serves
-server-sent events only to its dev server, so the browser polls
-`read_console` every second while the tab is visible, passing the session and
-line number of its last answer. A new agent session restarts the numbering:
-the agent sends its kept lines again and the browser replaces what it shows.
-The agent queues at most 64 messages for the session and drops the rest: a
-reconnect or a slow gateway costs live lines, not agent memory, and the next
-session gets the kept lines. The gateway keeps lines only for servers the
-agent reported. Nothing is written to disk; lines printed while the machine
-was offline are lost.
+machine's connection (`machines/application/console.rs`). Each line carries
+the time the control plane received it and a kind: `output` (the game),
+`command` (a command sent from the panel, with who sent it) or `system`
+(Start, Stop and Kill with who pressed them, and every phase change, with the
+failure detail). volt.rs serves server-sent events only to its dev server, so
+the browser polls `read_console` every second while the tab is visible,
+passing the session and line number of its last answer. A failed poll keeps
+what is shown, waits 1, 2, 5, then 10 seconds, and the next answer replaces
+the lines. A new agent session restarts the numbering: the agent sends its
+kept lines again and the browser replaces what it shows. The agent queues at
+most 64 messages for the session and drops the rest: a reconnect or a slow
+gateway costs live lines, not agent memory, and the next session gets the
+kept lines. The gateway keeps lines only for servers the agent reported.
+Nothing is written to disk; lines printed while the machine was offline are
+lost.
+
+The browser keeps up to 5000 lines per open server
+(`components/servers/console/`):
+
+| Part | Behaviour |
+|---|---|
+| Lines | split into time, level and message for vanilla, Paper, Spigot, Fabric, Forge and proxy formats (`line-parser.ts`); level pills: INFO blue, WARN amber, ERROR, SEVERE and FATAL red, others grey; a virtualised list ([TanStack Virtual](https://tanstack.com/virtual)) whose rows wrap |
+| Colours | ANSI SGR (16, 256 and 24-bit colours, bold, italic, underline) and § codes, hex `§x` included; other escapes are dropped; near-black text turns white on the dark surface; output is never read as HTML |
+| Filter | case-insensitive text and level chips (All, Warnings, Errors) over the plain text |
+| Download | the whole buffer as `<server>-console.log`, `[ISO time] text` per line, without codes |
+| Scrolling | stays at the end within 32 px of it; after scrolling up a button counts the new lines |
+| History | 20 commands per server in local storage, newest first, without duplicates; the arrow keys walk it |
+| Suggestions | history that starts with the input, players whose name starts with the last word, then common commands; Enter or Tab takes one without sending |
+| Rail | address (machine name and port), version (the egg's version variable), players, status, uptime since the control plane saw the server come online, age of the machine's last message (green under 15 s, amber under 45 s), buffered lines |
+
+The agent reports no players yet, so the rail reads them from the console:
+joins, leaves and the answer to `list`, which also gives the maximum. Player
+actions put `msg`, `kick` or `op` into the command field to check and send.
 
 ### Files
 

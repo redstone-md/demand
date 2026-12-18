@@ -1,5 +1,6 @@
 //! Machines: computers that run games through `demand-agent`, and the one-time tokens that enrol them.
 
+mod console;
 mod history;
 
 use async_trait::async_trait;
@@ -7,6 +8,7 @@ use voltrs::prelude::*;
 
 use crate::auth::domain::User;
 
+pub use console::{ConsoleEvent, ConsoleLine};
 pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
 
 /// The container runtime an agent reported.

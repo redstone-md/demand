@@ -3,6 +3,8 @@
 
 use std::collections::VecDeque;
 
+use crate::machines::domain::ConsoleLine;
+
 /// Lines kept per server; the agent keeps as many and sends them again on reconnect.
 const KEPT: usize = 500;
 /// Lines taken from one agent message, the newest.
@@ -12,7 +14,7 @@ const LINE_CHARS: usize = 1000;
 
 #[derive(Default)]
 pub struct ConsoleLog {
-    lines: VecDeque<String>,
+    lines: VecDeque<ConsoleLine>,
     /// The number of the line after the last one.
     next: u64,
 }
@@ -24,21 +26,34 @@ pub struct ConsoleSlice {
     pub session: u64,
     /// Pass back to get the lines after these.
     pub next: u64,
-    pub lines: Vec<String>,
+    pub lines: Vec<ConsoleLine>,
     /// The lines replace what the browser shows: it asked from another session, or lines it missed are gone.
     pub reset: bool,
+    /// Unix milliseconds since the server has been online, as this connection saw it.
+    pub online_since: Option<i64>,
+    /// Unix milliseconds of the last message from the machine's agent.
+    pub contact_at: Option<i64>,
 }
 
 impl ConsoleLog {
-    pub fn append(&mut self, lines: Vec<String>) {
+    /// Adds lines the game printed, received at `at`.
+    pub fn append(&mut self, lines: Vec<String>, at: i64) {
         let skip = lines.len().saturating_sub(MAX_BATCH);
-        for line in lines.into_iter().skip(skip) {
-            if self.lines.len() == KEPT {
-                self.lines.pop_front();
-            }
-            self.lines.push_back(line.chars().take(LINE_CHARS).collect());
-            self.next += 1;
+        for text in lines.into_iter().skip(skip) {
+            self.push(ConsoleLine::output(at, text));
         }
+    }
+
+    /// Adds one line, dropping the oldest when the log is full.
+    pub fn push(&mut self, mut line: ConsoleLine) {
+        if self.lines.len() == KEPT {
+            self.lines.pop_front();
+        }
+        if line.text.chars().nth(LINE_CHARS).is_some() {
+            line.text = line.text.chars().take(LINE_CHARS).collect();
+        }
+        self.lines.push_back(line);
+        self.next += 1;
     }
 
     /// The lines after `after` of session `session`; every kept line when the browser has none of them.
@@ -54,6 +69,7 @@ impl ConsoleLog {
             next: self.next,
             lines: self.lines.iter().skip(skip).cloned().collect(),
             reset: from.is_none(),
+            ..ConsoleSlice::default()
         }
     }
 }
@@ -65,12 +81,12 @@ mod tests {
     #[test]
     fn sends_only_new_lines_and_resets_when_lines_were_dropped() {
         let mut log = ConsoleLog::default();
-        log.append((0..KEPT).map(|n| n.to_string()).collect());
+        log.append((0..KEPT).map(|n| n.to_string()).collect(), 1);
         let all = log.since(7, None);
         assert!(all.reset && all.lines.len() == KEPT);
-        log.append(vec!["new".to_owned()]);
+        log.push(ConsoleLine::command(2, "list".to_owned(), "andy"));
         let next = log.since(7, Some((7, all.next)));
-        assert_eq!((next.reset, next.lines), (false, vec!["new".to_owned()]));
+        assert_eq!((next.reset, next.lines), (false, vec![ConsoleLine::command(2, "list".to_owned(), "andy")]));
         // Line 0 was dropped to make room, so a browser that stopped before it starts over.
         assert!(log.since(7, Some((7, 0))).reset);
         assert!(log.since(8, Some((7, next.next))).reset);

@@ -34,6 +34,11 @@
   --color-brand: var(--brand);
   --color-link: var(--link);
   --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-warning: var(--warning);
+  --color-event: var(--event);
+  --color-console: var(--console);
+  --color-console-foreground: var(--console-foreground);
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --radius: 0.5rem;
   --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
@@ -101,6 +106,12 @@
   --brand: var(--primary);
   --link: oklch(0.5 0.12 160);
   --danger: oklch(0.5523 0.1927 32.7272);
+  /* Console levels and the console's code surface, dark in both themes. */
+  --info: var(--chart-2);
+  --warning: var(--chart-4);
+  --event: var(--chart-3);
+  --console: oklch(0.16 0 0);
+  --console-foreground: oklch(0.9 0.01 255);
   --destructive-foreground: oklch(0.9934 0.0032 17.2118);
   --chart-1: oklch(0.8348 0.1302 160.9080);
   --chart-2: oklch(0.6231 0.1880 259.8145);

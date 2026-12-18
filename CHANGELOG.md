@@ -7,6 +7,16 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Console upgrades: lines split into time, level and message with coloured
+  level pills; ANSI and Minecraft § colours (hex included); a filter with
+  level chips; download of the buffer as `<server>-console.log`; up to 5000
+  lines kept in the browser in a virtualised list that stays at the end and
+  counts new lines after scrolling up; command history per server in local
+  storage, browsed with the arrow keys; suggestions from history, online
+  players and common commands; commands, power actions and phase changes
+  written into the console with who and when; a side rail with the address,
+  version, players, status, uptime, the age of the last report and the
+  buffer meter.
 - Properties tab for Minecraft Java servers: `server.properties` as typed
   fields in Information, Gameplay, World, Network and Other sub-tabs, with
   ranges, hints and warnings, a live MOTD preview with `§` codes, a table of

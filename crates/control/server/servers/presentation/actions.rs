@@ -11,6 +11,7 @@ use crate::app::Notice;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::games::Games;
 use crate::machines::Machines;
+use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
 use crate::servers::application::{GeneralDraft, ServerDraft};
 use crate::servers::domain::Server;
@@ -129,20 +130,22 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     let (server, egg) = editable(&ctx, &input.id).await?;
     let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
-    let message = match input.action {
+    let viewer = current_user(&ctx)?;
+    let (message, event) = match input.action {
         Power::Start => {
-            service.start(&current_user(&ctx)?, &server, egg.as_ref(), machines).await?;
-            "Starting."
+            service.start(&viewer, &server, egg.as_ref(), machines).await?;
+            ("Starting.", ConsoleEvent::Start)
         }
         Power::Stop => {
             service.stop(&server, false, machines).await?;
-            "Stopping."
+            ("Stopping.", ConsoleEvent::Stop)
         }
         Power::Kill => {
             service.stop(&server, true, machines).await?;
-            "Killed."
+            ("Killed.", ConsoleEvent::Kill)
         }
     };
+    service.note(&server, machines, event, &viewer.name);
     ctx.revalidate_path(&format!("/servers/{}", server.id));
     Ok(Notice { message: message.into() })
 }

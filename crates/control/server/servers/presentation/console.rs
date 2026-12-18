@@ -6,7 +6,7 @@ use super::pages::{ServerDetailPage, detail};
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::machines::Machines;
-use crate::machines::domain::ServerRun;
+use crate::machines::domain::{ConsoleLine, ServerRun};
 use crate::servers::Servers;
 
 #[loader("/servers/[id]/console", guard = signed_in)]
@@ -28,9 +28,13 @@ pub struct ConsoleView {
     pub online: bool,
     pub session: u64,
     pub next: u64,
-    pub lines: Vec<String>,
+    pub lines: Vec<ConsoleLine>,
     /// The lines replace those shown instead of following them.
     pub reset: bool,
+    /// Unix milliseconds since the server has been online; `None` while it is not.
+    pub online_since: Option<i64>,
+    /// Unix milliseconds of the machine's last report; `None` while it is offline.
+    pub contact_at: Option<i64>,
     /// Where the server is now, so the page can follow a start or a stop.
     pub run: Option<ServerRun>,
 }
@@ -55,16 +59,28 @@ async fn read_console(ctx: Ctx, input: ReadConsole) -> Result<ConsoleView> {
             next: slice.next,
             lines: slice.lines,
             reset: slice.reset,
+            online_since: slice.online_since,
+            contact_at: slice.contact_at,
             run,
         },
-        None => ConsoleView { online: false, session: 0, next: 0, lines: Vec::new(), reset: true, run },
+        None => ConsoleView {
+            online: false,
+            session: 0,
+            next: 0,
+            lines: Vec::new(),
+            reset: true,
+            online_since: None,
+            contact_at: None,
+            run,
+        },
     })
 }
 
 #[action(guard = signed_in)]
 async fn send_console(ctx: Ctx, input: SendConsole) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
-    let server = service.visible(&current_user(&ctx)?, &input.id).await?;
-    service.command(&server, &input.command, &ctx.state::<Machines>().service).await?;
+    let viewer = current_user(&ctx)?;
+    let server = service.visible(&viewer, &input.id).await?;
+    service.command(&server, &input.command, &viewer.name, &ctx.state::<Machines>().service).await?;
     Ok(Notice { message: "Sent.".into() })
 }

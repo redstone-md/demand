@@ -4,8 +4,9 @@ use demand_protocol::v1::{ConsoleInput, ControlMessage, control_message};
 use voltrs::{Error, Result};
 
 use super::{NO_MACHINE, ServerService};
+use crate::app::now_ms;
 use crate::machines::application::{ConsoleSlice, MachineService, OFFLINE};
-use crate::machines::domain::RunPhase;
+use crate::machines::domain::{ConsoleEvent, ConsoleLine, RunPhase};
 use crate::servers::domain::Server;
 
 /// Longer commands are refused; the agent refuses them too.
@@ -24,8 +25,16 @@ impl ServerService {
         machines.live().console(server.machine_id.as_deref()?, &server.id, after)
     }
 
-    /// Types `command` into the running server's console.
-    pub async fn command(&self, server: &Server, command: &str, machines: &MachineService) -> Result<()> {
+    /// Writes a power action of `actor` into the server's console, so everyone watching sees who did it.
+    pub fn note(&self, server: &Server, machines: &MachineService, event: ConsoleEvent, actor: &str) {
+        if let Some(machine_id) = server.machine_id.as_deref() {
+            let line = ConsoleLine::system(now_ms(), event, String::new(), Some(actor));
+            machines.live().console_note(machine_id, &server.id, line);
+        }
+    }
+
+    /// Types `command` into the running server's console and echoes it there as `actor`'s.
+    pub async fn command(&self, server: &Server, command: &str, actor: &str, machines: &MachineService) -> Result<()> {
         let command = command.trim();
         if command.is_empty() {
             return Err(Error::validation([("command", "Type a command")]));
@@ -42,6 +51,9 @@ impl ServerService {
             return Err(Error::bad_request(STOPPED));
         }
         let input = ConsoleInput { id: server.id.clone(), line: command.to_owned() };
-        machines.send(machine_id, ControlMessage { body: Some(control_message::Body::ConsoleInput(input)) }).await
+        machines.send(machine_id, ControlMessage { body: Some(control_message::Body::ConsoleInput(input)) }).await?;
+        let line = ConsoleLine::command(now_ms(), command.to_owned(), actor);
+        machines.live().console_note(machine_id, &server.id, line);
+        Ok(())
     }
 }

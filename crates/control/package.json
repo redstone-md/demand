@@ -7,10 +7,12 @@
     "build": "volt build",
     "start": "volt start",
     "typecheck": "tsc --noEmit",
+    "test": "node --test \"components/**/*.test.ts\"",
     "ui": "shadcn add --yes --overwrite @react-bits/Grainient-TS-TW @react-bits/DarkVeil-TS-TW @react-bits/BlurText-TS-TW @react-bits/ShinyText-TS-TW @react-bits/SpotlightCard-TS-TW @react-bits/CountUp-TS-TW @react-bits/FuzzyText-TS-TW"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.3",
+    "@tanstack/react-virtual": "^3.15.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.511.0",

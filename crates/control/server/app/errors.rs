@@ -21,3 +21,8 @@ impl<T, E: Display> ResultExt<T> for std::result::Result<T, E> {
 pub fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or_default()
 }
+
+/// Unix time in milliseconds, for timestamps the browser shows to the second.
+pub fn now_ms() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or_default()
+}

@@ -44,6 +44,7 @@ npx volt sdk
 
 ```bash
 npm run typecheck
+npm test
 ```
 
 ## Production build

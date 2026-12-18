@@ -32,3 +32,6 @@ jobs:
       - name: Type-check the UI
         working-directory: crates/control
         run: npx volt sdk && npm run typecheck
+      - name: Test the UI
+        working-directory: crates/control
+        run: npm test
