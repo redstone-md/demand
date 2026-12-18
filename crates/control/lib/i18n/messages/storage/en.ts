@@ -51,6 +51,7 @@ export const storageEn = {
     size: "Size",
     latest: "Latest",
     restore: "Restore",
+    restoreOne: "Restore the snapshot of {time}",
     restoreTitle: "Restore the snapshot of {time}?",
     restoreText: "The server's current files are replaced by the snapshot. Changes since then are lost unless you back up first.",
     restoreConfirm: "Restore",

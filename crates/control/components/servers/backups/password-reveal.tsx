@@ -27,7 +27,7 @@ export function PasswordReveal({ serverId }: { serverId: string }) {
       </div>
       {password ? (
         <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2">
-          <code className="min-w-0 flex-1 truncate font-mono text-xs">{password}</code>
+          <code className="min-w-0 flex-1 font-mono text-xs break-all">{password}</code>
           <CopyButton text={password} label={copy("copy")} copiedLabel={copy("copied")} failedLabel={copy("copyFailed")} />
         </div>
       ) : (

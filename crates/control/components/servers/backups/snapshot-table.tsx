@@ -43,7 +43,9 @@ export function SnapshotTable({ snapshots, canRestore, onRestore }: SnapshotTabl
             <TableCell className="hidden text-right tabular-nums sm:table-cell">{snapshot.files.toLocaleString(locale)}</TableCell>
             <TableCell className="text-right tabular-nums">{formatBytes(snapshot.bytes)}</TableCell>
             <TableCell className="text-right">
-              <Button size="sm" variant="outline" disabled={!canRestore} onClick={() => onRestore(snapshot)}>
+              <Button size="sm" variant="outline" disabled={!canRestore} onClick={() => onRestore(snapshot)}
+                aria-label={t("restoreOne", { time: formatMoment(snapshot.time, locale) })}
+              >
                 <History /> {t("restore")}
               </Button>
             </TableCell>

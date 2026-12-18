@@ -35,9 +35,15 @@ impl Supervisor {
         });
     }
 
-    /// Whether a backup or restore of the server runs now, so it cannot start.
-    pub(super) fn backing_up(&self, id: &str) -> bool {
-        lock(&self.inner.backups).contains(id)
+    /// Marks a start under way, checked under the same lock as `claim`, so a backup and a start of one
+    /// server never overlap; the mark goes when the returned guard drops.
+    pub(super) fn launch(&self, id: &str) -> Result<Launch> {
+        let backups = lock(&self.inner.backups);
+        if backups.contains(id) {
+            bail!("a backup or restore of this server is running; start it when it ends");
+        }
+        lock(&self.inner.launching).insert(id.to_owned());
+        Ok(Launch { supervisor: self.clone(), id: id.to_owned() })
     }
 
     /// Marks the server busy, unless the request only reads the storage, which is safe beside a job;
@@ -50,6 +56,9 @@ impl Supervisor {
         let mut backups = lock(&self.inner.backups);
         if backups.contains(&request.server_id) {
             bail!("another backup or restore of this server is running");
+        }
+        if lock(&self.inner.launching).contains(&request.server_id) {
+            bail!("the server is starting");
         }
         if matches!(
             self.phase(&request.server_id),
@@ -99,5 +108,17 @@ impl Supervisor {
     fn backup_failed(&self, request_id: u64, body: backup_update::Body) {
         let update = BackupUpdate { request_id, body: Some(body) };
         let _ = self.inner.updates.send(agent_message::Body::BackupUpdate(update));
+    }
+}
+
+/// A start under way; see [`Supervisor::launch`].
+pub(super) struct Launch {
+    supervisor: Supervisor,
+    id: String,
+}
+
+impl Drop for Launch {
+    fn drop(&mut self) {
+        lock(&self.supervisor.inner.launching).remove(&self.id);
     }
 }

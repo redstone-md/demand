@@ -62,8 +62,9 @@ fn swap(data: &Path, staging: &Path) -> Result<()> {
         let _ = remove(staging);
         return Err(error).context("cannot put the restored files in place");
     }
-    if had {
-        remove(&previous)?;
+    // The restore is in place; a leftover copy of the old files must not turn it into a failure.
+    if had && let Err(error) = remove(&previous) {
+        eprintln!("restore: {error:#}");
     }
     Ok(())
 }

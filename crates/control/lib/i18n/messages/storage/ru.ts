@@ -53,6 +53,7 @@ export const storageRu: typeof storageEn = {
     size: "Размер",
     latest: "Последний",
     restore: "Восстановить",
+    restoreOne: "Восстановить снимок от {time}",
     restoreTitle: "Восстановить снапшот от {time}?",
     restoreText: "Текущие файлы сервера заменятся снапшотом. Изменения после него пропадут, если сначала не сделать бэкап.",
     restoreConfirm: "Восстановить",

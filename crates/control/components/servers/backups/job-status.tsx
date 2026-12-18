@@ -28,7 +28,7 @@ export function JobStatus({ job }: { job: BackupJob }) {
   const stage = stages.find((known) => known === job.stage);
   const bytes = job.bytesTotal > 0 ? `${formatBytes(job.bytesDone)} / ${formatBytes(job.bytesTotal)}` : "";
   return (
-    <div role="status" aria-live="polite" className="grid gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
+    <div className="grid gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="flex items-center gap-2 font-medium">
           <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -42,6 +42,10 @@ export function JobStatus({ job }: { job: BackupJob }) {
         </span>
       </div>
       <Progress value={job.percent} aria-label={label} />
+      {/* Only the stage is announced; byte counts change on every poll and would repeat endlessly. */}
+      <span role="status" className="sr-only">
+        {label} {job.state === "queued" ? t("jobs.queued") : stage ? t(`stages.${stage}`) : ""}
+      </span>
     </div>
   );
 }

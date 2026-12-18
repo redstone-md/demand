@@ -39,9 +39,11 @@ export function BackupSettings({ serverId, settings, targets, maxKeep }: BackupS
       <div className="flex items-start justify-between gap-4">
         <div className="grid gap-1">
           <Label htmlFor={switchId}>{t("afterStop")}</Label>
-          <p className="text-xs leading-relaxed text-muted-foreground">{t("afterStopHint")}</p>
+          <p id={`${switchId}-hint`} className="text-xs leading-relaxed text-muted-foreground">
+            {t("afterStopHint")}
+          </p>
         </div>
-        <Switch id={switchId} name="afterStop" defaultChecked={settings.afterStop} />
+        <Switch id={switchId} aria-describedby={`${switchId}-hint`} name="afterStop" defaultChecked={settings.afterStop} />
       </div>
     </ActionForm>
   );

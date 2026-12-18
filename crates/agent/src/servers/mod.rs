@@ -60,6 +60,8 @@ struct Inner {
     removed: Mutex<HashSet<String>>,
     /// Servers with a backup or restore running; they cannot start meanwhile.
     backups: Mutex<HashSet<String>>,
+    /// Servers whose start is under way; a backup cannot claim them until it ends.
+    launching: Mutex<HashSet<String>>,
     output: Mutex<Output>,
     /// Statuses for the gateway session.
     updates: mpsc::UnboundedSender<agent_message::Body>,
@@ -91,6 +93,7 @@ impl Supervisor {
             halted: Mutex::default(),
             removed: Mutex::default(),
             backups: Mutex::default(),
+            launching: Mutex::default(),
             output: Mutex::default(),
             updates,
             console,
@@ -140,10 +143,7 @@ impl Supervisor {
 
     async fn run(&self, spec: ServerSpec) -> Result<()> {
         let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
-        anyhow::ensure!(
-            !self.backing_up(&spec.id),
-            "a backup or restore of this server is running; start it when it ends"
-        );
+        let _launch = self.launch(&spec.id)?;
         let phase = self.phase(&spec.id);
         if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online)) {
             return Ok(());
