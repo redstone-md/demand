@@ -1,16 +1,18 @@
-//! Watches online servers and stops those that stayed empty for their `idle_after` minutes, through the
-//! same stop as the Stop button, so a cloud machine goes to sleep with its last server.
+//! Watches online servers and stops those that stayed empty for their `idle_after` minutes: through the
+//! same stop as the Stop button, so a cloud machine sleeps with its last server, or by releasing the
+//! machine when the server's idle policy says so.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
 
 use voltrs::log;
 
+use super::OnDemandService;
 use crate::lifecycle::domain::{IdleVerdict, current_count, judge};
 use crate::machines::application::{MachineService, OnlineServer};
 use crate::machines::domain::{ConsoleEvent, ConsoleLine, RunPhase};
 use crate::servers::application::ServerService;
-use crate::servers::domain::Server;
+use crate::servers::domain::{IdlePolicy, Server};
 
 /// Who the console names for a stop Demand decided on.
 const ACTOR: &str = "Demand";
@@ -31,11 +33,11 @@ impl IdleService {
     }
 
     /// Looks at every online server once, at `now` in Unix milliseconds.
-    pub async fn tick(&self, now: i64, servers: &ServerService, machines: &MachineService) {
+    pub async fn tick(&self, now: i64, servers: &ServerService, machines: &MachineService, ondemand: &OnDemandService) {
         let online = machines.live().online_servers();
         self.lock().retain(|id, _| online.iter().any(|seen| &seen.server_id == id));
         for seen in online {
-            if let Err(error) = self.check(&seen, now, servers, machines).await {
+            if let Err(error) = self.check(&seen, now, servers, machines, ondemand).await {
                 log::error(&format!("idle check of server {}: {}", seen.server_id, error.message()));
             }
         }
@@ -47,6 +49,7 @@ impl IdleService {
         now: i64,
         servers: &ServerService,
         machines: &MachineService,
+        ondemand: &OnDemandService,
     ) -> voltrs::Result<()> {
         // A server moved to another machine meanwhile is judged where it is now.
         let Some(server) = servers
@@ -67,7 +70,10 @@ impl IdleService {
             }
             IdleVerdict::Stop => {
                 // The clock stays on failure, so the next tick tries again.
-                servers.stop(&server, false, machines).await?;
+                match ondemand.policy(&server).await? {
+                    IdlePolicy::Release => ondemand.release(&server).await?,
+                    IdlePolicy::Sleep => servers.stop(&server, false, machines).await?,
+                }
                 self.lock().remove(&server.id);
                 let line = ConsoleLine::system(now, ConsoleEvent::Idle, server.idle_after.to_string(), Some(ACTOR));
                 machines.live().console_note(&seen.machine_id, &server.id, line);

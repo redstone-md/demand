@@ -35,6 +35,8 @@ export const consoleEn = {
     stopped: "The server stopped",
     failed: "The server failed",
     idle: "{actor} stopped the server after {minutes} min without players",
+    wake: "Waking",
+    release: "Releasing",
   },
   eventBy: "By {actor}",
   eventAt: "At {time}",

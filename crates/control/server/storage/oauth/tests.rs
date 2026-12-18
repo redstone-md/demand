@@ -8,7 +8,7 @@ use crate::config::OAuthCredentials;
 use crate::storage::domain::StorageKind;
 
 /// Answers one request per item of `answers` with that JSON, and returns the request bodies it got.
-async fn token_endpoint(answers: Vec<&'static str>) -> (String, tokio::task::JoinHandle<Vec<String>>) {
+pub(crate) async fn token_endpoint(answers: Vec<&'static str>) -> (String, tokio::task::JoinHandle<Vec<String>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
     let url = format!("http://{}/token", listener.local_addr().expect("bound"));
     let server = tokio::spawn(async move {

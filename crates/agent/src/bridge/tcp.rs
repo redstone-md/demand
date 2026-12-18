@@ -41,7 +41,8 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
         if handshake.intent == Intent::Login && sleeping {
             context.wake.request(&route.server_id);
         }
-        let notice = if sleeping { Notice::Sleeping } else { Notice::Starting };
+        let minutes = route.starting_minutes;
+        let notice = if sleeping { Notice::Sleeping(minutes) } else { Notice::Starting(minutes) };
         let version = context.versions.get(&route.server_id);
         let _ = minecraft::answer(&mut player, handshake, notice, version.as_ref()).await;
         return;
@@ -49,10 +50,14 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
     if route.state != BridgeState::Starting {
         context.wake.request(&route.server_id);
     }
-    let running = routes.wait_for(|route| route.state == BridgeState::Running);
+    // A start of several minutes, such as a machine being created, outlasts any client's patience.
+    if route.starting_minutes > 1 {
+        return;
+    }
+    let running = routes.wait_for(|route| route.state == BridgeState::Running || route.starting_minutes > 1);
     // Cloned in the match so the watch is not borrowed while relaying, which would block route updates.
     let route = match tokio::time::timeout(START_WAIT, running).await {
-        Ok(Ok(route)) => route.clone(),
+        Ok(Ok(route)) if route.state == BridgeState::Running => route.clone(),
         _ => return,
     };
     forward(player, &route, &context).await;

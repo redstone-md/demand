@@ -90,6 +90,17 @@ export function BridgeSettingsForm({ server, panel, machines, ports }: BridgeFor
               defaultValue: bridge?.proxyProtocol ? "on" : "",
             },
             {
+              name: "createMachine",
+              label: t("createMachine"),
+              hint: t("createHint"),
+              required: false,
+              options: [
+                { value: "", label: t("createOff") },
+                { value: "on", label: t("createOn") },
+              ],
+              defaultValue: bridge?.createMachine ? "on" : "",
+            },
+            {
               name: "publicHost",
               label: t("publicHost"),
               required: false,

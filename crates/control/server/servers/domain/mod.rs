@@ -1,8 +1,10 @@
 //! Servers: game worlds created from an egg, with the owner's choices for its image, memory and variables.
 
 mod address;
+mod idle;
 
 pub use address::{BridgeDirectory, PublicAddress};
+pub use idle::IdlePolicy;
 
 use async_trait::async_trait;
 use voltrs::prelude::*;
@@ -59,6 +61,11 @@ pub struct Server {
     pub port: u16,
     /// Minutes without players before the server stops by itself; 0 never stops it.
     pub idle_after: u32,
+    /// What an idle stop does to the machine; `None` takes the default, see `IdlePolicy::effective`.
+    pub idle_policy: Option<IdlePolicy>,
+    /// Set while a wake has placed the server on a new machine but not yet restored its backup there, so
+    /// a wake cut short by a restart is redone instead of starting an empty world.
+    pub restore_pending: bool,
     pub variables: Vec<ServerVariable>,
     pub state: ServerState,
     /// Unix seconds.
@@ -75,7 +82,7 @@ pub struct ServerPage {
 /// Which settings an update writes, so saves of different tabs do not overwrite each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsPart {
-    /// Name, image, memory, machine, port and idle stop.
+    /// Name, image, memory, machine, port, idle stop and idle policy.
     General,
     /// The egg variables.
     Variables,
@@ -93,4 +100,6 @@ pub trait ServerRepository: Send + Sync {
     async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>>;
     /// How many servers are placed on the machine.
     async fn count_on(&self, machine_id: &str) -> Result<u64>;
+    /// The servers placed on the machine.
+    async fn on_machine(&self, machine_id: &str) -> Result<Vec<Server>>;
 }

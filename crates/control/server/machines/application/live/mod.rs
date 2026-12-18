@@ -49,6 +49,11 @@ pub struct LiveStatus {
 }
 
 impl LiveStatus {
+    /// The machine's memory, as its agent reported when it connected.
+    pub fn memory_total(&self) -> u64 {
+        self.memory_total
+    }
+
     /// The last heartbeat as used amounts, for the history.
     fn sample(&self) -> Option<Sample> {
         self.last.as_ref().map(|beat| Sample {

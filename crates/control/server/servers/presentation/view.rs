@@ -5,11 +5,11 @@ use voltrs::prelude::*;
 
 use crate::app::now_ms;
 use crate::lifecycle::application::IdleService;
-use crate::lifecycle::domain::current_count;
+use crate::lifecycle::domain::{Activity, current_count};
 use crate::machines::application::MachineService;
 use crate::machines::domain::ServerRun;
 use crate::plugins::domain::{ContentKind, Software};
-use crate::servers::domain::{Server, ServerState};
+use crate::servers::domain::{IdlePolicy, Server, ServerState};
 
 #[model]
 pub struct ServerView {
@@ -25,6 +25,8 @@ pub struct ServerView {
     pub port: u16,
     /// Minutes without players before the server stops by itself; 0 never.
     pub idle_after: u32,
+    /// The owner's choice for an idle stop; `None` takes the default.
+    pub idle_policy: Option<IdlePolicy>,
     /// Who plays, while the server is online and its agent counts players; `None` when the count is unknown.
     pub players: Option<PlayersView>,
     /// Where the server is on its machine; `None` without a machine or while the machine is offline.
@@ -35,6 +37,16 @@ pub struct ServerView {
     /// Unix seconds.
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+/// What happens to the server's machine when nobody plays, and the latest wake or release.
+#[model]
+pub struct OnDemandPanel {
+    /// The policy that applies now, defaults and the backup target taken into account.
+    pub policy: IdlePolicy,
+    /// Release needs one: the machine would go with the only copy otherwise.
+    pub has_backup_target: bool,
+    pub activity: Option<Activity>,
 }
 
 /// The agent's last player count of an online server, with when it stops if it stays empty.
@@ -73,6 +85,7 @@ impl ServerView {
             auto_placed: server.auto_placed,
             port: server.port,
             idle_after: server.idle_after,
+            idle_policy: server.idle_policy,
             players,
             run,
             state: server.state,

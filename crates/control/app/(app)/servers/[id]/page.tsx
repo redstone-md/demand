@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
 import { ValueGrid } from "@/components/app/value-grid";
+import { OnDemandTile } from "@/components/servers/on-demand-tile";
 import { PowerTile } from "@/components/servers/power-tile";
 import { ServerShell } from "@/components/servers/server-shell";
 
@@ -46,6 +47,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
             </div>
           </dl>
         </BentoTile>
+        <OnDemandTile panel={data.onDemand} />
         <BentoTile
           title={t("gameTitle")}
           icon={Gamepad2}

@@ -17,7 +17,7 @@ const MODE: &str = "tunnel";
 
 /// The bridges module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateBridges), Box::new(migration::AddLinks)]
+    vec![Box::new(migration::CreateBridges), Box::new(migration::AddLinks), Box::new(migration::AddCreateMachine)]
 }
 
 pub struct SqlBridges {
@@ -42,6 +42,7 @@ impl From<entity::Model> for Bridge {
                 .filter(|links| (1..=MAX_LINKS).contains(links))
                 .unwrap_or(DEFAULT_LINKS),
             proxy_protocol: row.proxy_protocol,
+            create_machine: row.create_machine,
             public_host: row.public_host,
             updated_at: row.updated_at,
         }
@@ -64,6 +65,7 @@ impl BridgeRepository for SqlBridges {
             mode: Set(MODE.into()),
             links: Set(i32::from(bridge.links)),
             proxy_protocol: Set(bridge.proxy_protocol),
+            create_machine: Set(bridge.create_machine),
             public_host: Set(bridge.public_host.clone()),
             updated_at: Set(bridge.updated_at),
         };
@@ -74,6 +76,7 @@ impl BridgeRepository for SqlBridges {
             entity::Column::Mode,
             entity::Column::Links,
             entity::Column::ProxyProtocol,
+            entity::Column::CreateMachine,
             entity::Column::PublicHost,
             entity::Column::UpdatedAt,
         ];

@@ -16,6 +16,7 @@ pub struct BridgeView {
     pub transport: BridgeTransport,
     pub links: u8,
     pub proxy_protocol: bool,
+    pub create_machine: bool,
     pub public_host: Option<String>,
 }
 
@@ -27,6 +28,7 @@ impl From<Bridge> for BridgeView {
             transport: bridge.transport,
             links: bridge.links,
             proxy_protocol: bridge.proxy_protocol,
+            create_machine: bridge.create_machine,
             public_host: bridge.public_host,
         }
     }

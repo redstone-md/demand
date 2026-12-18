@@ -1,23 +1,38 @@
-//! A claim on a key in a shared set, held until dropped.
+//! Wakes in flight: one per server, held until the server is online or the wake failed.
 
 use std::collections::HashSet;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, PoisonError};
 
-pub(super) struct Claim<'a> {
-    set: &'a Mutex<HashSet<String>>,
-    key: String,
+/// The servers whose machine is being placed, created, restored or started.
+#[derive(Clone, Default)]
+pub struct WakeClaims {
+    held: Arc<Mutex<HashSet<String>>>,
 }
 
-impl<'a> Claim<'a> {
-    /// The claim, or `None` while someone else holds it.
-    pub(super) fn take(set: &'a Mutex<HashSet<String>>, key: &str) -> Option<Self> {
-        let fresh = set.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(key.to_owned());
-        fresh.then(|| Self { set, key: key.to_owned() })
+impl WakeClaims {
+    /// The claim on `server_id`, or `None` while another wake holds it.
+    pub fn take(&self, server_id: &str) -> Option<WakeClaim> {
+        let fresh = self.lock().insert(server_id.to_owned());
+        fresh.then(|| WakeClaim { claims: self.clone(), server_id: server_id.to_owned() })
+    }
+
+    pub fn held(&self, server_id: &str) -> bool {
+        self.lock().contains(server_id)
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
+        self.held.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-impl Drop for Claim<'_> {
+/// Released when dropped, by the task that ran the wake.
+pub struct WakeClaim {
+    claims: WakeClaims,
+    server_id: String,
+}
+
+impl Drop for WakeClaim {
     fn drop(&mut self) {
-        self.set.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(&self.key);
+        self.claims.lock().remove(&self.server_id);
     }
 }

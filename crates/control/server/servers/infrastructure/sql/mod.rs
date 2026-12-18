@@ -12,7 +12,7 @@ use sea_orm::{
 use voltrs::{Error, Result};
 
 use crate::app::ResultExt;
-use crate::servers::domain::{Server, ServerPage, ServerRepository, ServerState, SettingsPart};
+use crate::servers::domain::{IdlePolicy, Server, ServerPage, ServerRepository, ServerState, SettingsPart};
 
 /// The servers module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
@@ -21,6 +21,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(migration::AddPlacement),
         Box::new(migration::AddAutoPlacement),
         Box::new(migration::AddIdleAfter),
+        Box::new(migration::AddIdlePolicy),
     ]
 }
 
@@ -30,6 +31,10 @@ fn memory(server: &Server) -> i32 {
 
 fn idle_after(server: &Server) -> i32 {
     i32::try_from(server.idle_after).unwrap_or(i32::MAX)
+}
+
+fn idle_policy(server: &Server) -> String {
+    server.idle_policy.map(|policy| policy.as_str().to_owned()).unwrap_or_default()
 }
 
 fn variables(server: &Server) -> String {
@@ -60,6 +65,8 @@ impl From<entity::Model> for Server {
             port: u16::try_from(row.port).unwrap_or_default(),
             auto_placed: row.auto_placed,
             idle_after: u32::try_from(row.idle_after).unwrap_or_default(),
+            idle_policy: IdlePolicy::parse(&row.idle_policy),
+            restore_pending: row.restore_pending,
             variables: serde_json::from_str(&row.variables).unwrap_or_default(),
             state: ServerState::parse(&row.state),
             created_at: row.created_at,
@@ -83,6 +90,8 @@ impl ServerRepository for SqlServers {
             port: Set(i32::from(server.port)),
             auto_placed: Set(server.auto_placed),
             idle_after: Set(idle_after(server)),
+            idle_policy: Set(idle_policy(server)),
+            restore_pending: Set(server.restore_pending),
             variables: Set(variables(server)),
             state: Set(server.state.as_str().into()),
             created_at: Set(server.created_at),
@@ -105,7 +114,9 @@ impl ServerRepository for SqlServers {
                 .col_expr(entity::Column::MachineId, Expr::value(server.machine_id.clone()))
                 .col_expr(entity::Column::Port, Expr::value(i32::from(server.port)))
                 .col_expr(entity::Column::AutoPlaced, Expr::value(server.auto_placed))
-                .col_expr(entity::Column::IdleAfter, Expr::value(idle_after(server))),
+                .col_expr(entity::Column::IdleAfter, Expr::value(idle_after(server)))
+                .col_expr(entity::Column::IdlePolicy, Expr::value(idle_policy(server)))
+                .col_expr(entity::Column::RestorePending, Expr::value(server.restore_pending)),
             SettingsPart::Variables => update.col_expr(entity::Column::Variables, Expr::value(variables(server))),
         };
         let result = update.exec(&self.db).await.or_internal("cannot save the server")?;
@@ -150,6 +161,16 @@ impl ServerRepository for SqlServers {
             .count(&self.db)
             .await
             .or_internal("cannot count the machine's servers")
+    }
+
+    async fn on_machine(&self, machine_id: &str) -> Result<Vec<Server>> {
+        let rows = entity::Entity::find()
+            .filter(entity::Column::MachineId.eq(machine_id))
+            .order_by_asc(entity::Column::Id)
+            .all(&self.db)
+            .await
+            .or_internal("cannot list the machine's servers")?;
+        Ok(rows.into_iter().map(Server::from).collect())
     }
 
     async fn delete(&self, id: &str) -> Result<()> {

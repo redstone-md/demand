@@ -1,8 +1,8 @@
 import type { CloudPlan } from "@volt/api";
-import { Cloud, TriangleAlert } from "lucide-react";
+import { Cloud, Server, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
-import { cheapest, formatCount, formatUsd } from "@/components/clouds/money";
+import { cheapest, formatCount, formatUsd, leastLoaded } from "@/components/clouds/money";
 import { useFormValues } from "@/components/forms/use-form-values";
 import { formatBytes } from "@/components/machines/format";
 
@@ -17,6 +17,7 @@ export function CloudQuote({ plan, memory, machine }: { plan: CloudPlan; memory:
   const locale = useLocale();
   const [anchor, values] = useFormValues({ memory, machine });
   const memoryMb = Number(values.memory) || 0;
+  const own = leastLoaded(plan.own, memoryMb);
   const quote = cheapest(plan.quotes, memoryMb, plan.overheadMb);
   const usd = (value: number) => formatUsd(value, locale);
   const monthly = quote ? quote.runningPerHour * HOURS_A_DAY * DAYS_A_MONTH + quote.diskPerMonth : 0;
@@ -24,7 +25,17 @@ export function CloudQuote({ plan, memory, machine }: { plan: CloudPlan; memory:
   const perPlayHour = monthly / (HOURS_A_DAY * DAYS_A_MONTH);
   return (
     <div ref={anchor}>
-      {values.machine === "auto" && (
+      {values.machine === "auto" && own && (
+        <section className="grid gap-1 rounded-xl border border-primary/40 bg-primary/10 p-4">
+          <h3 className="flex items-center gap-2 font-semibold">
+            <Server className="size-4" aria-hidden="true" /> {t("own", { name: own.name })}
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            {t("ownFree", { free: formatBytes(own.freeMb * MIB), total: formatBytes(own.totalMb * MIB) })}
+          </p>
+        </section>
+      )}
+      {values.machine === "auto" && !own && (
         <section className="grid gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4">
           <h3 className="flex items-center gap-2 font-semibold">
             <Cloud className="size-4" aria-hidden="true" /> {t("title")}

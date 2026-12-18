@@ -19,7 +19,7 @@ use voltrs::{Error, Result};
 pub use accounts::AccountDraft;
 pub use budget::{BudgetDraft, Spending};
 pub use instances::MachineDraft;
-pub use planner::{OVERHEAD_MB, Quote};
+pub use planner::{OVERHEAD_MB, Placement, Quote, choose};
 pub use sealing::Sealer;
 
 use crate::auth::domain::{Role, User};

@@ -21,6 +21,9 @@ pub struct Model {
     pub port: i32,
     pub auto_placed: bool,
     pub idle_after: i32,
+    /// `sleep`, `release`, or empty for the default.
+    pub idle_policy: String,
+    pub restore_pending: bool,
     #[sea_orm(column_type = "Text")]
     pub variables: String,
     pub state: String,

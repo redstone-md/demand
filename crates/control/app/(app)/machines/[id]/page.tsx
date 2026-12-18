@@ -14,6 +14,7 @@ import { formatBytes, formatDuration, formatMoment, formatShare } from "@/compon
 import { HistorySection } from "@/components/machines/history-section";
 import { MetricTile } from "@/components/machines/metric-tile";
 import { OsIcon } from "@/components/machines/os-icon";
+import { PlacementForm } from "@/components/machines/placement-form";
 import { ProcessList } from "@/components/machines/process-list";
 import { BridgeBadge } from "@/components/machines/bridge-badge";
 import { MachineStatus } from "@/components/machines/status-badge";
@@ -147,6 +148,12 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
           </div>
           <InstanceDetails machine={data.cloud} withAccount />
         </BentoTile>
+      )}
+
+      {!data.cloud && (
+        <div className="rounded-2xl border bg-card p-5 sm:p-6">
+          <PlacementForm machine={machine} />
+        </div>
       )}
 
       <div className="rounded-2xl border border-destructive/40 bg-card p-5 sm:p-6">

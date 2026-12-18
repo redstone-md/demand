@@ -125,3 +125,38 @@ impl MigrationTrait for AddIdleAfter {
         manager.alter_table(drop).await
     }
 }
+
+/// Adds what an idle stop does to the machine (sleep, release, or empty for the default), and the mark of
+/// a wake that placed the server but has not restored its backup yet.
+pub struct AddIdlePolicy;
+
+impl MigrationName for AddIdlePolicy {
+    fn name(&self) -> &str {
+        "m20261230_000001_add_server_idle_policy"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddIdlePolicy {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let columns = [
+            ColumnDef::new(Alias::new("idle_policy")).string().not_null().default("").to_owned(),
+            ColumnDef::new(Alias::new("restore_pending")).boolean().not_null().default(false).to_owned(),
+        ];
+        for column in columns {
+            if manager.has_column("servers", &column.get_column_name()).await? {
+                continue;
+            }
+            manager.alter_table(Table::alter().table(Alias::new("servers")).add_column(column).to_owned()).await?;
+        }
+        Ok(())
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        for name in ["idle_policy", "restore_pending"] {
+            let drop = Table::alter().table(Alias::new("servers")).drop_column(Alias::new(name)).to_owned();
+            manager.alter_table(drop).await?;
+        }
+        Ok(())
+    }
+}

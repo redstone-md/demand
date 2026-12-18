@@ -34,6 +34,10 @@ pub enum ConsoleEvent {
     Stopping,
     Stopped,
     Failed,
+    /// A step of an on-demand wake; the text names it, such as "restoring the backup".
+    Wake,
+    /// A step of an on-demand release; the text names it, such as "backing up".
+    Release,
 }
 
 impl ConsoleEvent {

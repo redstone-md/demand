@@ -44,3 +44,28 @@ impl MigrationTrait for CreateMachineSamples {
         drop_tables(manager, &["machine_samples"]).await
     }
 }
+
+/// Lets the owner offer a machine to automatic placement; off for every machine already enrolled.
+pub struct AddAutoPlacement;
+
+impl MigrationName for AddAutoPlacement {
+    fn name(&self) -> &str {
+        "m20261230_000002_add_machine_auto_placement"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddAutoPlacement {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column("machines", "auto_placement").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("auto_placement")).boolean().not_null().default(false).to_owned();
+        manager.alter_table(Table::alter().table(Alias::new("machines")).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new("machines")).drop_column(Alias::new("auto_placement")).to_owned();
+        manager.alter_table(drop).await
+    }
+}

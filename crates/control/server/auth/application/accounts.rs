@@ -20,6 +20,11 @@ impl AccountService {
         Self { repos, recovery }
     }
 
+    /// The account with this id, for work Demand does on the owner's behalf, such as an automatic start.
+    pub async fn find(&self, id: &str) -> Result<Option<User>> {
+        self.repos.users.by_id(id).await
+    }
+
     /// Creates an account and emails a verification link. The first account becomes the admin, so nothing is
     /// seeded with known credentials.
     pub async fn register(&self, name: &str, email: &str, password: String) -> Result<User> {

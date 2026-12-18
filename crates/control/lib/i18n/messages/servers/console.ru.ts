@@ -37,6 +37,8 @@ export const consoleRu: typeof consoleEn = {
     stopped: "Сервер остановлен",
     failed: "Сервер упал",
     idle: "{actor} остановил сервер: {minutes} мин без игроков",
+    wake: "Пробуждение",
+    release: "Освобождение машины",
   },
   eventBy: "Кто: {actor}",
   eventAt: "Когда: {time}",

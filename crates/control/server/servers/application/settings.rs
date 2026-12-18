@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use demand_eggs::{Egg, Variable};
 use voltrs::{Error, Result};
 
-use crate::servers::domain::ServerVariable;
+use crate::servers::domain::{IdlePolicy, ServerVariable};
 
 pub const MIN_MEMORY_MB: u32 = 256;
 pub const MAX_MEMORY_MB: u32 = 262_144;
@@ -36,6 +36,8 @@ pub struct GeneralDraft {
     pub port: String,
     /// Minutes without players before the server stops; `0` never, empty for the default.
     pub idle_after: String,
+    /// `sleep`, `release`, or empty for the default.
+    pub idle_policy: String,
 }
 
 /// What the create form sends: the general settings and the egg variables, as `var.<ENV>` fields.
@@ -55,6 +57,7 @@ pub struct General {
     pub auto_placed: bool,
     pub port: u16,
     pub idle_after: u32,
+    pub idle_policy: Option<IdlePolicy>,
 }
 
 /// Validated settings of a new server.
@@ -116,10 +119,17 @@ impl GeneralDraft {
                 0
             }),
         };
+        let idle_policy = match self.idle_policy.trim() {
+            "" => None,
+            text => IdlePolicy::parse(text).or_else(|| {
+                errors.push(("idlePolicy".into(), "Choose sleep or release".into()));
+                None
+            }),
+        };
         let machine = self.machine.trim();
         let auto_placed = machine == AUTO_MACHINE;
         let machine_id = (!machine.is_empty() && !auto_placed).then(|| machine.to_owned());
-        General { name, image, memory_mb, machine_id, auto_placed, port, idle_after }
+        General { name, image, memory_mb, machine_id, auto_placed, port, idle_after, idle_policy }
     }
 }
 
@@ -207,6 +217,7 @@ mod tests {
             machine: String::new(),
             port: "25565".into(),
             idle_after: String::new(),
+            idle_policy: String::new(),
         };
         let error = ServerDraft { general, fields: fields("80") }.settle(&egg).err().unwrap();
         let errors = error.field_errors().unwrap();

@@ -18,25 +18,31 @@ const READ_TIMEOUT: Duration = Duration::from_secs(5);
 /// The version name shown before the bridge has seen the real server answer.
 const UNKNOWN_VERSION: &str = "Demand";
 
-/// What the bridge says, by server state.
+/// What the bridge says, by server state, with the minutes a start takes; 0 or 1 reads as about a minute.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Notice {
-    Sleeping,
-    Starting,
+    Sleeping(u32),
+    Starting(u32),
 }
 
 impl Notice {
     /// The MOTD on the multiplayer screen.
-    pub fn motd(self) -> &'static str {
+    pub fn motd(self) -> String {
         match self {
-            Self::Sleeping => "Sleeping \u{2014} join to start",
-            Self::Starting => "Starting \u{2014} rejoin in about a minute",
+            Self::Sleeping(_) => "Sleeping \u{2014} join to start".into(),
+            Self::Starting(minutes) if minutes > 1 => format!("Starting \u{2014} rejoin in about {minutes} min"),
+            Self::Starting(_) => "Starting \u{2014} rejoin in about a minute".into(),
         }
     }
 
     /// Why a join was turned away.
-    pub fn disconnect(self) -> &'static str {
-        "Starting, rejoin in ~1 min"
+    pub fn disconnect(self) -> String {
+        match self {
+            Self::Sleeping(minutes) | Self::Starting(minutes) if minutes > 1 => {
+                format!("Starting, rejoin in ~{minutes} min")
+            }
+            _ => "Starting, rejoin in ~1 min".into(),
+        }
     }
 }
 
@@ -116,7 +122,7 @@ mod tests {
         let (mut client, mut server) = tokio::io::duplex(4096);
         client.write_all(&client_sends).await.unwrap();
         let handshake = handshake(&mut server).await.unwrap();
-        answer(&mut server, handshake, Notice::Sleeping, version.as_ref()).await.unwrap();
+        answer(&mut server, handshake, Notice::Sleeping(0), version.as_ref()).await.unwrap();
         drop(server);
         let mut received = Vec::new();
         client.read_to_end(&mut received).await.unwrap();
@@ -131,7 +137,7 @@ mod tests {
         let version = Version { name: "Paper 1.21.1".into(), protocol: 767 };
         let received = exchange(sent, Some(version.clone())).await;
 
-        let json = status_json(Notice::Sleeping, Some(&version), 767);
+        let json = status_json(Notice::Sleeping(0), Some(&version), 767);
         let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert_eq!(parsed["version"]["name"], "Paper 1.21.1");
         assert_eq!(parsed["description"]["text"], "Sleeping \u{2014} join to start");
@@ -157,8 +163,10 @@ mod tests {
 
     #[test]
     fn an_unknown_version_echoes_the_clients_protocol() {
-        let json: serde_json::Value = serde_json::from_str(&status_json(Notice::Starting, None, 770)).unwrap();
+        let json: serde_json::Value = serde_json::from_str(&status_json(Notice::Starting(0), None, 770)).unwrap();
         assert_eq!(json["version"]["protocol"], 770);
         assert_eq!(json["description"]["text"], "Starting \u{2014} rejoin in about a minute");
+        assert_eq!(Notice::Starting(4).motd(), "Starting \u{2014} rejoin in about 4 min");
+        assert_eq!(Notice::Sleeping(4).disconnect(), "Starting, rejoin in ~4 min");
     }
 }

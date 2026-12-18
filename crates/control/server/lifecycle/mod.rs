@@ -1,5 +1,5 @@
-//! Lifecycle: moves servers between states on their own. For now it stops servers nobody plays on; see
-//! `docs/domains/lifecycle.md` for what is planned.
+//! Lifecycle: moves servers between states on their own. It stops servers nobody plays on, releases their
+//! machines, and wakes them again; see `docs/domains/lifecycle.md`.
 
 pub mod application;
 pub mod domain;
@@ -10,11 +10,12 @@ use std::sync::Arc;
 use voltrs::App;
 
 use crate::app::{Module, Services};
-use application::IdleService;
+use application::{IdleService, OnDemandService};
 
 /// The lifecycle services, registered as one piece of state: `ctx.state::<Lifecycle>()`.
 pub struct Lifecycle {
     pub idle: Arc<IdleService>,
+    pub ondemand: Arc<OnDemandService>,
 }
 
 pub struct LifecycleModule;
@@ -26,6 +27,16 @@ impl Module for LifecycleModule {
     }
 
     fn register(&self, app: App, _services: &Services) -> App {
-        app.state(Lifecycle { idle: Arc::new(IdleService::default()) }).task(infrastructure::run)
+        let ondemand = OnDemandService::new();
+        let started = ondemand.clone();
+        app.state(Lifecycle { idle: Arc::new(IdleService::default()), ondemand })
+            .on_start(move |app| {
+                let ondemand = started.clone();
+                async move {
+                    ondemand.attach(app);
+                    Ok(())
+                }
+            })
+            .task(infrastructure::run)
     }
 }

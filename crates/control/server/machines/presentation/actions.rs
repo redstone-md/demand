@@ -1,4 +1,5 @@
-//! Actions of the machine pages: issue and revoke enrolment tokens, remove a machine.
+//! Actions of the machine pages: issue and revoke enrolment tokens, offer a machine to automatic placement,
+//! remove a machine.
 
 use voltrs::prelude::*;
 
@@ -25,6 +26,14 @@ pub struct RevokeToken {
 }
 
 #[model]
+pub struct SetMachinePlacement {
+    pub id: String,
+    /// "on" or empty.
+    #[serde(default)]
+    pub on: String,
+}
+
+#[model]
 pub struct RemoveMachine {
     pub id: String,
 }
@@ -47,6 +56,17 @@ async fn revoke_token(ctx: Ctx, input: RevokeToken) -> Result<Notice> {
     ctx.state::<Machines>().service.revoke_token(&viewer, &input.id).await?;
     ctx.revalidate_path("/machines");
     Ok(Notice { message: "Token revoked.".into() })
+}
+
+#[action(guard = signed_in)]
+async fn set_machine_placement(ctx: Ctx, input: SetMachinePlacement) -> Result<Notice> {
+    let viewer = current_user(&ctx)?;
+    let on = input.on == "on";
+    ctx.state::<Machines>().service.set_auto_placement(&viewer, &input.id, on).await?;
+    ctx.revalidate_path("/machines");
+    ctx.revalidate_path(&format!("/machines/{}", input.id));
+    let message = if on { "Offered to automatic placement." } else { "No longer offered to automatic placement." };
+    Ok(Notice { message: message.into() })
 }
 
 #[action(guard = signed_in)]

@@ -116,6 +116,8 @@ mod tests {
             auto_placed: false,
             port: 25570,
             idle_after: 10,
+            idle_policy: None,
+            restore_pending: false,
             variables: vec![ServerVariable { env: "SERVER_JARFILE".into(), value: "paper.jar".into() }],
             state: ServerState::Archived,
             created_at: 0,

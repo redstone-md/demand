@@ -1,0 +1,68 @@
+//! The owner's machines as automatic placement sees them: own machines offered to it, machines Demand
+//! powers, and waiting for a new machine's agent.
+
+use std::time::Duration;
+
+use voltrs::{Error, Result};
+
+use super::{MachineService, MachineState};
+use crate::auth::domain::User;
+
+/// How often a wait looks for the agent.
+const POLL: Duration = Duration::from_secs(2);
+
+impl MachineService {
+    /// Whether automatic placement has somewhere to put a server of the owner: a cloud account, or one of
+    /// their machines offered to it.
+    pub async fn can_place(&self, owner_id: &str) -> Result<bool> {
+        if self.can_provision(owner_id).await? {
+            return Ok(true);
+        }
+        Ok(self.machines.list(owner_id).await?.iter().any(|machine| machine.auto_placement))
+    }
+
+    /// The owner's own machines that may take an automatic server now: offered, online, and not a cloud
+    /// machine, which Demand creates and deletes itself.
+    pub async fn placeable(&self, owner_id: &str) -> Result<Vec<MachineState>> {
+        let mut placeable = Vec::new();
+        for state in self.owned_by(owner_id).await? {
+            if state.machine.auto_placement && state.live.is_some() && !self.is_cloud(&state.machine.id).await? {
+                placeable.push(state);
+            }
+        }
+        Ok(placeable)
+    }
+
+    /// Offers the machine to automatic placement, or takes it back. Servers already placed there stay.
+    pub async fn set_auto_placement(&self, viewer: &User, id: &str, on: bool) -> Result<()> {
+        let machine = self.visible(viewer, id).await?.machine;
+        if on && self.is_cloud(&machine.id).await? {
+            return Err(Error::bad_request(
+                "Demand creates and deletes cloud machines itself; offer your own machines.",
+            ));
+        }
+        self.machines.set_auto_placement(&machine.id, on).await
+    }
+
+    /// Whether Demand powers the machine, as it does the cloud machines it created.
+    pub async fn is_cloud(&self, id: &str) -> Result<bool> {
+        self.can_wake(id).await
+    }
+
+    /// Whether the machine still exists: enrolled, or a cloud machine whose agent has not enrolled yet.
+    pub async fn exists(&self, id: &str) -> Result<bool> {
+        Ok(self.machines.get(id).await?.is_some() || self.can_wake(id).await?)
+    }
+
+    /// Waits until the machine's agent is connected, for at most `limit`.
+    pub async fn wait_connected(&self, id: &str, limit: Duration) -> Result<()> {
+        let waited = tokio::time::timeout(limit, async {
+            while self.live.outbound(id).is_none() {
+                tokio::time::sleep(POLL).await;
+            }
+        });
+        waited.await.map_err(|_| {
+            Error::bad_request(format!("The machine's agent did not connect within {} minutes.", limit.as_secs() / 60))
+        })
+    }
+}

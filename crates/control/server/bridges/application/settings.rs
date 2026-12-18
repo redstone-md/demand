@@ -20,6 +20,8 @@ pub struct BridgeDraft {
     /// Empty takes the default.
     pub links: String,
     pub proxy_protocol: bool,
+    /// A knock on a server without a machine may create one.
+    pub create_machine: bool,
     pub public_host: String,
 }
 
@@ -97,6 +99,7 @@ impl BridgeService {
             transport,
             links,
             proxy_protocol: draft.proxy_protocol,
+            create_machine: draft.create_machine,
             public_host,
             updated_at: now(),
         })

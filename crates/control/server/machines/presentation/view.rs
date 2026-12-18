@@ -30,6 +30,8 @@ pub struct MachineView {
     pub bridge_for: u32,
     /// What its links to game machines carry, from the last heartbeat, while it serves a bridge.
     pub bridge_traffic: Option<BridgeTraffic>,
+    /// The owner offers it to automatic placement.
+    pub auto_placement: bool,
 }
 
 impl From<MachineState> for MachineView {
@@ -56,6 +58,7 @@ impl From<MachineState> for MachineView {
             processes: last.map(|beat| beat.processes).unwrap_or_default(),
             uptime_seconds,
             bridge_for: 0,
+            auto_placement: machine.auto_placement,
         }
     }
 }

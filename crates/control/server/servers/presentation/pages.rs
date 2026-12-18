@@ -3,7 +3,7 @@
 use voltrs::prelude::*;
 
 use super::forms::EggForm;
-use super::view::{PlayersView, ServerView};
+use super::view::{OnDemandPanel, PlayersView, ServerView};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::bridges::presentation::view::BridgePanel;
@@ -16,6 +16,7 @@ use crate::servers::Servers;
 use crate::servers::application::{
     DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT,
 };
+use crate::storage::Storage;
 
 const PER_PAGE: u64 = 24;
 const MAX_PAGE: u64 = 1_000_000;
@@ -109,6 +110,7 @@ pub(crate) struct ServerDetailPage {
     cloud: Option<CloudPlan>,
     /// The server's bridge and where players connect.
     bridge: BridgePanel,
+    on_demand: OnDemandPanel,
 }
 
 #[model]
@@ -185,8 +187,29 @@ pub(crate) async fn detail(ctx: &Ctx) -> Result<ServerDetailPage> {
     let cloud = plan(ctx, &server.owner_id).await?;
     let players = PlayersView::of(&server, fleet, &ctx.state::<Lifecycle>().idle);
     let bridge = BridgePanel::of(ctx, &server).await?;
+    let ondemand = &ctx.state::<Lifecycle>().ondemand;
+    let has_backup_target = match &ctx.state::<Storage>().service {
+        Some(storage) => storage.has_target(&server.id).await?,
+        None => false,
+    };
+    let on_demand = OnDemandPanel {
+        policy: ondemand.policy(&server).await?,
+        has_backup_target,
+        activity: ondemand.activity(&server.id),
+    };
     let server = ServerView::new(server, run, players);
-    Ok(ServerDetailPage { viewer, server, egg, memory: LIMITS, ports: PORTS, idle: IDLE, machines, cloud, bridge })
+    Ok(ServerDetailPage {
+        viewer,
+        server,
+        egg,
+        memory: LIMITS,
+        ports: PORTS,
+        idle: IDLE,
+        machines,
+        cloud,
+        bridge,
+        on_demand,
+    })
 }
 
 #[loader("/servers/[id]", guard = signed_in)]

@@ -19,7 +19,11 @@ use crate::machines::domain::{
 
 /// The machines module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateMachines), Box::new(migration::CreateMachineSamples)]
+    vec![
+        Box::new(migration::CreateMachines),
+        Box::new(migration::CreateMachineSamples),
+        Box::new(migration::AddAutoPlacement),
+    ]
 }
 
 const AUTHORITY_ID: &str = "gateway";
@@ -48,6 +52,7 @@ impl From<machine::Model> for Machine {
             facts: serde_json::from_str(&row.facts).unwrap_or_default(),
             enrolled_at: row.enrolled_at,
             last_seen_at: row.last_seen_at,
+            auto_placement: row.auto_placement,
         }
     }
 }
@@ -63,6 +68,7 @@ impl MachineRepository for SqlMachines {
             facts: Set(facts_json(&value.facts)),
             enrolled_at: Set(value.enrolled_at),
             last_seen_at: Set(value.last_seen_at),
+            auto_placement: Set(value.auto_placement),
         };
         machine::Entity::insert(row).exec(&self.db).await.or_internal("cannot save the machine")?;
         Ok(())
@@ -101,6 +107,19 @@ impl MachineRepository for SqlMachines {
             update = update.col_expr(machine::Column::Facts, Expr::value(facts_json(facts)));
         }
         update.exec(&self.db).await.or_internal("cannot save the machine")?;
+        Ok(())
+    }
+
+    async fn set_auto_placement(&self, id: &str, on: bool) -> Result<()> {
+        let result = machine::Entity::update_many()
+            .filter(machine::Column::Id.eq(id))
+            .col_expr(machine::Column::AutoPlacement, Expr::value(on))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot save the machine")?;
+        if result.rows_affected == 0 {
+            return Err(Error::not_found());
+        }
         Ok(())
     }
 
