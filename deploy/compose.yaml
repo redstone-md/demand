@@ -1,0 +1,62 @@
+# Self-hosted Demand: the control plane, optional PostgreSQL and an optional agent.
+#   cp .env.example .env    # then set VOLT_SECRET and APP_URL
+#   docker compose up -d                          # control plane with SQLite
+#   docker compose -f compose.yaml -f compose.postgres.yaml up -d  # with PostgreSQL
+#   COMPOSE_PROFILES=agent docker compose up -d     # with an agent on this host
+# `build:` lets `docker compose build` make the images from this checkout.
+name: demand
+
+services:
+  control:
+    image: ${DEMAND_IMAGE:-ghcr.io/redstone-md/demand:latest}
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile.control
+    restart: unless-stopped
+    environment:
+      VOLT_SECRET: ${VOLT_SECRET:?set VOLT_SECRET in .env (openssl rand -base64 48)}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      GATEWAY_URL: ${GATEWAY_URL:-}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///data/app.db?mode=rwc}
+      MASTER_KEY: ${MASTER_KEY:-}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-UTC}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      AGENT_DOWNLOAD_URL: ${AGENT_DOWNLOAD_URL:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+    ports:
+      - ${DEMAND_WEB_PORT:-8080}:8080
+      - ${DEMAND_GATEWAY_PORT:-8443}:8443
+    volumes:
+      - ${DEMAND_DATA:-demand-data}:/data
+
+  # Runs game servers on this host as sibling containers. The data directory is mounted at the
+  # same path inside and outside, because the host daemon bind-mounts it into game containers.
+  agent:
+    image: ${DEMAND_AGENT_IMAGE:-ghcr.io/redstone-md/demand-agent:latest}
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile.agent
+    profiles: [agent]
+    restart: unless-stopped
+    hostname: ${DEMAND_AGENT_NAME:-demand-agent}
+    environment:
+      DEMAND_GATEWAY: ${DEMAND_GATEWAY:-https://control:8443}
+      DEMAND_JOIN_TOKEN: ${DEMAND_JOIN_TOKEN:-}
+      DEMAND_AGENT_STATE: ${DEMAND_AGENT_DIR:-/var/lib/demand-agent}
+      DEMAND_AGENT_DATA: ${DEMAND_AGENT_DIR:-/var/lib/demand-agent}
+    volumes:
+      # Root-equivalent access to the host.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DEMAND_AGENT_DIR:-/var/lib/demand-agent}:${DEMAND_AGENT_DIR:-/var/lib/demand-agent}
+
+volumes:
+  demand-data:

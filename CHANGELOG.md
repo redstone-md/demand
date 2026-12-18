@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Self-hosted packaging in `deploy/`: Dockerfiles for the control plane
+  (non-root, data in `/data`, SQLite and PostgreSQL) and the agent (static,
+  enrols from `DEMAND_GATEWAY` and `DEMAND_JOIN_TOKEN`), a Compose file with
+  an `agent` profile, a PostgreSQL override and `.env.example`, and Unraid
+  templates for both. Images are not published yet.
 - File manager: a Files tab on each server to browse its data directory,
   edit text files up to 1 MiB, upload files up to 8 MiB, create folders,
   rename and delete. Each operation is a request to the agent, which keeps

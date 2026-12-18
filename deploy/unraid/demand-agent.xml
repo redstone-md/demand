@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Demand-Agent</Name>
+  <Repository>ghcr.io/redstone-md/demand-agent:latest</Repository>
+  <Registry>https://github.com/redstone-md/demand/pkgs/container/demand-agent</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/redstone-md/demand/issues</Support>
+  <Project>https://github.com/redstone-md/demand</Project>
+  <Overview>The Demand agent runs game servers on this server as Docker containers and keeps it connected to a Demand control plane. In the console open Machines, Add machine, and copy the gateway address and the one-time token into DEMAND_GATEWAY and DEMAND_JOIN_TOKEN; the agent enrols on its first start. It mounts the Docker socket, which gives it root access to the host. The data folder must have the same path on the host and in the container, because Docker mounts server folders into game containers by their host path: if you change the host path, set the container path and DEMAND_AGENT_STATE and DEMAND_AGENT_DATA to the same value.</Overview>
+  <Category>GameServers: Tools:</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/redstone-md/demand/main/deploy/unraid/demand-agent.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/redstone-md/demand/main/crates/control/public/favicon.svg</Icon>
+  <ExtraParams>--hostname=unraid</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>The Demand control plane, on this server or elsewhere, reachable on its gateway port.</Requires>
+  <Config Name="DEMAND_GATEWAY" Target="DEMAND_GATEWAY" Default="" Mode="" Description="Gateway address from the join command, such as https://192.168.1.10:8443." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="DEMAND_JOIN_TOKEN" Target="DEMAND_JOIN_TOKEN" Default="" Mode="" Description="One-time token (dmd1_...) from Machines, Add machine. Used on the first start only." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Data" Target="/mnt/user/appdata/demand-agent" Default="/mnt/user/appdata/demand-agent" Mode="rw" Description="Enrolment and game data. Container path must equal host path." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/demand-agent</Config>
+  <Config Name="DEMAND_AGENT_STATE" Target="DEMAND_AGENT_STATE" Default="/mnt/user/appdata/demand-agent" Mode="" Description="Enrolment, key and certificate. Same as the Data path." Type="Variable" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/demand-agent</Config>
+  <Config Name="DEMAND_AGENT_DATA" Target="DEMAND_AGENT_DATA" Default="/mnt/user/appdata/demand-agent" Mode="" Description="Game data. Same as the Data path." Type="Variable" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/demand-agent</Config>
+  <Config Name="Docker socket" Target="/var/run/docker.sock" Default="/var/run/docker.sock" Mode="rw" Description="Host Docker daemon; game servers run as sibling containers. Root-equivalent access." Type="Path" Display="advanced" Required="true" Mask="false">/var/run/docker.sock</Config>
+</Container>

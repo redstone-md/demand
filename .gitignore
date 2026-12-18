@@ -16,3 +16,6 @@ crates/control/components/SpotlightCard.tsx
 
 # Agent binaries served to cloud machines; built locally, not committed.
 crates/control/public/downloads/
+
+# Compose settings with secrets.
+deploy/.env
