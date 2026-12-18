@@ -31,6 +31,28 @@ sealed with the master key, like cloud keys, and are never sent back to the
 browser. **Test** writes, reads and deletes a small file under
 `<root>/.demand-check` from one of the owner's online machines.
 
+### S3 settings
+
+| Field | Amazon S3 | S3-compatible |
+|---|---|---|
+| Endpoint | empty: `https://s3.<region>.amazonaws.com` | the service's URL, such as `http://minio:9000` |
+| Region | the bucket's region; empty means `us-east-1`, and a bucket elsewhere is refused | `auto` for R2; any value the service accepts, `us-east-1` for MinIO |
+| Prefix | optional folder inside the bucket | same |
+
+Requests use path-style addressing (`<endpoint>/<bucket>/<key>`), OpenDAL's
+default, which MinIO and other self-hosted services need and AWS accepts.
+Only the target's own settings count: the agent turns off OpenDAL's loading
+of `AWS_*` variables, `~/.aws` profiles and EC2 instance credentials, so the
+machine's AWS setup never changes where a target writes or which keys sign
+it.
+
+The S3 path has been run end to end (Test, snapshot after stop, list,
+restore) against LocalStack 4.4 as an S3-compatible service.
+`crates/agent/tests/backup_s3.rs` is an ignored round trip against any
+bucket named by `DEMAND_TEST_S3_*` variables; run it with
+`cargo test -p demand-agent --test backup_s3 -- --ignored`. MinIO and Amazon
+S3 themselves are not yet tested.
+
 Each server has its own repository at `<target root>/<server id>` and its own
 password, generated on first use and sealed in the control plane. The owner
 can show and copy it on the server's Backups tab.
