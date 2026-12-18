@@ -23,6 +23,34 @@ and [Semantic Versioning](https://semver.org/).
   actions on someone else's server go to its console log with the member's
   name. See `docs/domains/identity.md`.
 - Admin: a Registration setting, invite only or open.
+- On demand: a per-server idle policy, `sleep` or `release`. `release`, the
+  default for automatic servers with a backup target and refused without one,
+  stops the idle server, backs it up, waits for the verified snapshot, then
+  deletes the cloud machine with its disk and clears the assignment; a failed
+  backup (quota, drive token, network) keeps the machine asleep and says why.
+  A Start or a bridge knock on a server without a machine wakes it: an own
+  machine or the cheapest affordable cloud machine, wait for the agent,
+  restore the latest snapshot, start. One wake runs per server; stages are
+  timed in the console and an On demand tile. A wake cut short by a restart is
+  redone on the same machine before the server starts. Release applies only
+  to automatic servers and deletes a cloud machine only when no other server
+  uses it; every start is refused while a release runs. See
+  `docs/domains/lifecycle.md`.
+- Bridges: **Create a machine when a player connects**, off by default, lets
+  a knock run that wake; Minecraft players see "Starting — rejoin in about N
+  min" (`BridgeSpec.starting_minutes`, field 9), other games are dropped until
+  it is nearly up.
+- Machines: own machines can be offered to automatic placement. They are
+  used before any cloud, at price 0, least loaded first, with free memory
+  measured from the heartbeat; the quote shows "Your machine X, free". Own
+  machines are never deleted.
+- Minecraft EULA consent on the server forms, with a link to the EULA; once
+  accepted, `eula=true` is written to `eula.txt` before each start, and a
+  start without it is refused.
+- New columns `servers.idle_policy`, `servers.restore_pending`,
+  `servers.eula_accepted`,
+  `machines.auto_placement` and `server_bridges.create_machine`, each in a new
+  migration.
 - Domains, optional: connect a Cloudflare zone with a Zone:DNS:Edit token
   (sealed with the master key) and give servers a name in it. Demand keeps
   an A or AAAA record with a 60 s TTL and no proxying, plus
@@ -210,11 +238,24 @@ and [Semantic Versioning](https://semver.org/).
 - Registration is invite only by default: on an instance that already has an
   account, sign-up and OAuth sign-up of unknown addresses need an invite link.
   Switch to open registration on the admin page.
+- Starting an automatic server, by the owner or a bridge, skips clouds whose
+  entered credits are used up or expired, and is refused when none is left.
+- A restore writes the egg's installed marker, so the installer no longer runs
+  over restored files on a new machine.
+
 - The top bar of signed-in pages is opaque with a bottom rule and shows the
   current page as breadcrumbs, instead of an empty translucent strip that
   banners scrolled through.
 
 ### Fixed
+
+- The agent no longer ignores a server it removed once: a start or restore of
+  the same id after a release from an own machine runs and reports again,
+  instead of hanging in Starting.
+- Domains: restoring a retired name after its zone is removed treats only
+  the unique-name refusal as "taken" and passes other errors on, and the save
+  after clearing retired names no longer fails an assignment that already
+  succeeded.
 
 - First boot of cloud machines: the Docker installer is downloaded before it
   runs, so a failed download stops the script, and the agent URL and join

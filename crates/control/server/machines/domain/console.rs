@@ -42,6 +42,10 @@ pub enum ConsoleEvent {
     Backup,
     /// Someone other than the owner started a restore.
     Restore,
+    /// A step of an on-demand wake; the text names it, such as "restoring the backup".
+    Wake,
+    /// A step of an on-demand release; the text names it, such as "backing up".
+    Release,
 }
 
 impl ConsoleEvent {

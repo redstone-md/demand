@@ -16,7 +16,7 @@ const MIN_LIFE: Duration = Duration::from_secs(30 * 60);
 /// Access tokens by target id, with the moment each expires. Refreshes run one at a time, so two jobs never
 /// spend the same refresh token of a provider that rotates it.
 pub struct Tokens {
-    cache: Cache<String, (String, Instant)>,
+    pub(super) cache: Cache<String, (String, Instant)>,
     refreshing: Mutex<()>,
 }
 

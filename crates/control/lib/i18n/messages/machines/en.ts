@@ -40,6 +40,14 @@ export const machinesEn = {
     runTitle: "Start the agent",
     runText: "demand-agent run dials out to the gateway, so the machine needs no open ports.",
   },
+  placement: {
+    title: "Automatic placement",
+    text: "Servers placed automatically try your machines first, for free, before any cloud machine is created. The least loaded machine with enough free memory wins: its memory minus what its servers reserve and what the system uses, as the agent reports it.",
+    label: "Offer this machine",
+    off: "Off: only servers you place here by hand",
+    on: "On: automatic servers may run here",
+    save: "Save",
+  },
   detail: {
     history: "Usage history",
     historyEmpty: "Charts fill in as the agent reports, once a minute.",

@@ -7,6 +7,7 @@ mod jobs;
 mod kit;
 mod managed;
 mod observer;
+mod ondemand;
 mod policy;
 mod reserve;
 pub mod runner;

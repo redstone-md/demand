@@ -127,15 +127,18 @@ The bridge knows each server's state from control:
 | Server | Bridge state | TCP connection | UDP packet |
 |---|---|---|---|
 | online | running | relayed | relayed |
-| waking machine, installing, starting | starting | Minecraft: status and disconnect answered; others: held until running, up to 2 minutes | dropped |
+| creating or waking machine, restoring, installing, starting | starting | Minecraft: status and disconnect answered; others: held until running, up to 2 minutes, or dropped while more than a minute is left | dropped |
 | stopped, failed, machine offline | sleeping | Minecraft: status answered, a join starts the server; others: starts the server, then held as above | starts the server, dropped |
 
 For Minecraft Java the bridge answers the Server List Ping itself with the MOTD
-"Sleeping — join to start" (or "Starting — rejoin in about a minute") and the
+"Sleeping — join to start" (or "Starting — rejoin in about N min") and the
 server's real version and protocol, learned by pinging the server through the
 bridge each time it comes online. Until it has seen the server once, it echoes
 the client's protocol so the server does not show as incompatible. A login gets
-the disconnect message "Starting, rejoin in ~1 min". A status ping never starts
+the disconnect message "Starting, rejoin in ~N min". N comes from control in
+`BridgeSpec.starting_minutes`: the time left of a wake in flight, measured
+against the server's last wake (5 minutes before the first one), and refreshed
+whenever control sends the bridge set. A status ping never starts
 the server: the multiplayer screen pings every saved server.
 
 The packets (handshake, status request and response, ping and pong, login
@@ -146,8 +149,34 @@ A knock sends `WakeRequest{server_id}`. Control starts the server only if the
 requesting machine is that server's bridge, the server sleeps, no backup or
 restore runs on it, and no bridge started it in the last minute. The start goes
 through the same start command as the Start button and wakes a sleeping cloud
-machine first; it never creates a machine for an automatic server that has none.
-The console shows the start as made by "Bridge".
+machine first. The console shows the start as made by "Bridge".
+
+### Create a machine when a player connects
+
+An automatic server that has no machine (its idle policy is `release`, or it
+never started) can only start by creating one, which costs money. The bridge
+does that only when **Create a machine when a player connects** is on in the
+server's Bridge settings. It is off by default, and it is the single opt-in
+that lets anyone who knows the address spend the owner's cloud credits.
+
+With it on, a knock runs the same wake as the owner's Start button
+([lifecycle.md](lifecycle.md#on-demand)): an own machine with room first, else
+the cheapest cloud machine within budget, then restore and start, with actor
+"Bridge". The same checks apply: the requesting machine must be the server's
+bridge, no backup or restore may run, and one knock a minute at most. A second
+knock while the wake runs creates nothing; one wake per server is in flight.
+
+What caps the spending:
+
+- clouds whose entered credits are used up or expired are skipped, and with
+  none left the knock is refused;
+- the machine created is the cheapest type that fits the server's memory;
+- the server stops after `idle_after` minutes without players and, with
+  `release`, its machine is deleted again;
+- a knock creates nothing while a release runs.
+
+With the toggle off, a knock on a server without a machine is logged and
+refused; the bridge keeps answering "sleeping".
 
 ## Player counting
 
@@ -195,6 +224,7 @@ only:
 | `TunnelSet` | control → game machine | `ControlMessage.tunnel_set = 9` |
 | `WakeRequest` | bridge machine → control | `AgentMessage.wake_request = 8` |
 | `BridgeTraffic` | bridge machine → control | `Heartbeat.bridge_traffic = 6` |
+| minutes until a wake ends | control → bridge machine | `BridgeSpec.starting_minutes = 9` |
 
 `BridgeSpec.upstream` is `tunnel = 5` (over links) or `loopback = 8` (same
 machine, with its `proxy_protocol`). `direct = 4` is deprecated: agents treat
@@ -208,6 +238,7 @@ bridge support ignore them.
 In the database, `server_bridges` gains `links` (default 2) and
 `proxy_protocol` (default false). The `mode` column stays and always holds
 `tunnel`; rows saved as `direct` are rewritten to `tunnel` by the migration.
+`create_machine` (default false) holds the toggle above.
 
 ## Where the code is
 
@@ -230,7 +261,12 @@ In the database, `server_bridges` gains `links` (default 2) and
 - An agent run from `deploy/compose.yaml` (profile `agent`) publishes no
   bridge ports and reaches the game through the container's own loopback; run
   bridge and game machines with the agent installed on the host, or give the
-  container `network_mode: host`.
+  container `network_mode: host`. On a small VPS that runs the panel, install
+  the agent on the host next to the Compose stack and use it as the bridge
+  ([deployment.md](../deployment.md#panel-and-bridge-on-one-host)); not
+  verified end to end.
+- The "starting" minutes are an estimate from the last wake, kept in memory;
+  after a restart of the control plane the first wake uses 5 minutes.
 - Link status counts bytes since the agent started; it resets when the agent
   restarts.
 - The sleeping MOTD and messages are fixed English text.

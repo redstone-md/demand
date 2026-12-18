@@ -32,6 +32,8 @@ pub struct MachineView {
     pub bridge_traffic: Option<BridgeTraffic>,
     /// The owner's name when the machine is shared with the viewer; `None` on their own.
     pub owner: Option<String>,
+    /// The owner offers it to automatic placement.
+    pub auto_placement: bool,
 }
 
 impl From<MachineState> for MachineView {
@@ -59,6 +61,7 @@ impl From<MachineState> for MachineView {
             uptime_seconds,
             bridge_for: 0,
             owner: None,
+            auto_placement: machine.auto_placement,
         }
     }
 }

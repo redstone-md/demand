@@ -118,6 +118,15 @@ impl Jobs {
         found
     }
 
+    pub fn get(&self, id: u64) -> Option<BackupJob> {
+        self.lock().get(&id).cloned()
+    }
+
+    /// The job of the server that waits or runs, if any.
+    pub fn active(&self, server_id: &str) -> Option<BackupJob> {
+        self.lock().values().find(|job| job.server_id == server_id && active(job.state)).cloned()
+    }
+
     /// Whether a job of the server waits or runs.
     pub fn busy(&self, server_id: &str) -> bool {
         self.lock().values().any(|job| job.server_id == server_id && active(job.state))

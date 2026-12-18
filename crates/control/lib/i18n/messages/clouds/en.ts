@@ -89,7 +89,9 @@ export const cloudsEn = {
     monthly: "About {price} a month at {hours} hours of play a day.",
     credits: "Your {credits} of credits last about {hours} hours of play.",
     none: "No machine type in your clouds has room for {memory} MiB and {overhead} MiB for the system. Lower the memory or connect another cloud.",
-    note: "On-demand estimates. Demand creates the machine at the first start and deletes it with the server.",
+    note: "On-demand estimates. Demand creates the machine at the first start and deletes it with the server, or when it is released while nobody plays.",
+    own: "Your machine {name}, free",
+    ownFree: "{free} free of {total}. Your machines offered to automatic placement go first; a cloud machine is created only when none has room.",
   },
   spending: {
     title: "Spending",

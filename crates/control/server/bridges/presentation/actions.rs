@@ -4,7 +4,7 @@ use voltrs::prelude::*;
 
 use crate::access::domain::Capability;
 use crate::app::Notice;
-use crate::auth::presentation::guards::signed_in;
+use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::bridges::application::BridgeDraft;
 use crate::machines::domain::ConsoleEvent;
@@ -27,17 +27,29 @@ pub struct UpdateServerBridge {
     pub proxy_protocol: String,
     #[serde(default)]
     pub public_host: String,
+    /// "on" or empty.
+    #[serde(default)]
+    pub create_machine: String,
 }
 
 #[action(guard = signed_in)]
 async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Notice> {
     let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
+    // A knock then creates a machine billed to the owner's clouds: the same rule as Start on such a server.
+    let was_on = ctx.state::<Bridges>().service.get(&server.id).await?.is_some_and(|bridge| bridge.create_machine);
+    let turning_on = input.create_machine == "on" && !was_on;
+    if turning_on && !current_actor(&ctx)?.can(&server.owner_id, Capability::CloudsManage, None) {
+        return Err(Error::forbidden(
+            "Only the owner, or someone managing their clouds, can let a knock create this server's machine.",
+        ));
+    }
     let draft = BridgeDraft {
         machine: input.machine,
         port: input.port,
         transport: input.transport,
         links: input.links,
         proxy_protocol: input.proxy_protocol == "on",
+        create_machine: input.create_machine == "on",
         public_host: input.public_host,
     };
     let bridge = ctx.state::<Bridges>().service.configure(&server, draft).await?;

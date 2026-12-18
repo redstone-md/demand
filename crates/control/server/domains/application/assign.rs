@@ -105,7 +105,13 @@ impl DomainService {
                     if domain.status == DomainStatus::Applied {
                         self.clear_retired(&mut domain, &target.services).await;
                         domain.updated_at = now();
-                        self.domains.save(&domain).await?;
+                        // The name is already the server's; the reconciler retries what is left to clean up.
+                        if let Err(error) = self.domains.save(&domain).await {
+                            log::error(&format!(
+                                "server {server_id}: retired names cleared but not saved: {}",
+                                error.message()
+                            ));
+                        }
                     }
                     return Ok((domain, zone));
                 }

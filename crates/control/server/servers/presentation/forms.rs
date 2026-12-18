@@ -3,7 +3,7 @@
 use demand_eggs::Egg;
 use voltrs::prelude::*;
 
-use crate::servers::application::{java_properties, owner_editable, variable_field};
+use crate::servers::application::{java_properties, needs_eula, owner_editable, variable_field};
 use crate::servers::domain::ServerVariable;
 
 #[model]
@@ -34,6 +34,8 @@ pub struct EggForm {
     pub variables: Vec<VariableField>,
     /// A Minecraft Java server, whose `server.properties` has its own editor.
     pub properties: bool,
+    /// The game asks for the Minecraft EULA; the forms show the consent.
+    pub eula: bool,
 }
 
 impl EggForm {
@@ -65,6 +67,7 @@ impl EggForm {
                 })
                 .collect(),
             properties: java_properties(egg).is_some(),
+            eula: needs_eula(egg),
         }
     }
 }

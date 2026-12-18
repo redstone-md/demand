@@ -10,7 +10,8 @@ the scheduler and the job queue.
 | Start, stop, kill from the UI | `servers` | done; phases come from the agent and live in memory |
 | Waking and sleeping cloud machines | `clouds/application/waker.rs` | done: a start wakes the VM, the last stop puts it to sleep (`warm`) |
 | Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for eggs with a player query, see below |
-| `Idle`, `Saving`, `Snapshotting`, `Archived` states, reconciler, job queue, scheduler | — | planned |
+| On demand: release on idle, wake on connect or Start | `lifecycle/application/ondemand` | done, see [On demand](#on-demand) |
+| Durable reconciler, job queue, scheduler | — | planned; the on-demand steps run as in-memory tasks |
 
 The phases the UI shows today are the agent's: `Offline`, `Installing`,
 `Starting`, `Online`, `Stopping`, `Failed`, plus `Waking` while a cloud
@@ -136,7 +137,8 @@ A VM is never deleted before its data is in a verified snapshot.
 Implemented so far: when a server with a storage target stops, by the owner or
 after `idle_after` without players, the control plane queues a snapshot once
 the agent reports it offline. The machine is held awake and cannot be deleted
-until the job ends, and the server cannot start while it runs. Restore before start is not wired in yet.
+until the job ends, and the server cannot start while it runs. A server whose
+idle policy is `release` goes further: see [On demand](#on-demand).
 
 ## Spot and preemptible VMs
 
@@ -151,3 +153,151 @@ agent snapshots right after install finishes, and `snapshot_every` defaults to
 30 minutes on spot VMs for eggs with `online_snapshot`. For other eggs a
 preemption before the first stop loses the progress of that session; the UI
 says so before the owner picks a spot VM.
+
+## On demand
+
+An automatic server with a backup target can live without a machine between
+sessions. Its machine exists only while someone plays; between sessions the
+world is in the backup target and nothing is billed but the storage, which is
+free on a consumer drive.
+
+### Idle policy
+
+Each server has an idle policy, set in its settings under Sleep:
+
+| Policy | After `idle_after` without players | Default for |
+|---|---|---|
+| `sleep` | stop; a cloud machine sleeps (`warm`), its disk is billed | servers on a chosen machine, or without a backup target |
+| `release` | stop, back up, verify, then delete the cloud machine and its disk (`cold`) | automatic servers with a backup target |
+
+`release` is refused without a backup target and for a server on a chosen
+machine, whose start does not place it again; a server whose target is
+removed, or that moves to a chosen machine, falls back to `sleep`. A released
+server moved to a chosen machine is marked `restore_pending`, so its next
+start restores the backup there before the game runs. The Stop button always means `sleep`: release
+happens only when the idle clock stops the server.
+
+### Release
+
+1. Hold the machine so nothing deletes it mid-way.
+2. Stop the server, as the idle stop does (up to 5 minutes).
+3. Back up and wait for the job, including its verify stage. When the
+   after-stop snapshot is already running, release waits for that job instead
+   of starting a second one.
+4. Check that the server is still stopped; a start that slipped in keeps
+   the machine. On a cloud machine Demand created for this server, with no
+   other server on it: delete the VM with its disk. Otherwise (an own machine,
+   or a cloud machine another server uses): remove the server's files, the
+   machine stays. Own machines are never deleted.
+5. Clear the server's machine, so the next start places it again.
+
+Each step is written to the server's console as a `release` event and shown,
+timed, in the On demand tile of the server page. If the backup fails (drive
+full, token refused, network), nothing is deleted: the machine is kept and
+sleeps like `sleep`, and the tile and console say why. Before the backup,
+the target's free space is checked as for any backup
+([storage.md](storage.md#space)); a backup that would not fit is refused and
+the machine is kept.
+
+### Wake
+
+A server without a machine wakes from the Start button (owner only, since the
+machine is billed to their clouds) or from a knock on its bridge when the
+bridge's **Create a machine when a player connects** is on. That toggle is the
+only opt-in that lets a stranger's connection spend money; it is off by
+default ([bridges.md](bridges.md#wake-on-connect)).
+
+1. **Creating the machine.** Place the server: one of the owner's own machines
+   offered for automatic placement with enough free memory, least loaded
+   first, at price 0; otherwise the cheapest machine type across the owner's
+   cloud accounts that the budget allows. Clouds whose entered credits are used
+   up or expired are skipped; with none left the wake is refused. A cloud
+   machine is never created while an own machine fits. Then wait for the
+   agent to connect (up to 15 minutes).
+2. **Restoring the backup.** If the target holds a snapshot, restore the
+   latest one and wait for it (the drive token is fresh, see below). A server
+   that never had a snapshot skips this and installs on first start.
+3. **Installing**, **Starting**, **Online**: the usual start, followed until
+   the agent reports `Online` (up to 20 minutes).
+
+One wake runs per server: a second knock or click while one is in flight is
+answered "already being started". While a release of the server runs, every
+start is refused: the Start button, a bridge knock and a wake. Placements of
+one owner run one at a time, so two wakes never count the same free memory on
+an own machine. Nothing restores into a machine whose agent has not
+connected, and the wake holds the machine awake from boot until the agent
+reports the start, so the end of the restore job does not put it to sleep.
+If placement, boot or restore fails, or the agent never reports the start,
+the machine just created is deleted (an own machine is only unassigned, a
+machine that was already the server's sleeps) and the error is shown.
+
+The planner is provider-agnostic: it compares quotes from every connected
+cloud adapter, so GCP or another provider joins without changes here.
+
+### Wake time and cost
+
+| Stage | Typical | Dominated by |
+|---|---|---|
+| Creating the machine | 1–3 min | the cloud's VM boot and the agent download |
+| Restoring the backup | seconds to many minutes | the download from the drive: about 1 min per GB at 150 Mbit/s |
+| Installing, Starting | 0.5–2 min | the game; a restored server skips its installer |
+
+On a cloud machine the wake time is mostly the download from the drive, so a
+small world wakes in about 3 minutes and a 5 GB one in about 8. The tile shows
+the measured time of every stage, and the bridge tells Minecraft players
+"Starting — rejoin in about N min", using the last wake of that server (5
+minutes before the first one). Other games get their connection dropped while
+more than a minute is left; the client retries.
+
+| Between sessions | Cost |
+|---|---|
+| `release` | nothing at the cloud; the snapshot on the drive |
+| `sleep` on a cloud machine | the stopped VM's disk, about $1.3 a month for 16 GB on AWS gp3 |
+| own machine | nothing extra |
+
+### Failure modes
+
+| What fails | What happens |
+|---|---|
+| Backup during release (quota, token, network, verify) | machine kept and sleeps, error in console and tile; next idle stop retries |
+| Cloud delete during release | retried up to 10 times while the hold drains; then the error is shown and the machine stays in Clouds |
+| No own machine fits and no cloud quote is affordable | wake refused with the reason; the bridge keeps answering "sleeping" |
+| VM never connects, restore fails | the new machine is deleted, the server stays without a machine, error shown |
+| The agent reports nothing within 2 minutes of the start | the wake fails with "did not report the server starting" instead of waiting 20 minutes; the machine stays assigned |
+| Minecraft EULA not accepted | the wake is refused before any machine is created |
+| Control plane stops between creating a cloud machine and storing it on the server | the VM is left with no server pointing at it and is billed; it shows on the Clouds page, delete it there |
+| Control plane restarts mid-wake or mid-release | the in-memory task and stage history are lost. A release cut short leaves the machine assigned and sleeping, billed as `sleep`, until the server next runs and idles, or the owner deletes the machine from Clouds. A wake leaves its machine marked `restore_pending`: a minute after the restart that machine is put to sleep if it is a cloud machine made for the server alone, and the next Start or knock wakes again on it and restores before starting, never starting an empty world |
+| Drive token expires during a long job | the job fails as above; see [storage.md](storage.md#cloud-drives) |
+
+### Walkthrough: a $2 VPS, Google Drive and AWS credits
+
+1. **Panel.** A 1 GB VPS runs the control plane with Docker Compose
+   ([deployment.md](../deployment.md#docker-compose)). Set `APP_URL` and
+   `GATEWAY_URL` to the VPS's public name: cloud VMs download the agent from
+   `APP_URL` and dial the gateway.
+2. **Bridge on the same host.** Run an agent on the VPS with the host's
+   network, not the Compose `agent` profile (that container publishes no
+   bridge ports): see
+   [deployment.md](../deployment.md#panel-and-bridge-on-one-host). Open the
+   game port and 8444 in the VPS's firewall. With the panel using
+   about 300 MiB, the agent fits next to it; do not offer this machine for
+   automatic placement unless a server fits in what is left
+   ([compute.md](compute.md#own-machines-for-automatic-placement)).
+3. **Drive.** Storage → Connect Google Drive. 15 GB holds several small
+   worlds with a few snapshots each.
+4. **Cloud.** Clouds → Connect AWS, enter the credits and their expiry.
+5. **Server.** Create a server with machine *Automatic* and the drive as its
+   backup target. Its idle policy defaults to `release`. Under Bridge choose
+   the VPS, a public port, and turn on **Create a machine when a player
+   connects**. Press Start once: a VM is created, the server installs.
+6. **Play.** Add plugins, invite friends to the bridge's address (or a domain
+   pointing at it). The VM's own IP does not matter: players never see it.
+7. **Everyone leaves.** After `idle_after` minutes the server stops, backs up
+   to Google Drive, verifies, and the VM and its disk are deleted. The AWS
+   bill stops.
+8. **A friend connects.** The bridge answers "Starting — rejoin in about 4
+   min", creates a VM, restores the world from the drive and starts the
+   server. The friend rejoins and plays on the restored world.
+
+Not verified end to end against real AWS and Google Drive; the steps are
+covered by unit tests with fakes (`lifecycle/application/ondemand/tests.rs`).

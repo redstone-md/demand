@@ -39,6 +39,8 @@ export const consoleEn = {
     files: "{actor} changed a file",
     backup: "{actor} started a backup",
     restore: "{actor} started a restore",
+    wake: "Waking",
+    release: "Releasing",
   },
   eventBy: "By {actor}",
   eventAt: "At {time}",

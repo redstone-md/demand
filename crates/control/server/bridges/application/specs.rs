@@ -9,6 +9,7 @@ use voltrs::Result;
 
 use super::BridgeService;
 use crate::bridges::domain::{Bridge, BridgeTransport, bridge_state};
+use crate::lifecycle::Lifecycle;
 use crate::servers::application::java_properties;
 use crate::servers::domain::Server;
 
@@ -56,7 +57,17 @@ impl BridgeService {
             upstream,
             state: bridge_state(run.as_ref()).into(),
             game: self.game(server).await?.into(),
+            starting_minutes: self.starting_minutes(server).await?,
         })
+    }
+
+    /// Minutes a start takes when it is a whole wake: the rest of one in flight, or for a server that must be
+    /// placed first, what its last wake took. 0 for a plain start, which takes about a minute.
+    async fn starting_minutes(&self, server: &Server) -> Result<u32> {
+        let machines = self.machines()?;
+        let needs_placement = self.servers()?.needs_placement(server, &machines).await?;
+        let ondemand = &self.app()?.state::<Lifecycle>().ondemand;
+        Ok(ondemand.minutes_left(&server.id, needs_placement).unwrap_or_default())
     }
 
     /// Minecraft Java servers get the bridge's own status and disconnect answers.

@@ -11,10 +11,12 @@ use crate::access::domain::Actor;
 use crate::auth::domain::{Role, User};
 use crate::clouds::application::Sealer;
 use crate::storage::config::ManagedBucket;
+use demand_protocol::v1::backup_repository;
+
 use crate::storage::domain::{
-    BackupPolicy, PolicyRepository, StorageKind, StorageTarget, TargetRepository, UsageRepository,
+    BackupPolicy, PolicyRepository, StorageKind, StorageTarget, TargetRepository, TargetSettings, UsageRepository,
 };
-use crate::storage::oauth::DriveApps;
+use crate::storage::oauth::{DriveApp, DriveApps};
 
 #[derive(Default)]
 struct Memory {
@@ -169,4 +171,37 @@ async fn a_recovery_kit_holds_repository_passwords_and_no_storage_secret() {
     let password = storage.password("s1").await.unwrap();
     assert!(kit.contains(&password) && kit.contains("\"repository\":\"demand/s1\""));
     assert!(!kit.contains("s3-secret") && !kit.contains("accessKey"));
+}
+
+#[tokio::test]
+async fn a_release_backup_to_a_drive_gets_a_freshly_refreshed_token() {
+    let (url, endpoint) = crate::storage::oauth::tests::token_endpoint(vec![
+        r#"{"access_token":"fresh","token_type":"bearer","expires_in":3600}"#,
+    ])
+    .await;
+    let credentials = crate::config::OAuthCredentials { client_id: "app".into(), client_secret: "shh".into() };
+    let app = DriveApp { token_url: url, ..DriveApp::new(StorageKind::Gdrive, credentials) };
+    let memory = Arc::new(Memory::default());
+    let stores = Stores { targets: memory.clone(), policies: memory.clone(), usage: memory.clone() };
+    let sealer =
+        Sealer::load(Some("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="), std::path::Path::new("unused")).unwrap();
+    let storage = StorageService::with_drives(stores, sealer, DriveApps::new(vec![app], "http://localhost"), None);
+    let target = StorageTarget {
+        id: "drive".into(),
+        owner_id: "account".into(),
+        name: "Google Drive".into(),
+        kind: StorageKind::Gdrive,
+        settings: TargetSettings { prefix: "Demand".into(), ..TargetSettings::default() },
+        sealed_secret: Some(storage.sealer.seal("lasting").unwrap()),
+        created_at: 0,
+    };
+    // Ten minutes left would not outlive the snapshot before a release, so a new token is fetched.
+    let soon = std::time::Instant::now() + std::time::Duration::from_secs(600);
+    storage.access.cache.insert(target.id.clone(), ("stale".into(), soon));
+
+    let repository = storage.repository(&target, "s1", "password".into()).await.unwrap();
+    let Some(backup_repository::Location::Oauth(location)) = repository.location else { panic!("a drive location") };
+    assert_eq!((location.access_token.as_str(), location.root.as_str()), ("fresh", "Demand/s1"));
+    let bodies = endpoint.await.unwrap();
+    assert!(bodies[0].contains("grant_type=refresh_token") && bodies[0].contains("refresh_token=lasting"));
 }

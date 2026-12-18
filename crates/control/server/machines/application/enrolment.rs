@@ -77,6 +77,7 @@ impl MachineService {
                     facts: MachineFacts::default(),
                     enrolled_at: now(),
                     last_seen_at: None,
+                    auto_placement: false,
                 };
                 self.machines.insert(&machine).await.map(|()| (machine, certificate_pem))
             }

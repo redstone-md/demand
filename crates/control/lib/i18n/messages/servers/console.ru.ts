@@ -41,6 +41,8 @@ export const consoleRu: typeof consoleEn = {
     files: "{actor} изменил файл",
     backup: "{actor} запустил резервное копирование",
     restore: "{actor} запустил восстановление",
+    wake: "Пробуждение",
+    release: "Освобождение машины",
   },
   eventBy: "Кто: {actor}",
   eventAt: "Когда: {time}",

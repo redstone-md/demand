@@ -8,6 +8,7 @@ mod enrolment;
 mod history;
 mod live;
 mod observer;
+mod placement;
 mod reports;
 mod requests;
 mod stops;

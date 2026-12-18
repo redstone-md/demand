@@ -85,6 +85,9 @@ A cloud machine sleeps while no server runs on it:
   commands to the agent after `Welcome`. Stop cancels a queued start.
 - When the last server on a cloud machine stops or fails, the VM is stopped.
   Only its disk is billed while it sleeps.
+- A server with the idle policy `release` does not leave its VM asleep: after
+  a verified backup the VM and its disk are deleted
+  ([lifecycle.md](lifecycle.md#on-demand)).
 
 The control plane must be reachable from the cloud: the VM downloads the agent
 from `APP_URL` and dials `GATEWAY_URL`.
@@ -192,6 +195,31 @@ that drops shows its servers as "Machine offline".
 Each game container gets a cgroup with the server's memory and CPU limits and
 the egg's `pid_limit`. The agent reserves its own memory budget before
 computing `SERVER_MEMORY`.
+
+### Own machines for automatic placement
+
+An enrolled machine that is not a cloud machine can be offered to automatic
+placement: machine page → Automatic placement, off by default. Automatic
+servers then use it before any cloud, at price 0, when it is online, the
+server's port and the bridge ports on it are free, and it has room:
+
+```
+free = total memory − overhead − memory of the other servers placed there
+overhead = memory used − memory of the servers running there (at least 192 MiB)
+```
+
+`total` and `used` come from the latest heartbeat; without one the overhead is
+taken as 512 MiB. Several machines with room are ordered by most free memory,
+then by id, so the choice is the same every time. The quote under the server
+forms shows "Your machine X, free" when one fits, and no cloud machine is
+created while one fits. Own machines are never deleted by Demand: a released
+server's files are removed after its verified backup and the machine stays.
+
+What fits in 1 GB: a 1 GB VPS with Linux, Docker and the agent uses about
+300 MiB, leaving about 700 MiB. A 512 MiB server fits: a small Paper server
+for a few friends with few plugins, Terraria, or a similar light game. With the
+control plane on the same host (about 300 MiB more), nothing fits; use the
+host as panel and bridge only.
 
 ### Enrolment
 

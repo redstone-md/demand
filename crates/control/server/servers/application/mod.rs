@@ -6,46 +6,47 @@ mod claim;
 mod console;
 mod files;
 mod launch;
+mod placement;
 mod properties;
 mod settings;
-mod wake;
 
-use std::collections::{BTreeMap, HashSet};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::collections::BTreeMap;
+use std::sync::{Arc, OnceLock};
 
 use demand_eggs::Egg;
 use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer, control_message};
-use voltrs::{Error, Result, log};
+use voltrs::{Error, Result};
 
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
 pub use properties::{PropertiesChanges, java_properties};
 pub use settings::{
-    DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB,
-    MIN_PORT, ServerDraft, owner_editable, variable_field,
+    AUTO_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB,
+    MIN_MEMORY_MB, MIN_PORT, ServerDraft, owner_editable, variable_field,
 };
 
-use claim::Claim;
+pub use claim::{WakeClaim, WakeClaims};
+pub use launch::{check_eula, needs_eula};
 use settings::{General, Settings};
 
 use crate::access::domain::{Actor, Capability, Scope};
 use crate::app::now;
 use crate::auth::domain::User;
 use crate::machines::application::MachineService;
-use crate::machines::domain::ServerRun;
+use crate::machines::domain::{RunPhase, ServerRun};
 use crate::servers::domain::{
     BridgeDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState, SettingsPart,
 };
 
 pub struct ServerService {
     servers: Arc<dyn ServerRepository>,
-    /// Servers whose machine is being created.
-    placing: Mutex<HashSet<String>>,
+    /// Servers whose machine is being placed, created, restored or started; see `claim_wake`.
+    wakes: WakeClaims,
     bridges: OnceLock<Arc<dyn BridgeDirectory>>,
 }
 
 impl ServerService {
     pub fn new(servers: Arc<dyn ServerRepository>) -> Self {
-        Self { servers, placing: Mutex::default(), bridges: OnceLock::new() }
+        Self { servers, wakes: WakeClaims::default(), bridges: OnceLock::new() }
     }
 
     pub async fn create(
@@ -71,6 +72,9 @@ impl ServerService {
             auto_placed: general.auto_placed,
             port: general.port,
             idle_after: general.idle_after,
+            idle_policy: general.idle_policy,
+            restore_pending: false,
+            eula_accepted: general.eula_accepted,
             variables,
             state: ServerState::Archived,
             created_at: created,
@@ -93,6 +97,11 @@ impl ServerService {
         // An automatic server keeps the machine made for it; switching to it starts without one. The
         // stored record is read again so a machine placed meanwhile is not dropped.
         let stored = self.servers.get(&server.id).await?.ok_or_else(Error::not_found)?;
+        // A released automatic server's data is only in its backup: moved to a chosen machine, its next start
+        // restores there first. A wake in flight keeps its own mark.
+        let released = stored.auto_placed && stored.machine_id.is_none();
+        let restore_pending =
+            stored.restore_pending || (released && !general.auto_placed && general.machine_id.is_some());
         if general.auto_placed {
             general.machine_id = stored.machine_id.filter(|_| stored.auto_placed);
         }
@@ -107,6 +116,9 @@ impl ServerService {
             auto_placed: general.auto_placed,
             port: general.port,
             idle_after: general.idle_after,
+            idle_policy: general.idle_policy,
+            eula_accepted: general.eula_accepted,
+            restore_pending,
             updated_at: now(),
             ..server
         };
@@ -161,11 +173,11 @@ impl ServerService {
     }
 
     /// Deletes the server, and its data on its machine if the machine is online; an offline machine
-    /// keeps the files until it is removed. The machine made for an automatic server goes with it.
-    /// The machine goes first: if that fails, the server stays and the delete can be retried.
+    /// keeps the files until it is removed. The cloud machine made for an automatic server goes with it;
+    /// an own machine stays. The machine goes first: if that fails, the server stays to retry the delete.
     pub async fn delete(&self, server: &Server, machines: &MachineService) -> Result<()> {
         let Some(machine_id) = &server.machine_id else { return self.servers.delete(&server.id).await };
-        if server.auto_placed && self.servers.count_on(machine_id).await? <= 1 {
+        if self.owns_machine(server, machine_id, machines).await? {
             match machines.release(machine_id).await {
                 // Already deleted from Clouds.
                 Err(error) if error.status() == voltrs::StatusCode::NOT_FOUND => {}
@@ -180,43 +192,13 @@ impl ServerService {
     }
 
     /// Installs the server on its machine the first time, then starts it. An automatic server without a
-    /// machine gets one created first; the start waits in the queue until its agent enrols.
+    /// machine is woken by `lifecycle` instead, which places it, creates its machine and restores its backup.
     pub async fn start(&self, server: &Server, egg: Option<&Egg>, machines: &MachineService) -> Result<()> {
         let egg = present(egg)?;
-        let machine_id = match &server.machine_id {
-            Some(machine_id) => machine_id.clone(),
-            None if server.auto_placed => self.place(server, machines).await?,
-            None => return Err(Error::bad_request(NO_MACHINE)),
-        };
+        launch::check_eula(server, egg)?;
+        let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
         let start = StartServer { spec: Some(launch::spec(server, egg)) };
-        machines.send(&machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
-    }
-
-    /// Creates the machine of an automatic server, in its owner's clouds, and records it on the server.
-    /// Anyone allowed to start the server may cause this: waking on demand is what the owner set it up for.
-    /// One placement runs per server at a time, so two starts cannot create two paid machines.
-    async fn place(&self, server: &Server, machines: &MachineService) -> Result<String> {
-        let Some(_claim) = Claim::take(&self.placing, &server.id) else {
-            return Err(Error::conflict("The machine of this server is being created."));
-        };
-        let current = self.servers.get(&server.id).await?.ok_or_else(Error::not_found)?;
-        if let Some(machine_id) = current.machine_id {
-            return Ok(machine_id);
-        }
-        let machine_id = machines.provision(&server.owner_id, &server.name, server.memory_mb).await?;
-        let placed = Server { machine_id: Some(machine_id.clone()), updated_at: now(), ..current };
-        if let Err(error) = self.servers.update(&placed, SettingsPart::General).await {
-            // Unrecorded, the machine would bill with nothing pointing at it.
-            if let Err(cleanup) = machines.release(&machine_id).await {
-                log::error(&format!(
-                    "machine {machine_id} of server {} left running: {}",
-                    server.id,
-                    cleanup.message()
-                ));
-            }
-            return Err(error);
-        }
-        Ok(machine_id)
+        machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
     }
 
     /// Asks the server to stop with the egg's stop command, or ends it at once with `kill`.
@@ -229,9 +211,16 @@ impl ServerService {
     /// Where the server is: `None` without a machine or while a machine Demand cannot start is offline.
     /// On a sleeping cloud machine the server is stopped, and Start wakes the machine.
     pub async fn run(&self, server: &Server, machines: &MachineService) -> Result<Option<ServerRun>> {
+        if self.waking(&server.id) {
+            // Until the agent reports the server, the wake itself is what happens: placing, booting, restoring.
+            let reported = server.machine_id.as_deref().and_then(|id| machines.live().server_run(id, &server.id));
+            return Ok(Some(
+                reported.flatten().unwrap_or(ServerRun { phase: RunPhase::Waking, detail: String::new() }),
+            ));
+        }
         let Some(machine_id) = server.machine_id.as_deref() else {
-            // Start creates the machine of an automatic server, so it shows as stopped.
-            let placeable = server.auto_placed && machines.can_provision(&server.owner_id).await?;
+            // Start places an automatic server and creates its machine, so it shows as stopped.
+            let placeable = server.auto_placed && machines.can_place(&server.owner_id).await?;
             return Ok(placeable.then(ServerRun::offline));
         };
         if let Some(run) = machines.live().server_run(machine_id, &server.id) {
@@ -248,8 +237,11 @@ impl ServerService {
         general: &General,
         machines: &MachineService,
     ) -> Result<()> {
-        if general.auto_placed && general.machine_id.is_none() && !machines.can_provision(owner_id).await? {
-            return Err(Error::validation([("machine", "Connect a cloud account first")]));
+        if general.auto_placed && general.machine_id.is_none() && !machines.can_place(owner_id).await? {
+            return Err(Error::validation([(
+                "machine",
+                "Connect a cloud account or offer one of your machines first",
+            )]));
         }
         let Some(machine_id) = &general.machine_id else { return Ok(()) };
         if !machines.get(machine_id).await?.is_some_and(|machine| machine.owner_id == owner_id) {
