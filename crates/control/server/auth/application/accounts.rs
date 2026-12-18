@@ -8,6 +8,7 @@ use super::validation::{Validator, normalize_email};
 use crate::app::now;
 use crate::auth::domain::{Registration, Role, User, UserPage};
 use crate::auth::infrastructure::Repositories;
+use crate::mail::Lang;
 
 /// Why sign-up is refused while the instance takes only invited people.
 pub const INVITE_ONLY: &str = "This Demand is invite-only. Ask its owner for an invite link.";
@@ -28,16 +29,16 @@ impl AccountService {
         self.repos.users.by_id(id).await
     }
 
-    /// Creates an account and emails a verification link. The first account becomes the admin, so nothing is
-    /// seeded with known credentials; after it, the instance may accept only invited people.
-    pub async fn register(&self, name: &str, email: &str, password: String) -> Result<User> {
+    /// Creates an account and emails a verification link in `lang`. The first account becomes the admin, so nothing
+    /// is seeded with known credentials; after it, the instance may accept only invited people.
+    pub async fn register(&self, name: &str, email: &str, password: String, lang: Lang) -> Result<User> {
         if !self.may_register().await? {
             return Err(Error::forbidden(INVITE_ONLY));
         }
         let email = normalize_email(email);
         Validator::default().name(name).email(&email).password("password", &password).check()?;
         let user = self.create(name.trim(), &email, false, None, Some(password)).await?;
-        self.recovery.send_verification(&user).await?;
+        self.recovery.send_verification(&user, lang).await?;
         Ok(user)
     }
 

@@ -1,5 +1,10 @@
 //! Outgoing email over SMTP, or printed to the log in development.
 
+mod lang;
+pub mod templates;
+
+pub use lang::Lang;
+
 use lettre::message::{Mailbox, header::ContentType};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use voltrs::{Result, log};

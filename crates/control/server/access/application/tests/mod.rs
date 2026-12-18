@@ -16,7 +16,7 @@ use crate::auth::domain::User;
 use crate::cache::Cache;
 use crate::config::Config;
 use crate::db::Database;
-use crate::mail::Mailer;
+use crate::mail::{Lang, Mailer};
 
 /// A Demand with its own database.
 struct World {
@@ -58,7 +58,7 @@ impl World {
 
     /// `by` invites `email` into `owner`'s team.
     async fn invite(&self, by: &User, owner: &User, email: &str, rights: Rights) -> voltrs::Result<IssuedInvite> {
-        self.access.invite(&self.actor(by).await, owner, email, rights).await
+        self.access.invite(&self.actor(by).await, owner, email, rights, Lang::En).await
     }
 
     /// `by` invites `member` into `owner`'s team and `member` accepts.
