@@ -38,6 +38,8 @@ pub struct GeneralDraft {
     pub idle_after: String,
     /// `sleep`, `release`, or empty for the default.
     pub idle_policy: String,
+    /// `on` when the owner accepts the Minecraft EULA.
+    pub eula: String,
 }
 
 /// What the create form sends: the general settings and the egg variables, as `var.<ENV>` fields.
@@ -58,6 +60,7 @@ pub struct General {
     pub port: u16,
     pub idle_after: u32,
     pub idle_policy: Option<IdlePolicy>,
+    pub eula_accepted: bool,
 }
 
 /// Validated settings of a new server.
@@ -129,7 +132,8 @@ impl GeneralDraft {
         let machine = self.machine.trim();
         let auto_placed = machine == AUTO_MACHINE;
         let machine_id = (!machine.is_empty() && !auto_placed).then(|| machine.to_owned());
-        General { name, image, memory_mb, machine_id, auto_placed, port, idle_after, idle_policy }
+        let eula_accepted = self.eula.trim() == "on";
+        General { name, image, memory_mb, machine_id, auto_placed, port, idle_after, idle_policy, eula_accepted }
     }
 }
 
@@ -218,6 +222,7 @@ mod tests {
             port: "25565".into(),
             idle_after: String::new(),
             idle_policy: String::new(),
+            eula: String::new(),
         };
         let error = ServerDraft { general, fields: fields("80") }.settle(&egg).err().unwrap();
         let errors = error.field_errors().unwrap();

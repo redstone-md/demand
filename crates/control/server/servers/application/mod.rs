@@ -25,6 +25,7 @@ pub use settings::{
 };
 
 pub use claim::{WakeClaim, WakeClaims};
+pub use launch::{check_eula, needs_eula};
 use settings::{General, Settings};
 
 use crate::app::now;
@@ -70,6 +71,7 @@ impl ServerService {
             idle_after: general.idle_after,
             idle_policy: general.idle_policy,
             restore_pending: false,
+            eula_accepted: general.eula_accepted,
             variables,
             state: ServerState::Archived,
             created_at: created,
@@ -107,6 +109,7 @@ impl ServerService {
             port: general.port,
             idle_after: general.idle_after,
             idle_policy: general.idle_policy,
+            eula_accepted: general.eula_accepted,
             updated_at: now(),
             ..server
         };
@@ -168,6 +171,7 @@ impl ServerService {
     /// machine is woken by `lifecycle` instead, which places it, creates its machine and restores its backup.
     pub async fn start(&self, server: &Server, egg: Option<&Egg>, machines: &MachineService) -> Result<()> {
         let egg = present(egg)?;
+        launch::check_eula(server, egg)?;
         let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
         let start = StartServer { spec: Some(launch::spec(server, egg)) };
         machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await

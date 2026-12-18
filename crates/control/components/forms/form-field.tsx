@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 export interface FieldProps {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "url" | "file" | "number" | "date" | "textarea";
+  /** A `checkbox` sends `on` when ticked and nothing otherwise; `defaultValue` `on` ticks it. */
+  type?: "text" | "email" | "password" | "url" | "file" | "number" | "date" | "textarea" | "checkbox";
   /** Visible lines of a `textarea`. */
   rows?: number;
   /** File types a `file` input offers, such as `.json,.yaml`. */
@@ -18,6 +19,8 @@ export interface FieldProps {
   options?: { value: string; label: string }[];
   /** Muted text under the label, such as the meaning of a game variable. */
   hint?: string;
+  /** A link shown after the hint, such as the terms a checkbox accepts. */
+  link?: { href: string; label: string };
   /** Bounds of a `number` input; the server checks them again. */
   min?: number;
   max?: number;
@@ -38,6 +41,7 @@ export function FormField({
   accept,
   options,
   hint,
+  link,
   min,
   max,
   rows,
@@ -50,7 +54,7 @@ export function FormField({
   // Unique per instance: a page can hold several forms with fields of the same name.
   const id = `${useId()}-${name}`;
   const messages = error?.fieldErrors?.[name] ?? [];
-  const hintId = hint ? `${id}-hint` : undefined;
+  const hintId = hint || link ? `${id}-hint` : undefined;
   const errorIds = messages.map((_, i) => `${id}-error-${i}`);
   const describedBy = [hintId, ...errorIds].filter(Boolean).join(" ") || undefined;
   const control = {
@@ -62,6 +66,49 @@ export function FormField({
     "aria-invalid": messages.length > 0 || undefined,
     "aria-describedby": describedBy,
   };
+  const notes = (
+    <>
+      {(hint || link) && (
+        <p id={hintId} className="text-xs leading-relaxed text-muted-foreground">
+          {hint}
+          {link && (
+            <>
+              {hint ? " " : null}
+              <a href={link.href} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+                {link.label}
+              </a>
+            </>
+          )}
+        </p>
+      )}
+      {messages.map((message, i) => (
+        <p key={message} id={errorIds[i]} className="text-xs text-danger">
+          {message}
+        </p>
+      ))}
+    </>
+  );
+  if (type === "checkbox") {
+    return (
+      <div className="grid gap-2">
+        <div className="flex items-center gap-2">
+          <input
+            id={id}
+            name={name}
+            type="checkbox"
+            value="on"
+            defaultChecked={defaultValue === "on"}
+            required={required}
+            disabled={disabled}
+            aria-describedby={describedBy}
+            className="size-4 accent-primary"
+          />
+          <Label htmlFor={id}>{label}</Label>
+        </div>
+        {notes}
+      </div>
+    );
+  }
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
@@ -78,16 +125,7 @@ export function FormField({
       ) : (
         <Input {...control} type={type} accept={accept} min={min} max={max} autoComplete={autoComplete} />
       )}
-      {hint && (
-        <p id={hintId} className="text-xs leading-relaxed text-muted-foreground">
-          {hint}
-        </p>
-      )}
-      {messages.map((message, i) => (
-        <p key={message} id={errorIds[i]} className="text-xs text-danger">
-          {message}
-        </p>
-      ))}
+      {notes}
     </div>
   );
 }

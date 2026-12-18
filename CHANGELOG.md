@@ -26,7 +26,11 @@ and [Semantic Versioning](https://semver.org/).
   used before any cloud, at price 0, least loaded first, with free memory
   measured from the heartbeat; the quote shows "Your machine X, free". Own
   machines are never deleted.
+- Minecraft EULA consent on the server forms, with a link to the EULA; once
+  accepted, `eula=true` is written to `eula.txt` before each start, and a
+  start without it is refused.
 - New columns `servers.idle_policy`, `servers.restore_pending`,
+  `servers.eula_accepted`,
   `machines.auto_placement` and `server_bridges.create_machine`, each in a new
   migration.
 - Domains, optional: connect a Cloudflare zone with a Zone:DNS:Edit token
@@ -223,6 +227,14 @@ and [Semantic Versioning](https://semver.org/).
   banners scrolled through.
 
 ### Fixed
+
+- The agent no longer ignores a server it removed once: a start or restore of
+  the same id after a release from an own machine runs and reports again,
+  instead of hanging in Starting.
+- Domains: restoring a retired name after its zone is removed treats only
+  the unique-name refusal as "taken" and passes other errors on, and the save
+  after clearing retired names no longer fails an assignment that already
+  succeeded.
 
 - First boot of cloud machines: the Docker installer is downloaded before it
   runs, so a failed download stops the script, and the agent URL and join

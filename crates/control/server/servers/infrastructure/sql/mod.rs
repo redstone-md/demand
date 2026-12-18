@@ -22,6 +22,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(migration::AddAutoPlacement),
         Box::new(migration::AddIdleAfter),
         Box::new(migration::AddIdlePolicy),
+        Box::new(migration::AddEula),
     ]
 }
 
@@ -67,6 +68,7 @@ impl From<entity::Model> for Server {
             idle_after: u32::try_from(row.idle_after).unwrap_or_default(),
             idle_policy: IdlePolicy::parse(&row.idle_policy),
             restore_pending: row.restore_pending,
+            eula_accepted: row.eula_accepted,
             variables: serde_json::from_str(&row.variables).unwrap_or_default(),
             state: ServerState::parse(&row.state),
             created_at: row.created_at,
@@ -92,6 +94,7 @@ impl ServerRepository for SqlServers {
             idle_after: Set(idle_after(server)),
             idle_policy: Set(idle_policy(server)),
             restore_pending: Set(server.restore_pending),
+            eula_accepted: Set(server.eula_accepted),
             variables: Set(variables(server)),
             state: Set(server.state.as_str().into()),
             created_at: Set(server.created_at),
@@ -116,7 +119,8 @@ impl ServerRepository for SqlServers {
                 .col_expr(entity::Column::AutoPlaced, Expr::value(server.auto_placed))
                 .col_expr(entity::Column::IdleAfter, Expr::value(idle_after(server)))
                 .col_expr(entity::Column::IdlePolicy, Expr::value(idle_policy(server)))
-                .col_expr(entity::Column::RestorePending, Expr::value(server.restore_pending)),
+                .col_expr(entity::Column::RestorePending, Expr::value(server.restore_pending))
+                .col_expr(entity::Column::EulaAccepted, Expr::value(server.eula_accepted)),
             SettingsPart::Variables => update.col_expr(entity::Column::Variables, Expr::value(variables(server))),
         };
         let result = update.exec(&self.db).await.or_internal("cannot save the server")?;

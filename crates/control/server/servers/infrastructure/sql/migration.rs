@@ -160,3 +160,28 @@ impl MigrationTrait for AddIdlePolicy {
         Ok(())
     }
 }
+
+/// Adds whether the owner accepted the Minecraft EULA for the server.
+pub struct AddEula;
+
+impl MigrationName for AddEula {
+    fn name(&self) -> &str {
+        "m20261231_000004_add_server_eula"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddEula {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column("servers", "eula_accepted").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("eula_accepted")).boolean().not_null().default(false).to_owned();
+        manager.alter_table(Table::alter().table(Alias::new("servers")).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new("servers")).drop_column(Alias::new("eula_accepted")).to_owned();
+        manager.alter_table(drop).await
+    }
+}

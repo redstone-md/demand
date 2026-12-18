@@ -66,6 +66,8 @@ pub struct Server {
     /// Set while a wake has placed the server on a new machine but not yet restored its backup there, so
     /// a wake cut short by a restart is redone instead of starting an empty world.
     pub restore_pending: bool,
+    /// The owner accepted the Minecraft EULA for this server; eggs with the `eula` feature need it to start.
+    pub eula_accepted: bool,
     pub variables: Vec<ServerVariable>,
     pub state: ServerState,
     /// Unix seconds.

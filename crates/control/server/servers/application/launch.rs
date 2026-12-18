@@ -10,6 +10,21 @@ use serde_json::Value;
 use super::java_properties;
 use crate::servers::domain::Server;
 
+const EULA_MISSING: &str = "Accept the Minecraft EULA (https://aka.ms/MinecraftEULA) in the server's settings first.";
+
+/// Refuses to start a server whose egg needs the Minecraft EULA before the owner accepted it.
+pub fn check_eula(server: &Server, egg: &Egg) -> voltrs::Result<()> {
+    if needs_eula(egg) && !server.eula_accepted {
+        return Err(voltrs::Error::bad_request(EULA_MISSING));
+    }
+    Ok(())
+}
+
+/// Whether the egg's game asks for the Minecraft EULA before it starts.
+pub fn needs_eula(egg: &Egg) -> bool {
+    egg.features.iter().any(|feature| feature == "eula")
+}
+
 /// The address games bind to inside their container; the port is published on every address of the machine.
 const BIND_IP: &str = "0.0.0.0";
 
@@ -48,9 +63,19 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
                 parser: parser(file.parser).into(),
                 values: file.find.iter().map(|(key, value)| (key.clone(), text(value, &context))).collect(),
             })
+            .chain(eula(server, egg))
             .collect(),
         players: players(egg).into(),
     }
+}
+
+/// `eula=true` in `eula.txt`, written before every start once the owner accepted it.
+fn eula(server: &Server, egg: &Egg) -> Option<FilePatch> {
+    (needs_eula(egg) && server.eula_accepted).then(|| FilePatch {
+        path: "eula.txt".into(),
+        parser: "properties".into(),
+        values: HashMap::from([("eula".to_owned(), "true".to_owned())]),
+    })
 }
 
 /// How the agent counts players. Eggs without a known query send no counts, so they never stop when empty.
@@ -118,6 +143,7 @@ mod tests {
             idle_after: 10,
             idle_policy: None,
             restore_pending: false,
+            eula_accepted: false,
             variables: vec![ServerVariable { env: "SERVER_JARFILE".into(), value: "paper.jar".into() }],
             state: ServerState::Archived,
             created_at: 0,

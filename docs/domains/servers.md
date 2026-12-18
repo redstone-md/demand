@@ -154,6 +154,16 @@ with slashes before asking.
 Listing a server that never started shows an empty folder; a folder shows at
 most 5000 entries.
 
+### Minecraft EULA
+
+Eggs with the `eula` feature (the Minecraft Java eggs) show **I accept the
+Minecraft EULA**, with a link to https://aka.ms/MinecraftEULA, on the create
+form and under General in the settings; it is off by default and stored as
+`servers.eula_accepted`. Once it is on, every start sends a patch that writes
+`eula=true` to `eula.txt`. Without it a start, a wake or a bridge knock is
+refused with "Accept the Minecraft EULA … in the server's settings first", so
+no machine is created for a server that could not run.
+
 ### Properties
 
 Minecraft Java servers get a **Properties** tab (`/servers/[id]/properties`)

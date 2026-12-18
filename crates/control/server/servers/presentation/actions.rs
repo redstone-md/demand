@@ -32,6 +32,9 @@ pub struct CreateServer {
     pub port: String,
     #[serde(default)]
     pub idle_after: String,
+    /// `on` when the owner accepts the Minecraft EULA.
+    #[serde(default)]
+    pub eula: String,
     /// Egg variables, as `var.<ENV>` fields.
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
@@ -53,6 +56,9 @@ pub struct UpdateServer {
     /// `sleep`, `release`, or empty for the default.
     #[serde(default)]
     pub idle_policy: String,
+    /// `on` when the owner accepts the Minecraft EULA.
+    #[serde(default)]
+    pub eula: String,
 }
 
 /// The game settings form: the egg variables, as `var.<ENV>` fields.
@@ -97,6 +103,7 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
         port: input.port,
         idle_after: input.idle_after,
         idle_policy: String::new(),
+        eula: input.eula,
     };
     let draft = ServerDraft { general, fields: input.fields };
     let machines = &ctx.state::<Machines>().service;
@@ -116,6 +123,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         port: input.port,
         idle_after: input.idle_after,
         idle_policy: input.idle_policy,
+        eula: input.eula,
     };
     if draft.idle_policy.trim() == IdlePolicy::Release.as_str() && !has_backup_target(&ctx, &server.id).await? {
         return Err(Error::validation([(

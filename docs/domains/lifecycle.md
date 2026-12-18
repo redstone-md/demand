@@ -253,6 +253,8 @@ more than a minute is left; the client retries.
 | Cloud delete during release | retried up to 10 times while the hold drains; then the error is shown and the machine stays in Clouds |
 | No own machine fits and no cloud quote is affordable | wake refused with the reason; the bridge keeps answering "sleeping" |
 | VM never connects, restore fails | the new machine is deleted, the server stays without a machine, error shown |
+| The agent reports nothing within 2 minutes of the start | the wake fails with "did not report the server starting" instead of waiting 20 minutes; the machine stays assigned |
+| Minecraft EULA not accepted | the wake is refused before any machine is created |
 | Control plane restarts mid-wake or mid-release | the in-memory task and stage history are lost. A release cut short leaves the machine assigned and sleeping, billed as `sleep`, until the server next runs and idles, or the owner deletes the machine from Clouds. A wake leaves its machine marked `restore_pending`, so the next Start or knock wakes again on that machine and restores before starting, never starting an empty world |
 | Drive token expires during a long job | the job fails as above; see [storage.md](storage.md#cloud-drives) |
 

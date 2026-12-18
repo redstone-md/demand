@@ -60,6 +60,20 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
               },
             ]
           : []),
+        // Minecraft refuses to start until its EULA is accepted; Demand writes eula.txt only with consent.
+        ...(egg.eula
+          ? [
+              {
+                name: "eula",
+                label: t("form.eula"),
+                type: "checkbox" as const,
+                required: false,
+                hint: t("form.eulaHint"),
+                link: { href: "https://aka.ms/MinecraftEULA", label: t("form.eulaLink") },
+                defaultValue: server?.eulaAccepted ? "on" : "",
+              },
+            ]
+          : []),
       ],
     },
     {

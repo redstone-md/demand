@@ -24,6 +24,7 @@ pub struct Model {
     /// `sleep`, `release`, or empty for the default.
     pub idle_policy: String,
     pub restore_pending: bool,
+    pub eula_accepted: bool,
     #[sea_orm(column_type = "Text")]
     pub variables: String,
     pub state: String,

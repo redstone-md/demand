@@ -123,6 +123,7 @@ fn server(machine_id: Option<&str>) -> Server {
         idle_after: 10,
         idle_policy: None,
         restore_pending: false,
+        eula_accepted: false,
         variables: Vec::new(),
         state: ServerState::Archived,
         created_at: 0,

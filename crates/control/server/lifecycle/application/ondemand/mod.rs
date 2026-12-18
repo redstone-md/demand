@@ -16,9 +16,10 @@ use journal::Journal;
 use live::Live;
 
 use crate::auth::Auth;
+use crate::games::Games;
 use crate::lifecycle::domain::Activity;
 use crate::servers::Servers;
-use crate::servers::application::WakeClaims;
+use crate::servers::application::{WakeClaims, check_eula};
 use crate::servers::domain::{IdlePolicy, Server};
 use crate::storage::Storage;
 
@@ -72,6 +73,10 @@ impl OnDemandService {
         let app = self.app()?.clone();
         if self.releasing.held(&server.id) {
             return Err(Error::conflict("This server is being backed up and released; start it when that ends."));
+        }
+        let egg = app.state::<Games>().catalog.egg(&server.egg_id).await?;
+        if let Some(egg) = &egg {
+            check_eula(server, egg)?;
         }
         let claim = app.state::<Servers>().service.claim_wake(&server.id);
         let claim = claim.ok_or_else(|| Error::conflict("This server is already being started."))?;
