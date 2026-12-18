@@ -11,6 +11,7 @@ mod fetch;
 mod files;
 mod output;
 mod patch;
+mod players;
 mod stopping;
 
 use std::collections::{HashMap, HashSet};
@@ -29,6 +30,7 @@ use console::{last_line, telling};
 use docker::DockerRuntime;
 use files::own;
 use output::Output;
+use players::Probe;
 
 /// Console messages waiting for the gateway session before new ones are dropped.
 const CONSOLE_BACKLOG: usize = 64;
@@ -143,12 +145,12 @@ impl Supervisor {
         let Some(runtime) = &self.inner.runtime else { return };
         match runtime.running().await {
             Ok(servers) => {
-                for (id, stop) in servers {
-                    if !stop.is_empty() {
-                        lock(&self.inner.stops).insert(id.clone(), stop);
+                for server in servers {
+                    if !server.stop.is_empty() {
+                        lock(&self.inner.stops).insert(server.id.clone(), server.stop);
                     }
-                    self.report(&id, ServerPhase::Online, "");
-                    self.watch(id);
+                    self.report(&server.id, ServerPhase::Online, "");
+                    self.watch_with(server.id, Vec::new(), server.probe);
                 }
             }
             Err(error) => log(&format!("cannot list running servers: {error:#}")),
@@ -191,19 +193,17 @@ impl Supervisor {
             return Ok(());
         }
         runtime.start(&spec, &data).await?;
-        self.watch_with(spec.id, spec.done);
+        let probe = Probe::of(&spec);
+        self.watch_with(spec.id, spec.done, probe);
         Ok(())
     }
 
-    fn watch(&self, id: String) {
-        self.watch_with(id, Vec::new());
-    }
-
-    /// Follows the console until a `done` line, then waits for the process to exit.
-    fn watch_with(&self, id: String, done: Vec<String>) {
+    /// Follows the console until a `done` line, then waits for the process to exit; counts players meanwhile.
+    fn watch_with(&self, id: String, done: Vec<String>, probe: Option<Probe>) {
         let supervisor = self.clone();
         tokio::spawn(async move {
             let Some(runtime) = &supervisor.inner.runtime else { return };
+            let poller = probe.map(|probe| tokio::spawn(supervisor.clone().poll_players(id.clone(), probe)));
             let console = runtime.console(&id);
             let exited = runtime.exited(&id);
             tokio::pin!(console, exited);
@@ -229,6 +229,9 @@ impl Supervisor {
                 take(supervisor.print(&id, |output| output.push(&id, &chunk)));
             }
             take(supervisor.print(&id, |output| output.flush(&id)));
+            if let Some(poller) = poller {
+                poller.abort();
+            }
             let _ = runtime.discard(&id).await;
             let stopping = supervisor.phase(&id) == Some(ServerPhase::Stopping);
             match exit {
