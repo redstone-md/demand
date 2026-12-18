@@ -18,7 +18,6 @@ export function ZoneCard({ zone }: { zone: ZoneView }) {
   const locale = useLocale();
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
-  const [replacing, setReplacing] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const added = new Date(zone.createdAt * 1000).toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
@@ -55,15 +54,16 @@ export function ZoneCard({ zone }: { zone: ZoneView }) {
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-4">
         <span className="text-xs text-muted-foreground">{t("added", { date: added })}</span>
         <div className="flex flex-wrap gap-1">
-          <Button size="sm" variant="ghost" onClick={() => setReplacing(true)}>
-            <KeyRound /> {t("replace.open")}
-          </Button>
+          <ReplaceTokenDialog zone={zone}>
+            <Button size="sm" variant="ghost">
+              <KeyRound /> {t("replace.open")}
+            </Button>
+          </ReplaceTokenDialog>
           <Button size="sm" variant="ghost" className="text-danger hover:bg-destructive/15" onClick={() => setConfirm(true)}>
             <Trash2 /> {t("remove")}
           </Button>
         </div>
       </div>
-      <ReplaceTokenDialog zone={zone} open={replacing} onClose={() => setReplacing(false)} />
       <ConfirmDialog
         open={confirm}
         title={t("removeTitle", { name: zone.name })}

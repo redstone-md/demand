@@ -1,6 +1,6 @@
 import { replaceDnsToken, type ZoneView } from "@volt/api";
 import { Loader2 } from "lucide-react";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
@@ -13,21 +13,24 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 interface ReplaceTokenDialogProps {
   zone: ZoneView;
-  open: boolean;
-  onClose: () => void;
+  /** The button that opens the dialog; focus returns to it on close. */
+  children: ReactNode;
 }
 
 /** Swaps a zone's token, such as after it was rolled; the server accepts only a token that reaches the same zone. */
-export function ReplaceTokenDialog({ zone, open, onClose }: ReplaceTokenDialogProps) {
+export function ReplaceTokenDialog({ zone, children }: ReplaceTokenDialogProps) {
   const t = useTranslations("domains.replace");
   const router = useRouter();
   const id = useId();
+  const [open, setOpen] = useState(false);
+  const onClose = () => setOpen(false);
   const [token, setToken] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -55,7 +58,8 @@ export function ReplaceTokenDialog({ zone, open, onClose }: ReplaceTokenDialogPr
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : !pending && onClose())}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent showCloseButton={false} className="rounded-2xl">
         <form onSubmit={send} className="grid gap-4">
           <DialogHeader>
