@@ -25,6 +25,7 @@ async-trait = "0.1"
 # sigv4a is off: STS is signed with plain SigV4, and it would pull in a P-256 stack.
 aws-sdk-sts = { version = "1.134", default-features = false, features = ["default-https-client", "rt-tokio"] }
 demand-eggs = { path = "../eggs" }
+demand-oauth-clients = { path = "../oauth-clients" }
 demand-providers = { path = "../providers" }
 aes-gcm = "0.10"
 base64 = "0.22"

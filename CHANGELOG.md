@@ -11,6 +11,17 @@ and [Semantic Versioning](https://semver.org/).
   settings, admin and error pages, for the messages the server sends to forms,
   and for the confirmation, reset and invite emails. The sign-in pages get the
   language menu, and OAuth sign-in returns to the language it started in.
+- Google Drive connects with no Google Cloud setup: without
+  `GDRIVE_CLIENT_ID` the panel uses Demand's built-in desktop client. Connect
+  opens Google in a new tab; after allowing access the browser lands on a
+  `127.0.0.1` page that does not load, and the owner pastes its address into
+  the Storage page to finish. Errors for an expired attempt, another account,
+  another attempt, a refused consent and a wrong address are shown in English
+  and Russian. Your own web client still redirects back automatically.
+  `demand-restore` signs in to Google Drive with the same built-in client by
+  default. A drive connection now stays open for 30 minutes instead of 10.
+  See `docs/domains/storage.md`.
+
 - Team access: owners invite people by email on the new Team page with a
   preset (Player, Operator, Admin, Co-owner, Owner) or custom permissions over
   servers, machines, clouds, storage, domains and members, for all servers or
