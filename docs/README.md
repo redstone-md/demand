@@ -16,6 +16,7 @@
 | [domains/lifecycle.md](domains/lifecycle.md) | states, sleep modes, reconciler, scheduler, triggers |
 | [domains/compute.md](domains/compute.md) | cloud adapters, machines, the agent and its runtimes |
 | [domains/storage.md](domains/storage.md) | snapshots with rustic and OpenDAL |
+| [domains/restore.md](domains/restore.md) | `demand-restore`: recover backups without Demand |
 | [domains/networking.md](domains/networking.md) | edge, addressing, wake handlers, relay |
 | [domains/identity.md](domains/identity.md) | users, organisations, roles, share links |
 | [domains/billing.md](domains/billing.md) | budgets, SaaS billing, turtle.ac pool, partners |

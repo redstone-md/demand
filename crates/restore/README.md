@@ -47,4 +47,4 @@ Credentials are never written to disk:
   skips the sign-in.
 
 Which OAuth app works for each drive:
-[Restore without Demand](../../docs/domains/storage.md#restore-without-demand).
+[Restore without Demand](../../docs/domains/restore.md).
