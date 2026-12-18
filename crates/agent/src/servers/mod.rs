@@ -3,6 +3,7 @@
 //! The supervisor outlives gateway sessions: servers keep running while the agent reconnects, and the next
 //! session gets every server's status at once.
 
+mod browse;
 mod console;
 mod docker;
 mod files;
@@ -17,7 +18,9 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use demand_protocol::v1::{ConsoleOutput, ServerPhase, ServerSpec, ServerStatus, agent_message};
+use demand_protocol::v1::{
+    ConsoleOutput, FileReply, FileRequest, ServerPhase, ServerSpec, ServerStatus, agent_message,
+};
 use futures_util::StreamExt;
 use tokio::sync::mpsc;
 
@@ -133,6 +136,20 @@ impl Supervisor {
                 }
                 Err(error) => log(&format!("server {id}: cannot remove: {error:#}")),
             }
+        });
+    }
+
+    /// Runs one file manager operation in the server's data directory and sends the answer back.
+    pub fn file(&self, request: FileRequest) {
+        let supervisor = self.clone();
+        tokio::task::spawn_blocking(move || {
+            let result = match (supervisor.data(&request.server_id), request.op) {
+                (Ok(data), Some(op)) => browse::run(&data, op),
+                (Err(error), _) => demand_protocol::v1::file_reply::Result::Error(format!("{error:#}")),
+                (_, None) => demand_protocol::v1::file_reply::Result::Error("unknown file operation".into()),
+            };
+            let reply = FileReply { request_id: request.request_id, result: Some(result) };
+            let _ = supervisor.inner.updates.send(agent_message::Body::FileReply(reply));
         });
     }
 

@@ -19,6 +19,8 @@ const LAST_RETRY: Duration = Duration::from_secs(60);
 /// A session that lasted this long resets the backoff.
 const STABLE: Duration = Duration::from_secs(120);
 const DEFAULT_HEARTBEAT: u32 = 30;
+/// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
+const MAX_MESSAGE: usize = 16 << 20;
 
 /// How one session ended.
 enum Ended {
@@ -37,7 +39,10 @@ pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
     loop {
         let started = tokio::time::Instant::now();
         let ended = match tls::channel(&enrolment.gateway, trust.clone(), Some(&identity)).await {
-            Ok(channel) => session(GatewayClient::new(channel), &mut probe, &supervisor, &mut feeds).await,
+            Ok(channel) => {
+                let client = GatewayClient::new(channel).max_decoding_message_size(MAX_MESSAGE);
+                session(client, &mut probe, &supervisor, &mut feeds).await
+            }
             Err(error) => Ended::Lost(format!("{error:#}")),
         };
         match ended {
@@ -125,6 +130,7 @@ fn command(supervisor: &Supervisor, message: ControlMessage) {
         Some(control_message::Body::StopServer(stop)) => supervisor.stop(stop.id, stop.kill),
         Some(control_message::Body::RemoveServer(remove)) => supervisor.remove(remove.id),
         Some(control_message::Body::ConsoleInput(input)) => supervisor.input(input.id, input.line),
+        Some(control_message::Body::FileRequest(request)) => supervisor.file(request),
         Some(control_message::Body::Welcome(_)) | None => {}
     }
 }
