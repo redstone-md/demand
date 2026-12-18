@@ -1,0 +1,108 @@
+syntax = "proto3";
+
+package demand.agent.v1;
+
+// One operation on a server's snapshot repository in the owner's storage. The agent answers with
+// BackupUpdate messages carrying the same request id: progress while it runs, then one result.
+message BackupRequest {
+  // Unique among the control plane's open backup requests.
+  uint64 request_id = 1;
+  // Empty for CheckStorage, which touches no server.
+  string server_id = 2;
+  BackupRepository repository = 3;
+  oneof op {
+    TakeSnapshot snapshot = 4;
+    RestoreSnapshot restore = 5;
+    ListSnapshots list = 6;
+    CheckStorage check = 7;
+  }
+}
+
+// Where the restic repository is and how to open it; the agent creates it on first use.
+message BackupRepository {
+  // Encrypts the repository; generated per server by the control plane.
+  string password = 1;
+  oneof location {
+    S3Location s3 = 2;
+    LocalLocation local = 3;
+  }
+}
+
+// An S3-compatible bucket.
+message S3Location {
+  // Empty for Amazon S3.
+  string endpoint = 1;
+  string region = 2;
+  string bucket = 3;
+  // The repository's folder inside the bucket.
+  string root = 4;
+  string access_key_id = 5;
+  string secret_access_key = 6;
+}
+
+// A folder on the machine itself, such as a mounted NAS share; absolute.
+message LocalLocation {
+  string path = 1;
+}
+
+// Backs up a stopped server's data directory, verifies the snapshot, then forgets old snapshots.
+message TakeSnapshot {
+  // Snapshots kept after this one; older ones are forgotten.
+  uint32 keep_snapshots = 1;
+  // Glob patterns, relative to the data directory, left out of the snapshot.
+  repeated string exclude = 2;
+}
+
+// Replaces a stopped server's data directory with a snapshot.
+message RestoreSnapshot {
+  // Empty for the latest snapshot.
+  string snapshot_id = 1;
+}
+
+message ListSnapshots {}
+
+// Writes, reads back and deletes a small file at the location.
+message CheckStorage {}
+
+message BackupUpdate {
+  uint64 request_id = 1;
+  oneof body {
+    BackupProgress progress = 2;
+    // Why the operation failed, for the user.
+    string error = 3;
+    // TakeSnapshot succeeded.
+    SnapshotInfo snapshot = 4;
+    // ListSnapshots succeeded.
+    SnapshotList snapshots = 5;
+    // RestoreSnapshot or CheckStorage succeeded.
+    bool done = 6;
+  }
+}
+
+message BackupProgress {
+  // What runs now: scan, backup, verify, forget, restore.
+  string stage = 1;
+  // From 0 to 100 within the stage.
+  uint32 percent = 2;
+  uint64 bytes_done = 3;
+  uint64 bytes_total = 4;
+}
+
+message SnapshotInfo {
+  // The snapshot's id, lowercase hex.
+  string id = 1;
+  // Unix seconds.
+  int64 time = 2;
+  uint64 files = 3;
+  // Size of the backed-up files.
+  uint64 bytes = 4;
+  // New data this snapshot added to the repository, after deduplication and compression.
+  uint64 added_bytes = 5;
+  // Snapshots forgotten by retention after this one.
+  uint32 forgotten = 6;
+}
+
+message SnapshotList {
+  // Newest first.
+  repeated SnapshotInfo snapshots = 1;
+}

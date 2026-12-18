@@ -6,3 +6,10 @@ members = ["crates/agent", "crates/control", "crates/eggs", "crates/protocol", "
 lto = true
 codegen-units = 1
 strip = true
+
+# Opening a restic repository runs scrypt; unoptimised it takes seconds, which slows the backup tests.
+[profile.dev.package.scrypt]
+opt-level = 3
+
+[profile.dev.package.salsa20]
+opt-level = 3
