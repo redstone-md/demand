@@ -64,10 +64,9 @@ case "$domain" in
 esac
 printf '%s\n' "$domain" | grep -Eq '^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$' ||
     die "--domain takes a host name only, such as demand.example.com"
-case "$version" in
-    latest | v[0-9]*.[0-9]*.[0-9]*) ;;
-    *) die "--version takes latest or a release tag such as v0.1.0" ;;
-esac
+# The case also rejects a newline, which grep would read as two values.
+printf '%s\n' "$version" | grep -Eq '^(latest|v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?)$' ||
+    die "--version takes latest or a release tag such as v0.1.0"
 case "$version" in
     *[!A-Za-z0-9.-]*) die "--version takes latest or a release tag such as v0.1.0" ;;
 esac
@@ -147,10 +146,10 @@ if [ "$postgres" = 1 ] || grep -q '^COMPOSE_FILE=.*compose.postgres.yaml' .env; 
     files=$files:compose.postgres.yaml
 fi
 set_var COMPOSE_FILE "$files"
-if [ "$version" != latest ]; then
-    set_var DEMAND_IMAGE "ghcr.io/redstone-md/demand:${version#v}"
-    set_var DEMAND_AGENT_IMAGE "ghcr.io/redstone-md/demand-agent:${version#v}"
-fi
+# Set on every run, so a re-run with another --version, or none, moves off an earlier pin.
+image_tag=${version#v}
+set_var DEMAND_IMAGE "ghcr.io/redstone-md/demand:$image_tag"
+set_var DEMAND_AGENT_IMAGE "ghcr.io/redstone-md/demand-agent:$image_tag"
 chmod 600 .env
 
 docker compose pull --quiet
@@ -163,7 +162,11 @@ if [ "$with_agent" = 1 ]; then
 fi
 
 say "the panel starts at https://$domain once DNS points here; the first account is the admin"
-say "files and secrets: $dir/.env; upgrade with: cd $dir && docker compose pull && docker compose up -d"
+if [ "$version" = latest ]; then
+    say "files and secrets: $dir/.env; upgrade with: cd $dir && docker compose pull && docker compose up -d"
+else
+    say "files and secrets: $dir/.env; this install is pinned to $version: upgrade by running panel.sh again with the new --version"
+fi
 if [ "$with_agent" = 1 ]; then
     say "to run games here: sign up, open Machines -> Add machine and run"
     say "  sh $dir/agent.sh${agent_version:+ $agent_version} --join $AGENT_GATEWAY <token from the join command>"

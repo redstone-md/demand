@@ -45,7 +45,7 @@ Caddy. Open `https://<domain>`: the first account is the admin.
 | `--postgres` | adds `compose.postgres.yaml` and a generated `POSTGRES_PASSWORD` |
 | `--with-agent` | also installs `demand-agent` on this host, not yet enrolled; see [Panel and bridge on one host](#panel-and-bridge-on-one-host) |
 | `--dir PATH` | another folder than `/opt/demand` |
-| `--version vX.Y.Z` | runs that release instead of `latest`; needed for a pre-release such as `v0.1.0-rc.2`, which moves neither `latest` nor GitHub's latest release. `agent.sh` takes the same flag |
+| `--version vX.Y.Z` | runs that release instead of `latest` and pins it in `.env` (see [Upgrading](#upgrading)); needed for a pre-release such as `v0.1.0-rc.2`, which moves neither `latest` nor GitHub's latest release. `agent.sh` takes the same flag |
 | `--ref REF` | Compose files from another branch or tag than `main` |
 
 Running it again keeps the secrets, refreshes the Compose files and pulls
@@ -212,6 +212,11 @@ cd /opt/demand           # or deploy/ in a checkout
 docker compose pull
 docker compose up -d
 ```
+
+An install made with `panel.sh --version vX.Y.Z` is pinned to that release
+in `.env` (`DEMAND_IMAGE`, `DEMAND_AGENT_IMAGE`): upgrade it by running
+`panel.sh` again with the new `--version`, or without one to follow `latest`.
+`panel.sh` sets both variables on every run, so set your own images after it.
 
 Migrations run on start. Agents installed with the script upgrade by running
 it again; agent containers with `docker pull` and a restart. On Unraid, use
