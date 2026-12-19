@@ -17,8 +17,9 @@ export function PowerTile(props: { server: ServerView; machines: MachineChoice[]
   const label = runLabel(server);
   const machine = machines.find((choice) => choice.id === server.machineId);
   const name = machine?.name ?? server.machineId ?? "";
-  // An automatic server's cloud machine has no address until it boots, and its id or name is no address either.
-  const known = !server.autoPlaced;
+  // An automatic server's machine may be a cloud one that is still booting: its id or name is no address then.
+  // Viewers without settings get no machines list, so the wake phase stands in for the machine's state.
+  const known = !server.autoPlaced || (machine ? machine.online : label !== "waking");
   const address = connect ?? (known ? t("addressValue", { machine: name, port: server.port }) : t("addressPending"));
   return (
     <BentoTile title={t("power")} icon={Power} tone="hero" className="lg:col-span-2">
