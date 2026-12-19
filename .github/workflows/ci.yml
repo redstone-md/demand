@@ -198,8 +198,9 @@ jobs:
           case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
           # A release made in the GitHub web UI creates the tag too: fill that release in instead.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # Explicit both ways, so a box ticked by mistake in the web UI is set right.
             gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" \
-              --notes-file artifacts/notes/notes.md $prerelease
+              --notes-file artifacts/notes/notes.md --prerelease="$([ -n "$prerelease" ] && echo true || echo false)"
             gh release upload "$GITHUB_REF_NAME" --clobber dist/*
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
