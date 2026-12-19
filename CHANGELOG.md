@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `panel.sh --version vX.Y.Z` runs a given release, such as a pre-release,
+  which moves neither the `latest` image tag nor GitHub's latest release.
+
 ## [0.1.0-rc.2] - 2026-12-19
 
 ### Added

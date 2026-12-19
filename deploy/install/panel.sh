@@ -14,6 +14,7 @@ AGENT_GATEWAY=https://127.0.0.1:8443
 domain=
 dir=/opt/demand
 ref=main
+version=latest
 source_url=
 install_docker=0
 with_agent=0
@@ -27,6 +28,7 @@ Usage: panel.sh --domain NAME [options]
   --postgres        use the bundled PostgreSQL instead of SQLite
   --with-agent      also install demand-agent here, to run game servers or be a bridge
   --install-docker  install Docker with https://get.docker.com when it is missing
+  --version vX.Y.Z  release to run, such as a pre-release (default: latest)
   --ref REF         branch or tag of the Compose files (default: main)
   --source URL      download the files from URL instead of GitHub (a copy of deploy/)
 EOF
@@ -43,6 +45,7 @@ while [ $# -gt 0 ]; do
         --domain) need_value $# "$1"; domain=$2; shift ;;
         --dir) need_value $# "$1"; dir=$2; shift ;;
         --ref) need_value $# "$1"; ref=$2; shift ;;
+        --version) need_value $# "$1"; version=$2; shift ;;
         --source) need_value $# "$1"; source_url=$2; shift ;;
         --postgres) postgres=1 ;;
         --with-agent) with_agent=1 ;;
@@ -61,6 +64,15 @@ case "$domain" in
 esac
 printf '%s\n' "$domain" | grep -Eq '^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$' ||
     die "--domain takes a host name only, such as demand.example.com"
+# The case also rejects a newline, which grep would read as two values.
+printf '%s\n' "$version" | grep -Eq '^(latest|v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?)$' ||
+    die "--version takes latest or a release tag such as v0.1.0"
+case "$version" in
+    *[!A-Za-z0-9.-]*) die "--version takes latest or a release tag such as v0.1.0" ;;
+esac
+# A pre-release moves neither the latest image tag nor GitHub's latest release, so it is named.
+agent_version=
+[ "$version" = latest ] || agent_version="--version $version"
 [ "$(id -u)" = 0 ] || die "run as root, e.g. curl -fsSL ... | sudo sh -s -- --domain $domain"
 [ -n "$source_url" ] || source_url=$RAW_URL/$ref/deploy
 
@@ -134,6 +146,10 @@ if [ "$postgres" = 1 ] || grep -q '^COMPOSE_FILE=.*compose.postgres.yaml' .env; 
     files=$files:compose.postgres.yaml
 fi
 set_var COMPOSE_FILE "$files"
+# Set on every run, so a re-run with another --version, or none, moves off an earlier pin.
+image_tag=${version#v}
+set_var DEMAND_IMAGE "ghcr.io/redstone-md/demand:$image_tag"
+set_var DEMAND_AGENT_IMAGE "ghcr.io/redstone-md/demand-agent:$image_tag"
 chmod 600 .env
 
 docker compose pull --quiet
@@ -141,12 +157,17 @@ docker compose up -d --remove-orphans
 
 if [ "$with_agent" = 1 ]; then
     fetch "$source_url/install/agent.sh" agent.sh
-    sh agent.sh --no-join
+    # shellcheck disable=SC2086 # agent_version is empty or two words.
+    sh agent.sh --no-join $agent_version
 fi
 
 say "the panel starts at https://$domain once DNS points here; the first account is the admin"
-say "files and secrets: $dir/.env; upgrade with: cd $dir && docker compose pull && docker compose up -d"
+if [ "$version" = latest ]; then
+    say "files and secrets: $dir/.env; upgrade with: cd $dir && docker compose pull && docker compose up -d"
+else
+    say "files and secrets: $dir/.env; this install is pinned to $version: upgrade by running panel.sh again with the new --version"
+fi
 if [ "$with_agent" = 1 ]; then
     say "to run games here: sign up, open Machines -> Add machine and run"
-    say "  sh $dir/agent.sh --join $AGENT_GATEWAY <token from the join command>"
+    say "  sh $dir/agent.sh${agent_version:+ $agent_version} --join $AGENT_GATEWAY <token from the join command>"
 fi
