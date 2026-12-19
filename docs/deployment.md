@@ -246,6 +246,9 @@ fixed by adding the machine again.
    git push origin vX.Y.Z
    ```
 
+   Or, without a terminal: Releases → Draft a new release, a new tag `vX.Y.Z`
+   on `main`, Publish. CI fills that release in with the notes and files.
+
 `ci.yml` runs the usual checks on the tag, then:
 
 - `build`, once per architecture on native `amd64` and `arm64` runners:
@@ -253,7 +256,8 @@ fixed by adding the machine again.
   images by digest;
 - `release`: takes the notes from the `## [X.Y.Z]` section of `CHANGELOG.md`
   and fails when it is missing, tags the images `X.Y.Z`, `X.Y` and `latest`,
-  and creates the GitHub Release with the binaries and `SHA256SUMS`.
+  and creates the GitHub Release with the binaries and `SHA256SUMS`, or fills
+  in the one made in the web UI.
 
 A tag with a suffix, such as `v1.2.0-rc.1`, makes a pre-release and pushes
 only its own image tag. Pull requests and `main` run only the checks.
