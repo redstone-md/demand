@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0-rc.1] - 2026-12-19
+
 ### Added
 
 - Releases: a `v*` tag makes CI push multi-arch images (`linux/amd64`,
