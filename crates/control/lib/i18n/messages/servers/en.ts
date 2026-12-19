@@ -65,6 +65,7 @@ export const serversEn = {
     killHint: "Kill ends the process at once; anything not saved is lost.",
     address: "Address",
     addressValue: "{machine}, port {port}",
+    addressPending: "Appears once the machine is up",
     noMachineText: "Pick the machine this server runs on in its settings. Add a machine first if you have none.",
     placeIt: "Choose a machine",
     machines: "Machines",
@@ -178,6 +179,7 @@ export const serversEn = {
       title: "Danger zone",
       text: "Actions that cannot be undone.",
       delete: "Deletes {name}, its settings and its files on the machine. Backups in your storage stay.",
+      confirmTitle: "Delete {name}?",
     },
   },
 };

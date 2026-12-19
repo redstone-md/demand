@@ -10,6 +10,12 @@ and [Semantic Versioning](https://semver.org/).
 - `panel.sh --version vX.Y.Z` runs a given release, such as a pre-release,
   which moves neither the `latest` image tag nor GitHub's latest release.
 
+### Fixed
+
+- Deleting a server asks for confirmation first.
+- A server's address reads "Appears once the machine is up" while its cloud
+  machine boots, instead of the machine's id or name.
+
 ## [0.1.0-rc.2] - 2026-12-19
 
 ### Added

@@ -66,6 +66,7 @@ export const serversRu: typeof serversEn = {
     killHint: "«Завершить» сразу обрывает процесс: всё несохранённое пропадёт.",
     address: "Адрес",
     addressValue: "{machine}, порт {port}",
+    addressPending: "Появится, когда машина запустится",
     noMachineText: "Выберите в настройках машину, на которой будет работать сервер. Если машин нет, сначала добавьте её.",
     placeIt: "Выбрать машину",
     machines: "Машины",
@@ -179,6 +180,7 @@ export const serversRu: typeof serversEn = {
       title: "Опасная зона",
       text: "Действия, которые нельзя отменить.",
       delete: "Удаляет {name}, его настройки и файлы на машине. Бэкапы в вашем хранилище останутся.",
+      confirmTitle: "Удалить {name}?",
     },
   },
 };
