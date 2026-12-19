@@ -8,12 +8,13 @@ import { useServerText } from "@/lib/i18n/server-text";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { Button } from "@/components/ui/button";
 
-/** The danger-zone delete button: asks first, since a deleted server's files on the machine are gone. */
+/** The danger-zone delete button: asks first, since a deleted server's files on the machine are gone. Without JavaScript it posts at once. */
 export function DeleteServerForm(props: { id: string; name: string }) {
   const t = useTranslations("servers");
   const tCommon = useTranslations("common");
   const serverText = useServerText();
   const form = useRef<HTMLFormElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -29,7 +30,17 @@ export function DeleteServerForm(props: { id: string; name: string }) {
     >
       <input type="hidden" name="id" value={props.id} />
       <p className="max-w-md text-sm text-muted-foreground">{t("sections.danger.delete", { name: props.name })}</p>
-      <Button type="button" variant="outline" className="text-danger hover:bg-destructive/15 hover:text-foreground" onClick={() => setOpen(true)}>
+      {/* A submit button, so the form still posts without JavaScript; with it, the click asks first. */}
+      <Button
+        ref={opener}
+        type="submit"
+        variant="outline"
+        className="text-danger hover:bg-destructive/15 hover:text-foreground"
+        onClick={(event) => {
+          event.preventDefault();
+          setOpen(true);
+        }}
+      >
         <Trash2 /> {t("detail.delete")}
       </Button>
       <ConfirmDialog
@@ -41,6 +52,7 @@ export function DeleteServerForm(props: { id: string; name: string }) {
         pending={pending}
         error={error}
         destructive
+        returnFocus={opener}
         onClose={() => {
           setOpen(false);
           setError(undefined);
