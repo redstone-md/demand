@@ -45,6 +45,7 @@ Caddy. Open `https://<domain>`: the first account is the admin.
 | `--postgres` | adds `compose.postgres.yaml` and a generated `POSTGRES_PASSWORD` |
 | `--with-agent` | also installs `demand-agent` on this host, not yet enrolled; see [Panel and bridge on one host](#panel-and-bridge-on-one-host) |
 | `--dir PATH` | another folder than `/opt/demand` |
+| `--version vX.Y.Z` | runs that release instead of `latest`; needed for a pre-release such as `v0.1.0-rc.2`, which moves neither `latest` nor GitHub's latest release. `agent.sh` takes the same flag |
 | `--ref REF` | Compose files from another branch or tag than `main` |
 
 Running it again keeps the secrets, refreshes the Compose files and pulls
