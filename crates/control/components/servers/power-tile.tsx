@@ -17,6 +17,8 @@ export function PowerTile(props: { server: ServerView; machines: MachineChoice[]
   const label = runLabel(server);
   const machine = machines.find((choice) => choice.id === server.machineId);
   const name = machine?.name ?? server.machineId ?? "";
+  // A cloud machine has no address until it boots, and a just-created one is not in `machines` yet: its id is no address.
+  const address = connect ?? (machine && !server.autoPlaced ? t("addressValue", { machine: name, port: server.port }) : t("addressPending"));
   return (
     <BentoTile title={t("power")} icon={Power} tone="hero" className="lg:col-span-2">
       <div>
@@ -41,8 +43,8 @@ export function PowerTile(props: { server: ServerView; machines: MachineChoice[]
           {connect || server.machineId ? (
             <div className="grid gap-1">
               <p className="text-sm text-muted-foreground">{t("address")}</p>
-              <p className="font-mono text-sm font-medium break-all">
-                {connect ?? t("addressValue", { machine: name, port: server.port })}
+              <p className={connect || (machine && !server.autoPlaced) ? "font-mono text-sm font-medium break-all" : "text-sm text-muted-foreground"}>
+                {address}
               </p>
             </div>
           ) : (
