@@ -107,6 +107,7 @@ message ControlMessage {
     BackupRequest backup_request = 7;
     BridgeSet bridge_set = 8;
     TunnelSet tunnel_set = 9;
+    BackupToken backup_token = 10;
   }
 }
 

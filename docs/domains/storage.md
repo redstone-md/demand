@@ -119,12 +119,19 @@ addresses OneDrive paths as `/me/drive/root:` and Yandex Disk paths as
 `disk:/`, which app-folder tokens cannot reach. Demand only writes under
 `Demand/`.
 
-Known limit: a job that runs longer than its access token lives (an hour for
-Google and Microsoft, four for Dropbox) fails when the token expires. Jobs
-start with at least 30 minutes left. Every job, including the backup of a
+Access tokens live an hour for Google and Microsoft and four for Dropbox,
+and a first backup of a large world can take longer. While a snapshot or
+restore on a drive runs, the control plane sends the agent a `BackupToken`
+every 20 minutes, each with at least 30 minutes left. The agent passes it
+to the backup worker on its stdin, and the worker's `TokenBackend`
+(`crates/backup-core`) reopens OpenDAL with the newest token before its
+next request. The refresh token stays in the control plane. An agent older
+than this message ignores it, and its jobs still end when the first token
+expires. Listing snapshots and testing storage are short and get no new
+tokens. Every job, including the backup of a
 release and the restore of a wake ([lifecycle.md](lifecycle.md#on-demand)),
 asks for a token when it is queued, so a restore after days of sleep gets a
-fresh one. A release whose backup fails this way keeps the machine.
+fresh one. A release whose backup fails keeps the machine.
 
 ## Demand storage
 

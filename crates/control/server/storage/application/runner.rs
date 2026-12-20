@@ -1,7 +1,11 @@
 //! Running snapshot and restore jobs: the request goes to the server's agent, which works straight against
 //! the storage and streams its progress back. The machine stays awake until the job ends.
 
-use demand_protocol::v1::{BackupRequest, RestoreSnapshot, TakeSnapshot, backup_request, backup_update};
+use std::time::Duration;
+
+use demand_protocol::v1::{
+    BackupRequest, RestoreSnapshot, TakeSnapshot, backup_repository, backup_request, backup_update,
+};
 use voltrs::{Error, Result, log};
 
 use super::policy::NO_STORAGE;
@@ -74,6 +78,7 @@ impl StorageService {
             }
         };
         let repository = self.repository(&target, server_id, password).await?;
+        let renews = matches!(repository.location, Some(backup_repository::Location::Oauth(_)));
         let message = BackupRequest {
             request_id: 0,
             server_id: server_id.to_owned(),
@@ -82,7 +87,19 @@ impl StorageService {
         };
         let fleet = self.fleet()?;
         let mut stream = fleet.backup(machine_id, message).await?;
-        while let Some(body) = stream.recv().await {
+        let mut renew = tokio::time::interval_at(tokio::time::Instant::now() + RENEW, RENEW);
+        loop {
+            let body = tokio::select! {
+                body = stream.recv() => body,
+                _ = renew.tick(), if renews => {
+                    match self.access_token(&target).await {
+                        Ok(token) => fleet.backup_token(machine_id, stream.id, token).await,
+                        Err(error) => log::info(&format!("backup job of server {server_id}: no fresh token: {}", error.message())),
+                    }
+                    continue;
+                }
+            };
+            let Some(body) = body else { break };
             match body {
                 backup_update::Body::Progress(progress) => self.jobs.progress(job, progress),
                 backup_update::Body::Error(error) => return Err(Error::bad_request(error)),
@@ -97,5 +114,9 @@ impl StorageService {
     }
 }
 
+/// How often a job on a drive gets a fresh token. [`StorageService::access_token`] gives tokens at least
+/// 30 minutes of life, so the agent always holds a valid one.
+const RENEW: Duration = Duration::from_secs(20 * 60);
+const _: () = assert!(RENEW.as_secs() < super::access::MIN_LIFE.as_secs());
 const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
 const BUSY: &str = "A backup or restore of this server is already running.";

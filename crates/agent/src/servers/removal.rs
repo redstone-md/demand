@@ -63,6 +63,7 @@ mod tests {
             removed: Mutex::default(),
             backups: Mutex::default(),
             launching: Mutex::default(),
+            tokens: Mutex::default(),
             output: Mutex::default(),
             updates,
             console,

@@ -6,7 +6,9 @@
 mod archive;
 mod location;
 mod store;
+mod token;
 
 pub use archive::{Archive, SNAPSHOT_ROOT, Totals, totals};
 pub use location::{Location, OAUTH_SERVICES, S3Location};
 pub use store::{Store, probe, rustic, size};
+pub use token::{SharedToken, TokenBackend};

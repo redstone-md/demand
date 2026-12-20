@@ -171,6 +171,7 @@ async fn command(supervisor: &Supervisor, relays: &Relays, message: ControlMessa
         Some(control_message::Body::ConsoleInput(input)) => supervisor.input(input.id, input.line),
         Some(control_message::Body::FileRequest(request)) => supervisor.file(request),
         Some(control_message::Body::BackupRequest(request)) => supervisor.backup(request),
+        Some(control_message::Body::BackupToken(token)) => supervisor.backup_token(token),
         Some(control_message::Body::BridgeSet(set)) => relays.bridges.apply(set).await,
         Some(control_message::Body::TunnelSet(set)) => relays.links.apply(set),
         Some(control_message::Body::Welcome(_)) | None => {}

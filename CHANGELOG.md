@@ -12,6 +12,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Snapshots and restores on Google Drive, Dropbox and OneDrive no longer fail
+  when they outlive the drive's access token: the control plane sends the
+  agent a fresh token every 20 minutes while the job runs.
 - Deleting a server asks for confirmation first.
 - A server's address reads "Appears once the machine is up" while its cloud
   machine boots, instead of the machine's id or name.

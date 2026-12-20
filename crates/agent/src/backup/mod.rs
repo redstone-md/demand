@@ -15,24 +15,37 @@ pub mod worker;
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use demand_backup_core::SharedToken;
 use demand_protocol::v1::{BackupRequest, SnapshotList, backup_request, backup_update};
 
 pub use progress::Emit;
 use progress::Reporter;
 
 /// Runs one request and returns its result, or the error as `Error`. `data` is the server's data directory,
-/// `cache` where rustic keeps its local cache.
-pub fn execute(request: &BackupRequest, data: &Path, cache: &Path, emit: Emit) -> backup_update::Body {
-    match run(request, data, cache, emit) {
+/// `cache` where rustic keeps its local cache, `token` the newest access token of a drive.
+pub fn execute(
+    request: &BackupRequest,
+    data: &Path,
+    cache: &Path,
+    token: &SharedToken,
+    emit: Emit,
+) -> backup_update::Body {
+    match run(request, data, cache, token, emit) {
         Ok(body) => body,
         Err(error) => backup_update::Body::Error(format!("{error:#}")),
     }
 }
 
-fn run(request: &BackupRequest, data: &Path, cache: &Path, emit: Emit) -> Result<backup_update::Body> {
+fn run(
+    request: &BackupRequest,
+    data: &Path,
+    cache: &Path,
+    token: &SharedToken,
+    emit: Emit,
+) -> Result<backup_update::Body> {
     let repository = request.repository.as_ref().context("the request names no repository")?;
     let reporter = Reporter::new(emit);
-    let store = || repository::store(repository, cache, &reporter);
+    let store = || repository::store(repository, cache, token, &reporter);
     Ok(match request.op.as_ref().context("the request names no operation")? {
         backup_request::Op::Snapshot(op) => {
             backup_update::Body::Snapshot(snapshot::take(&store, data, &request.server_id, op, &reporter)?)

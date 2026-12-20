@@ -11,7 +11,7 @@ use super::StorageService;
 use crate::storage::domain::StorageTarget;
 
 /// A token is reused only while it has this much life left, so a long backup does not outlive it.
-const MIN_LIFE: Duration = Duration::from_secs(30 * 60);
+pub(super) const MIN_LIFE: Duration = Duration::from_secs(30 * 60);
 
 /// Access tokens by target id, with the moment each expires. Refreshes run one at a time, so two jobs never
 /// spend the same refresh token of a provider that rotates it.
