@@ -1960,6 +1960,7 @@ name = "demand-backup-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bytes",
  "rustic_backend",
  "rustic_core",
 ]

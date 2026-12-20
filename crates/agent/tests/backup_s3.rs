@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use demand_agent::backup::{Emit, execute};
+use demand_backup_core::SharedToken;
 use demand_protocol::v1::{
     BackupRepository, BackupRequest, CheckStorage, ListSnapshots, RestoreSnapshot, S3Location, TakeSnapshot,
     backup_repository, backup_request, backup_update,
@@ -55,7 +56,7 @@ impl Bucket {
             op: Some(op),
         };
         let emit: Emit = Arc::new(|_| {});
-        execute(&request, &self.scratch.join("data"), &self.scratch.join("cache"), emit)
+        execute(&request, &self.scratch.join("data"), &self.scratch.join("cache"), &SharedToken::default(), emit)
     }
 }
 

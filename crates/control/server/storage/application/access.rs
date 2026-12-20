@@ -5,13 +5,15 @@ use std::time::{Duration, Instant};
 
 use moka::sync::Cache;
 use tokio::sync::Mutex;
-use voltrs::{Result, log};
+use voltrs::{Error, Result, log};
 
 use super::StorageService;
 use crate::storage::domain::StorageTarget;
 
 /// A token is reused only while it has this much life left, so a long backup does not outlive it.
-const MIN_LIFE: Duration = Duration::from_secs(30 * 60);
+pub(super) const MIN_LIFE: Duration = Duration::from_secs(30 * 60);
+
+const REMOVED: &str = "The storage was removed.";
 
 /// Access tokens by target id, with the moment each expires. Refreshes run one at a time, so two jobs never
 /// spend the same refresh token of a provider that rotates it.
@@ -45,7 +47,9 @@ impl StorageService {
         if let Some(token) = self.access.fresh(&target.id) {
             return Ok(token);
         }
-        let refresh_token = self.secret(target)?;
+        // The stored secret, not the caller's copy: another job may have rotated it, or the storage may be gone.
+        let current = self.targets.get(&target.id).await?.ok_or_else(|| Error::bad_request(REMOVED))?;
+        let refresh_token = self.secret(&current)?;
         let tokens = self.drives.refresh(target.kind, &refresh_token).await?;
         // The old refresh token is dead once the provider rotates it: a job must not run on a token we failed to keep.
         if let Some(rotated) = tokens.refresh_token.filter(|rotated| *rotated != refresh_token)

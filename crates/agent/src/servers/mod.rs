@@ -63,6 +63,8 @@ struct Inner {
     backups: Mutex<HashSet<String>>,
     /// Servers whose start is under way; a backup cannot claim them until it ends.
     launching: Mutex<HashSet<String>>,
+    /// Running backup workers by request id, for fresh drive tokens from the gateway.
+    tokens: Mutex<HashMap<u64, mpsc::UnboundedSender<String>>>,
     output: Mutex<Output>,
     /// Statuses for the gateway session.
     updates: mpsc::UnboundedSender<agent_message::Body>,
@@ -97,6 +99,7 @@ impl Supervisor {
             removed: Mutex::default(),
             backups: Mutex::default(),
             launching: Mutex::default(),
+            tokens: Mutex::default(),
             output: Mutex::default(),
             updates,
             console,

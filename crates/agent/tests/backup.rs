@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use demand_agent::backup::{Emit, execute};
+use demand_backup_core::SharedToken;
 use demand_protocol::v1::{
     BackupRepository, BackupRequest, ListSnapshots, LocalLocation, RestoreSnapshot, SnapshotInfo, SnapshotList,
     TakeSnapshot, backup_repository, backup_request, backup_update,
@@ -38,7 +39,7 @@ impl Scratch {
         let updates = Arc::new(Mutex::new(Vec::new()));
         let sink = updates.clone();
         let emit: Emit = Arc::new(move |body| sink.lock().unwrap().push(body));
-        let result = execute(&request, &self.data(), &self.0.join("cache"), emit);
+        let result = execute(&request, &self.data(), &self.0.join("cache"), &SharedToken::default(), emit);
         let updates = updates.lock().unwrap().clone();
         (result, updates)
     }

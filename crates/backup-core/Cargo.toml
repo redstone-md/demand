@@ -11,5 +11,6 @@ name = "demand_backup_core"
 
 [dependencies]
 anyhow = "1"
+bytes = "1"
 rustic_core = "0.14"
 rustic_backend = { version = "0.8", default-features = false, features = ["opendal"] }

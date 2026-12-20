@@ -4,9 +4,12 @@
 use std::process::Stdio;
 
 use anyhow::{Context, Result, bail};
-use demand_protocol::v1::{BackupRequest, BackupUpdate, ServerPhase, agent_message, backup_request, backup_update};
+use demand_protocol::v1::{
+    BackupRequest, BackupToken, BackupUpdate, ServerPhase, agent_message, backup_request, backup_update,
+};
 use prost::Message;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::sync::mpsc;
 
 use super::{Supervisor, lock};
 
@@ -33,6 +36,13 @@ impl Supervisor {
                 supervisor.backup_failed(id, backup_update::Body::Error(format!("{error:#}")));
             }
         });
+    }
+
+    /// Hands a fresh drive token to the worker of its request; a token for a request that ended is dropped.
+    pub fn backup_token(&self, token: BackupToken) {
+        if let Some(worker) = lock(&self.inner.tokens).get(&token.request_id) {
+            let _ = worker.send(token.access_token);
+        }
     }
 
     /// Marks a start under way, checked under the same lock as `claim`, so a backup and a start of one
@@ -86,9 +96,21 @@ impl Supervisor {
             .kill_on_drop(true)
             .spawn()
             .context("cannot start the backup worker")?;
+        // The request, then fresh tokens until the worker ends; each as a length and the encoded message.
         let mut stdin = child.stdin.take().context("the backup worker has no input")?;
-        stdin.write_all(&request.encode_to_vec()).await?;
-        drop(stdin);
+        write_frame(&mut stdin, &request.encode_to_vec()).await?;
+        let (tokens, mut fresh) = mpsc::unbounded_channel();
+        let request_id = request.request_id;
+        lock(&self.inner.tokens).insert(request_id, tokens.clone());
+        let _forget = Forget { supervisor: self.clone(), request_id, own: tokens };
+        tokio::spawn(async move {
+            while let Some(access_token) = fresh.recv().await {
+                let frame = BackupToken { request_id, access_token }.encode_to_vec();
+                if write_frame(&mut stdin, &frame).await.is_err() {
+                    break;
+                }
+            }
+        });
         let mut stdout = child.stdout.take().context("the backup worker has no output")?;
         let mut finished = false;
         while let Ok(size) = stdout.read_u32().await {
@@ -111,6 +133,29 @@ impl Supervisor {
     fn backup_failed(&self, request_id: u64, body: backup_update::Body) {
         let update = BackupUpdate { request_id, body: Some(body) };
         let _ = self.inner.updates.send(agent_message::Body::BackupUpdate(update));
+    }
+}
+
+async fn write_frame(input: &mut tokio::process::ChildStdin, frame: &[u8]) -> std::io::Result<()> {
+    input.write_u32(frame.len() as u32).await?;
+    input.write_all(frame).await?;
+    input.flush().await
+}
+
+/// Stops routing tokens to a worker once it ended; dropping the sender closes the worker's input. A restarted
+/// control plane can reuse a request id, so only this worker's own route is removed.
+struct Forget {
+    supervisor: Supervisor,
+    request_id: u64,
+    own: mpsc::UnboundedSender<String>,
+}
+
+impl Drop for Forget {
+    fn drop(&mut self) {
+        let mut tokens = lock(&self.supervisor.inner.tokens);
+        if tokens.get(&self.request_id).is_some_and(|route| route.same_channel(&self.own)) {
+            tokens.remove(&self.request_id);
+        }
     }
 }
 

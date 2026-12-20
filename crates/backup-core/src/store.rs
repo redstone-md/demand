@@ -26,7 +26,16 @@ pub struct Store {
 impl Store {
     /// `cache` is where rustic keeps its local cache; `None` reads everything from the storage.
     pub fn new(location: &Location, password: &str, cache: Option<&Path>, progress: impl ProgressBars) -> Result<Self> {
-        let backend = location.backend()?;
+        Self::with_backend(location.backend()?, password, cache, progress)
+    }
+
+    /// The same over a backend the caller opened, such as a [`crate::TokenBackend`].
+    pub fn with_backend(
+        backend: Arc<dyn WriteBackend>,
+        password: &str,
+        cache: Option<&Path>,
+        progress: impl ProgressBars,
+    ) -> Result<Self> {
         let options = match cache {
             Some(cache) => RepositoryOptions::default().cache_dir(cache.to_owned()),
             None => RepositoryOptions::default().no_cache(true),

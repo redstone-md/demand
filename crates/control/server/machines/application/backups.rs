@@ -5,14 +5,25 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use demand_protocol::v1::{BackupRequest, BackupUpdate, ControlMessage, backup_update, control_message};
+use demand_protocol::v1::{BackupRequest, BackupToken, BackupUpdate, ControlMessage, backup_update, control_message};
 use tokio::sync::mpsc;
 use voltrs::{Error, Result};
 
 use super::{MachineService, OFFLINE};
 
-/// What an agent sends for one backup request; `None` once the machine disconnected.
-pub type BackupStream = mpsc::UnboundedReceiver<backup_update::Body>;
+/// What an agent sends for one backup request.
+pub struct BackupStream {
+    /// The request's id, for [`MachineService::backup_token`].
+    pub id: u64,
+    updates: mpsc::UnboundedReceiver<backup_update::Body>,
+}
+
+impl BackupStream {
+    /// The next update; `None` once the machine disconnected.
+    pub async fn recv(&mut self) -> Option<backup_update::Body> {
+        self.updates.recv().await
+    }
+}
 
 struct Open {
     machine_id: String,
@@ -40,7 +51,7 @@ impl MachineService {
     /// Sends a backup request to machine `machine_id`'s agent; its updates come on the returned stream.
     pub async fn backup(&self, machine_id: &str, mut request: BackupRequest) -> Result<BackupStream> {
         let outbound = self.live.outbound(machine_id).ok_or_else(|| Error::bad_request(OFFLINE))?;
-        let (updates, stream) = mpsc::unbounded_channel();
+        let (updates, receiver) = mpsc::unbounded_channel();
         request.request_id = self.backups.next.fetch_add(1, Ordering::Relaxed);
         let id = request.request_id;
         self.backups.lock().insert(id, Open { machine_id: machine_id.to_owned(), updates });
@@ -49,7 +60,15 @@ impl MachineService {
             self.backups.lock().remove(&id);
             return Err(Error::bad_request(OFFLINE));
         }
-        Ok(stream)
+        Ok(BackupStream { id, updates: receiver })
+    }
+
+    /// Sends a fresh drive token for open request `request_id`. A machine that went offline just misses it:
+    /// its job ends with the connection anyway.
+    pub async fn backup_token(&self, machine_id: &str, request_id: u64, access_token: String) {
+        let Some(outbound) = self.live.outbound(machine_id) else { return };
+        let token = BackupToken { request_id, access_token };
+        let _ = outbound.send(Ok(ControlMessage { body: Some(control_message::Body::BackupToken(token)) })).await;
     }
 
     /// Hands an update to its request's stream. Updates from another machine than the one asked are dropped.

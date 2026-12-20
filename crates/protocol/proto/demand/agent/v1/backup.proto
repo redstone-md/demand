@@ -49,13 +49,21 @@ message LocalLocation {
 }
 
 // A consumer cloud drive reached with an OAuth access token. The control plane keeps the refresh token and
-// the app's client secret; the agent only gets a token that expires within hours.
+// the app's client secret; the agent only gets short-lived access tokens: this one, then BackupToken.
 message OAuthLocation {
   // The OpenDAL service: gdrive, dropbox, onedrive or yandex-disk.
   string service = 1;
   // The repository's folder in the drive.
   string root = 2;
   string access_token = 3;
+}
+
+// A fresh access token for an open request whose storage is a cloud drive. Drive tokens last about an hour,
+// so the control plane sends one every 20 minutes while the request runs, each with at least 30 minutes
+// left. Agents older than this message ignore it.
+message BackupToken {
+  uint64 request_id = 1;
+  string access_token = 2;
 }
 
 // Backs up a stopped server's data directory, verifies the snapshot, then forgets old snapshots.
