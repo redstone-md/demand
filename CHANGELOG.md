@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0-rc.3] - 2026-12-20
+
 ### Added
 
 - `panel.sh --version vX.Y.Z` runs a given release, such as a pre-release,
@@ -18,6 +20,8 @@ and [Semantic Versioning](https://semver.org/).
 - Deleting a server asks for confirmation first.
 - A server's address reads "Appears once the machine is up" while its cloud
   machine boots, instead of the machine's id or name.
+- Upgrade agents together with the panel: agents older than 0.1.0-rc.3 do not
+  take renewed drive tokens.
 
 ## [0.1.0-rc.2] - 2026-12-19
 
