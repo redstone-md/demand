@@ -101,8 +101,8 @@ impl Supervisor {
         write_frame(&mut stdin, &request.encode_to_vec()).await?;
         let (tokens, mut fresh) = mpsc::unbounded_channel();
         let request_id = request.request_id;
-        lock(&self.inner.tokens).insert(request_id, tokens);
-        let _forget = Forget { supervisor: self.clone(), request_id };
+        lock(&self.inner.tokens).insert(request_id, tokens.clone());
+        let _forget = Forget { supervisor: self.clone(), request_id, own: tokens };
         tokio::spawn(async move {
             while let Some(access_token) = fresh.recv().await {
                 let frame = BackupToken { request_id, access_token }.encode_to_vec();
@@ -142,15 +142,20 @@ async fn write_frame(input: &mut tokio::process::ChildStdin, frame: &[u8]) -> st
     input.flush().await
 }
 
-/// Stops routing tokens to a worker once it ended; dropping the sender closes the worker's input.
+/// Stops routing tokens to a worker once it ended; dropping the sender closes the worker's input. A restarted
+/// control plane can reuse a request id, so only this worker's own route is removed.
 struct Forget {
     supervisor: Supervisor,
     request_id: u64,
+    own: mpsc::UnboundedSender<String>,
 }
 
 impl Drop for Forget {
     fn drop(&mut self) {
-        lock(&self.supervisor.inner.tokens).remove(&self.request_id);
+        let mut tokens = lock(&self.supervisor.inner.tokens);
+        if tokens.get(&self.request_id).is_some_and(|route| route.same_channel(&self.own)) {
+            tokens.remove(&self.request_id);
+        }
     }
 }
 

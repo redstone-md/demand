@@ -11,6 +11,7 @@ use voltrs::{Error, Result, log};
 use super::policy::NO_STORAGE;
 use super::{BackupJob, BackupJobKind, BackupServer, StorageService};
 use crate::machines::application::Hold;
+use crate::storage::domain::StorageTarget;
 
 /// What to run.
 #[derive(Clone, Debug)]
@@ -62,6 +63,21 @@ impl StorageService {
         self.jobs.of_server(server_id)
     }
 
+    /// Sends the job a fresh drive token from its own task, so worker updates keep flowing meanwhile and a
+    /// refresh that rotates the refresh token finishes storing it even if the job ends first.
+    fn renew(&self, target: &StorageTarget, server_id: &str, machine_id: &str, request_id: u64) {
+        let (Some(me), Ok(fleet)) = (self.me.upgrade(), self.fleet().cloned()) else { return };
+        let (target, server_id, machine_id) = (target.clone(), server_id.to_owned(), machine_id.to_owned());
+        tokio::spawn(async move {
+            match me.access_token(&target).await {
+                Ok(token) => fleet.backup_token(&machine_id, request_id, token).await,
+                Err(error) => {
+                    log::info(&format!("backup job of server {server_id}: no fresh token: {}", error.message()))
+                }
+            }
+        });
+    }
+
     async fn drive(&self, job: u64, server_id: &str, machine_id: &str, request: JobRequest) -> Result<()> {
         let policy = self.policies.get(server_id).await?.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
         let target_id = policy.target_id.as_deref().ok_or_else(|| Error::bad_request(NO_STORAGE))?;
@@ -92,10 +108,7 @@ impl StorageService {
             let body = tokio::select! {
                 body = stream.recv() => body,
                 _ = renew.tick(), if renews => {
-                    match self.access_token(&target).await {
-                        Ok(token) => fleet.backup_token(machine_id, stream.id, token).await,
-                        Err(error) => log::info(&format!("backup job of server {server_id}: no fresh token: {}", error.message())),
-                    }
+                    self.renew(&target, server_id, machine_id, stream.id);
                     continue;
                 }
             };

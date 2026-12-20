@@ -196,6 +196,9 @@ async fn a_release_backup_to_a_drive_gets_a_freshly_refreshed_token() {
         created_at: 0,
     };
     // Ten minutes left would not outlive the snapshot before a release, so a new token is fetched.
+    memory.targets.lock().unwrap().insert(target.id.clone(), target.clone());
+    // The caller's copy predates a rotation another job stored; the stored secret is the one that works.
+    let target = StorageTarget { sealed_secret: Some(storage.sealer.seal("rotated-away").unwrap()), ..target };
     let soon = std::time::Instant::now() + std::time::Duration::from_secs(600);
     storage.access.cache.insert(target.id.clone(), ("stale".into(), soon));
 
