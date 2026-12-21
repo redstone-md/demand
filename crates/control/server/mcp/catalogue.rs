@@ -128,8 +128,10 @@ impl Catalogue<'_> {
         };
         let config = &self.ctx.config().server;
         let host = match config.host.as_str() {
-            "" | "0.0.0.0" | "::" | "[::]" => "127.0.0.1",
-            host => host,
+            "" | "0.0.0.0" | "::" | "[::]" => "127.0.0.1".to_owned(),
+            // A bare IPv6 address needs brackets inside a URL.
+            host if host.contains(':') && !host.starts_with('[') => format!("[{host}]"),
+            host => host.to_owned(),
         };
         let base = self.ctx.config().base_path();
         let url = format!("http://{host}:{}{base}/_volt/data", config.port);
