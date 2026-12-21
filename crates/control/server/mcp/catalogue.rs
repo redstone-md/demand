@@ -10,9 +10,9 @@ use voltrs::prelude::*;
 use super::Mcp;
 use super::protocol::{Outcome, Tools};
 
-/// Actions that only make sense in a browser: signing in or out, registering, and recovering a password.
-/// An agent already acts for a signed-in account, so these are not offered.
-pub const BROWSER_ONLY: [&str; 8] = [
+/// Actions that only make sense in a browser (signing in or out, registering, recovering a password) and
+/// those that need a browser session. An agent already acts for a signed-in account, so these are not offered.
+pub const BROWSER_ONLY: [&str; 15] = [
     "sign_in",
     "sign_up",
     "sign_out",
@@ -21,6 +21,14 @@ pub const BROWSER_ONLY: [&str; 8] = [
     "register_with_invite",
     "verify_email",
     "resend_verification",
+    // Guarded by `browser_session`: an API token gets 403 from them, so agents are not offered them.
+    "change_password",
+    "unlink_account",
+    "revoke_session",
+    "revoke_other_sessions",
+    "delete_account",
+    "create_api_token",
+    "revoke_api_token",
 ];
 
 const LIST_PAGES: &str = "list_pages";

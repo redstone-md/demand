@@ -48,6 +48,9 @@ Tools:
 
 Actions that only make sense in a browser are not tools: `sign_in`, `sign_up`, `sign_out`,
 `forgot_password`, `reset_password`, `register_with_invite`, `verify_email`, `resend_verification`.
+Nor are the actions that need a browser session and refuse an API token: `change_password`,
+`unlink_account`, `revoke_session`, `revoke_other_sessions`, `delete_account`, `create_api_token`,
+`revoke_api_token`.
 
 ### Client setup
 
