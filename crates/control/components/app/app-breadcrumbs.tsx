@@ -24,6 +24,7 @@ const WORDS: Record<string, CrumbLabel> = {
   settings: "settings",
   game: "game",
   console: "console",
+  players: "players",
   files: "files",
   properties: "properties",
   plugins: "plugins",

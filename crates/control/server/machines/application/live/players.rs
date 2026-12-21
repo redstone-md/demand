@@ -1,5 +1,7 @@
 //! Player counts the agents report, kept with the connection that reported them.
 
+use demand_protocol::v1::PlayerQuery;
+
 use super::Live;
 use crate::app::now_ms;
 use crate::machines::domain::{Players, RunPhase};
@@ -33,6 +35,23 @@ impl Live {
     /// The last count of a server on machine `id`; `None` when it was never counted on this connection.
     pub fn players_of(&self, id: &str, server_id: &str) -> Option<Players> {
         self.lock().get(id)?.players.get(server_id).cloned()
+    }
+
+    /// Keeps the queries the agent of connection `serial` said it can run.
+    pub fn set_player_queries(&self, id: &str, serial: u64, queries: Vec<PlayerQuery>) {
+        if let Some(entry) = self.lock().get_mut(id).filter(|entry| entry.serial == serial) {
+            entry.player_queries = queries;
+        }
+    }
+
+    /// The queries machine `id` can run. An agent that named none is from before it could, when the Server
+    /// List Ping was the only one; an offline machine has none.
+    pub fn player_queries(&self, id: &str) -> Vec<PlayerQuery> {
+        match self.lock().get(id) {
+            Some(entry) if entry.player_queries.is_empty() => vec![PlayerQuery::MinecraftSlp],
+            Some(entry) => entry.player_queries.clone(),
+            None => Vec::new(),
+        }
     }
 
     /// Every server online on a connected machine.

@@ -1,5 +1,6 @@
 import { bridgeEn } from "./bridge.en";
 import { consoleEn } from "./console.en";
+import { playersEn } from "./players.en";
 
 /** English texts of the server pages. */
 export const serversEn = {
@@ -87,7 +88,7 @@ export const serversEn = {
     noVariables: "This game has no settings to show.",
     delete: "Delete server",
   },
-  tabs: { label: "Server sections", overview: "Overview", console: "Console", settings: "Settings", game: "Game", files: "Files", properties: "Properties", plugins: "Plugins", mods: "Mods", backups: "Backups" },
+  tabs: { label: "Server sections", overview: "Overview", console: "Console", players: "Players", settings: "Settings", game: "Game", files: "Files", properties: "Properties", plugins: "Plugins", mods: "Mods", backups: "Backups" },
   onDemand: {
     title: "On demand",
     releaseCloud: "When nobody plays, the server is backed up and its cloud machine is deleted with its disk; nothing is billed until the next start, which restores the backup on a new machine.",
@@ -115,6 +116,7 @@ export const serversEn = {
   },
   console: consoleEn,
   bridge: bridgeEn,
+  players: playersEn,
   idle: {
     players: "Players",
     online: "{online} online",
@@ -166,7 +168,7 @@ export const serversEn = {
     placement: { title: "Placement", text: "The machine the server runs on and the port players connect to." },
     sleep: {
       title: "Sleep",
-      text: "An empty server stops by itself. Players are counted for Minecraft Java servers; other games stop only by hand.",
+      text: "An empty server stops by itself. When the game does not answer with its player count, the server keeps running.",
     },
     game: {
       title: "Game settings",

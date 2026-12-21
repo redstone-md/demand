@@ -9,7 +9,7 @@ the scheduler and the job queue.
 |---|---|---|
 | Start, stop, kill from the UI | `servers` | done; phases come from the agent and live in memory |
 | Waking and sleeping cloud machines | `clouds/application/waker.rs` | done: a start wakes the VM, the last stop puts it to sleep (`warm`) |
-| Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for eggs with a player query, see below |
+| Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for Minecraft and Steam games with a player query, see below |
 | On demand: release on idle, wake on connect or Start | `lifecycle/application/ondemand` | done, see [On demand](#on-demand) |
 | Durable reconciler, job queue, scheduler | — | planned; the on-demand steps run as in-memory tasks |
 
@@ -116,7 +116,23 @@ Player queries the agent runs today:
 | Egg | Query |
 |---|---|
 | Minecraft Java: `server.properties` patched and a Java image or the `eula` / `java_version` feature | Server List Ping on `127.0.0.1` and the server's port |
+| Minecraft Bedrock | RakNet unconnected ping on the server's port |
+| Steam games in the table of [games.md](games.md#player-query-protocols) | A2S on the game's query port |
 | anything else | none: count unknown, never stops for being empty |
+
+A failed query sends nothing, so the count goes stale and the clock stops; it
+is never reported as 0. What else keeps a server with players on it awake:
+
+| Risk | Guard |
+|---|---|
+| A wrong query port that belongs to another, empty server | UDP queries go to the container's own address, where only this game answers |
+| A SourceTV relay on the query port, with spectators instead of players | its answer is refused |
+| More than 255 players in A2S's one-byte count | the `cp` keyword Rust sends is read too; the larger number wins |
+| Bots | subtracted, since Steam counts them as players |
+| A Bedrock server name with a bare `;` that shifts the fields | the answer is refused |
+
+`Hello.player_queries` tells the control plane which queries an agent runs. An
+agent from before it counts only Minecraft Java; the Players tab says so.
 
 The overlay's `players` key and the other protocols in
 [games.md](games.md#player-query-protocols) are planned; `log-regex` needs
