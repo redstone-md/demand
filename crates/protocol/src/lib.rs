@@ -28,3 +28,27 @@ pub fn bridge_server_name(machine_id: &str) -> String {
 
 /// The port bridges accept reverse tunnels on when the console does not set one.
 pub const DEFAULT_TUNNEL_PORT: u16 = 8444;
+
+/// The memory limit of a server's container for a server of `memory_mb`. Java eggs size the heap from the
+/// server's memory (`-Xmx` or `MaxRAMPercentage`), and the JVM needs room beyond the heap; with no headroom the
+/// kernel kills the game as soon as players load chunks. The margins follow Pterodactyl Wings.
+pub fn container_memory_mb(memory_mb: u32) -> u32 {
+    let percent = match memory_mb {
+        0..=2048 => 15,
+        2049..=4096 => 10,
+        _ => 5,
+    };
+    memory_mb.saturating_add(u32::try_from(u64::from(memory_mb) * percent / 100).unwrap_or(u32::MAX))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::container_memory_mb;
+
+    #[test]
+    fn small_servers_get_the_widest_margin() {
+        assert_eq!(container_memory_mb(1024), 1177);
+        assert_eq!(container_memory_mb(4096), 4505);
+        assert_eq!(container_memory_mb(8192), 8601);
+    }
+}

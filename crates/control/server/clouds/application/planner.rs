@@ -2,6 +2,7 @@
 //! their clouds that fits a server and whose account has credits left.
 
 use async_trait::async_trait;
+use demand_protocol::container_memory_mb;
 use demand_providers::Arch;
 use demand_providers::aws::OFFERS;
 use voltrs::{Error, Result};
@@ -47,7 +48,7 @@ pub fn choose<'a>(own: &'a [OwnMachine], quotes: &'a [Quote], memory_mb: u32) ->
 pub fn cheapest(quotes: &[Quote], memory_mb: u32) -> Option<&Quote> {
     quotes
         .iter()
-        .filter(|quote| quote.memory_mb >= memory_mb.saturating_add(OVERHEAD_MB))
+        .filter(|quote| quote.memory_mb >= container_memory_mb(memory_mb).saturating_add(OVERHEAD_MB))
         .min_by(|a, b| a.running_per_hour.total_cmp(&b.running_per_hour))
 }
 
@@ -130,8 +131,10 @@ mod tests {
     #[test]
     fn the_cheapest_type_with_room_for_the_server_and_the_system_wins() {
         let quotes = [quote("small", 2048, 0.02), quote("micro", 1024, 0.01), quote("medium", 4096, 0.04)];
-        assert_eq!(cheapest(&quotes, 512).unwrap().machine_type, "micro");
-        assert_eq!(cheapest(&quotes, 1536).unwrap().machine_type, "small");
+        assert_eq!(cheapest(&quotes, 384).unwrap().machine_type, "micro");
+        assert_eq!(cheapest(&quotes, 1280).unwrap().machine_type, "small");
+        // 1.5 GiB plus the container's headroom and the system no longer fits 2 GiB.
+        assert_eq!(cheapest(&quotes, 1536).unwrap().machine_type, "medium");
         assert_eq!(cheapest(&quotes, 2048).unwrap().machine_type, "medium");
         assert!(cheapest(&quotes, 8192).is_none());
     }
@@ -146,7 +149,7 @@ mod tests {
             None => String::new(),
         };
         assert_eq!(pick(512), "idle", "the least loaded own machine first");
-        assert_eq!(pick(1536), "idle");
+        assert_eq!(pick(1280), "idle");
         assert_eq!(pick(2048), "large", "no own machine fits: the cheapest quote that does");
         assert_eq!(pick(16_384), "");
     }

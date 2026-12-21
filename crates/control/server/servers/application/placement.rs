@@ -1,6 +1,7 @@
 //! Where an automatic server's machine comes from: the wake in flight, the machine it is assigned, and the
 //! owner's own machines with room for it.
 
+use demand_protocol::container_memory_mb;
 use voltrs::{Error, Result};
 
 use super::{ServerService, WakeClaim};
@@ -103,8 +104,8 @@ impl ServerService {
                 let run = machines.live().server_run(&machine.id, &other.id).flatten();
                 run.is_some_and(|run| !matches!(run.phase, RunPhase::Offline | RunPhase::Failed))
             };
-            let reserved = others.iter().map(|other| other.memory_mb).sum();
-            let running = others.iter().filter(active).map(|other| other.memory_mb).sum();
+            let reserved = others.iter().map(|other| container_memory_mb(other.memory_mb)).sum();
+            let running = others.iter().filter(active).map(|other| container_memory_mb(other.memory_mb)).sum();
             let live = state.live.as_ref();
             let total = live.map_or(machine.facts.memory_bytes, |live| live.memory_total());
             let available = live.and_then(|live| live.last.as_ref()).map(|beat| beat.memory_available_bytes);

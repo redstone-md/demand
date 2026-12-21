@@ -5,6 +5,14 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A server's container gets memory headroom above the server's memory (15 %
+  up to 2 GiB, 10 % up to 4 GiB, 5 % above), as in Pterodactyl Wings. Java
+  eggs give the heap 95 % of the limit, so without it the kernel killed
+  Minecraft as soon as a player loaded chunks. Automatic placement counts the
+  headroom, so a 1.5 GiB server no longer goes on a 2 GiB machine.
+
 ## [0.1.0-rc.3] - 2026-12-20
 
 ### Added

@@ -179,7 +179,7 @@ images work unchanged:
 |---|---|
 | Install, first start only | container `demand-install-<id>` runs the egg's script as root with the files at `/mnt/server` and the script at `/mnt/install/install.sh`; success writes `<id>.installed` |
 | Patch | `properties` and `file` patches are applied before every start; `yaml`, `json`, `ini` and `xml` are skipped for now |
-| Start | container `demand-<id>` runs as uid 988 with the files at `/home/container`, `STARTUP` in its environment, memory and swap capped at the server's memory, 512 pids, and the port published on TCP and UDP |
+| Start | container `demand-<id>` runs as uid 988 with the files at `/home/container`, `STARTUP` in its environment, memory and swap capped at the server's memory plus headroom ([Memory sizing](games.md#memory-sizing)), 512 pids, and the port published on TCP and UDP |
 | Online | a console line contains one of the egg's `done` strings |
 | Stop | the stop command is written to the console, or the signal is sent; after 60 seconds the container is killed |
 | Exit | code 0 or an asked stop is `OFFLINE`; anything else is `FAILED` with the code and the last console line |
@@ -204,8 +204,8 @@ servers then use it before any cloud, at price 0, when it is online, the
 server's port and the bridge ports on it are free, and it has room:
 
 ```
-free = total memory − overhead − memory of the other servers placed there
-overhead = memory used − memory of the servers running there (at least 192 MiB)
+free = total memory − overhead − container limits of the other servers placed there
+overhead = memory used − container limits of the servers running there (at least 192 MiB)
 ```
 
 `total` and `used` come from the latest heartbeat; without one the overhead is

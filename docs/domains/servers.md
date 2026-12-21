@@ -43,7 +43,7 @@ Settings are checked on the server, whatever the form sends:
 |---|---|
 | Name | 1 to 48 characters |
 | Image | one of the egg's `docker_images`; an egg with one image needs no choice |
-| Memory | 256 to 262144 MiB; becomes the container limit and `SERVER_MEMORY` |
+| Memory | 256 to 262144 MiB; becomes `SERVER_MEMORY`; the container limit adds headroom (see [Memory sizing](games.md#memory-sizing)) |
 | Machine | empty, one of the owner's machines, or *Cheapest cloud, automatic* when the owner has a cloud account |
 | Port | 1024 to 65535, free among the servers on the same machine; becomes `SERVER_PORT` |
 | Sleep after | 0 to 1440 minutes without players, default 10; 0 never stops the server |
