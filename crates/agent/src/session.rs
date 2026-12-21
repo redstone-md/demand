@@ -6,6 +6,7 @@ use anyhow::{Result, bail};
 use demand_agent::bridge::Bridges;
 use demand_agent::bridge::link::{Credentials, Links};
 use demand_agent::bridge::proxy::ProxiedPorts;
+use demand_agent::preemption::Preemption;
 use demand_protocol::v1::gateway_client::GatewayClient;
 use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, WakeRequest, agent_message, control_message};
 use tokio::sync::mpsc;
@@ -25,12 +26,14 @@ const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
 
-/// Bridges this machine serves and links it keeps to bridges; both outlive gateway sessions.
+/// Bridges this machine serves, links it keeps to bridges, and its watch for being taken back; all outlive
+/// gateway sessions.
 struct Relays {
     bridges: Bridges,
     links: Links,
     /// Servers a player knocked on through a bridge here, for control to start.
     wakes: mpsc::UnboundedReceiver<String>,
+    preemption: Preemption,
 }
 
 impl Relays {
@@ -45,7 +48,7 @@ impl Relays {
             key_pem: identity.key_pem.clone(),
         };
         let (bridges, wakes) = Bridges::new(ca_pem, proxied.clone());
-        Self { bridges, links: Links::new(credentials, proxied.clone()), wakes }
+        Self { bridges, links: Links::new(credentials, proxied.clone()), wakes, preemption: Preemption::default() }
     }
 }
 
@@ -96,7 +99,11 @@ async fn session(
     relays: &mut Relays,
 ) -> Ended {
     let (outbound, receiver) = mpsc::channel(16);
-    let hello = Hello { agent_version: env!("CARGO_PKG_VERSION").to_owned(), facts: Some(probe.facts()) };
+    let hello = Hello {
+        agent_version: env!("CARGO_PKG_VERSION").to_owned(),
+        facts: Some(probe.facts()),
+        watches_preemption: true,
+    };
     let _ = outbound.send(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }).await;
     let mut inbound = match client.connect(ReceiverStream::new(receiver)).await {
         Ok(response) => response.into_inner(),
@@ -106,6 +113,7 @@ async fn session(
         Ok(Some(message)) => match message.body {
             Some(control_message::Body::Welcome(welcome)) => {
                 log("connected");
+                relays.preemption.watch(welcome.preemption_watch());
                 welcome.heartbeat_seconds
             }
             _ => DEFAULT_HEARTBEAT,
@@ -120,6 +128,7 @@ async fn session(
     for body in statuses.chain(consoles) {
         let _ = outbound.send(AgentMessage { body: Some(body) }).await;
     }
+    let mut notices = relays.preemption.notices();
     let mut ticker = tokio::time::interval(Duration::from_secs(u64::from(heartbeat.max(1))));
     loop {
         tokio::select! {
@@ -144,6 +153,12 @@ async fn session(
             }
             Some(server_id) = relays.wakes.recv() => {
                 let body = agent_message::Body::WakeRequest(WakeRequest { server_id });
+                if outbound.send(AgentMessage { body: Some(body) }).await.is_err() {
+                    return Ended::Lost("the session closed".into());
+                }
+            }
+            notice = notices.next() => {
+                let body = agent_message::Body::Preempted(notice);
                 if outbound.send(AgentMessage { body: Some(body) }).await.is_err() {
                     return Ended::Lost("the session closed".into());
                 }

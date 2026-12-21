@@ -52,6 +52,11 @@ impl ServerService {
         Ok(placed)
     }
 
+    /// The servers placed on the machine, whoever owns them.
+    pub async fn placed_on(&self, machine_id: &str) -> Result<Vec<Server>> {
+        self.servers.on_machine(machine_id).await
+    }
+
     /// Servers whose wake ended before their backup was restored, as after a restart of the control plane.
     pub async fn restore_pending(&self) -> Result<Vec<Server>> {
         self.servers.restore_pending().await

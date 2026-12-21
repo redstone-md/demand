@@ -4,7 +4,7 @@
 
 - Control plane on volt.rs with SQLite, English and Russian UI.
 - Agent with the built-in runtime and the Docker runtime.
-- Own machines and one cloud: AWS EC2 (done: create, sleep and wake on start); spot instances next.
+- Own machines and one cloud: AWS EC2 (done: create, sleep and wake on start; spot machines, not yet tried on real AWS).
 - Eggs: Minecraft Java (vanilla, Paper, Fabric), TeamSpeak 3.
 - Snapshots to S3-compatible storage and local disk (done: after stop and on demand, verified, with retention and restore).
 - Sleep on idle (done for Minecraft Java: the agent counts players, an empty

@@ -235,6 +235,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         has_backup_target,
         machine,
         activity: ondemand.activity(&server.id),
+        reclaimed_at: fleet.reclaimed_at(server.machine_id.as_deref()).await?,
     };
     let domain = if settings { domain_panel(ctx, &server).await } else { None };
     let server = ServerView::new(server, run, players).for_viewer(owner, capabilities);

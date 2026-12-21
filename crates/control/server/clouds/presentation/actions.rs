@@ -8,6 +8,7 @@ use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::clouds::Clouds;
 use crate::clouds::application::{AccountDraft, BudgetDraft, CloudService, MachineDraft};
+use crate::clouds::domain::Market;
 
 #[model]
 pub struct AddCloudAccount {
@@ -31,6 +32,8 @@ pub struct CreateCloudMachine {
     pub name: String,
     pub machine_type: String,
     pub disk_gb: String,
+    #[serde(default)]
+    pub market: Market,
 }
 
 #[model]
@@ -95,7 +98,13 @@ async fn create_cloud_machine(ctx: Ctx, input: CreateCloudMachine) -> Result<()>
         .trim()
         .parse()
         .map_err(|_| Error::validation([("diskGb", "Enter a whole number of GB.".to_owned())]))?;
-    let draft = MachineDraft { account_id: input.account, name: input.name, machine_type: input.machine_type, disk_gb };
+    let draft = MachineDraft {
+        account_id: input.account,
+        name: input.name,
+        machine_type: input.machine_type,
+        disk_gb,
+        market: input.market,
+    };
     service(&ctx)?.create_machine(&actor, draft).await?;
     ctx.revalidate_path("/clouds");
     ctx.revalidate_path("/machines");

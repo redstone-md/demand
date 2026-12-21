@@ -19,8 +19,9 @@ Each cloud implements one trait in `crates/providers` (`demand-providers`):
 #[async_trait]
 pub trait ComputeProvider: Send + Sync {
     async fn verify(&self) -> Result<()>;                    // the key works in this region
-    fn offers(&self) -> &'static [Offer];                    // machine types Demand offers
-    async fn create(&self, spec: &VmSpec) -> Result<VmHandle>;
+    fn catalog(&self) -> &'static Catalog;                   // regions, machine types and their list prices
+    async fn spot_rates(&self) -> Result<Vec<SpotRate>>;     // what spot costs now, per type and zone
+    async fn create(&self, spec: &VmSpec) -> Result<Created>;
     async fn start(&self, vm: &VmHandle) -> Result<()>;
     async fn stop(&self, vm: &VmHandle) -> Result<()>;
     async fn delete(&self, vm: &VmHandle) -> Result<()>;     // a VM already gone is not an error
@@ -28,9 +29,12 @@ pub trait ComputeProvider: Send + Sync {
 }
 ```
 
-`VmSpec` carries the name, machine type, disk size, the first-boot script and
-the Demand machine id. Errors are `Denied` (the key or region is refused),
-`Gone`, `Unsupported` and `Api`.
+`VmSpec` carries the name, machine type, disk size, market (on-demand or
+spot), the first-boot script and the Demand machine id. `VmHandle` carries the
+cloud's id, the Demand machine id and the market. Errors are `Denied` (the key
+or region is refused), `Quota`, `Capacity` (the cloud has no free machine),
+`Reclaimed` (a spot machine only the cloud can start), `Gone`, `Unsupported`
+and `Api`. A failed `create` leaves nothing behind that could bill.
 
 Order of adapters: see [roadmap.md](../roadmap.md).
 
@@ -58,6 +62,55 @@ and deletes a `t3.micro`:
 DEMAND_TEST_AWS_KEY_ID=… DEMAND_TEST_AWS_SECRET=… DEMAND_TEST_AWS_REGION=eu-north-1 \
   cargo test -p demand-providers --test ec2 -- --ignored
 ```
+
+### Spot machines
+
+A cloud machine is bought on demand (the default) or as spot: chosen in the
+form of a new cloud machine, and for automatic servers in their placement
+settings, where it applies to the next machine Demand creates. When the cloud
+has no spot capacity the creation fails with its reason; Demand never falls
+back to the dearer on-demand machine on its own.
+
+On AWS every spot machine comes from a *persistent* spot request with the
+interruption behaviour `stop`:
+
+| | one-time request | persistent request, `stop` |
+|---|---|---|
+| Demand can stop and start it (sleep, wake) | no | yes |
+| World on the disk after an interruption | lost with the instance | kept |
+| After the instance is gone | the request ends | the request launches another one |
+
+An automatic server may have the policy `sleep` too, so one-time requests fit
+no case fully. The last row is the price, and it is handled so that nothing
+bills unseen:
+
+- The request carries the tag `demand:machine`. A delete first cancels every
+  request with the machine's tag, reads them again for instances launched
+  meanwhile, and then terminates those and the known instance. When the
+  cancel fails, the machine stays in Demand and the delete can be repeated.
+- A launch that fails cancels the request it may have left open.
+- A spot machine deleted in the AWS console has its request cancelled when
+  the Clouds page or the machine's page next sees it gone.
+- After an interruption AWS starts the instance again on its own when it has
+  room. Demand's own stop prevents that; when AWS was faster and starts the
+  machine later, it goes back to sleep 30 seconds after its agent connects
+  unless a server started. Until AWS has done so, Demand cannot start the
+  machine and says why.
+
+A narrow IAM policy needs `ec2:DescribeSpotPriceHistory`,
+`ec2:DescribeSpotInstanceRequests`, `ec2:CancelSpotInstanceRequests` and
+`ec2:CreateTags` for spot, and the first spot launch of an AWS account
+creates the role `AWSServiceRoleForEC2Spot`. `AmazonEC2FullAccess` covers all
+of it. On-demand machines use none of these calls.
+
+What happens when the cloud takes a machine back is in
+[lifecycle.md](lifecycle.md#spot-and-preemptible-vms).
+
+**Not run against real AWS yet.** Spot was built from the EC2 documentation
+and tested against a fake EC2 endpoint (`crates/providers/tests/aws_spot.rs`)
+only. The error code `IncorrectSpotRequestState`, which Demand reads as "AWS
+has to start it itself", is not in the EC2 documentation; if AWS answers with
+another code, the start fails with AWS's own message.
 
 ### Cloud accounts and machines
 
@@ -94,15 +147,22 @@ from `APP_URL` and dials `GATEWAY_URL`.
 
 ### Prices and spending
 
-The providers crate estimates prices: `aws::price(region, offer)` returns the
-hourly on-demand rate with the public IPv4 address and the gp3 price per GB
-and month, from a table of us-east-1 rates scaled by a regional factor. A key
-for EC2 cannot read the Pricing API or the billing console, so these are
+The providers crate estimates prices: a cloud's `Catalog` gives the hourly
+on-demand rate with the public address and the disk price per GB and month.
+For AWS they come from a table of us-east-1 rates scaled by a regional factor.
+A key for EC2 cannot read the Pricing API or the billing console, so these are
 estimates, not the bill.
+
+Spot prices are asked from the cloud (`DescribeSpotPriceHistory` on AWS) and
+kept for 10 minutes per account. Forms and quotes show the dearest zone of the
+region, because AWS picks the zone at launch; the meter uses the zone the
+machine landed in. When the price cannot be read, forms say so and the meter
+counts the on-demand rate.
 
 The meter (`cloud_usage`) records spans during which a machine or its disk is
 billed, at the rate when the span opened: the disk from creation to deletion,
-the machine while it runs. Demand opens and closes spans when it creates,
+the machine while it runs. When a spot price has moved by more than 1 %, the
+next look at the running machine ends the span and opens one at the new price. Demand opens and closes spans when it creates,
 wakes, sleeps or deletes a machine, and follows the state the cloud reports
 when the Clouds page loads, so starts and stops made in the cloud's console
 count too. A metering failure is logged and never fails the power action.
@@ -138,7 +198,7 @@ KMS key (envelope encryption).
   its data directory only (built);
 - queries players and reports idle time;
 - runs the save sequence, snapshots and restores;
-- watches cloud preemption notices.
+- watches cloud preemption notices (built, spot machines only).
 
 It does not reuse Wings: Wings needs inbound HTTPS from the panel and the
 browser, which fails behind NAT, and its footprint does not fit a 1 GB
@@ -254,7 +314,8 @@ For cloud VMs the same command will travel in cloud-init user data.
 | Message | Direction | When |
 |---|---|---|
 | `Hello` | agent → gateway | first message: host name, OS and its os-release id, kernel, architecture, CPUs, memory, disk, boot time, runtime, agent version |
-| `Welcome` | gateway → agent | answer to `Hello`, with the heartbeat interval (30 s) |
+| `Welcome` | gateway → agent | answer to `Hello`, with the heartbeat interval (30 s) and, on spot machines, which metadata service to watch |
+| `Preempted` | agent → gateway | the cloud announced that it takes this spot machine back |
 | `Heartbeat` | agent → gateway | available memory and disk, load per CPU, CPU share since the last heartbeat, and the eight busiest programs (processes grouped by name, with CPU share, memory and count) |
 
 The gateway closes a session after three missed heartbeats and keeps HTTP/2

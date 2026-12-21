@@ -1,6 +1,5 @@
 //! Loaders of the cloud pages.
 
-use demand_providers::aws::{OFFERS, REGIONS};
 use voltrs::prelude::*;
 
 use super::plan::SpendingView;
@@ -10,7 +9,8 @@ use crate::access::presentation::owners::{OwnerChoice, OwnerNames, owner_choices
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::clouds::Clouds;
-use crate::clouds::application::DISK_GB;
+use crate::clouds::application::MAX_DISK_GB;
+use crate::clouds::domain::CloudProvider;
 
 /// Why cloud pages are off: the master key could not be loaded.
 const DISABLED: &str = "Clouds are off on this instance: its master key cannot be loaded. See the server log.";
@@ -38,12 +38,21 @@ pub struct DiskLimits {
     pub default: u32,
 }
 
+/// An account, with the machine types and disk sizes of its cloud and region.
+#[model]
+pub struct AccountOffers {
+    pub account: AccountView,
+    pub offers: Vec<OfferView>,
+    pub disk: DiskLimits,
+    /// The date of the price list, `YYYY-MM-DD`.
+    pub priced_on: String,
+}
+
 #[model]
 struct NewCloudMachinePage {
     viewer: User,
-    accounts: Vec<AccountView>,
-    offers: Vec<OfferView>,
-    disk: DiskLimits,
+    /// The accounts a machine can be created in, each with what its region offers.
+    accounts: Vec<AccountOffers>,
 }
 
 /// Enough for Ubuntu, Docker, a Java image and a large world.
@@ -78,7 +87,7 @@ async fn list(ctx: Ctx) -> Result<CloudsPage> {
 async fn add(ctx: Ctx) -> Result<AddAccountPage> {
     let actor = current_actor(&ctx)?;
     let owners = owner_choices(&ctx, &actor, Capability::CloudsManage).await?;
-    let regions = REGIONS.iter().map(|region| (*region).into()).collect();
+    let regions = CloudProvider::Aws.catalog().regions.iter().map(|region| (*region).into()).collect();
     Ok(AddAccountPage { viewer: actor.user, owners, regions })
 }
 
@@ -90,12 +99,17 @@ async fn new_machine(ctx: Ctx) -> Result<NewCloudMachinePage> {
     let mut accounts = Vec::new();
     for account in service.accounts(&actor).await? {
         let owner = names.of(&ctx, &actor, &account.owner_id).await?;
-        accounts.push(AccountView { owner, ..AccountView::from(account) });
+        let catalog = account.provider.catalog();
+        let mut offers = Vec::new();
+        for (offer, price) in catalog.priced(&account.region) {
+            offers.push(OfferView::new(offer, price, service.spot_price(&account, offer.name, "").await));
+        }
+        accounts.push(AccountOffers {
+            account: AccountView { owner, ..AccountView::from(account) },
+            offers,
+            disk: DiskLimits { min: catalog.min_disk_gb, max: MAX_DISK_GB, default: DEFAULT_DISK_GB },
+            priced_on: catalog.priced_on.into(),
+        });
     }
-    Ok(NewCloudMachinePage {
-        viewer: actor.user,
-        accounts,
-        offers: OFFERS.iter().map(OfferView::from).collect(),
-        disk: DiskLimits { min: *DISK_GB.start(), max: *DISK_GB.end(), default: DEFAULT_DISK_GB },
-    })
+    Ok(NewCloudMachinePage { viewer: actor.user, accounts })
 }

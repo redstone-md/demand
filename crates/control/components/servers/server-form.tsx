@@ -14,6 +14,7 @@ import { Gamepad2, IdCard, MemoryStick, Moon, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
+import { useMarketOptions } from "@/components/clouds/market";
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
 import { LockedVariables } from "@/components/servers/locked-variables";
 
@@ -36,9 +37,13 @@ function placement({ machines, cloud, server }: FormProps): string {
   return machines.length === 0 && cloud ? "auto" : "";
 }
 
+const market = (server?: ServerView) => (server?.autoSpot ? "spot" : "ondemand");
+
+type MarketChoice = ReturnType<ReturnType<typeof useMarketOptions>>[number];
+
 type Translate = ReturnType<typeof useTranslations<"servers">>;
 
-function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
+function generalGroups(t: Translate, markets: MarketChoice[], props: FormProps): FieldGroup[] {
   const { egg, memory, ports, idle, machines, cloud, server } = props;
   const choose = egg.images.length > 1;
   const groups: FieldGroup[] = [
@@ -124,6 +129,18 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
           hint: t("form.portHint", { min: ports.min }),
           defaultValue: String(server?.port ?? ports.default),
         },
+        ...(cloud?.quotes.length || server?.autoPlaced
+          ? [
+              {
+                name: "market",
+                label: t("form.market"),
+                required: false,
+                hint: t(server?.autoPlaced && server.machineId ? "form.marketNext" : "form.marketHint"),
+                options: markets,
+                defaultValue: market(server),
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -194,14 +211,15 @@ const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.i
 export function NewServerForm(props: Omit<FormProps, "server"> & { owner: string }) {
   const { egg } = props;
   const t = useTranslations("servers");
+  const markets = useMarketOptions()();
   return (
     <ActionForm
       action={createServer}
-      groups={[...generalGroups(t, props), ...gameGroup(t, egg)]}
+      groups={[...generalGroups(t, markets, props), ...gameGroup(t, egg)]}
       hidden={{ egg: egg.id, image: fixedImage(egg), owner: props.owner }}
       submit={t("form.create")}
     >
-      {props.cloud && <CloudQuote plan={props.cloud} memory={String(props.memory.default)} machine={placement(props)} />}
+      {props.cloud && <CloudQuote plan={props.cloud} memory={String(props.memory.default)} machine={placement(props)} market={market()} />}
       <LockedVariables variables={egg.variables.filter((variable) => !variable.editable)} />
     </ActionForm>
   );
@@ -211,17 +229,18 @@ export function NewServerForm(props: Omit<FormProps, "server"> & { owner: string
 export function GeneralSettingsForm(props: Required<FormProps>) {
   const { egg, server } = props;
   const t = useTranslations("servers");
+  const markets = useMarketOptions()();
   return (
     <ActionForm
       action={updateServer}
-      groups={generalGroups(t, props)}
+      groups={generalGroups(t, markets, props)}
       hidden={{ id: server.id, image: fixedImage(egg) }}
       submit={t("form.save")}
       note={t("detail.settingsNote")}
     >
       {/* A placed automatic server keeps its machine, so a new quote would not apply. */}
       {props.cloud && !(server.autoPlaced && server.machineId) && (
-        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} />
+        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} />
       )}
     </ActionForm>
   );

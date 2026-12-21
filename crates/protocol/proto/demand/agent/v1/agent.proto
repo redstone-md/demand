@@ -40,6 +40,7 @@ message AgentMessage {
     PlayerCount player_count = 6;
     BackupUpdate backup_update = 7;
     WakeRequest wake_request = 8;
+    Preempted preempted = 20;
   }
 }
 
@@ -47,6 +48,8 @@ message AgentMessage {
 message Hello {
   string agent_version = 1;
   Facts facts = 2;
+  // The agent honours Welcome.preemption_watch; false from an older agent.
+  bool watches_preemption = 8;
 }
 
 // What does not change while the agent runs.
@@ -115,6 +118,23 @@ message ControlMessage {
 message Welcome {
   string machine_id = 1;
   uint32 heartbeat_seconds = 2;
+  // Set on spot machines only: where the cloud announces that it takes the machine back.
+  PreemptionWatch preemption_watch = 8;
+}
+
+// The metadata service a cloud machine polls for the notice of its interruption.
+enum PreemptionWatch {
+  PREEMPTION_WATCH_UNSPECIFIED = 0;
+  // EC2: IMDSv2, `spot/instance-action`; two minutes' notice.
+  PREEMPTION_WATCH_AWS = 1;
+  // Compute Engine: `instance/preempted`; two minutes' notice as Demand creates the machines.
+  PREEMPTION_WATCH_GCP = 2;
+}
+
+// The cloud announced that it takes this machine back. Sent once per notice, and again after a reconnect.
+message Preempted {
+  // Unix seconds when the cloud stops the machine; 0 when it did not say.
+  int64 at = 1;
 }
 
 // Installs the server on first start, then starts it. Starting a running server changes nothing.

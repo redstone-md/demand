@@ -2,7 +2,7 @@
 
 use async_trait::async_trait;
 use sea_orm::sea_query::{Expr, OnConflict};
-use sea_orm::{ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter};
+use sea_orm::{ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter};
 use voltrs::Result;
 
 use super::entity::{budget, usage};
@@ -70,13 +70,13 @@ impl UsageRepository for SqlUsage {
         Ok(())
     }
 
-    async fn is_open(&self, machine_id: &str, kind: UsageKind) -> Result<bool> {
+    async fn open_rate(&self, machine_id: &str, kind: UsageKind) -> Result<Option<f64>> {
         let open = usage::Entity::find()
             .filter(open_spans(machine_id, Some(kind)))
-            .count(&self.db)
+            .one(&self.db)
             .await
             .or_internal("cannot load cloud usage")?;
-        Ok(open > 0)
+        Ok(open.map(|span| span.usd_per_hour))
     }
 
     async fn since(&self, owner_id: &str, since: i64) -> Result<Vec<Usage>> {

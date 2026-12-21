@@ -1,18 +1,19 @@
 //! Creating, powering and deleting the instances behind cloud machines.
 
-use demand_providers::{VmHandle, VmSpec};
+use demand_providers::VmSpec;
 use voltrs::{Error, Result};
 
-use super::{CloudService, DISK_GB, bootstrap, cloud, invalid, start};
+use super::{CloudService, MAX_DISK_GB, bootstrap, cloud, invalid, start};
 use crate::access::domain::Actor;
 use crate::app::now;
-use crate::clouds::domain::{CloudAccount, CloudMachine, UsageKind};
+use crate::clouds::domain::{CloudAccount, CloudMachine, Market, UsageKind};
 
 pub struct MachineDraft {
     pub account_id: String,
     pub name: String,
     pub machine_type: String,
     pub disk_gb: u32,
+    pub market: Market,
 }
 
 impl CloudService {
@@ -27,17 +28,19 @@ impl CloudService {
     /// Creates the instance in `account`, already checked by the caller.
     pub(super) async fn create_in(&self, account: CloudAccount, draft: MachineDraft) -> Result<String> {
         let provider = self.provider(&account)?;
-        if !provider.offers().iter().any(|offer| offer.name == draft.machine_type) {
+        if self.price(&account, &draft.machine_type).is_none() {
             return Err(invalid("machineType", "Choose a machine type."));
         }
-        if !DISK_GB.contains(&draft.disk_gb) {
-            return Err(invalid("diskGb", &format!("Use {} to {} GB.", DISK_GB.start(), DISK_GB.end())));
+        let min_disk_gb = account.provider.catalog().min_disk_gb;
+        if !(min_disk_gb..=MAX_DISK_GB).contains(&draft.disk_gb) {
+            return Err(invalid("diskGb", &format!("Use {min_disk_gb} to {MAX_DISK_GB} GB.")));
         }
         let issued = self.fleet.issue(&account.owner_id, &draft.name).await?;
         let spec = VmSpec {
             name: format!("demand {}", issued.token.name),
             machine_type: draft.machine_type.clone(),
             disk_gb: draft.disk_gb,
+            market: draft.market.into(),
             user_data: bootstrap::first_boot(&self.download_url, &issued.join),
             machine_id: issued.token.id.clone(),
             image: None,
@@ -55,14 +58,17 @@ impl CloudService {
             owner_id: account.owner_id.clone(),
             account_id: account.id.clone(),
             name: issued.token.name,
-            instance_id: vm.0,
+            instance_id: vm.id,
             machine_type: draft.machine_type,
             disk_gb: draft.disk_gb,
+            market: draft.market,
+            zone: vm.zone.unwrap_or_default(),
+            interrupted_at: None,
             created_at: now(),
         };
         if let Err(error) = self.machines.insert(&machine).await {
             // Without its record the instance could not be powered or deleted from Demand.
-            if let Err(cleanup) = provider.delete(&VmHandle(machine.instance_id.clone())).await {
+            if let Err(cleanup) = provider.delete(&machine.handle()).await {
                 voltrs::log::error(&format!("instance {} left running: {cleanup}", machine.instance_id));
             }
             let _ = self.fleet.drop_token(&machine.machine_id).await;
@@ -97,9 +103,11 @@ impl CloudService {
     pub async fn power(&self, actor: &Actor, machine_id: &str, on: bool) -> Result<()> {
         let (machine, account) = self.machine(actor, machine_id).await?.ok_or_else(Error::not_found)?;
         let provider = self.provider(&account)?;
-        let vm = VmHandle(machine.instance_id.clone());
+        let vm = machine.handle();
         if on {
-            start(provider.as_ref(), &vm).await?;
+            if start(provider.as_ref(), &vm).await? {
+                self.resumed(&machine).await?;
+            }
             self.meter_on(&machine, &account, UsageKind::Running).await;
         } else {
             provider.stop(&vm).await.map_err(cloud)?;

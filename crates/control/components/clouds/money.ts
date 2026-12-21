@@ -1,4 +1,4 @@
-import type { OwnMachineView, QuoteView } from "@volt/api";
+import type { Market, OfferView, OwnMachineView, QuoteView } from "@volt/api";
 
 /** US dollars in the locale's style; fractions of a cent stay visible for hourly prices. */
 export function formatUsd(value: number, locale: string): string {
@@ -24,7 +24,14 @@ export function leastLoaded(own: OwnMachineView[], memoryMb: number): OwnMachine
     .sort((a, b) => b.freeMb - a.freeMb || a.machineId.localeCompare(b.machineId))[0];
 }
 
+/** What a machine type costs per hour bought this way; nothing while its spot price is not known. */
+export const perHour = (offer: OfferView | QuoteView, market: Market) => (market === "spot" ? offer.spotPerHour : offer.runningPerHour);
+
 /** The cheapest quote with room for the server and the system beside it; the server picks the same. */
-export function cheapest(quotes: QuoteView[], memoryMb: number, overheadMb: number): QuoteView | undefined {
-  return quotes.find((quote) => quote.memoryMb >= containerMemoryMb(memoryMb) + overheadMb);
+export function cheapest(quotes: QuoteView[], memoryMb: number, overheadMb: number, market: Market): QuoteView | undefined {
+  // An unknown spot price counts as on-demand, as on the server.
+  const price = (quote: QuoteView) => perHour(quote, market) ?? quote.runningPerHour;
+  return quotes
+    .filter((quote) => quote.memoryMb >= containerMemoryMb(memoryMb) + overheadMb)
+    .reduce<QuoteView | undefined>((best, quote) => (best && price(best) <= price(quote) ? best : quote), undefined);
 }

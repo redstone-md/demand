@@ -43,6 +43,7 @@ export const consoleRu: typeof consoleEn = {
     restore: "{actor} запустил восстановление",
     wake: "Пробуждение",
     release: "Освобождение машины",
+    reclaimed: "Облако забирает spot-машину, поэтому Demand останавливает сервер",
   },
   eventBy: "Кто: {actor}",
   eventAt: "Когда: {time}",

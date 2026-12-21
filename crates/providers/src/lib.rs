@@ -2,62 +2,22 @@
 //! without knowing which cloud is behind them.
 
 pub mod aws;
+mod catalog;
+mod error;
 
 use async_trait::async_trait;
 
-/// Why a cloud call failed, in terms the console can show to the owner.
-#[derive(Debug, thiserror::Error)]
-pub enum ProviderError {
-    /// The keys are wrong, or the role behind them lacks a permission.
-    #[error("the cloud refused the keys: {0}")]
-    Denied(String),
-    /// The machine no longer exists in the cloud.
-    #[error("the machine no longer exists in the cloud")]
-    Gone,
-    /// Asked for something the cloud does not offer, such as an unknown machine type.
-    #[error("{0}")]
-    Unsupported(String),
-    /// Any other failure the cloud reported.
-    #[error("the cloud reported an error: {0}")]
-    Api(String),
+pub use catalog::{Arch, Catalog, HOURS_PER_MONTH, Offer, Price, SpotRate};
+pub use error::{ProviderError, Result};
+
+/// How a machine is bought.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Market {
+    #[default]
+    OnDemand,
+    /// Spare capacity: cheaper, and the cloud may stop the machine at two minutes' notice or less.
+    Spot,
 }
-
-pub type Result<T> = std::result::Result<T, ProviderError>;
-
-/// A processor family; images and machine types are per architecture.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Arch {
-    Amd64,
-    Arm64,
-}
-
-/// A machine type the owner can pick.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Offer {
-    pub name: &'static str,
-    pub cpus: u32,
-    pub memory_mb: u32,
-    pub arch: Arch,
-}
-
-/// An estimated price in US dollars.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Price {
-    /// Per hour while the machine runs, its address included.
-    pub running_per_hour: f64,
-    /// Per GB of disk and month, billed while the machine runs and while it sleeps.
-    pub disk_gb_per_month: f64,
-}
-
-impl Price {
-    /// What `disk_gb` of disk costs per hour, running or not.
-    pub fn disk_per_hour(&self, disk_gb: u32) -> f64 {
-        self.disk_gb_per_month * f64::from(disk_gb) / HOURS_PER_MONTH
-    }
-}
-
-/// The month cloud price lists use.
-pub const HOURS_PER_MONTH: f64 = 730.0;
 
 /// What to create.
 #[derive(Clone, Debug)]
@@ -66,6 +26,7 @@ pub struct VmSpec {
     pub name: String,
     pub machine_type: String,
     pub disk_gb: u32,
+    pub market: Market,
     /// A shell script run once at first boot: it installs and enrols the agent.
     pub user_data: String,
     /// Tags the cloud resource with the Demand machine id.
@@ -74,9 +35,23 @@ pub struct VmSpec {
     pub image: Option<String>,
 }
 
-/// The cloud's id of a machine.
+/// A machine in the cloud, with what an adapter needs to act on it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct VmHandle(pub String);
+pub struct VmHandle {
+    /// The cloud's id, as `create` returned it.
+    pub id: String,
+    /// The Demand machine id the cloud's resources are tagged with.
+    pub machine_id: String,
+    pub market: Market,
+}
+
+/// A machine just created.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Created {
+    pub id: String,
+    /// The zone it landed in, whose spot price it pays; `None` when the cloud did not say.
+    pub zone: Option<String>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VmState {
@@ -94,16 +69,20 @@ pub struct VmStatus {
     pub public_ip: Option<String>,
 }
 
-/// One cloud account, with its keys and region.
+/// One cloud account, with its keys and region. A new cloud implements this trait and a [`Catalog`].
 #[async_trait]
 pub trait ComputeProvider: Send + Sync {
     /// Checks the keys and the region with a read-only call.
     async fn verify(&self) -> Result<()>;
-    /// Machine types offered for game servers.
-    fn offers(&self) -> &'static [Offer];
-    async fn create(&self, spec: &VmSpec) -> Result<VmHandle>;
+    /// What the cloud offers, known without keys.
+    fn catalog(&self) -> &'static Catalog;
+    /// What spot machines of the offered types cost now in this account's region, per zone where zones differ.
+    async fn spot_rates(&self) -> Result<Vec<SpotRate>>;
+    /// Creates a running machine. On an error nothing is left behind that could bill.
+    async fn create(&self, spec: &VmSpec) -> Result<Created>;
     async fn start(&self, vm: &VmHandle) -> Result<()>;
     async fn stop(&self, vm: &VmHandle) -> Result<()>;
+    /// Deletes the machine, its disk and whatever could launch it again; one already gone is not an error.
     async fn delete(&self, vm: &VmHandle) -> Result<()>;
     async fn status(&self, vm: &VmHandle) -> Result<VmStatus>;
 }

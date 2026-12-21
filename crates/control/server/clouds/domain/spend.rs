@@ -62,7 +62,8 @@ pub trait UsageRepository: Send + Sync {
     async fn open(&self, usage: &Usage) -> Result<()>;
     /// Ends the open spans of the machine, of one kind or of every kind.
     async fn close(&self, machine_id: &str, kind: Option<UsageKind>, at: i64) -> Result<()>;
-    async fn is_open(&self, machine_id: &str, kind: UsageKind) -> Result<bool>;
+    /// The rate of the open span of `kind`; `None` when it is not billed now.
+    async fn open_rate(&self, machine_id: &str, kind: UsageKind) -> Result<Option<f64>>;
     /// An owner's spans that were billed at some time after `since`.
     async fn since(&self, owner_id: &str, since: i64) -> Result<Vec<Usage>>;
 }

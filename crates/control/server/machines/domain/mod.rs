@@ -1,5 +1,6 @@
 //! Machines: computers that run games through `demand-agent`, and the one-time tokens that enrol them.
 
+mod backing;
 mod capacity;
 mod console;
 mod history;
@@ -7,6 +8,7 @@ mod history;
 use async_trait::async_trait;
 use voltrs::prelude::*;
 
+pub use backing::{InterruptionNotice, Provisioner, SpotMachine, Waker};
 pub use capacity::{OwnMachine, least_loaded};
 pub use console::{ConsoleEvent, ConsoleLine};
 pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
@@ -41,6 +43,8 @@ pub struct MachineFacts {
     pub agent_version: String,
     /// Unix seconds; 0 when unknown.
     pub boot_time: i64,
+    /// The agent can watch for a spot machine being taken back; false from an older one.
+    pub watches_preemption: bool,
 }
 
 /// Every process of one program on a machine, summed.
@@ -156,31 +160,6 @@ pub trait MachineRepository: Send + Sync {
     async fn seen(&self, id: &str, facts: Option<&MachineFacts>, at: i64) -> Result<()>;
     async fn set_auto_placement(&self, id: &str, on: bool) -> Result<()>;
     async fn delete(&self, id: &str) -> Result<()>;
-}
-
-/// Powers machines that sleep between sessions, such as cloud instances. Machines it does not know,
-/// such as a home server, are left alone.
-#[async_trait]
-pub trait Waker: Send + Sync {
-    /// Whether Demand can start this machine when it is offline.
-    async fn can_wake(&self, machine_id: &str) -> Result<bool>;
-    /// Starts the machine; false when Demand cannot.
-    async fn wake(&self, machine_id: &str) -> Result<bool>;
-    /// Stops the machine once nothing runs on it.
-    async fn sleep(&self, machine_id: &str) -> Result<()>;
-    /// Deletes what backed a machine that was removed.
-    async fn removed(&self, machine_id: &str) -> Result<()>;
-}
-
-/// Creates machines for servers placed automatically, such as the cheapest instance in the owner's clouds.
-#[async_trait]
-pub trait Provisioner: Send + Sync {
-    /// Whether the owner has somewhere to create a machine.
-    async fn can_provision(&self, owner_id: &str) -> Result<bool>;
-    /// Creates a machine that fits a server of `memory_mb` and returns its id.
-    async fn provision(&self, owner_id: &str, name: &str, memory_mb: u32) -> Result<String>;
-    /// Deletes a machine created for a server that is gone.
-    async fn release(&self, machine_id: &str) -> Result<()>;
 }
 
 #[async_trait]

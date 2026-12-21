@@ -41,6 +41,7 @@ export const consoleEn = {
     restore: "{actor} started a restore",
     wake: "Waking",
     release: "Releasing",
+    reclaimed: "The cloud takes the spot machine back, so Demand stops the server",
   },
   eventBy: "By {actor}",
   eventAt: "At {time}",

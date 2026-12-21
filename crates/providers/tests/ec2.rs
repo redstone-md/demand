@@ -7,7 +7,7 @@ use std::time::Duration;
 use aws_sdk_ec2::config::{BehaviorVersion, Credentials, Region};
 use aws_sdk_ec2::types::Filter;
 use demand_providers::aws::{Aws, AwsKeys};
-use demand_providers::{ComputeProvider, VmHandle, VmSpec, VmState};
+use demand_providers::{ComputeProvider, Market, VmHandle, VmSpec, VmState};
 
 fn env(name: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| panic!("set {name}"))
@@ -54,11 +54,13 @@ async fn a_machine_is_created_stopped_and_deleted() {
         name: "demand-test".into(),
         machine_type: "t3.micro".into(),
         disk_gb: 8,
+        market: Market::OnDemand,
         user_data: "#!/bin/sh\necho demand\n".into(),
         machine_id: "test".into(),
         image,
     };
-    let vm = cloud.create(&spec).await.unwrap();
+    let created = cloud.create(&spec).await.unwrap();
+    let vm = VmHandle { id: created.id, machine_id: spec.machine_id, market: spec.market };
     let outcome = async {
         wait(&cloud, &vm, VmState::Running).await?;
         cloud.stop(&vm).await.map_err(|error| error.to_string())?;

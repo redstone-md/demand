@@ -6,6 +6,7 @@ import Link from "volt-rs/link";
 import { InstanceActions } from "@/components/clouds/instance-actions";
 import { InstanceBadge } from "@/components/clouds/instance-badge";
 import { InstanceDetails } from "@/components/clouds/instance-details";
+import { ReclaimedNotice } from "@/components/clouds/reclaimed-notice";
 import { Button } from "@/components/ui/button";
 import { OwnerBadge } from "@/components/team/owner-badge";
 import { useServerText } from "@/lib/i18n/server-text";
@@ -30,6 +31,7 @@ export function CloudMachineCard({ machine }: { machine: CloudMachineView }) {
         </div>
       </div>
       {machine.error && <p className="text-sm text-muted-foreground">{t("unknownState", { error: serverText(machine.error) })}</p>}
+      <ReclaimedNotice at={machine.interruptedAt} place="machine" />
       <InstanceDetails machine={machine} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         {machine.enrolled ? (

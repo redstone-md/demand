@@ -38,7 +38,9 @@ const REGION_FACTOR: &[(&str, f64)] = &[
 /// gp3 storage per GB and month in us-east-1.
 const GP3_GB_MONTH: f64 = 0.08;
 /// The public IPv4 address, charged per hour while the instance runs.
-const PUBLIC_IPV4_PER_HOUR: f64 = 0.005;
+pub const PUBLIC_IPV4_PER_HOUR: f64 = 0.005;
+/// When these figures were taken.
+pub const PRICED_ON: &str = "2026-12-17";
 
 /// The estimated price of `offer` in `region`; regions missing from the table count as the dearest.
 pub fn price(region: &str, offer: &Offer) -> Price {
@@ -54,14 +56,14 @@ fn lookup(table: &[(&str, f64)], key: &str) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::aws::OFFERS;
+    use crate::aws::CATALOG;
 
     #[test]
     fn every_offer_and_region_has_a_price() {
-        for offer in OFFERS {
+        for offer in CATALOG.offers {
             assert!(lookup(BASE_PER_HOUR, offer.name).is_some(), "{}", offer.name);
         }
-        for region in crate::aws::REGIONS {
+        for region in CATALOG.regions {
             assert!(lookup(REGION_FACTOR, region).is_some(), "{region}");
         }
     }

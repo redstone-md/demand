@@ -29,6 +29,8 @@ pub struct QuoteView {
     pub cpus: u32,
     pub memory_mb: u32,
     pub running_per_hour: f64,
+    /// As a spot machine; `None` when its price is not known.
+    pub spot_per_hour: Option<f64>,
     pub disk_per_month: f64,
     /// Credits left on this quote's account, when entered.
     pub credits_left: Option<f64>,
@@ -44,6 +46,7 @@ impl QuoteView {
             cpus: quote.cpus,
             memory_mb: quote.memory_mb,
             running_per_hour: quote.running_per_hour,
+            spot_per_hour: quote.spot_per_hour,
             disk_per_month: quote.disk_per_month,
             credits_left,
         }

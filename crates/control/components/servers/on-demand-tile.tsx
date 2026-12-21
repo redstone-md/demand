@@ -3,7 +3,9 @@ import { CloudOff, TriangleAlert } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
+import { ReclaimedNotice } from "@/components/clouds/reclaimed-notice";
 import { useNow } from "@/components/servers/console/use-now";
+import { useServerText } from "@/lib/i18n/server-text";
 
 /** Seconds as "2 min 5 s" or "40 s". */
 function duration(ms: number): string {
@@ -25,6 +27,7 @@ function summary(panel: OnDemandPanel) {
 /** What happens to the machine when nobody plays, and the timed stages of the latest wake or release. */
 export function OnDemandTile({ panel }: { panel: OnDemandPanel }) {
   const t = useTranslations("servers.onDemand");
+  const serverText = useServerText();
   const now = useNow(1_000);
   const activity = panel.activity;
   return (
@@ -32,6 +35,7 @@ export function OnDemandTile({ panel }: { panel: OnDemandPanel }) {
       <p className="text-sm text-muted-foreground">
         {t(summary(panel))}
       </p>
+      <ReclaimedNotice at={panel.reclaimedAt} place="server" />
       {activity ? (
         <div className="grid gap-2">
           <p className="text-sm font-medium">{t(activity.cycle === "wake" ? "lastWake" : "lastRelease")}</p>
@@ -51,7 +55,7 @@ export function OnDemandTile({ panel }: { panel: OnDemandPanel }) {
           {activity.error && (
             <p className="flex items-start gap-2 rounded-lg border border-destructive px-3 py-2 text-xs break-words text-danger">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              {activity.error}
+              {serverText(activity.error)}
             </p>
           )}
         </div>

@@ -10,6 +10,7 @@ import { DetailList } from "@/components/app/detail-list";
 import { InstanceActions } from "@/components/clouds/instance-actions";
 import { InstanceBadge } from "@/components/clouds/instance-badge";
 import { InstanceDetails } from "@/components/clouds/instance-details";
+import { ReclaimedNotice } from "@/components/clouds/reclaimed-notice";
 import { FormSection } from "@/components/forms/form-section";
 import { formatBytes, formatDuration, formatMoment, formatShare } from "@/components/machines/format";
 import { HistorySection } from "@/components/machines/history-section";
@@ -147,6 +148,11 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
             <InstanceBadge state={data.cloud.state} />
             <InstanceActions machine={data.cloud} />
           </div>
+          <ReclaimedNotice at={data.cloud.interruptedAt} place="machine" />
+          {/* An older agent cannot save the servers in time; the machine works otherwise. */}
+          {data.cloud.market === "spot" && connected && !facts.watchesPreemption && (
+            <p className="text-sm text-danger">{clouds("reclaimed.oldAgent")}</p>
+          )}
           <InstanceDetails machine={data.cloud} withAccount />
         </BentoTile>
       )}

@@ -1,6 +1,7 @@
 //! The on-demand cycle: a server with nobody on it is released (backed up, its machine given back), and
 //! a player's knock or the Start button wakes it again on a new machine with its backup restored.
 
+mod interruption;
 mod journal;
 mod live;
 mod release;
@@ -32,6 +33,8 @@ pub struct OnDemandService {
     journal: Journal,
     /// Servers being released; a wake waits until the release ends.
     releasing: WakeClaims,
+    /// Machines whose cloud takes them back, while their servers are being saved.
+    interrupting: WakeClaims,
     /// One placement at a time per owner, so two wakes never count the same free memory.
     placing: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     /// Set at start: the other modules' services are read through it.
@@ -44,6 +47,7 @@ impl OnDemandService {
         Arc::new_cyclic(|me| Self {
             journal: Journal::default(),
             releasing: WakeClaims::default(),
+            interrupting: WakeClaims::default(),
             placing: Mutex::default(),
             app: OnceLock::new(),
             me: me.clone(),
@@ -52,6 +56,9 @@ impl OnDemandService {
 
     pub fn attach(&self, app: AppHandle) {
         let _ = self.app.set(app.clone());
+        if let Ok(me) = self.me() {
+            app.state::<Machines>().service.set_preemption_observer(me);
+        }
         tokio::spawn(sweep(app));
     }
 

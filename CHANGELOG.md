@@ -15,6 +15,12 @@ and [Semantic Versioning](https://semver.org/).
   `list_pages` and `read_page` return the data of any page, with the rights of
   the account whose token or session signs the request. `docs/api.md` covers
   it, the HTTP API behind it and client setup.
+- Spot machines on AWS, for cloud machines and for automatic placement. Forms and
+  quotes show the current spot price beside the on-demand one, and the meter
+  counts it. When AWS takes the machine back, the agent sees the notice, the
+  servers are stopped and backed up, and the pages say so. On-demand stays the
+  default. Not yet tried on real AWS. See
+  [compute.md](docs/domains/compute.md#spot-machines).
 
 ### Changed
 

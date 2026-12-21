@@ -35,6 +35,9 @@ pub struct CreateServer {
     pub memory: String,
     #[serde(default)]
     pub machine: String,
+    /// `spot` buys an automatic server's machine as spot; empty or `ondemand` does not.
+    #[serde(default)]
+    pub market: String,
     pub port: String,
     #[serde(default)]
     pub idle_after: String,
@@ -56,6 +59,9 @@ pub struct UpdateServer {
     pub memory: String,
     #[serde(default)]
     pub machine: String,
+    /// `spot` buys an automatic server's machine as spot; empty or `ondemand` does not.
+    #[serde(default)]
+    pub market: String,
     pub port: String,
     #[serde(default)]
     pub idle_after: String,
@@ -107,6 +113,7 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
         image: input.image,
         memory: input.memory,
         machine: input.machine,
+        market: input.market,
         port: input.port,
         idle_after: input.idle_after,
         idle_policy: String::new(),
@@ -127,6 +134,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         image: input.image,
         memory: input.memory,
         machine: input.machine,
+        market: input.market,
         port: input.port,
         idle_after: input.idle_after,
         idle_policy: input.idle_policy,

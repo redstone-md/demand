@@ -43,6 +43,10 @@ pub mod machine {
         pub instance_id: String,
         pub machine_type: String,
         pub disk_gb: i32,
+        /// `ondemand` or `spot`.
+        pub market: String,
+        pub zone: String,
+        pub interrupted_at: Option<i64>,
         pub created_at: i64,
     }
 

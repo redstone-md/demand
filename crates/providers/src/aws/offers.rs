@@ -15,10 +15,6 @@ pub const OFFERS: &[Offer] = &[
     Offer { name: "t4g.large", cpus: 2, memory_mb: 8192, arch: Arch::Arm64 },
 ];
 
-pub fn find(name: &str) -> Option<&'static Offer> {
-    OFFERS.iter().find(|offer| offer.name == name)
-}
-
 /// Regions offered when an account is connected; an organisation's policy may allow only some of them.
 pub const REGIONS: &[&str] = &[
     "eu-central-1",

@@ -14,6 +14,7 @@ use crate::auth::domain::User;
 use crate::bridges::Bridges;
 use crate::clouds::Clouds;
 use crate::clouds::application::{Placement, choose};
+use crate::clouds::domain::Market;
 use crate::games::Games;
 use crate::lifecycle::domain::Stage;
 use crate::machines::Machines;
@@ -166,16 +167,22 @@ impl WakeSteps for Live {
             Some(clouds) => clouds.affordable(&self.owner.id).await?,
             None => Vec::new(),
         };
-        let placed = match choose(&own, &quotes, server.memory_mb) {
+        let market = if server.auto_spot { Market::Spot } else { Market::OnDemand };
+        let placed = match choose(&own, &quotes, server.memory_mb, market) {
             Some(Placement::Own(machine)) => {
                 Placed { machine_id: machine.machine_id.clone(), created: false, reused: false }
             }
             Some(Placement::Cloud(quote)) => {
                 log::info(&format!(
-                    "server {}: creating a {} machine in {} ({})",
-                    server.id, quote.machine_type, quote.account_name, quote.region
+                    "server {}: creating a {} {} machine in {} ({})",
+                    server.id,
+                    market.as_str(),
+                    quote.machine_type,
+                    quote.account_name,
+                    quote.region
                 ));
-                let machine_id = self.machines().provision(&self.owner.id, &server.name, server.memory_mb).await?;
+                let (owner, spot) = (&self.owner.id, server.auto_spot);
+                let machine_id = self.machines().provision(owner, &server.name, server.memory_mb, spot).await?;
                 Placed { machine_id, created: true, reused: false }
             }
             None => {
