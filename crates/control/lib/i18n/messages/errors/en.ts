@@ -77,6 +77,7 @@ export const errorsEn = {
     homeUnsaved: "{machine} is offline and holds changes newer than the last backup. Connect it again to start this server.",
     homeBusy: "{machine} is busy with other servers, and no other machine or cloud has the {memory} MiB this server needs. Stop one of them or add a machine.",
     homeOffline: "{machine} is offline, and no other machine or cloud has the {memory} MiB this server needs.",
+    changedMeanwhile: "The server's machine or files changed while it was starting. Start it again.",
     portTaken: "Port {port} is taken on every machine that has room for this server. Choose another port in its settings.",
     noRoom: "None of your machines that are online, nor your clouds, has the {memory} MiB this server needs.",
     startingAlready: "This server is already being started.",

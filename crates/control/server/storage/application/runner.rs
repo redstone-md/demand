@@ -120,13 +120,13 @@ impl StorageService {
                 backup_update::Body::Error(error) => return Err(Error::bad_request(error)),
                 _ => {
                     match &request {
-                        JobRequest::Snapshot => {
+                        // Either way the files now are what the latest snapshot holds.
+                        JobRequest::Snapshot | JobRequest::Restore(None) => {
                             if let Some(changes) = settled {
-                                self.snapshot_taken(server_id, changes).await?;
+                                self.matches_latest(server_id, changes).await?;
                             }
                         }
                         JobRequest::Restore(Some(_)) => self.changed(server_id),
-                        JobRequest::Restore(None) => {}
                     }
                     // The list changed; read it now, while the machine is still held awake.
                     let _ = self.refresh(server_id, machine_id).await;

@@ -14,8 +14,9 @@ use crate::machines::domain::RunPhase;
 #[derive(Default)]
 pub struct Changes {
     counts: Mutex<HashMap<String, u64>>,
-    /// One write of the stored mark at a time, so an older one never lands last.
-    writing: tokio::sync::Mutex<()>,
+    /// One write of the stored mark at a time, with the count each server was last saved at, so that a late note
+    /// of an older change does not undo it.
+    writing: tokio::sync::Mutex<HashMap<String, u64>>,
 }
 
 impl Changes {
@@ -23,8 +24,11 @@ impl Changes {
         self.lock().get(server_id).copied().unwrap_or_default()
     }
 
-    fn add(&self, server_id: &str) {
-        *self.lock().entry(server_id.to_owned()).or_default() += 1;
+    fn add(&self, server_id: &str) -> u64 {
+        let mut counts = self.lock();
+        let count = counts.entry(server_id.to_owned()).or_default();
+        *count += 1;
+        *count
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, u64>> {
@@ -40,10 +44,13 @@ impl StorageService {
 
     /// The server's files may differ from its latest snapshot from now on.
     pub fn changed(&self, server_id: &str) {
-        self.changes.add(server_id);
+        let count = self.changes.add(server_id);
         let (Some(me), server_id) = (self.me.upgrade(), server_id.to_owned()) else { return };
         tokio::spawn(async move {
-            let _turn = me.changes.writing.lock().await;
+            let saved = me.changes.writing.lock().await;
+            if saved.get(&server_id).is_some_and(|at| *at >= count) {
+                return;
+            }
             if let Err(error) = me.policies.set_saved(&server_id, false).await {
                 log::error(&format!("server {server_id}: cannot note that its files changed: {}", error.message()));
             }
@@ -56,12 +63,14 @@ impl StorageService {
         Ok(run.is_some_and(|run| run.is_none_or(|run| matches!(run.phase, RunPhase::Offline | RunPhase::Failed))))
     }
 
-    /// Marks the server saved after a snapshot, unless its files changed since `count` was read before it.
-    pub(super) async fn snapshot_taken(&self, server_id: &str, count: u64) -> Result<()> {
-        let _turn = self.changes.writing.lock().await;
+    /// Marks the server saved after its latest snapshot was taken or restored, unless its files changed since `count` was read before that.
+    pub(super) async fn matches_latest(&self, server_id: &str, count: u64) -> Result<()> {
+        let mut saved = self.changes.writing.lock().await;
         if self.changes.count(server_id) != count {
             return Ok(());
         }
-        self.policies.set_saved(server_id, true).await
+        self.policies.set_saved(server_id, true).await?;
+        saved.insert(server_id.to_owned(), count);
+        Ok(())
     }
 }

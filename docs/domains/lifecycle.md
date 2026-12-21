@@ -277,7 +277,8 @@ the port stands in the way, the refusal says so. A new server is offered a port
 that none of the owner's servers or bridges uses, so this is rare.
 
 "Holds everything" is the `saved` mark of `server_backups`. A verified snapshot
-of a stopped server sets it, unless something changed meanwhile. A start, a
+of a stopped server, or restoring the latest one, sets it, unless something
+changed meanwhile. A start, a
 change in Files, a restore of an older snapshot and a new backup target clear
 it. So an older world never silently replaces a newer one that is only on the
 offline machine.

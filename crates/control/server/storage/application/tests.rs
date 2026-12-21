@@ -226,10 +226,10 @@ async fn a_release_backup_to_a_drive_gets_a_freshly_refreshed_token() {
 async fn a_change_during_a_snapshot_leaves_the_server_unsaved() {
     let (service, memory) = service(None);
     let before = service.changes.count("s");
-    service.snapshot_taken("s", before).await.unwrap();
+    service.matches_latest("s", before).await.unwrap();
     assert!(memory.saved("s").await.unwrap());
     service.changed("s");
-    service.snapshot_taken("s", before).await.unwrap();
+    service.matches_latest("s", before).await.unwrap();
     // The change is noted from a task of its own.
     for _ in 0..100 {
         tokio::task::yield_now().await;

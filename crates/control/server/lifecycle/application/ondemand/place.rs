@@ -48,6 +48,12 @@ impl Live {
         {
             return Ok(Placed::kept(machine_id, false));
         }
+        // The home filled up, or a file changed, only after the check above: nothing may move without its backup.
+        if home.left().is_some() && !self.is_saved(server).await? {
+            return Err(Error::conflict(
+                "The server's machine or files changed while it was starting. Start it again.",
+            ));
+        }
         let options = self.options(server).await?;
         let placed = match choose(&options.own, &options.quotes, server.memory_mb) {
             Some(Placement::Own(machine)) => Placed {
@@ -120,6 +126,13 @@ impl Live {
                 Ok(())
             }
             Home::None | Home::Stays => Ok(()),
+        }
+    }
+
+    async fn is_saved(&self, server: &Server) -> Result<bool> {
+        match &self.app.state::<Storage>().service {
+            Some(storage) => storage.is_saved(&server.id).await,
+            None => Ok(false),
         }
     }
 
