@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import {
   AlertDialog,
@@ -25,11 +25,13 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   /** Gets focus back on close when the opener is not the dialog's own trigger. */
   returnFocus?: RefObject<HTMLElement | null>;
+  /** Choices or notes between the text and the buttons. */
+  children?: ReactNode;
 }
 
 /** Asks before an action that cannot be undone; stays open with the error when the action fails. */
 export function ConfirmDialog(props: ConfirmDialogProps) {
-  const { open, title, text, confirm, cancel, pending, error, destructive, onClose, onConfirm, returnFocus } = props;
+  const { open, title, text, confirm, cancel, pending, error, destructive, onClose, onConfirm, returnFocus, children } = props;
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
       <AlertDialogContent
@@ -43,6 +45,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{text}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

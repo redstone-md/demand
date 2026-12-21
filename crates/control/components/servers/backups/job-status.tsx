@@ -4,27 +4,30 @@ import { useTranslations } from "use-intl";
 
 import { formatBytes } from "@/components/machines/format";
 import { Progress } from "@/components/ui/progress";
+import { useServerText } from "@/lib/i18n/server-text";
 
 /** The latest job of the server: its stage and progress while it runs, then how it ended. */
 export function JobStatus({ job }: { job: BackupJob }) {
   const t = useTranslations("storage.backups");
-  const label = job.kind === "snapshot" ? t("jobs.snapshot") : t("jobs.restore");
+  const serverText = useServerText();
+  const label = t(`jobs.${job.kind}`);
+  const ended = { snapshot: t("jobs.doneSnapshot"), restore: t("jobs.doneRestore"), delete: t("jobs.doneDelete") };
   if (job.state === "done" || job.state === "failed") {
     const done = job.state === "done";
     const Icon = done ? CircleCheck : CircleAlert;
     return (
       <div role="status" className="flex items-start gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm">
-        <Icon className={done ? "mt-0.5 size-4 text-link" : "mt-0.5 size-4 text-danger"} aria-hidden="true" />
+        <Icon className={done ? "mt-0.5 size-4 shrink-0 text-link" : "mt-0.5 size-4 shrink-0 text-danger"} aria-hidden="true" />
         <p className="min-w-0">
           <span className="font-medium">
-            {done ? (job.kind === "snapshot" ? t("jobs.doneSnapshot") : t("jobs.doneRestore")) : `${label}: ${t("jobs.failed")}`}
+            {done ? ended[job.kind] : `${label}: ${t("jobs.failed")}`}
           </span>
-          {!done && <span className="block break-words text-muted-foreground">{job.error}</span>}
+          {!done && <span className="block break-words text-muted-foreground">{serverText(job.error)}</span>}
         </p>
       </div>
     );
   }
-  const stages = ["scan", "backup", "verify", "forget", "prepare", "restore"] as const;
+  const stages = ["scan", "backup", "verify", "forget", "prepare", "restore", "delete"] as const;
   const stage = stages.find((known) => known === job.stage);
   const bytes = job.bytesTotal > 0 ? `${formatBytes(job.bytesDone)} / ${formatBytes(job.bytesTotal)}` : "";
   return (

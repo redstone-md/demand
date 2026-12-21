@@ -24,6 +24,7 @@ export const storageEn = {
     noQuota: "S3 reports no quota.",
     unknown: "Space shows after the next backup.",
     full: "Demand storage is full. Keep fewer snapshots, or connect your own cloud.",
+    nearlyFull: "The storage is almost full, so the next backups may not fit. Free some space or keep fewer snapshots.",
   },
   kit: {
     download: "Download recovery kit",
@@ -109,6 +110,8 @@ export const storageEn = {
       queued: "Waiting for the machine",
       doneSnapshot: "Backed up",
       doneRestore: "Restored",
+      delete: "Deleting backups",
+      doneDelete: "Backups deleted",
       failed: "Failed",
     },
     stages: {
@@ -118,6 +121,7 @@ export const storageEn = {
       forget: "Applying retention",
       prepare: "Preparing",
       restore: "Writing files",
+      delete: "Deleting the backups",
     },
     settings: {
       title: "Settings",

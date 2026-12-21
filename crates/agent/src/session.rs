@@ -25,7 +25,8 @@ const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
 
-const FEATURES: [Feature; 2] = [Feature::CrashReports, Feature::CrashSnapshots];
+const FEATURES: [Feature; 4] =
+    [Feature::CrashReports, Feature::CrashSnapshots, Feature::DeleteRepository, Feature::RoomCheck];
 
 /// Bridges this machine serves and links it keeps to bridges; both outlive gateway sessions.
 struct Relays {

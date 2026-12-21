@@ -14,8 +14,8 @@ use std::sync::Arc;
 use demand_agent::backup::{Emit, execute};
 use demand_backup_core::SharedToken;
 use demand_protocol::v1::{
-    BackupRepository, BackupRequest, CheckStorage, ListSnapshots, RestoreSnapshot, S3Location, TakeSnapshot,
-    backup_repository, backup_request, backup_update,
+    BackupRepository, BackupRequest, CheckStorage, DeleteRepository, ListSnapshots, RestoreSnapshot, S3Location,
+    TakeSnapshot, backup_repository, backup_request, backup_update,
 };
 
 fn env(name: &str) -> String {
@@ -48,7 +48,7 @@ impl Bucket {
     fn run(&self, op: backup_request::Op) -> backup_update::Body {
         let request = BackupRequest {
             request_id: 1,
-            server_id: "server".into(),
+            server_id: std::process::id().to_string(),
             repository: Some(BackupRepository {
                 password: "correct horse".into(),
                 location: Some(backup_repository::Location::S3(self.location.clone())),
@@ -75,7 +75,7 @@ fn a_snapshot_in_s3_restores_the_files_it_saved() {
 
     std::fs::write(data.join("server.properties"), "motd=Friends\n").unwrap();
     std::fs::write(data.join("world/level.dat"), "level".repeat(1000)).unwrap();
-    let op = backup_request::Op::Snapshot(TakeSnapshot { keep_snapshots: 2, exclude: vec![], after_crash: false });
+    let op = backup_request::Op::Snapshot(TakeSnapshot { keep_snapshots: 2, ..TakeSnapshot::default() });
     let backup_update::Body::Snapshot(taken) = bucket.run(op) else { panic!("snapshot failed") };
     assert_eq!(taken.files, 2);
 
@@ -89,4 +89,8 @@ fn a_snapshot_in_s3_restores_the_files_it_saved() {
     assert_eq!(bucket.run(restore), backup_update::Body::Done(true));
     assert_eq!(std::fs::read_to_string(data.join("server.properties")).unwrap(), "motd=Friends\n");
     assert_eq!(std::fs::read(data.join("world/level.dat")).unwrap().len(), 5000);
+
+    let delete = || bucket.run(backup_request::Op::DeleteRepository(DeleteRepository { must_exist: true }));
+    assert_eq!(delete(), backup_update::Body::Done(true));
+    assert!(matches!(delete(), backup_update::Body::Error(_)), "nothing of the repository is left");
 }

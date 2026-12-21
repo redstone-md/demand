@@ -58,6 +58,10 @@ impl PolicyRepository for Memory {
         self.policies.lock().unwrap().insert(policy.server_id.clone(), policy.clone());
         Ok(())
     }
+    async fn delete(&self, server_id: &str) -> Result<()> {
+        self.policies.lock().unwrap().remove(server_id);
+        Ok(())
+    }
     async fn count_using(&self, target_id: &str) -> Result<u64> {
         Ok(self.using(target_id).await?.len() as u64)
     }
@@ -75,6 +79,9 @@ impl UsageRepository for Memory {
     }
     async fn total(&self, target_id: &str) -> Result<u64> {
         Ok(self.usage.lock().unwrap().iter().filter(|((t, _), _)| t == target_id).map(|(_, b)| b).sum())
+    }
+    async fn of(&self, target_id: &str, server_id: &str) -> Result<Option<u64>> {
+        Ok(self.usage.lock().unwrap().get(&(target_id.into(), server_id.into())).copied())
     }
     async fn forget(&self, server_id: &str) -> Result<()> {
         self.usage.lock().unwrap().retain(|(_, s), _| s != server_id);

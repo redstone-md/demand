@@ -15,6 +15,7 @@ import { SnapshotTable } from "@/components/servers/backups/snapshot-table";
 import { useBackups } from "@/components/servers/backups/use-backups";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { RecoveryKitLink } from "@/components/storage/recovery-kit-link";
+import { SpaceBar } from "@/components/storage/space-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useServerText } from "@/lib/i18n/server-text";
@@ -42,6 +43,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
   const phase = runLabel(server);
   const stopped = phase === "offline" || phase === "failed";
   const idle = stopped && !backups.running;
+  const inUse = targets.find((target) => target.id === settings.targetId);
   const latestJob = backups.jobs.at(-1);
 
   const act = async (work: () => Promise<void>) => {
@@ -100,6 +102,11 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
         {list()}
       </BentoTile>
       <div className="grid gap-3.5">
+        {inUse?.space?.nearlyFull && (
+          <BentoTile title={inUse.name} icon={HardDrive}>
+            <SpaceBar space={inUse.space} kind={inUse.kind} />
+          </BentoTile>
+        )}
         <BentoTile title={t("settings.title")} icon={Settings2}>
           <p className="text-sm text-muted-foreground">{t("settings.text")}</p>
           {targets.length === 0 ? (

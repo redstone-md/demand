@@ -1,4 +1,4 @@
-//! Actions of the server pages: create, save general and game settings, start and stop, delete. Each needs
+//! Actions of the server pages: create, save general and game settings, start and stop. Each needs
 //! its capability on the server; owners and instance admins have them all.
 
 use std::collections::BTreeMap;
@@ -13,7 +13,6 @@ use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::bridges::Bridges;
-use crate::crashes::Crashes;
 use crate::games::Games;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
@@ -80,11 +79,6 @@ pub struct UpdateServerVariables {
     pub id: String,
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
-}
-
-#[model]
-pub struct DeleteServer {
-    pub id: String,
 }
 
 #[model]
@@ -170,30 +164,6 @@ async fn update_server_variables(ctx: Ctx, input: UpdateServerVariables) -> Resu
     let server = ctx.state::<Servers>().service.update_variables(server, egg.as_ref(), &input.fields).await?;
     audit(&ctx, &server, ConsoleEvent::Settings, "variables");
     saved(&ctx, &server)
-}
-
-#[action(guard = signed_in)]
-async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
-    let service = &ctx.state::<Servers>().service;
-    let server = server_for(&ctx, &input.id, Capability::ServerCreateDelete).await?;
-    ctx.state::<Lifecycle>().restarts.cancel(&server.id);
-    service.delete(&server, &ctx.state::<Machines>().service).await?;
-    // The server is gone either way; a bridge left behind only keeps its port until the next change.
-    if let Err(error) = ctx.state::<Bridges>().service.forget(&server.id, server.machine_id.as_deref()).await {
-        voltrs::log::warn(&format!("server {}: bridge kept: {}", server.id, error.message()));
-    }
-    if let Some(storage) = &ctx.state::<Storage>().service {
-        // The server is already gone, so the delete stands; a row left behind is logged for the operator.
-        if let Err(error) = storage.forget_server(&server.id).await {
-            voltrs::log::warn(&format!("server {}: storage usage kept: {}", server.id, error.message()));
-        }
-    }
-    if let Err(error) = ctx.state::<Crashes>().service.forget(&server.id).await {
-        voltrs::log::warn(&format!("server {}: crash records kept: {}", server.id, error.message()));
-    }
-    crate::domains::presentation::refresh_later(&ctx, &server.id);
-    ctx.revalidate_path("/servers");
-    Err(redirect("/servers"))
 }
 
 #[action(guard = signed_in)]

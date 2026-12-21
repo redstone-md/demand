@@ -90,6 +90,7 @@ pub trait PolicyRepository: Send + Sync {
     async fn get(&self, server_id: &str) -> Result<Option<BackupPolicy>>;
     /// Inserts or replaces the server's settings.
     async fn save(&self, policy: &BackupPolicy) -> Result<()>;
+    async fn delete(&self, server_id: &str) -> Result<()>;
     /// How many servers back up to the target.
     async fn count_using(&self, target_id: &str) -> Result<u64>;
     /// The settings of every server that backs up to the target.

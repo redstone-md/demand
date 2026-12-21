@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 use demand_agent::backup::{Emit, execute};
 use demand_backup_core::SharedToken;
 use demand_protocol::v1::{
-    BackupRepository, BackupRequest, ListSnapshots, LocalLocation, RestoreSnapshot, SnapshotInfo, SnapshotList,
-    TakeSnapshot, backup_repository, backup_request, backup_update,
+    BackupRepository, BackupRequest, DeleteRepository, ListSnapshots, LocalLocation, RestoreSnapshot, SnapshotInfo,
+    SnapshotList, TakeSnapshot, backup_repository, backup_request, backup_update,
 };
 
 struct Scratch(PathBuf);
@@ -27,7 +27,7 @@ impl Scratch {
     fn run(&self, op: backup_request::Op) -> (backup_update::Body, Vec<backup_update::Body>) {
         let request = BackupRequest {
             request_id: 1,
-            server_id: "server".into(),
+            server_id: "repo".into(),
             repository: Some(BackupRepository {
                 password: "correct horse".into(),
                 location: Some(backup_repository::Location::Local(LocalLocation {
@@ -45,7 +45,7 @@ impl Scratch {
     }
 
     fn snapshot(&self, keep_snapshots: u32, after_crash: bool) -> SnapshotInfo {
-        let take = TakeSnapshot { keep_snapshots, exclude: vec!["*.lock".into()], after_crash };
+        let take = TakeSnapshot { keep_snapshots, exclude: vec!["*.lock".into()], after_crash, free_bytes: None };
         match self.run(backup_request::Op::Snapshot(take)).0 {
             backup_update::Body::Snapshot(info) => info,
             other => panic!("snapshot failed: {other:?}"),
@@ -79,7 +79,8 @@ fn a_snapshot_restores_the_files_it_saved() {
     write(&data.join("session.lock"), "busy");
     assert!(scratch.list().snapshots.is_empty());
 
-    let take = TakeSnapshot { keep_snapshots: 10, exclude: vec!["*.lock".into()], after_crash: false };
+    let take =
+        TakeSnapshot { keep_snapshots: 10, exclude: vec!["*.lock".into()], after_crash: false, free_bytes: None };
     let (result, updates) = scratch.run(backup_request::Op::Snapshot(take));
     let backup_update::Body::Snapshot(first) = result else { panic!("snapshot failed: {result:?}") };
     assert_eq!(first.files, 2);
@@ -131,4 +132,32 @@ fn snapshots_after_crashes_do_not_push_the_clean_one_out() {
     let mut expected: Vec<_> = crashed[1..].iter().rev().map(|info| (info.id.clone(), true)).collect();
     expected.push((clean.id, false));
     assert_eq!(kept, expected);
+}
+
+#[test]
+fn a_backup_that_does_not_fit_is_refused_before_it_writes() {
+    let scratch = Scratch::new("room");
+    write(&scratch.data().join("level.dat"), &"x".repeat(5000));
+    let take = |free: u64| {
+        let take = TakeSnapshot { keep_snapshots: 5, free_bytes: Some(free), ..TakeSnapshot::default() };
+        scratch.run(backup_request::Op::Snapshot(take)).0
+    };
+    let backup_update::Body::Error(error) = take(4999) else { panic!("the first backup may need every byte") };
+    assert!(error.contains("not enough space"), "{error}");
+    assert!(!scratch.0.join("repo/config").exists());
+    assert!(matches!(take(5000), backup_update::Body::Snapshot(_)));
+    assert!(matches!(take(0), backup_update::Body::Snapshot(_)), "nothing changed since, so nothing is needed");
+}
+
+#[test]
+fn deleting_a_repository_leaves_its_neighbours() {
+    let scratch = Scratch::new("delete");
+    scratch.snapshot(5, false);
+    let neighbour = scratch.0.join("repo-2/config");
+    std::fs::create_dir_all(neighbour.parent().unwrap()).unwrap();
+    write(&neighbour, "another server's");
+    let delete = || scratch.run(backup_request::Op::DeleteRepository(DeleteRepository { must_exist: true })).0;
+    assert_eq!(delete(), backup_update::Body::Done(true));
+    assert!(!scratch.0.join("repo").exists() && neighbour.exists() && scratch.data().exists());
+    assert!(matches!(delete(), backup_update::Body::Error(_)), "backups that were made are missed");
 }

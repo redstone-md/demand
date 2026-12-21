@@ -10,7 +10,7 @@ use rustic_core::repofile::SnapshotFile;
 use rustic_core::{BackupOptions, Excludes, FileType, PathList, SnapshotOptions};
 
 use super::progress::Reporter;
-use super::{retention, verify};
+use super::{retention, room, verify};
 
 /// Every agent writes the same host name, so the previous snapshot is found as the parent after a server
 /// moves to another machine.
@@ -18,19 +18,24 @@ const HOST: &str = "demand";
 /// Marks a snapshot of a crashed server.
 const AFTER_CRASH: &str = "after-crash";
 
-/// Backs up `data`; `open` opens the repository, once for the backup and once more to verify what the storage
+/// Backs up `data` unless it is known not to fit in the `free` space; `open` opens the repository, once for the backup and once more to verify what the storage
 /// holds rather than what this process remembers.
 pub fn take(
     open: &dyn Fn() -> Result<Store>,
     data: &Path,
     server_id: &str,
     op: &TakeSnapshot,
+    free: Option<u64>,
     reporter: &Reporter,
 ) -> Result<SnapshotInfo> {
     anyhow::ensure!(data.is_dir(), "the server has no data on this machine yet");
     let store = open()?;
     let backend = store.backend.clone();
     reporter.stage("scan");
+    if let Some(free) = free {
+        let earlier = if store.exists()? { open()?.snapshots()? } else { Vec::new() };
+        room::check(data, &earlier, free)?;
+    }
     let repository = store.open_or_init()?;
     let before: HashSet<_> = backend.list(FileType::Pack).map_err(rustic)?.into_iter().collect();
     let repository = repository.to_indexed_ids().map_err(rustic)?;

@@ -139,6 +139,11 @@ impl PolicyRepository for SqlPolicies {
         Ok(())
     }
 
+    async fn delete(&self, server_id: &str) -> Result<()> {
+        policy::Entity::delete_by_id(server_id).exec(&self.db).await.or_internal("cannot delete backups")?;
+        Ok(())
+    }
+
     async fn count_using(&self, target_id: &str) -> Result<u64> {
         policy::Entity::find()
             .filter(policy::Column::TargetId.eq(target_id))

@@ -180,8 +180,26 @@ export const serversEn = {
     danger: {
       title: "Danger zone",
       text: "Actions that cannot be undone.",
-      delete: "Deletes {name}, its settings and its files on the machine. Backups in your storage stay.",
+      delete: "Deletes {name}, its settings and its files on the machine. Its backups can stay or go with it.",
       confirmTitle: "Delete {name}?",
+      confirmText: "The server's settings and its files on the machine are deleted. This cannot be undone.",
+      backups: {
+        looking: "Looking for its backups…",
+        label: "Also delete its backups",
+        where: "In {storage}",
+        count: "{count, plural, one {# snapshot} other {# snapshots}}",
+        kept: "Left unchecked, they stay in the storage. Download the recovery kit on the Backups tab: they cannot be opened without its password.",
+        forever: "Every backup of this server is deleted for good. Nothing is left to restore it from.",
+        trash: "Every backup of this server goes to the Google Drive trash, which empties after 30 days. The space is free once the trash is emptied.",
+        confirm: "Delete with backups",
+        blocked: {
+          running: "Stop the server first to delete its backups too.",
+          machineOffline: "The backups are on the server's machine, and it is offline. Start it to delete them, or they stay there.",
+          noMachine: "The backups are in a folder of the machine the server ran on, and it has no machine now. Delete them there by hand.",
+          noneOnline: "One of your machines deletes the backups, and none is online. Start any of them, or the backups stay.",
+          agentOutdated: "The agent on the machine is too old to delete backups. Update it, or they stay.",
+        },
+      },
     },
   },
 };

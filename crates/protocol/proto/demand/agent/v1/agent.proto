@@ -59,6 +59,10 @@ enum Feature {
   FEATURE_CRASH_REPORTS = 1;
   // Honours TakeSnapshot.after_crash.
   FEATURE_CRASH_SNAPSHOTS = 2;
+  // Answers DeleteRepository.
+  FEATURE_DELETE_REPOSITORY = 3;
+  // Checks the room for a snapshot itself; see TakeSnapshot.free_bytes.
+  FEATURE_ROOM_CHECK = 4;
 }
 
 // What does not change while the agent runs.

@@ -26,6 +26,7 @@ export const storageRu: typeof storageEn = {
     noQuota: "S3 не сообщает квоту.",
     unknown: "Место покажется после следующего бэкапа.",
     full: "Хранилище Demand заполнено. Храните меньше снапшотов или подключите своё облако.",
+    nearlyFull: "Хранилище почти заполнено: следующие бэкапы могут не поместиться. Освободите место или храните меньше снапшотов.",
   },
   kit: {
     download: "Скачать набор для восстановления",
@@ -111,6 +112,8 @@ export const storageRu: typeof storageEn = {
       queued: "Ждём машину",
       doneSnapshot: "Бэкап готов",
       doneRestore: "Восстановлено",
+      delete: "Удаление бэкапов",
+      doneDelete: "Бэкапы удалены",
       failed: "Ошибка",
     },
     stages: {
@@ -120,6 +123,7 @@ export const storageRu: typeof storageEn = {
       forget: "Удаляем старые снапшоты",
       prepare: "Подготовка",
       restore: "Записываем файлы",
+      delete: "Удаляем бэкапы",
     },
     settings: {
       title: "Настройки",

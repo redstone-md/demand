@@ -12,5 +12,11 @@ name = "demand_backup_core"
 [dependencies]
 anyhow = "1"
 bytes = "1"
+# The version rustic_backend uses, whose features bring the storage services in.
+opendal = { version = "0.59.5", default-features = false, features = ["http-transport-reqwest", "layers-retry", "services-fs"] }
 rustic_core = "0.14"
 rustic_backend = { version = "0.8", default-features = false, features = ["opendal"] }
+tokio = { version = "1", features = ["rt"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros"] }

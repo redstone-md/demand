@@ -4,7 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use demand_protocol::v1::SnapshotList;
+use demand_protocol::v1::{Feature, SnapshotList};
 use moka::sync::Cache;
 use voltrs::log;
 use voltrs::prelude::*;
@@ -29,8 +29,19 @@ pub struct TargetSpace {
     pub free_bytes: Option<u64>,
     /// What Demand's repositories take in the target.
     pub repository_bytes: u64,
+    /// Over nine tenths are in use, so the next backups may not fit.
+    pub nearly_full: bool,
     /// Demand storage: the account's quota, which `total_bytes` then equals.
     pub quota_bytes: Option<u64>,
+}
+
+/// What a snapshot may take of its storage.
+#[derive(Debug, Default)]
+pub struct Room {
+    /// Kept until the job ends, so concurrent backups to one Demand storage count each other.
+    _reservation: Option<Reservation>,
+    /// Free space the agent checks the snapshot against; `None` when unknown, or a disk it reads itself.
+    pub free_bytes: Option<u64>,
 }
 
 /// A local folder's disk as one machine reported it, and when.
@@ -57,10 +68,21 @@ impl Default for Known {
 }
 
 impl Known {
+    /// Asks the drive again at the next look.
+    pub fn forget_drive(&self, target_id: &str) {
+        self.drives.invalidate(target_id);
+    }
+
     /// The tightest disk among the machines that reported the target, for the page.
     fn tightest_disk(&self, target_id: &str) -> Space {
         let readings = self.disks.iter().filter(|(key, _)| key.0 == target_id).map(|(_, reading)| reading.space);
         readings.min_by_key(|space| space.free.unwrap_or(u64::MAX)).unwrap_or_default()
+    }
+
+    /// The machine's latest reading of the target's disk, however old, for the page.
+    fn disk(&self, target_id: &str, machine_id: &str) -> Space {
+        let reading = self.disks.get(&(target_id.to_owned(), machine_id.to_owned()));
+        reading.map(|reading| reading.space).unwrap_or_default()
     }
 
     /// The machine's reading of the target's disk if it is recent enough to refuse a backup on.
@@ -71,11 +93,15 @@ impl Known {
 }
 
 impl StorageService {
-    pub async fn space(&self, target: &StorageTarget) -> Result<TargetSpace> {
+    /// The target's space; a local folder is read on `machine_id`, or on the machine with the least room.
+    pub async fn space(&self, target: &StorageTarget, machine_id: Option<&str>) -> Result<TargetSpace> {
         let repository_bytes = self.usage.total(&target.id).await?;
         let space = match target.kind {
             StorageKind::S3 => Space::default(),
-            StorageKind::Local => self.spaces.tightest_disk(&target.id),
+            StorageKind::Local => match machine_id {
+                Some(machine_id) => self.spaces.disk(&target.id, machine_id),
+                None => self.spaces.tightest_disk(&target.id),
+            },
             StorageKind::Managed => Space::of(self.managed_quota(), Some(repository_bytes)),
             _ => self.drive_space(target).await,
         };
@@ -84,6 +110,7 @@ impl StorageService {
             used_bytes: space.used,
             free_bytes: space.free,
             repository_bytes,
+            nearly_full: space.nearly_full(),
             quota_bytes: (target.kind == StorageKind::Managed).then(|| self.managed_quota()).flatten(),
         })
     }
@@ -126,46 +153,55 @@ impl StorageService {
             let key = (target.id.clone(), machine_id.to_owned());
             self.spaces.disks.insert(key, DiskReading { space, at: Instant::now() });
         }
-        self.spaces.drives.invalidate(&target.id);
+        self.spaces.forget_drive(&target.id);
         Ok(())
     }
 
-    /// Refuses a backup that is known not to fit: a full Demand storage quota, or less free space than the
-    /// most any known snapshot of the server added. Without an estimate only a full quota refuses. In Demand
-    /// storage the estimate stays reserved until the returned reservation, kept for the job, is dropped.
-    pub(super) async fn ensure_room(
-        &self,
-        target: &StorageTarget,
-        server: &BackupServer,
-    ) -> Result<Option<Reservation>> {
+    /// Refuses a backup to a Demand storage whose quota is used up, and says how much room a snapshot has: the
+    /// agent sees the files, so it checks the rest before it writes. For an agent too old to do so, a backup is
+    /// refused here when less is free than the most any known snapshot of the server added. In Demand storage
+    /// that estimate stays reserved until the returned room, kept for the job, is dropped.
+    pub(super) async fn ensure_room(&self, target: &StorageTarget, server: &BackupServer) -> Result<Room> {
         let estimate = self.snapshots.largest_addition(&server.id);
+        let refusing = if self.agent_checks_room(server) { None } else { estimate };
         if target.kind == StorageKind::Managed {
             let _turn = self.reservations.admit().await;
             let quota = self.managed_quota();
             let used = self.usage.total(&target.id).await?.saturating_add(self.reservations.held(&target.id));
             let space = Space::of(quota, Some(used));
-            if space.free == Some(0) || space.lacks(estimate) {
+            if space.free == Some(0) || space.lacks(refusing) {
                 let quota = quota.unwrap_or_default() / (1024 * 1024 * 1024);
                 return Err(Error::bad_request(format!(
                     "Demand storage is full ({quota} GB per account). Keep fewer snapshots, or connect your own cloud on the Storage page."
                 )));
             }
-            return Ok(Some(self.reservations.reserve(&target.id, estimate.unwrap_or_default())));
+            let reservation = self.reservations.reserve(&target.id, estimate.unwrap_or_default());
+            return Ok(Room { _reservation: Some(reservation), free_bytes: space.free });
         }
         let space = match (target.kind, server.machine_id.as_deref()) {
             (StorageKind::Local, Some(machine_id)) => self.spaces.recent_disk(&target.id, machine_id),
             (StorageKind::Local, None) => Space::default(),
             _ => {
-                let space = self.space(target).await?;
+                // Asked again, so room made since the last look counts.
+                self.spaces.forget_drive(&target.id);
+                let space = self.space(target, None).await?;
                 Space { total: space.total_bytes, used: space.used_bytes, free: space.free_bytes }
             }
         };
-        if space.lacks(estimate) {
+        if space.lacks(refusing) {
             return Err(Error::bad_request(format!(
                 "{} has too little free space for this backup. Free some space or choose another storage.",
                 target.name
             )));
         }
-        Ok(None)
+        // The agent reads a local disk itself, at the moment it backs up.
+        let free_bytes = if target.kind == StorageKind::Local { None } else { space.free };
+        Ok(Room { _reservation: None, free_bytes })
+    }
+
+    fn agent_checks_room(&self, server: &BackupServer) -> bool {
+        let features = |id: &str| self.fleet().ok()?.live().features(id);
+        let features = server.machine_id.as_deref().and_then(features);
+        features.is_some_and(|features| features.contains(&Feature::RoomCheck.into()))
     }
 }

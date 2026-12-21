@@ -25,6 +25,12 @@ and [Semantic Versioning](https://semver.org/).
   [lifecycle.md](docs/domains/lifecycle.md#restart-after-a-crash).
 - A server with "backup after each stop" is backed up after a crash too. Such
   snapshots are marked and counted apart, so they never push out a good one.
+- Deleting a server can delete its backups too, in any storage. One of the
+  owner's online machines does it, and the server stays until they are gone. See
+  [storage.md](docs/domains/storage.md#deleting-backups-with-a-server).
+- A backup that would not fit is refused before it writes anything, with the
+  sizes. Storage and the Backups tab warn when a storage is over 90 % full. See
+  [storage.md](docs/domains/storage.md#space).
 
 ### Changed
 
@@ -40,6 +46,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The free space of a local storage on a network share (NFS, SMB) is the share's,
+  not that of the disk it is mounted on.
 - Long names, hosts and labels no longer push pages wider than the window, on any
   page from 320 px up, in English and Russian.
 - More server messages (offline machine, unreachable domain address, protected
