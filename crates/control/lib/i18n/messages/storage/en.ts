@@ -87,6 +87,7 @@ export const storageEn = {
     backUp: "Back up now",
     refresh: "Refresh",
     needsStop: "Stop the server to back it up or restore it.",
+    recovery: "Recovery",
     snapshots: "Snapshots",
     count: "{count, plural, one {# snapshot} other {# snapshots}}",
     empty: "No snapshots yet. One is taken when the server stops.",

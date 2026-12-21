@@ -8,9 +8,15 @@ import { useFormError } from "@/components/forms/use-form-error";
 import { isTransitional, runLabel } from "@/components/servers/run-badge";
 import { Button } from "@/components/ui/button";
 
+interface PowerButtonsProps {
+  server: Pick<ServerView, "id" | "machineId" | "run" | "capabilities">;
+  /** A start would be refused now, as in a full library; the page says why. */
+  blocked?: boolean;
+}
+
 /** Start, Stop and Kill, each its own tiny form; only the ones that make sense for the current phase are shown.
- * Kill's warning is shown as text in the Power tile. */
-export function PowerButtons({ server }: { server: Pick<ServerView, "id" | "machineId" | "run" | "capabilities"> }) {
+ * A refused action says why under the buttons. Kill's warning is its tooltip. */
+export function PowerButtons({ server, blocked = false }: PowerButtonsProps) {
   const t = useTranslations("servers.detail");
   const { handlers, alert } = useFormError();
   const label = runLabel(server);
@@ -20,13 +26,13 @@ export function PowerButtons({ server }: { server: Pick<ServerView, "id" | "mach
     <Form key={action} action={powerServer} {...handlers} className="@max-xl:flex-1">
       <input type="hidden" name="id" value={server.id} />
       <input type="hidden" name="action" value={action} />
-      <Button type="submit" variant={variant} className={`@max-xl:w-full ${className}`}>
+      <Button type="submit" variant={variant} disabled={action === "start" && blocked} title={action === "kill" ? t("killHint") : undefined} className={`@max-xl:w-full ${className}`}>
         {icon} {text}
       </Button>
     </Form>
   );
   return (
-    <div className="flex flex-wrap gap-2 @max-xl:w-full @xl:max-w-md @xl:justify-end @xl:text-right">
+    <div className="flex max-w-md flex-wrap gap-2 @max-xl:w-full @xl:justify-end @xl:text-right">
       {running
         ? [
             label !== "stopping" && button("stop", <Square />, t("stop"), "default"),

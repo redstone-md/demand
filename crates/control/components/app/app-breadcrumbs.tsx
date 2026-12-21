@@ -24,6 +24,7 @@ const WORDS: Record<string, CrumbLabel> = {
   settings: "settings",
   game: "game",
   console: "console",
+  players: "players",
   files: "files",
   properties: "properties",
   plugins: "plugins",
@@ -35,6 +36,7 @@ const ITEMS: Record<string, CrumbLabel> = {
   "/servers": "server",
   "/machines": "machine",
   "/games": "gameItem",
+  "/libraries": "library",
   "/servers/new": "gameItem",
 };
 

@@ -2,15 +2,16 @@
 
 mod access;
 mod app;
+mod art;
 mod auth;
 mod bridges;
 mod cache;
 mod clouds;
 mod config;
-mod console;
 mod db;
 mod domains;
 mod games;
+mod libraries;
 mod lifecycle;
 mod machines;
 mod mail;

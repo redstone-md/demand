@@ -42,6 +42,7 @@ export const consoleRu: typeof consoleEn = {
     backup: "{actor} запустил резервное копирование",
     restore: "{actor} запустил восстановление",
     wake: "Пробуждение",
+    swap: "{actor} остановил сервер, чтобы освободить место для {server}",
     release: "Освобождение машины",
     reclaimed: "Облако забирает spot-машину, поэтому Demand останавливает сервер",
   },

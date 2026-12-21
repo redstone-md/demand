@@ -41,7 +41,7 @@ export function ZoneCard({ zone }: { zone: ZoneView }) {
   return (
     <li className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-5">
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-link">
           <Globe className="size-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1 space-y-1">

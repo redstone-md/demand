@@ -1,9 +1,10 @@
 import type { PageProps } from "@volt/api";
-import { HardDrive } from "lucide-react";
+import { Archive, CloudCog, HardDrive, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Page } from "@/components/app/page";
 import { ServerError } from "@/components/app/server-error";
+import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { AddTargetTile } from "@/components/storage/add-target-tile";
 import { ConnectDrivesTile } from "@/components/storage/connect-drives-tile";
 import { TargetCard } from "@/components/storage/target-card";
@@ -18,17 +19,26 @@ export default function StoragePage({ data, searchParams }: PageProps<"/storage"
   const connected = typeof searchParams.connected === "string" ? searchParams.connected : undefined;
   const error = typeof searchParams.error === "string" ? searchParams.error : undefined;
   return (
-    <Page title={t("title")} description={t("lead")}>
+    <Page fill title={t("title")} description={t("lead")}>
       {connected && (
         <p role="status" className="rounded-md border border-primary/40 p-3 text-sm">
           {t("connected", { name: connected })}
         </p>
       )}
       <ServerError message={error} />
-      <section aria-labelledby="storage-targets">
-        <h2 id="storage-targets" className="sr-only">
-          {t("targets")}
-        </h2>
+      <SettingsPanes
+        bare
+        label={t("title")}
+        name="storage"
+        panes={[
+          { id: "targets", label: t("targets"), icon: Archive },
+          { id: "drives", label: t("drives.title"), icon: CloudCog },
+          { id: "add", label: t("add.title"), icon: Plus },
+        ]}
+      >
+        {(open) => (
+          <>
+            <Pane bare open={open === "targets"}>
         {data.targets.length === 0 ? (
           <Empty className="border border-dashed">
             <EmptyHeader>
@@ -46,11 +56,16 @@ export default function StoragePage({ data, searchParams }: PageProps<"/storage"
             ))}
           </ul>
         )}
-      </section>
-      <div className="grid items-start gap-3.5 @4xl:grid-cols-2">
-        <ConnectDrivesTile drives={data.drives} admin={data.viewer.role === "admin"} owners={data.owners} />
-        <AddTargetTile owners={data.owners} />
-      </div>
+            </Pane>
+            <Pane bare open={open === "drives"}>
+              <ConnectDrivesTile drives={data.drives} admin={data.viewer.role === "admin"} owners={data.owners} />
+            </Pane>
+            <Pane bare open={open === "add"}>
+              <AddTargetTile owners={data.owners} />
+            </Pane>
+          </>
+        )}
+      </SettingsPanes>
     </Page>
   );
 }

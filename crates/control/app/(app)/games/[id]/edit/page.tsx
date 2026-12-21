@@ -20,11 +20,10 @@ export default function EditGamePage({ data }: PageProps<"/games/[id]/edit">) {
   return (
     <Page>
       <BannerHeader
-        game={{ name: egg.name, seed: egg.id }}
+        game={{ name: egg.name, seed: egg.id, art: egg.art }}
         title={t("title", { name: egg.name })}
         subtitle={t("lead")}
         badges={<OriginBadge origin={egg.origin} />}
-        size="sm"
         actions={
           <Button asChild variant="outline">
             <Link href={`/games/${egg.id}`}>

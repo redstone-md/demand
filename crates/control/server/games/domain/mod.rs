@@ -3,6 +3,8 @@
 use async_trait::async_trait;
 use voltrs::prelude::*;
 
+use crate::art::domain::ArtView;
+
 /// Where an egg came from, which decides who may change it.
 #[model]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,6 +53,8 @@ pub struct EggSummary {
     pub variables: u32,
     pub update_url: Option<String>,
     pub origin: EggOrigin,
+    /// Filled in by the catalogue service; the repository leaves it empty.
+    pub art: ArtView,
     /// Unix seconds of the last import of this egg.
     pub updated_at: i64,
 }

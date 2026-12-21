@@ -62,9 +62,9 @@ from the same owner is refused, so a link cannot raise or lower existing access.
 |---|---|
 | `server.view` | see a server, its status, players and address |
 | `server.power` | start and stop |
-| `server.console` | read the console and send commands |
+| `server.console` | read the console and send commands; kick, ban, op and whitelist players on a running server |
 | `server.files` | files, plugins and mods |
-| `server.settings` | settings, game variables, `server.properties`, bridge, the server's domain |
+| `server.settings` | settings, game variables, `server.properties`, the player lists of a stopped server, bridge, the server's domain |
 | `server.backups` | back up and restore |
 | `server.create_delete` | create servers in the owner's account and delete them |
 | `machines.manage` | add, remove and see the owner's machines |

@@ -89,6 +89,7 @@ export const storageRu: typeof storageEn = {
     backUp: "Сделать бэкап",
     refresh: "Обновить",
     needsStop: "Остановите сервер, чтобы сделать бэкап или восстановить его.",
+    recovery: "Восстановление",
     snapshots: "Снапшоты",
     count: "{count, plural, one {# снапшот} few {# снапшота} other {# снапшотов}}",
     empty: "Снапшотов пока нет. Первый появится, когда сервер остановится.",

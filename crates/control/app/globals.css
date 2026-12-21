@@ -5,6 +5,8 @@
 @source "../components/*.tsx";
 
 @custom-variant dark (&:is(.dark *));
+/* High enough for a page that fills the window; a phone on its side is not. */
+@custom-variant tall (@media (min-height: 35rem));
 
 @theme inline {
   --font-sans: var(--font-theme-sans), Onest, sans-serif;

@@ -42,6 +42,7 @@ tonic = { version = "0.14", default-features = false, features = ["channel", "co
 bollard = { version = "0.22", default-features = false, features = ["pipe"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 cap-std = "3"
+a2s = { version = "0.6.1", features = ["async"] }
 craftping = { version = "0.8", default-features = false, features = ["async-tokio"] }
 rustic_core = "0.14"
 prost = "0.14"

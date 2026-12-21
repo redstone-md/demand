@@ -11,6 +11,7 @@ use sea_orm::{
 use voltrs::Result;
 
 use crate::app::ResultExt;
+use crate::art::domain::ArtView;
 use crate::games::domain::{EggOrigin, EggPage, EggRecord, EggRepository, EggSummary};
 
 /// The games module's schema changes, in order.
@@ -41,6 +42,7 @@ impl From<entity::Model> for EggSummary {
             variables: u32::try_from(row.variables).unwrap_or_default(),
             update_url: row.update_url,
             origin: EggOrigin::parse(&row.origin),
+            art: ArtView::default(),
             updated_at: row.updated_at,
         }
     }

@@ -14,7 +14,7 @@ export function UserAvatar({ user, size }: { user: Pick<User, "name" | "image">;
   return (
     <Avatar size={size}>
       {user.image && <AvatarImage src={user.image} alt="" />}
-      <AvatarFallback className="bg-primary/15 text-xs font-medium text-primary">{initials(user.name)}</AvatarFallback>
+      <AvatarFallback className="bg-primary/20 text-xs font-medium text-link">{initials(user.name)}</AvatarFallback>
     </Avatar>
   );
 }
