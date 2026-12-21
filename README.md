@@ -114,6 +114,7 @@ crates/
 - [Architecture](docs/architecture.md)
 - [Editions](docs/editions.md)
 - [Deployment](docs/deployment.md)
+- [API and MCP](docs/api.md)
 - [Roadmap](docs/roadmap.md)
 - [Domains](docs/README.md)
 - [Decisions (ADR)](docs/adr/)

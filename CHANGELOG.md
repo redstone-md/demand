@@ -11,6 +11,10 @@ and [Semantic Versioning](https://semver.org/).
   request with `Authorization: Bearer dmd_pat_...` acts as the token's owner;
   managing tokens, the password, devices and the account still needs a browser
   session. See [identity.md](docs/domains/identity.md#api-tokens).
+- An MCP endpoint at `/mcp` for AI agents: every panel action is a tool, and
+  `list_pages` and `read_page` return the data of any page, with the rights of
+  the account whose token or session signs the request. `docs/api.md` covers
+  it, the HTTP API behind it and client setup.
 
 ### Fixed
 
