@@ -43,7 +43,7 @@ pub fn render(source: &[u8], asset: &SteamAsset) -> Result<Vec<u8>, String> {
 /// Counter-Strike 2 has an indexed one.
 fn largest_png(ico: &[u8]) -> Option<&[u8]> {
     let number = |bytes: &[u8]| bytes.iter().rev().fold(0, |value, byte| value << 8 | usize::from(*byte));
-    let frames = ico.get(6..)?.chunks_exact(16).take(number(ico.get(4..6)?));
+    let frames = ico.get(6..)?.as_chunks::<16>().0.iter().take(number(ico.get(4..6)?));
     // A width of 0 means 256.
     let largest = frames.max_by_key(|frame| if frame[0] == 0 { 256 } else { u32::from(frame[0]) })?;
     let start = number(&largest[12..16]);
