@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 import { PageHeader } from "@/components/app/page-header";
 import { ServerError } from "@/components/app/server-error";
 import { ActionForm } from "@/components/forms/action-form";
+import { ApiTokens } from "@/components/settings/api-tokens";
 import { LinkedAccounts } from "@/components/settings/linked-accounts";
 import { SettingsSection } from "@/components/settings/section";
 import { SessionsList } from "@/components/settings/sessions-list";
@@ -49,6 +50,9 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
         </SettingsSection>
         <SettingsSection title={t("devices.title")} description={t("devices.text")}>
           <SessionsList sessions={data.sessions} current={data.currentSession} />
+        </SettingsSection>
+        <SettingsSection title={t("apiTokens.title")} description={t("apiTokens.text")}>
+          <ApiTokens tokens={data.tokens} />
         </SettingsSection>
         <SettingsSection danger title={t("delete.title")} description={t("delete.text")}>
           <ActionForm

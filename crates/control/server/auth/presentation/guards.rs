@@ -8,16 +8,37 @@ use crate::access::domain::Actor;
 use crate::auth::Auth;
 use crate::auth::domain::{Role, Session, User};
 
-/// Lets the request through with a live session and attaches its user, session and actor. The actor's grants
-/// are read on every request, so a removed member loses access with their next click.
+/// Lets the request through with a live session, or with an API token in `Authorization: Bearer`, and
+/// attaches its user and actor (and the session, for a browser). The actor's grants are read on every request,
+/// so a removed member loses access with their next click.
 pub async fn signed_in(ctx: &Ctx) -> Result<()> {
-    let (session, user) = resolve(ctx).await?.ok_or_else(|| Error::unauthorized("sign in to continue"))?;
+    let (session, user) = match resolve(ctx).await? {
+        Some((session, user)) => (Some(session), user),
+        None => (None, token_user(ctx).await?.ok_or_else(|| Error::unauthorized("sign in to continue"))?),
+    };
     let actor = ctx.state::<Access>().service.actor(user).await?;
     // The user carries the role the grants give, such as admin through an Owner grant.
     ctx.insert_extension(actor.user.clone());
     ctx.insert_extension(actor);
-    ctx.insert_extension(session);
+    if let Some(session) = session {
+        ctx.insert_extension(session);
+    }
     Ok(())
+}
+
+/// Like `signed_in`, but refuses API tokens: for what only the person at the browser may do, such as making
+/// tokens, changing the password or deleting the account.
+pub async fn browser_session(ctx: &Ctx) -> Result<()> {
+    signed_in(ctx).await?;
+    current_session(ctx).map(|_| ()).map_err(|_| Error::forbidden("this needs a browser session, not an API token"))
+}
+
+/// The user of an API token in the `Authorization` header, if it holds a live one.
+async fn token_user(ctx: &Ctx) -> Result<Option<User>> {
+    match ctx.header("authorization") {
+        Some(authorization) => ctx.state::<Auth>().api_tokens.resolve(authorization).await,
+        None => Ok(None),
+    }
 }
 
 /// Runs after `signed_in`: only admins pass.

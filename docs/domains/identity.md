@@ -136,6 +136,27 @@ so a removed or changed grant applies on the next request.
 Actions on someone else's server (power, settings, domain, files, backups, restores)
 are written to the server's console log with the member's name.
 
+## API tokens
+
+A personal API token lets a script or an AI agent act as its owner. Settings →
+**API tokens** creates one with a name and shows the secret once:
+`dmd_pat_` followed by 64 hex characters. The database keeps only its SHA-256,
+the last four characters (to tell tokens apart), the name, the creation time
+and the last use, which is written at most once a minute. An account holds up
+to 50 tokens. Revoking a token deletes it; deleting the account deletes its
+tokens.
+
+Send the token as `Authorization: Bearer dmd_pat_...`. The `signed_in` guard
+reads it only when the request has no session cookie, and then runs with the
+owner's grants, like a browser session would. The middleware that sends
+signed-out visitors from `/dashboard`, `/settings` and `/admin` to the login
+page lets such requests through.
+
+A token cannot manage tokens, change the password, unlink sign-in providers,
+revoke devices, sign out or delete the account: those actions and the settings
+page use the `browser_session` guard, which needs a session cookie and answers
+403 otherwise.
+
 ## Limits
 
 - Spending on the Clouds page is the viewer's own.
