@@ -1,0 +1,52 @@
+//! "Start when a player joins": the switch of the server pages, and its box in the create and settings forms.
+
+use voltrs::prelude::*;
+
+use crate::access::domain::Capability;
+use crate::app::Notice;
+use crate::auth::presentation::guards::signed_in;
+use crate::bridges::Bridges;
+use crate::bridges::application::JoinStart;
+use crate::games::Games;
+use crate::machines::domain::ConsoleEvent;
+use crate::mail::Lang;
+use crate::servers::domain::Server;
+use crate::servers::presentation::access::{audit, server_for};
+
+#[model]
+pub struct SetJoinStart {
+    pub id: String,
+    /// "on" or empty.
+    #[serde(default)]
+    pub on: String,
+}
+
+#[action(guard = signed_in)]
+async fn set_join_start(ctx: Ctx, input: SetJoinStart) -> Result<Notice> {
+    let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
+    let on = input.on == "on";
+    switch(&ctx, &server, on).await?;
+    audit(&ctx, &server, ConsoleEvent::Settings, "bridge");
+    crate::domains::presentation::refresh_later(&ctx, &server.id);
+    for tab in ["", "/settings"] {
+        ctx.revalidate_path(&format!("/servers/{}{tab}", server.id));
+    }
+    ctx.revalidate_prefix("/machines");
+    let message = if on { "Players can start the server now." } else { "Players no longer start the server." };
+    Ok(Notice { message: message.into() })
+}
+
+/// Turns the switch; players then read the language of the page it was turned on from.
+pub async fn switch(ctx: &Ctx, server: &Server, on: bool) -> Result<()> {
+    let service = &ctx.state::<Bridges>().service;
+    if on && service.join_start(server, java(ctx, server).await?).await? == JoinStart::Unsupported {
+        return Err(Error::bad_request("Only Minecraft Java servers have this switch; set up a bridge instead."));
+    }
+    service.set_join_start(server, on, Lang::from_locale(ctx.locale())).await.map(|_| ())
+}
+
+/// Whether players of `server` speak the Minecraft Java protocol.
+pub async fn java(ctx: &Ctx, server: &Server) -> Result<bool> {
+    let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?;
+    Ok(egg.is_some_and(|egg| crate::servers::application::java_properties(&egg).is_some()))
+}

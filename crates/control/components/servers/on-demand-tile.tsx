@@ -1,9 +1,10 @@
-import type { OnDemandPanel } from "@volt/api";
+import type { BridgePanel, OnDemandPanel, ServerView } from "@volt/api";
 import { CloudOff, TriangleAlert } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
 import { useNow } from "@/components/servers/console/use-now";
+import { JoinStartRow } from "@/components/servers/join-start";
 
 /** Seconds as "2 min 5 s" or "40 s". */
 function duration(ms: number): string {
@@ -22,8 +23,8 @@ function summary(panel: OnDemandPanel) {
   return panel.hasBackupTarget ? "sleep" : "sleepNoBackup";
 }
 
-/** What happens to the machine when nobody plays, and the timed stages of the latest wake or release. */
-export function OnDemandTile({ panel }: { panel: OnDemandPanel }) {
+/** What happens to the machine when nobody plays, whether a join wakes the server, and the timed stages of the latest wake or release. */
+export function OnDemandTile({ panel, server, bridge }: { panel: OnDemandPanel; server: ServerView; bridge: BridgePanel }) {
   const t = useTranslations("servers.onDemand");
   const now = useNow(1_000);
   const activity = panel.activity;
@@ -32,6 +33,7 @@ export function OnDemandTile({ panel }: { panel: OnDemandPanel }) {
       <p className="text-sm text-muted-foreground">
         {t(summary(panel))}
       </p>
+      <JoinStartRow server={server} panel={bridge} />
       {activity ? (
         <div className="grid gap-2">
           <p className="text-sm font-medium">{t(activity.cycle === "wake" ? "lastWake" : "lastRelease")}</p>

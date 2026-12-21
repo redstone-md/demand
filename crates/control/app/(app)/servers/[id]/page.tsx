@@ -29,7 +29,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
   return (
     <ServerShell server={server} egg={egg} tab="overview">
       <div className="grid items-start gap-3.5 @4xl:grid-cols-3">
-        <PowerTile server={server} machines={data.machines} connect={data.domain?.connect ?? (data.bridge.address ? joined(data.bridge.address) : null)} />
+        <PowerTile server={server} machines={data.machines} connect={data.domain?.connect ?? (data.bridge.address ? joined(data.bridge.address) : null)} startedByJoin={data.bridge.startedByJoin} />
         <BentoTile title={t("details")} icon={Info}>
           <dl className="grid gap-2.5 text-sm">
             {details.map(([label, value]) => (
@@ -48,7 +48,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
             </div>
           </dl>
         </BentoTile>
-        <OnDemandTile panel={data.onDemand} />
+        <OnDemandTile panel={data.onDemand} server={server} bridge={data.bridge} />
         <BentoTile
           title={t("gameTitle")}
           icon={Gamepad2}

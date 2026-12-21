@@ -27,6 +27,32 @@ What a bridge gives:
 3. Players connect to the address shown under the form. It is the bridge's
    address as the gateway sees it, or the public address typed in the form.
 
+### Start when a player joins
+
+A Minecraft Java server on one of the owner's own machines needs no second
+machine to wake on join. The switch **Start when a player joins** (Settings →
+Sleep, and the On demand tile of the server's overview) sets up a bridge on the
+server's own machine: the agent, which always runs there, answers players on a
+public port and starts the game, which listens on another port.
+
+- **Port.** The switch takes the first free port from 25565 up, skipping the
+  ports of the machine's servers and bridges and the link port. Open it in the
+  firewall and router. The game's own port never changes: if the game holds
+  25565, players get 25566, unless the owner first saves another port for the
+  game. The shown address and the DNS records follow the bridge.
+- **New servers.** The box is ticked in the form for a new Minecraft Java
+  server. If its machine is an own one that is online and it may sleep, the
+  port in the form becomes the players' port and the game gets a free one from
+  35565 up. API clients that leave out `wakeOnJoin` get no bridge.
+- **Existing servers** stay as they are until the owner turns the switch on.
+  The overview says so when a server goes to sleep and nothing can wake it.
+- **Moving.** When the server moves to another own machine, the bridge goes
+  with it, on the same port if it is free there.
+- **Off** removes the bridge; players then use the game's own port again.
+- Automatic servers and servers on cloud machines have no machine that stays
+  on; for them the switch points to the Bridge form. A bridge set on another
+  machine is never changed by the switch.
+
 A bridge machine can serve several servers on different ports, and still run
 servers of its own. The game machine opens no port: it always dials out to the
 bridge, so it can sit behind NAT, at home or on a cloud VM whose address
@@ -130,26 +156,56 @@ The bridge knows each server's state from control:
 | creating or waking machine, restoring, installing, starting | starting | Minecraft: status and disconnect answered; others: held until running, up to 2 minutes, or dropped while more than a minute is left | dropped |
 | stopped, failed, machine offline | sleeping | Minecraft: status answered, a join starts the server; others: starts the server, then held as above | starts the server, dropped |
 
-For Minecraft Java the bridge answers the Server List Ping itself with the MOTD
-"Sleeping — join to start" (or "Starting — rejoin in about N min") and the
-server's real version and protocol, learned by pinging the server through the
-bridge each time it comes online. Until it has seen the server once, it echoes
-the client's protocol so the server does not show as incompatible. A login gets
-the disconnect message "Starting, rejoin in ~N min". N comes from control in
-`BridgeSpec.starting_minutes`: the time left of a wake in flight, measured
-against the server's last wake (5 minutes before the first one), and refreshed
-whenever control sends the bridge set. A status ping never starts
-the server: the multiplayer screen pings every saved server.
+For Minecraft Java the bridge answers the Server List Ping itself. The entry
+looks like the server: its icon, the first line of its MOTD, its player limit
+and its version, as last learned by pinging it through the bridge after it came
+online. The second line and the disconnect message of a join tell the state:
+
+| Server | Second line of the list | Join |
+|---|---|---|
+| sleeping | Sleeping — join to start (~90 s) | starts it; "Starting: about 90 s left. Join again in 2 minutes." |
+| starting | Starting, a progress bar, "30 of ~90 s" | "Starting: about 60 s left. Join again in a minute." |
+| starting, past the expected time | Starting, a full bar, "almost ready" | "Almost ready. Join again in a few seconds." |
+| stopping, backing up, restoring | Saving the world — join, it starts after | "Saving the world. It will start right after." |
+
+A status ping never starts the server: the multiplayer screen pings every saved
+server.
+
+- **Expected time.** Control measures every start from `Starting` to `Online`
+  and keeps the last one per server (`server_bridges.start_seconds`). A start
+  that failed, or whose beginning or end control did not see because the agent
+  was reconnecting, is not counted. While a wake places a server and restores
+  its backup, the time comes from the server's last wake instead (5 minutes
+  before the first one). Before the first measured start only the elapsed time
+  is shown.
+- **Learned status.** The agent keeps what it learned in
+  `<state-dir>/bridge-statuses.json`, so it survives a restart. The game's
+  answer is untrusted: only the version, player limit, first MOTD line (text,
+  colour and style, nothing clickable) and a PNG icon of up to 30 000
+  characters are kept, from an answer of at most 256 KiB. A server the bridge
+  has not seen yet shows its name in Demand and echoes the client's protocol,
+  so it does not look incompatible.
+- **Language.** English or Russian, set in the Bridge form (**Language for
+  players**). The switch takes the language of the page it is turned on from;
+  bridges made before this setting stay English.
 
 The packets (handshake, status request and response, ping and pong, login
-disconnect) are implemented in `crates/agent/src/bridge/minecraft`, with a test
-of the exact bytes; no crate covers the server side of these alone.
+disconnect) are implemented in `crates/agent/src/bridge/minecraft`, with tests
+of the exact bytes and JSON; no crate covers the server side of these alone.
 
-A knock sends `WakeRequest{server_id}`. Control starts the server only if the
-requesting machine is that server's bridge, the server sleeps, no backup or
-restore runs on it, and no bridge started it in the last minute. The start goes
-through the same start command as the Start button and wakes a sleeping cloud
-machine first. The console shows the start as made by "Bridge".
+A knock sends `WakeRequest{server_id}`, at most once in 5 seconds. Control acts
+only if the requesting machine is that server's bridge:
+
+- **The server sleeps**: it starts through the same command as the Start button,
+  which wakes a sleeping cloud machine first. Bridges start a server at most
+  once a minute; a knock within that minute starts it when the minute is over.
+- **It is stopping, or a backup, restore or release works on its world**: the
+  knock is remembered and the server starts when that ends. A server keeps one
+  such knock, in memory, for 15 minutes; it is dropped when the owner starts or
+  stops the server by hand or removes the bridge.
+
+The console shows "A player joined and started the server", and the Power tile
+says so while it runs.
 
 ### Create a machine when a player connects
 
@@ -163,7 +219,7 @@ With it on, a knock runs the same wake as the owner's Start button
 ([lifecycle.md](lifecycle.md#on-demand)): an own machine with room first, else
 the cheapest cloud machine within budget, then restore and start, with actor
 "Bridge". The same checks apply: the requesting machine must be the server's
-bridge, no backup or restore may run, and one knock a minute at most. A second
+bridge, and it starts at most once a minute. A second
 knock while the wake runs creates nothing; one wake per server is in flight.
 
 What caps the spending:
@@ -173,7 +229,8 @@ What caps the spending:
 - the machine created is the cheapest type that fits the server's memory;
 - the server stops after `idle_after` minutes without players and, with
   `release`, its machine is deleted again;
-- a knock creates nothing while a release runs.
+- a knock creates nothing while a release runs; it is remembered and starts the
+  server after it.
 
 With the toggle off, a knock on a server without a machine is logged and
 refused; the bridge keeps answering "sleeping".
@@ -224,7 +281,10 @@ only:
 | `TunnelSet` | control → game machine | `ControlMessage.tunnel_set = 9` |
 | `WakeRequest` | bridge machine → control | `AgentMessage.wake_request = 8` |
 | `BridgeTraffic` | bridge machine → control | `Heartbeat.bridge_traffic = 6` |
-| minutes until a wake ends | control → bridge machine | `BridgeSpec.starting_minutes = 9` |
+| minutes until a start ends, for agents that know no seconds | control → bridge machine | `BridgeSpec.starting_minutes = 9` |
+| seconds since the start began, and seconds it is expected to take | control → bridge machine | `BridgeSpec.start_elapsed_seconds = 10`, `start_seconds = 11` |
+| server name and language of the texts | control → bridge machine | `BridgeSpec.name = 12`, `language = 13` |
+| the world is being saved, and a start waits for that | control → bridge machine | `BridgeSpec.saving = 14`, `start_queued = 15` |
 
 `BridgeSpec.upstream` is `tunnel = 5` (over links) or `loopback = 8` (same
 machine, with its `proxy_protocol`). `direct = 4` is deprecated: agents treat
@@ -238,7 +298,14 @@ bridge support ignore them.
 In the database, `server_bridges` gains `links` (default 2) and
 `proxy_protocol` (default false). The `mode` column stays and always holds
 `tunnel`; rows saved as `direct` are rewritten to `tunnel` by the migration.
-`create_machine` (default false) holds the toggle above.
+`create_machine` (default false) holds the toggle above. `language` (default
+`en`) and `start_seconds` (default 0) hold the texts' language and the length of
+the last start.
+
+An older agent ignores the new fields: it shows its fixed English texts with
+minutes, and "Sleeping" while the world is saved, but its knocks are remembered
+all the same, one in 30 seconds. A newer agent with an older control shows English texts without
+times.
 
 ## Where the code is
 
@@ -265,10 +332,13 @@ In the database, `server_bridges` gains `links` (default 2) and
   the agent on the host next to the Compose stack and use it as the bridge
   ([deployment.md](../deployment.md#panel-and-bridge-on-one-host)); not
   verified end to end.
-- The "starting" minutes are an estimate from the last wake, kept in memory;
+- Expected times are the last ones seen. A wake's length is kept in memory, so
   after a restart of the control plane the first wake uses 5 minutes.
+- With PROXY protocol off, the game sees every player at a local address. Bans
+  by IP then hit everyone, and Bukkit-based servers may refuse quick joins
+  (`connection-throttle` in `bukkit.yml`; `-1` turns it off).
+- "Saving the world" is also shown while the owner restores a backup.
 - Link status counts bytes since the agent started; it resets when the agent
   restarts.
-- The sleeping MOTD and messages are fixed English text.
 - A port the bridge machine cannot bind (used by another program) is logged in
   the agent's log and not shown in the console yet.

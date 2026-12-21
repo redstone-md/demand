@@ -89,3 +89,37 @@ impl MigrationTrait for AddCreateMachine {
         manager.alter_table(drop).await
     }
 }
+
+/// Adds the language of what players read, and how long the last start took. Bridges already saved keep
+/// English, the only language until now.
+pub struct AddPlayerTexts;
+
+impl MigrationName for AddPlayerTexts {
+    fn name(&self) -> &str {
+        "m20270103_000001_add_bridge_player_texts"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddPlayerTexts {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let columns = [
+            ("language", ColumnDef::new(Alias::new("language")).string().not_null().default("en").to_owned()),
+            ("start_seconds", ColumnDef::new(Alias::new("start_seconds")).integer().not_null().default(0).to_owned()),
+        ];
+        for (name, column) in columns {
+            if !manager.has_column(TABLE, name).await? {
+                manager.alter_table(Table::alter().table(Alias::new(TABLE)).add_column(column).to_owned()).await?;
+            }
+        }
+        Ok(())
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        for column in ["start_seconds", "language"] {
+            let drop = Table::alter().table(Alias::new(TABLE)).drop_column(Alias::new(column)).to_owned();
+            manager.alter_table(drop).await?;
+        }
+        Ok(())
+    }
+}

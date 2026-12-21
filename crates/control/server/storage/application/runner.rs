@@ -40,6 +40,7 @@ impl StorageService {
         let job = self.jobs.open(&server.id, kind).ok_or_else(|| Error::conflict(BUSY))?;
         let me = self.me.upgrade().ok_or_else(|| Error::internal("backups are shutting down"))?;
         let (id, server_id) = (job.id, server.id.clone());
+        self.job_changed(&machine_id, &server_id);
         tokio::spawn(async move {
             let queue = me.queue(&server_id);
             let _turn = queue.lock().await;
@@ -48,6 +49,7 @@ impl StorageService {
                 log::info(&format!("backup job of server {server_id} failed: {}", error.message()));
             }
             me.jobs.finish(id, &outcome);
+            me.job_changed(&machine_id, &server_id);
             drop(reservation);
             drop(hold);
         });
@@ -56,7 +58,7 @@ impl StorageService {
 
     /// Whether a snapshot or restore of the server waits or runs, so it must not start.
     pub fn busy(&self, server_id: &str) -> bool {
-        self.jobs.busy(server_id)
+        self.jobs.busy(server_id) || self.deciding.held(server_id)
     }
 
     pub fn jobs(&self, server_id: &str) -> Vec<BackupJob> {

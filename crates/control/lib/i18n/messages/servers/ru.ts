@@ -1,4 +1,5 @@
 import { bridgeRu } from "./bridge.ru";
+import { joinRu } from "./join.ru";
 import { consoleRu } from "./console.ru";
 import type { serversEn } from "./en";
 
@@ -116,6 +117,7 @@ export const serversRu: typeof serversEn = {
   },
   console: consoleRu,
   bridge: bridgeRu,
+  join: joinRu,
   idle: {
     players: "Игроки",
     online: "В сети: {online}",

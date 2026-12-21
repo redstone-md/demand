@@ -2,19 +2,24 @@
 //! host told what to relay, and a bridge's knock starts a sleeping server.
 
 mod directory;
+mod join_start;
+mod knock;
 mod observer;
 mod push;
 mod settings;
 mod specs;
 mod wake;
 
-use std::sync::{Arc, OnceLock, Weak};
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use voltrs::{AppHandle, Error, Result};
 
+pub use join_start::JoinStart;
+use knock::Knocks;
 pub use settings::BridgeDraft;
 
-use crate::bridges::domain::{Bridge, BridgeRepository, WakeLimiter};
+use crate::bridges::domain::{Bridge, BridgeRepository, StartClock};
 use crate::games::Games;
 use crate::machines::Machines;
 use crate::machines::application::MachineService;
@@ -25,7 +30,10 @@ pub struct BridgeService {
     bridges: Arc<dyn BridgeRepository>,
     /// The port bridges accept links from game machines on.
     tunnel_port: u16,
-    limiter: WakeLimiter,
+    knocks: Knocks,
+    clock: StartClock,
+    /// Servers a player's join started, until they stop or the owner takes over.
+    joined: Mutex<HashSet<String>>,
     /// Set at start: the other modules' services are read through it.
     app: OnceLock<AppHandle>,
     /// Sets are computed and sent one at a time, so an older set never overtakes a newer one.
@@ -38,7 +46,9 @@ impl BridgeService {
         Arc::new_cyclic(|me| Self {
             bridges,
             tunnel_port,
-            limiter: WakeLimiter::default(),
+            knocks: Knocks::default(),
+            clock: StartClock::default(),
+            joined: Mutex::default(),
             app: OnceLock::new(),
             pushing: tokio::sync::Mutex::new(()),
             me: me.clone(),
@@ -68,6 +78,7 @@ impl BridgeService {
     pub async fn forget(&self, server_id: &str, host_id: Option<&str>) -> Result<()> {
         let Some(bridge) = self.bridges.get(server_id).await? else { return Ok(()) };
         self.bridges.delete(server_id).await?;
+        self.owner_decided(server_id);
         self.push_bridges(&bridge.machine_id).await;
         if let Some(host_id) = host_id {
             self.push_tunnels(host_id).await;
@@ -75,7 +86,7 @@ impl BridgeService {
         Ok(())
     }
 
-    /// The server's machine or port changed: its bridge relays somewhere else now.
+    /// The server's machine or port changed, or a release of it ended: its bridge relays somewhere else now.
     pub async fn server_changed(&self, server_id: &str, previous_host: Option<&str>) -> Result<()> {
         let Some(bridge) = self.bridges.get(server_id).await? else { return Ok(()) };
         self.push_bridges(&bridge.machine_id).await;
@@ -84,7 +95,7 @@ impl BridgeService {
         {
             self.push_tunnels(host).await;
         }
-        Ok(())
+        self.settle(server_id).await
     }
 
     fn app(&self) -> Result<&AppHandle> {

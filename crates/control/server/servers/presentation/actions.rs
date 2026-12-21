@@ -13,12 +13,14 @@ use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::bridges::Bridges;
+use crate::bridges::presentation::join;
 use crate::games::Games;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
+use crate::mail::Lang;
 use crate::servers::Servers;
-use crate::servers::application::{AUTO_MACHINE, GeneralDraft, ServerDraft};
+use crate::servers::application::{AUTO_MACHINE, GeneralDraft, ServerDraft, java_properties};
 use crate::servers::domain::{IdlePolicy, Server};
 use crate::storage::Storage;
 
@@ -41,6 +43,10 @@ pub struct CreateServer {
     /// `on` when the owner accepts the Minecraft EULA.
     #[serde(default)]
     pub eula: String,
+    /// `on` to start the server when a player joins, where its machine can wait for them: players then get
+    /// `port`, and the game one behind it.
+    #[serde(default)]
+    pub wake_on_join: String,
     /// Egg variables, as `var.<ENV>` fields.
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
@@ -65,6 +71,12 @@ pub struct UpdateServer {
     /// `on` when the owner accepts the Minecraft EULA.
     #[serde(default)]
     pub eula: String,
+    /// `on` to start the server when a player joins. `wake_shown` is what the form showed, `on` or `off`:
+    /// the switch changes only when the two differ, and never for a client that does not send it.
+    #[serde(default)]
+    pub wake_on_join: String,
+    #[serde(default)]
+    pub wake_shown: String,
 }
 
 /// The game settings form: the egg variables, as `var.<ENV>` fields.
@@ -102,12 +114,16 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
     let actor = current_actor(&ctx)?;
     let owner = owner_for(&ctx, &actor, Some(&input.owner), Capability::ServerCreateDelete).await?;
     let egg = ctx.state::<Games>().catalog.egg(&input.egg).await?.ok_or_else(Error::not_found)?;
+    let bridges = &ctx.state::<Bridges>().service;
+    let public = input.port.trim().parse::<u16>().unwrap_or(0);
+    let waits = input.wake_on_join == "on" && input.idle_after.trim() != "0" && java_properties(&egg).is_some();
+    let behind = if waits { bridges.port_behind(&owner.id, input.machine.trim(), public).await? } else { None };
     let general = GeneralDraft {
         name: input.name,
         image: input.image,
         memory: input.memory,
         machine: input.machine,
-        port: input.port,
+        port: behind.map_or(input.port, |port| port.to_string()),
         idle_after: input.idle_after,
         idle_policy: String::new(),
         eula: input.eula,
@@ -115,6 +131,12 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
     let draft = ServerDraft { general, fields: input.fields };
     let machines = &ctx.state::<Machines>().service;
     let server = ctx.state::<Servers>().service.create(&owner, &egg, draft, machines).await?;
+    if behind.is_some() {
+        // The server is there either way; its owner can turn the switch on again in its settings.
+        if let Err(error) = bridges.wait_on(&server, public, Lang::from_locale(ctx.locale())).await {
+            voltrs::log::warn(&format!("server {}: does not wait for players: {}", server.id, error.message()));
+        }
+    }
     ctx.revalidate_path("/servers");
     Err(redirect(format!("/servers/{}", server.id)))
 }
@@ -149,7 +171,16 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
     let machines = &ctx.state::<Machines>().service;
     let previous_host = server.machine_id.clone();
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
-    ctx.state::<Bridges>().service.server_changed(&server.id, previous_host.as_deref()).await?;
+    let bridges = &ctx.state::<Bridges>().service;
+    if let Err(error) = bridges.follow_server(&server, previous_host.as_deref()).await {
+        // The bridge stays where it is and relays from there.
+        voltrs::log::warn(&format!("server {}: bridge not moved: {}", server.id, error.message()));
+    }
+    bridges.server_changed(&server.id, previous_host.as_deref()).await?;
+    let wakes = input.wake_on_join == "on";
+    if !input.wake_shown.is_empty() && (input.wake_shown == "on") != wakes {
+        join::switch(&ctx, &server, wakes).await?;
+    }
     audit(&ctx, &server, ConsoleEvent::Settings, "general");
     crate::domains::presentation::refresh_later(&ctx, &server.id);
     saved(&ctx, &server)
@@ -203,7 +234,8 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
                         "Only the owner, or someone managing their clouds, can create the machine of this server.",
                     ));
                 }
-                ctx.state::<Lifecycle>().ondemand.wake(&server, &viewer.name).await?;
+                ctx.state::<Lifecycle>().ondemand.wake(&server, &viewer.name, ConsoleEvent::Start).await?;
+                ctx.state::<Bridges>().service.owner_decided(&server.id);
                 ctx.revalidate_path(&format!("/servers/{}", server.id));
                 return Ok(Notice {
                     message: "Creating the machine; the server starts once its backup is restored.".into(),
@@ -221,6 +253,7 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
             ("Killed.", ConsoleEvent::Kill)
         }
     };
+    ctx.state::<Bridges>().service.owner_decided(&server.id);
     service.note(&server, machines, event, &viewer.name);
     ctx.revalidate_path(&format!("/servers/{}", server.id));
     Ok(Notice { message: message.into() })

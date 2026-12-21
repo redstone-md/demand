@@ -70,5 +70,12 @@ export const errorsEn = {
     machineOffline: "The machine is offline: start its agent and try again.",
     domainWaiting: "Waiting for the machine to connect; the records follow its address.",
     domainUnreachable: "The server's address {ip} cannot be reached from the internet.",
+    bridgeElsewhere: "This server has a bridge on another machine; change it under Bridge.",
+    joinNeedsBridge: "Only a server on one of your own machines can wait for players there; use a bridge on an always-on machine.",
+    joinNoPort: "No free port was found on the machine; set one under Bridge.",
+    joinJavaOnly: "Only Minecraft Java servers have this switch; set up a bridge instead.",
+    joinOn: "Players can start the server now.",
+    joinOff: "Players no longer start the server.",
+    joinMachineOffline: "This machine is offline: start its agent first",
   },
 };

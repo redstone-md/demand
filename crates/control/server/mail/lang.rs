@@ -1,8 +1,9 @@
-//! The language of an email: the page language of the request that sends it.
+//! The language of text Demand writes outside its pages: emails, in the page language of the request that
+//! sends them, and what players read on a bridge.
 
 use crate::app::localized;
 
-/// A language Demand writes emails in; anything else gets English.
+/// A language Demand writes in; anything else gets English.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Lang {
     #[default]
@@ -14,6 +15,14 @@ impl Lang {
     /// The language of a volt locale code, such as `ctx.locale()`.
     pub fn from_locale(locale: &str) -> Self {
         if locale == "ru" { Self::Ru } else { Self::En }
+    }
+
+    /// The locale code, as stored and sent to agents.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::Ru => "ru",
+        }
     }
 
     /// A page of the panel in this language, such as `/ru/verify-email`.

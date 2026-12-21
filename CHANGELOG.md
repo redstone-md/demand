@@ -16,6 +16,17 @@ and [Semantic Versioning](https://semver.org/).
   the account whose token or session signs the request. `docs/api.md` covers
   it, the HTTP API behind it and client setup.
 
+- "Start when a player joins", one switch for a Minecraft Java server on your own
+  machine (Settings → Sleep and the overview): the machine answers players on a
+  free port, 25565 first, and starts the server when one joins. On by default for
+  new servers; existing ones stay as they are. See
+  [bridges.md](docs/domains/bridges.md#start-when-a-player-joins).
+- While a server behind a bridge sleeps, starts or saves its world, the
+  multiplayer list shows its own icon, MOTD, version and player limit, and below
+  them its state with a progress bar timed by its last start. Joining tells the
+  same. In English or Russian, set in the Bridge form.
+- The console and the Power tile say when a player's join started the server.
+
 ### Changed
 
 - The overview shows the real state of the account: running servers, players,
@@ -30,6 +41,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A player who joined while the server was stopping, backed up or restored, or
+  within a minute of its last start was told "Starting" and nothing happened.
+  The join is now remembered and the server starts as soon as it can.
 - Long names, hosts and labels no longer push pages wider than the window, on any
   page from 320 px up, in English and Russian.
 - More server messages (offline machine, unreachable domain address, protected

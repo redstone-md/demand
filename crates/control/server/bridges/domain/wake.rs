@@ -44,6 +44,12 @@ impl WakeLimiter {
         last.insert(server_id.to_owned(), now);
         true
     }
+
+    /// Milliseconds until the server may start again.
+    pub fn wait(&self, server_id: &str, now: i64) -> i64 {
+        let last = self.last.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        last.get(server_id).map_or(0, |at| (at + SPACING_MS - now).max(0))
+    }
 }
 
 #[cfg(test)]
@@ -63,6 +69,7 @@ mod tests {
         let limiter = WakeLimiter::default();
         assert!(limiter.allow("a", 1_000));
         assert!(!limiter.allow("a", 1_000 + SPACING_MS - 1));
+        assert_eq!(limiter.wait("a", 11_000), SPACING_MS - 10_000);
         assert!(limiter.allow("b", 1_000), "other servers are limited on their own");
         assert!(limiter.allow("a", 1_000 + SPACING_MS));
     }

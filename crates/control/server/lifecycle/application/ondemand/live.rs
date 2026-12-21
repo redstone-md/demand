@@ -42,6 +42,8 @@ pub struct Live {
     pub app: AppHandle,
     pub owner: User,
     pub actor: String,
+    /// What the console calls that start.
+    pub event: ConsoleEvent,
     /// The owner's placement lock: two wakes must not both count the same free memory on an own machine.
     pub placing: Arc<tokio::sync::Mutex<()>>,
 }
@@ -238,7 +240,7 @@ impl WakeSteps for Live {
     async fn start(&self, server: &Server) -> Result<()> {
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;
         self.servers().start(server, egg.as_ref(), self.machines()).await?;
-        self.servers().note(server, self.machines(), ConsoleEvent::Start, &self.actor);
+        self.servers().note(server, self.machines(), self.event, &self.actor);
         Ok(())
     }
 

@@ -24,6 +24,8 @@ pub enum LineKind {
 #[serde(rename_all = "lowercase")]
 pub enum ConsoleEvent {
     Start,
+    /// A player's join started the server, through its bridge.
+    Join,
     Stop,
     Kill,
     /// Demand stopped the server after it had no players for the minutes in the line's text.

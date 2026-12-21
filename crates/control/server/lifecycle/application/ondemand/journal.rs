@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
 use crate::app::now_ms;
-use crate::lifecycle::domain::{Activity, Cycle, Stage, minutes_left};
+use crate::lifecycle::domain::{Activity, Cycle, DEFAULT_WAKE_MS, Stage};
 
 #[derive(Default)]
 pub struct Journal {
@@ -38,16 +38,15 @@ impl Journal {
         lock(&self.runs).get(server_id).cloned()
     }
 
-    /// Minutes until a wake in flight brings the server up; for a server that would need one, what the
-    /// last wake took. `None` when no wake runs and none is expected.
-    pub fn minutes_left(&self, server_id: &str, expected: bool) -> Option<u32> {
-        let typical = lock(&self.wakes).get(server_id).copied();
-        let now = now_ms();
+    /// How long a wake in flight has run and how long the server's last one took, in milliseconds; for a
+    /// server that would need one, 0 and the same. `None` when no wake runs and none is expected.
+    pub fn wake_times(&self, server_id: &str, expected: bool) -> Option<(i64, i64)> {
+        let typical = lock(&self.wakes).get(server_id).copied().unwrap_or(DEFAULT_WAKE_MS);
         match lock(&self.runs).get(server_id) {
             Some(run) if run.cycle == Cycle::Wake && run.finished_at.is_none() => {
-                Some(minutes_left(run.started_at, typical, now))
+                Some((now_ms() - run.started_at, typical))
             }
-            _ => expected.then(|| minutes_left(now, typical, now)),
+            _ => expected.then_some((0, typical)),
         }
     }
 }

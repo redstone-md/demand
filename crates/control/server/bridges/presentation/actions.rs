@@ -30,6 +30,9 @@ pub struct UpdateServerBridge {
     /// "on" or empty.
     #[serde(default)]
     pub create_machine: String,
+    /// `en` or `ru`; empty keeps the bridge's language.
+    #[serde(default)]
+    pub language: String,
 }
 
 #[action(guard = signed_in)]
@@ -51,6 +54,7 @@ async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Not
         proxy_protocol: input.proxy_protocol == "on",
         create_machine: input.create_machine == "on",
         public_host: input.public_host,
+        language: input.language,
     };
     let bridge = ctx.state::<Bridges>().service.configure(&server, draft).await?;
     audit(&ctx, &server, ConsoleEvent::Settings, "bridge");

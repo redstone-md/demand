@@ -13,6 +13,7 @@ use voltrs::App;
 use crate::app::{Module, Services};
 use crate::machines::Machines;
 use crate::servers::Servers;
+use crate::storage::Storage;
 use application::BridgeService;
 
 /// The bridges services, registered as one piece of state: `ctx.state::<Bridges>()`.
@@ -41,6 +42,9 @@ impl Module for BridgesModule {
             async move {
                 service.attach(app.clone());
                 app.state::<Servers>().service.set_bridges(service.clone());
+                if let Some(storage) = &app.state::<Storage>().service {
+                    storage.set_job_observer(service.clone());
+                }
                 app.state::<Machines>().service.set_agent_observer(service);
                 Ok(())
             }

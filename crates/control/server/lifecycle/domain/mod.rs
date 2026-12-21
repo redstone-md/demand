@@ -5,4 +5,4 @@ mod idle;
 mod ondemand;
 
 pub use idle::{IdleVerdict, current_count, judge};
-pub use ondemand::{Activity, Cycle, Stage, minutes_left};
+pub use ondemand::{Activity, Cycle, DEFAULT_WAKE_MS, Stage};

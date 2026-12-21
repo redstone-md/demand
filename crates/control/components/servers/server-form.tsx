@@ -2,6 +2,7 @@ import {
   createServer,
   updateServer,
   updateServerVariables,
+  type BridgePanel,
   type EggForm,
   type CloudPlan,
   type IdleLimits,
@@ -15,6 +16,7 @@ import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
+import { joinField, joinShown } from "@/components/servers/join-start";
 import { LockedVariables } from "@/components/servers/locked-variables";
 
 interface FormProps {
@@ -26,6 +28,7 @@ interface FormProps {
   /** Automatic placement in the owner's clouds; `null` without cloud accounts. */
   cloud?: CloudPlan | null;
   server?: ServerView;
+  bridge?: BridgePanel;
 }
 
 /** The machine field's value: a machine id, `auto` for the cheapest cloud, or empty. A new server goes to
@@ -37,9 +40,10 @@ function placement({ machines, cloud, server }: FormProps): string {
 }
 
 type Translate = ReturnType<typeof useTranslations<"servers">>;
+type JoinTranslate = ReturnType<typeof useTranslations<"servers.join">>;
 
-function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
-  const { egg, memory, ports, idle, machines, cloud, server } = props;
+function generalGroups(t: Translate, tJoin: JoinTranslate, props: FormProps): FieldGroup[] {
+  const { egg, memory, ports, idle, machines, cloud, server, bridge } = props;
   const choose = egg.images.length > 1;
   const groups: FieldGroup[] = [
     {
@@ -121,7 +125,10 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
           type: "number",
           min: ports.min,
           max: 65535,
-          hint: t("form.portHint", { min: ports.min }),
+          hint:
+            bridge?.joinStart === "on"
+              ? tJoin("gamePortHint", { port: String(bridge.bridge?.port ?? "") })
+              : t("form.portHint", { min: ports.min }),
           defaultValue: String(server?.port ?? ports.default),
         },
       ],
@@ -142,6 +149,7 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
           hint: t("form.idleAfterHint", { max: idle.max }),
           defaultValue: String(server?.idleAfter ?? idle.default),
         },
+        joinField(tJoin, server, bridge),
         // Release needs a backup target, set on the Backups tab once the server exists.
         ...(server
           ? [
@@ -194,10 +202,11 @@ const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.i
 export function NewServerForm(props: Omit<FormProps, "server"> & { owner: string }) {
   const { egg } = props;
   const t = useTranslations("servers");
+  const tJoin = useTranslations("servers.join");
   return (
     <ActionForm
       action={createServer}
-      groups={[...generalGroups(t, props), ...gameGroup(t, egg)]}
+      groups={[...generalGroups(t, tJoin, props), ...gameGroup(t, egg)]}
       hidden={{ egg: egg.id, image: fixedImage(egg), owner: props.owner }}
       submit={t("form.create")}
     >
@@ -211,11 +220,12 @@ export function NewServerForm(props: Omit<FormProps, "server"> & { owner: string
 export function GeneralSettingsForm(props: Required<FormProps>) {
   const { egg, server } = props;
   const t = useTranslations("servers");
+  const tJoin = useTranslations("servers.join");
   return (
     <ActionForm
       action={updateServer}
-      groups={generalGroups(t, props)}
-      hidden={{ id: server.id, image: fixedImage(egg) }}
+      groups={generalGroups(t, tJoin, props)}
+      hidden={{ id: server.id, image: fixedImage(egg), wakeShown: egg.properties ? joinShown(props.bridge) : undefined }}
       submit={t("form.save")}
       note={t("detail.settingsNote")}
     >

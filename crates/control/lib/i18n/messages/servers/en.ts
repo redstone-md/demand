@@ -1,4 +1,5 @@
 import { bridgeEn } from "./bridge.en";
+import { joinEn } from "./join.en";
 import { consoleEn } from "./console.en";
 
 /** English texts of the server pages. */
@@ -115,6 +116,7 @@ export const serversEn = {
   },
   console: consoleEn,
   bridge: bridgeEn,
+  join: joinEn,
   idle: {
     players: "Players",
     online: "{online} online",

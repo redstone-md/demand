@@ -23,6 +23,8 @@ export const bridgeEn = {
   createHint: "For an automatic server without a machine, such as one released when idle: a player's join places it, creates the cheapest cloud machine that fits within your credits, and restores its backup. Each knock spends cloud credits; at most one machine is created at a time, starts are limited to one a minute, and accounts whose entered credits are used up are skipped.",
   publicHost: "Public address",
   publicHostHint: "A host name or IP for players. Empty uses the address the bridge connects from.",
+  language: "Language for players",
+  languageHint: "Players read it in the server list and when they join while the server sleeps or starts.",
   save: "Save bridge",
   address: "Players connect to",
   viaBridge: "through the bridge",

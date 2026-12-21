@@ -17,6 +17,8 @@ pub struct Model {
     pub proxy_protocol: bool,
     pub create_machine: bool,
     pub public_host: Option<String>,
+    pub language: String,
+    pub start_seconds: i32,
     pub updated_at: i64,
 }
 

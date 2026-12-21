@@ -77,20 +77,20 @@ impl MachineService {
         };
         let detail = status.detail.chars().take(MAX_DETAIL).collect();
         let before = self.live.server(id, serial, &status.id, Some(ServerRun { phase, detail }));
-        if before.as_ref().is_none_or(|run| run.phase != phase) {
+        let before = before.map(|run| run.phase);
+        let down = |phase: RunPhase| matches!(phase, RunPhase::Offline | RunPhase::Failed);
+        // Dropped at the end when nobody took one of their own, which puts an idle machine to sleep.
+        let hold = before.filter(|before| down(phase) && !down(*before)).map(|before| {
+            if let Some(observer) = self.stop_observer.get() {
+                observer.stopped(id, &status.id, before, phase, self.hold(id));
+            }
+            self.hold(id)
+        });
+        // After the stop observer, so whoever follows phases already sees that a backup is coming.
+        if before != Some(phase) {
             self.phase_changed(id, &status.id);
         }
-        let Some(before) = before.map(|run| run.phase) else { return };
-        let stopped = matches!(phase, RunPhase::Offline | RunPhase::Failed)
-            && !matches!(before, RunPhase::Offline | RunPhase::Failed);
-        if !stopped {
-            return;
-        }
-        // Dropped here when nobody observes, which puts an idle machine to sleep.
-        let hold = self.hold(id);
-        if let Some(observer) = self.stop_observer.get() {
-            observer.stopped(id, &status.id, before, phase, hold);
-        }
+        drop(hold);
     }
 
     /// Puts a machine that sleeps between sessions to sleep, unless a server runs or something holds it.
