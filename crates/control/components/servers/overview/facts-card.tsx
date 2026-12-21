@@ -9,7 +9,7 @@ import { CrashDialog } from "@/components/servers/overview/crash-dialog";
 import { LastBackup } from "@/components/servers/overview/last-backup";
 import { formatMemory } from "@/components/servers/memory";
 import { isTransitional, runLabel } from "@/components/servers/run-badge";
-import { highlights } from "@/components/servers/variables";
+import { gameVersion } from "@/components/servers/variables";
 
 interface FactsCardProps {
   server: ServerView;
@@ -72,13 +72,13 @@ export function FactsCard({ server, egg, machines, panel, bridge, library, crash
   const can = (capability: ServerView["capabilities"][number]) => server.capabilities.includes(capability);
   const page = (tab: string) => (can("server.settings") ? `/servers/${server.id}/${tab}` : undefined);
   const machine = machines.find((choice) => choice.id === server.machineId)?.name;
-  const [version] = highlights(egg?.variables ?? []);
+  const version = gameVersion(egg?.variables ?? []);
   return (
     <section data-reveal aria-label={t("facts")} className="min-h-0 shrink overflow-y-auto rounded-2xl border bg-card px-5 py-3 @max-4xl:shrink-0 @4xl:flex-1">
       <ul className="grid">
         {version && (
           <Fact icon={Tag} label={t("version")} href={page("game")}>
-            {version.value}
+            {version}
           </Fact>
         )}
         <Fact icon={MemoryStick} label={t("memory")} href={page("settings")}>

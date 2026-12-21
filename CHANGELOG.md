@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 - Personal API tokens for scripts and AI agents (Settings → API tokens). A
@@ -143,6 +145,12 @@ and [Semantic Versioning](https://semver.org/).
   saw the agent at Docker's bridge address and showed players `172.18.0.1` as
   the server's address. To fix an existing agent, set `gateway` in
   `/var/lib/demand-agent/agent.json` to `https://<domain>:8443` and restart it.
+- Errors of files, plugins, players, properties and domains are shown in the
+  page's language.
+- The overview of a game without a version variable showed its port as the
+  version.
+- The console of a server that Demand places by itself asked for a machine to
+  be chosen.
 
 ## [0.1.0-rc.4] - 2026-12-21
 

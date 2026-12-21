@@ -1,7 +1,7 @@
 import { searchPlugins, type CatalogHit } from "@volt/api";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
-import { actionMessage } from "@/components/servers/files/paths";
 
 export interface CatalogFilters {
   query: string;
@@ -15,6 +15,7 @@ const DEBOUNCE_MS = 350;
 
 /** Paged catalog search: the first page on every filter change, the next on demand. */
 export function useCatalogSearch(serverId: string, filters: CatalogFilters) {
+  const actionMessage = useActionMessage();
   const [hits, setHits] = useState<CatalogHit[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);

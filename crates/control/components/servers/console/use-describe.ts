@@ -39,7 +39,9 @@ export function useDescribe() {
         return [t(`event.${entry.event}`), text, serverText(detail.join(": "))].filter(Boolean).join(": ");
       }
       const sentence = t(`event.${entry.event}`, { actor: entry.actor ?? "" });
-      return entry.plain ? `${sentence}: ${entry.plain}` : sentence;
+      // The agent ends a crash with the last line the game printed, which may be none.
+      const detail = entry.plain.replace(/:\s*$/, "");
+      return detail ? `${sentence}: ${detail}` : sentence;
     },
     [t, stages, serverText],
   );

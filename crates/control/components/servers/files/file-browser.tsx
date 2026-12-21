@@ -17,10 +17,11 @@ import { FileBreadcrumbs } from "@/components/servers/files/file-breadcrumbs";
 import { DeleteDialog, NameDialog } from "@/components/servers/files/file-dialogs";
 import { FileEditor } from "@/components/servers/files/file-editor";
 import { FileTable } from "@/components/servers/files/file-table";
-import { actionMessage, joinPath } from "@/components/servers/files/paths";
+import { joinPath } from "@/components/servers/files/paths";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useServerText } from "@/lib/i18n/server-text";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 import { cn } from "@/lib/utils";
 
 interface FileBrowserProps {
@@ -32,6 +33,7 @@ interface FileBrowserProps {
 
 /** The server's files: one folder at a time, with upload, new folder, rename, delete and a text editor. */
 export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowserProps) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("servers.files");
   const serverText = useServerText();
   const [opened, setOpened] = useState<{ path: string; content: string } | null>(null);

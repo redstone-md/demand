@@ -3,13 +3,14 @@ import { useCallback, useRef, useState, type DragEvent } from "react";
 import { useTranslations } from "use-intl";
 
 import { formatBytes } from "@/components/machines/format";
-import { actionMessage } from "@/components/servers/files/paths";
 import { useNotify } from "@/components/servers/plugins/toasts";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 const PROGRESS = "plugin-upload";
 
 /** Uploads jars one by one with one progress toast, and the page-wide drop target that feeds it. */
 export function usePluginUpload(serverId: string, maxUpload: number, onUploaded: () => void) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("plugins.uploads");
   const notify = useNotify();
   const [busy, setBusy] = useState(false);

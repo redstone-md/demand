@@ -4,9 +4,9 @@ import { useState, type KeyboardEvent } from "react";
 import { useTranslations } from "use-intl";
 import { useAction } from "volt-rs/actions";
 
-import { actionMessage } from "@/components/servers/files/paths";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 interface FileEditorProps {
   serverId: string;
@@ -17,6 +17,7 @@ interface FileEditorProps {
 
 /** A text file opened for editing; Save writes it back to the machine, Ctrl+S too. */
 export function FileEditor({ serverId, path, content, onClose }: FileEditorProps) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("servers.files");
   const [text, setText] = useState(content);
   const [stored, setStored] = useState(content);

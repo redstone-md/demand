@@ -8,7 +8,6 @@ import { useRouter } from "volt-rs/navigation";
 import { TileEmpty } from "@/components/app/bento-tile";
 import { previewRecords } from "@/components/domains/records";
 import { FormSection } from "@/components/forms/form-section";
-import { actionMessage } from "@/components/servers/files/paths";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import { useServerText } from "@/lib/i18n/server-text";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 const TONES: Record<DomainStatus, string> = {
   applied: "border-primary/40 text-link",
@@ -25,6 +25,7 @@ const TONES: Record<DomainStatus, string> = {
 
 /** The Domain field of a server's settings: a zone and a name, the records they make, and whether they are applied. */
 export function ServerDomainField({ serverId, panel }: { serverId: string; panel: DomainPanel }) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("domains.field");
   const router = useRouter();
   const id = useId();

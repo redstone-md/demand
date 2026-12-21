@@ -1,10 +1,11 @@
 import { listPlugins, type InstalledView } from "@volt/api";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
-import { actionMessage } from "@/components/servers/files/paths";
 
 /** The server's installed jars, loaded by an action so page reloads do not hash them again. */
 export function useInstalled(serverId: string, enabled: boolean) {
+  const actionMessage = useActionMessage();
   const [view, setView] = useState<InstalledView>();
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(enabled);

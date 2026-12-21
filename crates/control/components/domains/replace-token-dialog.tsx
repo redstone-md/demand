@@ -4,7 +4,6 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from "reac
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
-import { actionMessage } from "@/components/servers/files/paths";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 interface ReplaceTokenDialogProps {
   zone: ZoneView;
@@ -26,6 +26,7 @@ interface ReplaceTokenDialogProps {
 
 /** Swaps a zone's token, such as after it was rolled; the server accepts only a token that reaches the same zone. */
 export function ReplaceTokenDialog({ zone, children }: ReplaceTokenDialogProps) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("domains.replace");
   const router = useRouter();
   const id = useId();
