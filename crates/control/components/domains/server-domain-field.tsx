@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
+import { useServerText } from "@/lib/i18n/server-text";
 
 const TONES: Record<DomainStatus, string> = {
   applied: "border-primary/40 text-link",
@@ -31,6 +32,7 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
   const [zoneId, setZoneId] = useState(current?.zoneId ?? panel.zones[0]?.id ?? "");
   const [name, setName] = useState(current?.name ?? "");
   const [busy, setBusy] = useState<"save" | "remove" | null>(null);
+  const serverText = useServerText();
   const [error, setError] = useState<{ text?: string; name: boolean }>();
   const errorId = `${id}-error`;
   // Zones can arrive or go after a refresh; a picked zone that is gone falls back to a listed one, and the typed name
@@ -71,7 +73,7 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
         </TileEmpty>
       ) : (
         <div className="grid gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 @xl:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor={`${id}-name`}>{t("name")}</Label>
               <Input
@@ -119,7 +121,7 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
               <Badge variant="outline" className={cn(TONES[current.status])}>
                 {t(`status.${current.status}`)}
               </Badge>
-              {current.message && <span className={current.status === "error" ? "text-danger" : "text-muted-foreground"}>{current.message}</span>}
+              {current.message && <span className={current.status === "error" ? "text-danger" : "text-muted-foreground"}>{serverText(current.message)}</span>}
             </div>
           )}
           {error?.text && (

@@ -40,10 +40,22 @@ Page titles in `<title>` stay English: `generateMetadata` gets no locale in volt
 
 ## Layout
 
+Rules that keep every page on one grid:
+
+- A signed-in page starts with `Page` (`components/app/page.tsx`): the shell's full
+  width, the standard header and one gap between blocks. Pages set no width of their own.
+- The shell's content is a container. Blocks inside use container breakpoints (`@xl:`,
+  `@4xl:`), not viewport ones (`sm:`, `lg:`), because the sidebar takes 256 px of the
+  window. `BentoTile` and the fields side of `FormSection` are containers too. Dialogs
+  render outside the shell, so they keep viewport breakpoints.
+- Names, hosts and paths can be one long word. `app/globals.css` wraps text anywhere and
+  caps implicit grid columns; rows that must stay on one line use `min-w-0` and `truncate`.
+- A row of buttons is `flex flex-wrap`; a button's label wraps instead of leaving its card.
+
 | Area | Files | Source |
 |---|---|---|
 | App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx`, `sidebar-capacity.tsx`, `app-breadcrumbs.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar`; the active link is a brand-coloured pill, a Machines shortcut sits above the user. The top bar is opaque with a bottom rule, as tall as the sidebar's logo row, and shows the page as breadcrumbs (shadcn `breadcrumb`, Origin UI layout): the sidebar section with its icon, then the pages below it from `crumbs` in the catalogue; phones show only the last crumb |
-| Overview | `app/(app)/dashboard/page.tsx`, `components/dashboard/*`, `components/app/bento-tile.tsx` | variant 09 "Bento" of the console design canvas; tiles of domains without a module show their set-up step |
+| Overview | `app/(app)/dashboard/page.tsx`, `components/dashboard/*`, `components/app/bento-tile.tsx` | variant 09 "Bento" of the console design canvas; the loader in `server/overview` sums up servers, players, machines, backups and 30-day cloud spend, and a new account sees three set-up steps with done marks |
 | Navigation | `lib/nav.ts` | groups by domain; labels are catalogue keys |
 | Domain pages | `app/(app)/libraries` | shadcn `empty`; loader in `server/console` until its domain module lands |
 | Storage | `app/(app)/storage`, `servers/[id]/backups` | targets as Bento cards; Backups tab polls jobs |

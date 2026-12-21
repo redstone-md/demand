@@ -6,5 +6,9 @@ import { Badge } from "@/components/ui/badge";
 export function OwnerBadge({ owner }: { owner?: string | null }) {
   const t = useTranslations("team");
   if (!owner) return null;
-  return <Badge variant="outline">{t("sharedBy", { owner })}</Badge>;
+  return (
+    <Badge variant="outline" className="min-w-0">
+      <span className="truncate">{t("sharedBy", { owner })}</span>
+    </Badge>
+  );
 }

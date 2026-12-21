@@ -17,7 +17,7 @@ export default function ServerGamePage({ data }: PageProps<"/servers/[id]/game">
   const editable = egg?.variables.some((variable) => variable.editable) ?? false;
   return (
     <ServerShell server={server} egg={egg} tab="game">
-      <div className="rounded-2xl border bg-card p-5 sm:p-6">
+      <div className="rounded-2xl border bg-card p-5 @xl:p-6">
         {!egg ? (
           <TileEmpty>{t("detail.eggGone")}</TileEmpty>
         ) : editable ? (

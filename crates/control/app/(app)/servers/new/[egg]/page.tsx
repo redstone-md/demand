@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
+import { Page } from "@/components/app/page";
 import { BannerHeader } from "@/components/games/banner-header";
 import { NewServerForm } from "@/components/servers/server-form";
 import { OwnerSwitcher } from "@/components/team/owners";
@@ -15,7 +16,7 @@ export default function NewServerFormPage({ data }: PageProps<"/servers/new/[egg
   const t = useTranslations("servers.new");
   const { egg } = data;
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-6">
+    <Page>
       <BannerHeader
         game={{ name: egg.name, seed: egg.id }}
         title={t("formTitle", { game: egg.name })}
@@ -30,11 +31,13 @@ export default function NewServerFormPage({ data }: PageProps<"/servers/new/[egg
         }
       >
         {egg.description && (
-          <p className="line-clamp-2 pb-5 text-sm leading-relaxed text-muted-foreground">{egg.description}</p>
+          <div className="pb-5">
+            <p className="line-clamp-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">{egg.description}</p>
+          </div>
         )}
       </BannerHeader>
       <OwnerSwitcher owners={data.owners} current={data.owner} path={`/servers/new/${encodeURIComponent(egg.id)}`} />
-      <div className="rounded-2xl border bg-card p-5 sm:p-6">
+      <div className="rounded-2xl border bg-card p-5 @xl:p-6">
         <NewServerForm
           key={data.owner}
           owner={data.owner}
@@ -46,6 +49,6 @@ export default function NewServerFormPage({ data }: PageProps<"/servers/new/[egg
           cloud={data.cloud}
         />
       </div>
-    </div>
+    </Page>
   );
 }

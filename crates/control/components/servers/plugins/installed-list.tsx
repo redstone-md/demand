@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { useServerText } from "@/lib/i18n/server-text";
 
 type Filter = "all" | "updates" | "manual" | "disabled";
 
@@ -32,6 +33,7 @@ interface InstalledListProps extends RowActions {
 /** The jars of the content folder with update banner, search, filters and row actions. */
 export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenCatalog, ...actions }: InstalledListProps) {
   const t = useTranslations("plugins.installed");
+  const serverText = useServerText();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const items = view?.items ?? [];
@@ -68,7 +70,7 @@ export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenC
             <TriangleAlert />
           </EmptyMedia>
           <EmptyTitle>{t("loadError")}</EmptyTitle>
-          <EmptyDescription>{error}</EmptyDescription>
+          <EmptyDescription>{error && serverText(error)}</EmptyDescription>
         </EmptyHeader>
       </Empty>
     );
@@ -152,10 +154,10 @@ export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenC
           <TableHeader>
             <TableRow>
               <TableHead className="pl-4">{t("name")}</TableHead>
-              <TableHead className="hidden w-32 sm:table-cell">{t("version")}</TableHead>
-              <TableHead className="w-40">{t("status")}</TableHead>
-              <TableHead className="hidden w-48 lg:table-cell">{t("file")}</TableHead>
-              <TableHead className="hidden w-32 md:table-cell">{t("date")}</TableHead>
+              <TableHead className="hidden w-32 @xl:table-cell">{t("version")}</TableHead>
+              <TableHead className="w-28 @xl:w-40">{t("status")}</TableHead>
+              <TableHead className="hidden w-48 @4xl:table-cell">{t("file")}</TableHead>
+              <TableHead className="hidden w-32 @3xl:table-cell">{t("date")}</TableHead>
               <TableHead className="w-12 pr-4">
                 <span className="sr-only">{t("actions", { name: "" })}</span>
               </TableHead>

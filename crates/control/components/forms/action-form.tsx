@@ -15,7 +15,7 @@ export interface FieldGroup {
   description?: string;
   icon?: LucideIcon;
   fields: Omit<FieldProps, "error">[];
-  /** Two columns from the `sm` breakpoint; one column otherwise. */
+  /** Two columns where the section is wide enough; one column otherwise. */
   columns?: 1 | 2;
 }
 
@@ -26,6 +26,10 @@ interface ActionFormProps<Input, Output> {
   /** Sections of fields, for longer forms; rendered before `fields` and `children`. */
   groups?: FieldGroup[];
   submit: string;
+  /** Two columns for `fields` where the form is wide enough. */
+  columns?: 1 | 2;
+  /** Muted text beside the button of a grouped form, such as when the change applies. */
+  note?: string;
   /** Hidden inputs, such as `next` or a token. */
   hidden?: Record<string, string | undefined>;
   variant?: "default" | "destructive" | "outline";
@@ -46,6 +50,8 @@ export function ActionForm<Input, Output>({
   fields = [],
   groups = [],
   submit,
+  columns = 1,
+  note,
   hidden = {},
   variant = "default",
   block = false,
@@ -115,18 +121,25 @@ export function ActionForm<Input, Output>({
         <div>
           {groups.map((group) => (
             <FormSection key={group.id} title={group.title} description={group.description} icon={group.icon}>
-              <div className={cn("grid items-start gap-4", group.columns === 2 && "sm:grid-cols-2")}>
+              <div className={cn("grid items-start gap-4", group.columns === 2 && "@md:grid-cols-2")}>
                 {group.fields.map(field)}
               </div>
             </FormSection>
           ))}
-          {children}
         </div>
       )}
-      {fields.map(field)}
+      {grouped && children && <div className="grid gap-4 empty:hidden">{children}</div>}
+      {columns === 2 ? (
+        <div className="@container">
+          <div className="grid items-start gap-4 @md:grid-cols-2">{fields.map(field)}</div>
+        </div>
+      ) : (
+        fields.map(field)
+      )}
       {!grouped && children}
       {grouped ? (
         <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
+          {note && <p className="mr-auto text-sm text-muted-foreground">{note}</p>}
           {status}
           {button}
         </div>

@@ -10,7 +10,7 @@ export function LockedVariables({ variables }: { variables: VariableField[] }) {
   const t = useTranslations("servers.sections.locked");
   if (variables.length === 0) return null;
   return (
-    <FormSection title={t("title")} description={t("text")} icon={Lock}>
+    <FormSection title={t("title")} description={t("text")} icon={Lock} className="border-t pt-6 first:pt-6">
       <ValueGrid values={variables.map((v) => ({ id: v.field, label: v.name, value: v.value }))} />
     </FormSection>
   );

@@ -70,11 +70,15 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
                 <PasteDrivePanel drive={drive.kind} owner={pasting.owner} onClose={() => setPasting(null)} />
               )}
               {!drive.enabled && (
-                <p id={hintId} className="text-xs text-muted-foreground">
+                <p id={hintId} className="text-xs leading-relaxed text-muted-foreground">
                   {t("notSetUp")}{" "}
                   {admin && (
-                    <span className="break-all font-mono">
-                      {t("adminHint", { prefix: drive.envPrefix, uri: drive.redirectUri })}
+                    <span>
+                      {t.rich("adminHint", {
+                        prefix: drive.envPrefix,
+                        uri: drive.redirectUri,
+                        code: (chunks) => <code className="font-mono text-foreground/80">{chunks}</code>,
+                      })}
                     </span>
                   )}
                 </p>

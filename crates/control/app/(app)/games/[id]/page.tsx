@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 import Link from "volt-rs/link";
 
+import { Page } from "@/components/app/page";
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
 import { FactList } from "@/components/app/fact-list";
 import { BannerHeader } from "@/components/games/banner-header";
@@ -51,7 +52,7 @@ export default function GamePage({ data }: PageProps<"/games/[id]">) {
     [t("updated"), updated],
   ];
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-6">
+    <Page>
       <BannerHeader
         game={{ name: summary.name, seed: summary.id }}
         title={summary.name}
@@ -72,8 +73,8 @@ export default function GamePage({ data }: PageProps<"/games/[id]">) {
           />
         </div>
       </BannerHeader>
-      <div className="grid items-start gap-3.5 lg:grid-cols-3">
-        <div className="grid gap-3.5 lg:col-span-2">
+      <div className="grid items-start gap-3.5 @4xl:grid-cols-3">
+        <div className="grid gap-3.5 @4xl:col-span-2">
           <BentoTile title={t("variablesTitle")} icon={SlidersHorizontal}>
             {egg.variables.length > 0 ? <VariableList variables={egg.variables} /> : <TileEmpty>{t("noVariables")}</TileEmpty>}
           </BentoTile>
@@ -120,6 +121,6 @@ export default function GamePage({ data }: PageProps<"/games/[id]">) {
           </BentoTile>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

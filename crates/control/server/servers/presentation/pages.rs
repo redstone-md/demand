@@ -4,7 +4,7 @@ use voltrs::prelude::*;
 
 use super::forms::EggForm;
 use super::view::{MachineKind, OnDemandPanel, PlayersView, ServerView};
-use crate::access::domain::Capability;
+use crate::access::domain::{Actor, Capability};
 use crate::access::presentation::owners::{OwnerChoice, OwnerNames, owner_choices, owner_for};
 use crate::app::page_query;
 use crate::auth::domain::User;
@@ -138,25 +138,33 @@ struct PickerFilter {
 #[loader("/servers", guard = signed_in)]
 async fn list(ctx: Ctx) -> Result<ServersPage> {
     let actor = current_actor(&ctx)?;
-    let service = &ctx.state::<Servers>().service;
     let filter: ListFilter = ctx.query().unwrap_or_default();
     let mut page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
-    let mut result = service.list(&actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
-    let pages = result.total.div_ceil(PER_PAGE).max(1);
+    let (mut servers, total) = server_views(&ctx, &actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
+    let pages = total.div_ceil(PER_PAGE).max(1);
     if page > pages {
         page = pages;
-        result = service.list(&actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
+        (servers, _) = server_views(&ctx, &actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
     }
+    Ok(ServersPage { viewer: actor.user, servers, total, page, pages })
+}
+
+/// A page of the servers `actor` may see, newest first, with their state and players, and how many there are.
+pub(crate) async fn server_views(ctx: &Ctx, actor: &Actor, offset: u64, limit: u64) -> Result<(Vec<ServerView>, u64)> {
+    let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
+    let idle = &ctx.state::<Lifecycle>().idle;
+    let result = service.list(actor, offset, limit).await?;
     let mut names = OwnerNames::default();
     let mut servers = Vec::with_capacity(result.servers.len());
     for server in result.servers {
         let run = service.run(&server, machines).await?;
-        let owner = names.of(&ctx, &actor, &server.owner_id).await?;
+        let players = PlayersView::of(&server, machines, idle);
+        let owner = names.of(ctx, actor, &server.owner_id).await?;
         let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
-        servers.push(ServerView::new(server, run, None).for_viewer(owner, capabilities));
+        servers.push(ServerView::new(server, run, players).for_viewer(owner, capabilities));
     }
-    Ok(ServersPage { viewer: actor.user, servers, total: result.total, page, pages })
+    Ok((servers, result.total))
 }
 
 #[loader("/servers/new", guard = signed_in)]

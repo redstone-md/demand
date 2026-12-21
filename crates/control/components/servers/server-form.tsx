@@ -217,12 +217,12 @@ export function GeneralSettingsForm(props: Required<FormProps>) {
       groups={generalGroups(t, props)}
       hidden={{ id: server.id, image: fixedImage(egg) }}
       submit={t("form.save")}
+      note={t("detail.settingsNote")}
     >
       {/* A placed automatic server keeps its machine, so a new quote would not apply. */}
       {props.cloud && !(server.autoPlaced && server.machineId) && (
         <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} />
       )}
-      <p className="text-sm text-muted-foreground">{t("detail.settingsNote")}</p>
     </ActionForm>
   );
 }

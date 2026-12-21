@@ -14,8 +14,8 @@ export function EditorStates({ error, onRetry }: { error?: string; onRetry: () =
       <div className="flex flex-col gap-4" aria-busy="true" aria-label={t("loading")}>
         <Skeleton className="h-9 w-full max-w-md" />
         {[0, 1].map((card) => (
-          <div key={card} className="grid gap-4 rounded-2xl border bg-card p-6 sm:grid-cols-2">
-            <Skeleton className="h-9 w-56 sm:col-span-2" />
+          <div key={card} className="grid gap-4 rounded-2xl border bg-card p-6 @xl:grid-cols-2">
+            <Skeleton className="h-9 w-56 @xl:col-span-2" />
             <Skeleton className="h-16" />
             <Skeleton className="h-16" />
           </div>
@@ -66,25 +66,25 @@ export function SaveBar({ total, saved, restarting, error, invalid, onReset, onS
     );
   }
   return (
-    <div className="sticky bottom-4 z-20 flex flex-col gap-2 rounded-2xl border bg-popover/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:rounded-full sm:py-2 sm:pr-2 sm:pl-5">
+    <div className="sticky bottom-4 z-20 flex flex-col gap-2 rounded-2xl border bg-popover/95 p-3 shadow-lg backdrop-blur @xl:flex-row @xl:items-center @xl:rounded-full @xl:py-2 @xl:pr-2 @xl:pl-5">
       <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
         <TriangleAlert className="size-4 shrink-0 text-chart-4" aria-hidden="true" />
         <span role="status" className="font-medium">{t("unsaved", { count: total })}</span>
         {invalid && <span className="truncate text-danger">{t("fixErrors")}</span>}
       </div>
       {error && (
-        <div className="flex items-center gap-2 text-sm text-danger sm:max-w-sm" role="alert">
+        <div className="flex items-center gap-2 text-sm text-danger @xl:max-w-sm" role="alert">
           <span className="line-clamp-2">{error}</span>
           <Button size="sm" variant="ghost" onClick={onReload}>
             {t("reload")}
           </Button>
         </div>
       )}
-      <div className="flex gap-2">
-        <Button size="sm" variant="ghost" className="flex-1 sm:flex-none" onClick={onReset}>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="ghost" className="flex-1 @xl:flex-none" onClick={onReset}>
           <RotateCcw /> {t("reset")}
         </Button>
-        <Button size="sm" className="flex-1 sm:flex-none sm:rounded-full" onClick={onSave}>
+        <Button size="sm" className="flex-1 @xl:flex-none @xl:rounded-full" onClick={onSave}>
           <Save /> {t("save")}
         </Button>
       </div>

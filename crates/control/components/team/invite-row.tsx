@@ -42,7 +42,7 @@ export function InviteRow({ invite }: { invite: InviteView }) {
 
   return (
     <li className="grid gap-3 py-4 first:pt-0 last:pb-0">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center">
         <div className="min-w-0 flex-1 space-y-1">
           <p className="truncate font-medium">{invite.email}</p>
           <RightsSummary rights={invite.rights} />
@@ -50,7 +50,7 @@ export function InviteRow({ invite }: { invite: InviteView }) {
             {expired ? t("pending.expired") : t("pending.expires", { date })}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"

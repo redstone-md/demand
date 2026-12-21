@@ -26,6 +26,8 @@ const WORDS: Record<string, CrumbLabel> = {
   console: "console",
   files: "files",
   properties: "properties",
+  plugins: "plugins",
+  backups: "backups",
 };
 
 /** What an id segment stands for, by the section it is under. */

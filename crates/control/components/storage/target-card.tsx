@@ -79,7 +79,7 @@ export function TargetCard({ target }: { target: TargetView }) {
       <RecoveryKitLink href={`/api/storage/${encodeURIComponent(target.id)}/recovery-kit`} id={`target-${target.id}`} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-4">
         <span className="text-xs text-muted-foreground">{t("added", { date: added })}</span>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={check} disabled={checking}>
             {checking ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlugZap />}
             {checking ? t("checking") : t("check")}

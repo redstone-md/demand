@@ -2,4 +2,4 @@
 
 mod actions;
 mod pages;
-mod view;
+pub(crate) mod view;

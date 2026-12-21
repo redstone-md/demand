@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { BookOpen } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -23,8 +23,7 @@ export function DomainEmptyPage({ namespace, icon: Icon, doc }: DomainEmptyPageP
   const t = useTranslations(namespace);
   const common = useTranslations("common");
   return (
-    <>
-      <PageHeader title={t("title")} description={t("lead")} />
+    <Page title={t("title")} description={t("lead")}>
       <Empty className="border border-dashed">
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -43,6 +42,6 @@ export function DomainEmptyPage({ namespace, icon: Icon, doc }: DomainEmptyPageP
           </Button>
         </EmptyContent>
       </Empty>
-    </>
+    </Page>
   );
 }

@@ -78,7 +78,7 @@ export function HistoryChart({ title, points, range, locale, pick, max, format, 
           </span>
         )}
       </figcaption>
-      <ChartContainer config={config} className="aspect-auto h-40 w-full">
+      <ChartContainer config={config} className="aspect-auto h-40 w-full overflow-hidden">
         <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} />
           <XAxis

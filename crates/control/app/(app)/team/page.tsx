@@ -3,7 +3,7 @@ import { MailPlus, UsersRound, UserRoundPlus } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { BentoTile } from "@/components/app/bento-tile";
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { InviteForm } from "@/components/team/invite-form";
 import { InviteRow } from "@/components/team/invite-row";
 import { MemberRow } from "@/components/team/member-row";
@@ -15,11 +15,10 @@ export const metadata = { title: "Team" };
 export default function TeamPage({ data }: PageProps<"/team">) {
   const t = useTranslations("team");
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader title={t("title")} description={t("lead")} />
+    <Page title={t("title")} description={t("lead")}>
       <OwnerSwitcher owners={data.teams} current={data.owner.id} path="/team" />
-      <div className="grid items-start gap-3.5 lg:grid-cols-5">
-        <div className="grid gap-3.5 lg:col-span-3">
+      <div className="grid items-start gap-3.5 @4xl:grid-cols-5">
+        <div className="grid gap-3.5 @4xl:col-span-3">
           <BentoTile title={t("members.title")} icon={UsersRound}>
             {data.members.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("members.empty")}</p>
@@ -48,7 +47,7 @@ export default function TeamPage({ data }: PageProps<"/team">) {
             )}
           </BentoTile>
         </div>
-        <BentoTile title={t("invite.title")} icon={UserRoundPlus} tone="hero" className="lg:col-span-2">
+        <BentoTile title={t("invite.title")} icon={UserRoundPlus} tone="hero" className="@4xl:col-span-2">
           <p className="text-sm text-muted-foreground">{t("invite.text")}</p>
           <InviteForm
             key={data.owner.id}
@@ -58,6 +57,6 @@ export default function TeamPage({ data }: PageProps<"/team">) {
           />
         </BentoTile>
       </div>
-    </div>
+    </Page>
   );
 }

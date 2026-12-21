@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 import Link from "volt-rs/link";
 
+import { Page } from "@/components/app/page";
 import { BentoTile } from "@/components/app/bento-tile";
 import { DetailList } from "@/components/app/detail-list";
 import { InstanceActions } from "@/components/clouds/instance-actions";
@@ -48,8 +49,8 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
       ? machines("lastSeen", { time: formatMoment(machine.lastSeenAt, locale) })
       : machines("neverConnected");
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-3.5">
-      <section className="flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-5 sm:p-6">
+    <Page>
+      <section className="flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-5 @xl:p-6">
         <OsIcon distribution={facts.distribution} os={facts.os} size="lg" />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -61,9 +62,9 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
             {connected ? [facts.hostname, facts.os, facts.arch].filter(Boolean).join(" · ") : machines("waiting")}
           </p>
         </div>
-        <Button asChild variant="outline" className="max-sm:size-9 max-sm:px-0">
+        <Button asChild variant="outline" className="@max-xl:size-9 @max-xl:px-0">
           <Link href="/machines">
-            <ArrowLeft /> <span className="max-sm:sr-only">{t("back")}</span>
+            <ArrowLeft /> <span className="@max-xl:sr-only">{t("back")}</span>
           </Link>
         </Button>
       </section>
@@ -75,7 +76,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 @4xl:grid-cols-4">
         <MetricTile
           label={t("cpu")}
           icon={Cpu}
@@ -107,9 +108,9 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
 
       <HistorySection machineId={machine.id} facts={facts} range={data.range} points={data.history} />
 
-      <div className="grid gap-3.5 lg:grid-cols-3">
-        <ProcessList processes={machine.processes} className="lg:row-span-2" />
-        <BentoTile title={t("system")} icon={Info} className="lg:col-span-2">
+      <div className="grid gap-3.5 @4xl:grid-cols-3">
+        <ProcessList processes={machine.processes} className="@4xl:row-span-2" />
+        <BentoTile title={t("system")} icon={Info} className="@4xl:col-span-2">
           <DetailList
             details={[
               { id: "hostname", label: t("hostname"), value: facts.hostname },
@@ -128,7 +129,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
             ]}
           />
         </BentoTile>
-        <BentoTile title={t("agentTile")} icon={Bot} className="lg:col-span-2">
+        <BentoTile title={t("agentTile")} icon={Bot} className="@4xl:col-span-2">
           <DetailList
             details={[
               { id: "connection", label: t("connection"), value: seen },
@@ -151,12 +152,12 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
       )}
 
       {!data.cloud && (
-        <div className="rounded-2xl border bg-card p-5 sm:p-6">
+        <div className="rounded-2xl border bg-card p-5 @xl:p-6">
           <PlacementForm machine={machine} />
         </div>
       )}
 
-      <div className="rounded-2xl border border-destructive/40 bg-card p-5 sm:p-6">
+      <div className="rounded-2xl border border-destructive/40 bg-card p-5 @xl:p-6">
         <FormSection title={t("dangerTitle")} description={t("dangerText")} icon={TriangleAlert}>
           <Form action={removeMachine} className="flex flex-wrap items-center justify-between gap-4">
             <input type="hidden" name="id" value={machine.id} />
@@ -167,6 +168,6 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
           </Form>
         </FormSection>
       </div>
-    </div>
+    </Page>
   );
 }

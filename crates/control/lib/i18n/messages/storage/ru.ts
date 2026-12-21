@@ -51,7 +51,7 @@ export const storageRu: typeof storageEn = {
         malformed: "Это не адрес той страницы. Скопируйте адрес из адресной строки целиком.",
       },
     },
-    adminHint: "Задайте {prefix}_CLIENT_ID и {prefix}_CLIENT_SECRET и укажите {uri} как redirect URI.",
+    adminHint: "Задайте <code>{prefix}_CLIENT_ID</code> и <code>{prefix}_CLIENT_SECRET</code> и укажите <code>{uri}</code> как redirect URI.",
   },
   added: "Добавлено {date}",
   check: "Проверить",

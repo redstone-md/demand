@@ -26,7 +26,7 @@ export function ConsoleHeader(props: ConsoleHeaderProps) {
   const t = useTranslations("servers.console");
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-console-foreground/10 px-4 py-3 font-sans">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
         <TerminalSquare className="size-4 text-console-foreground/60" aria-hidden="true" />
         <h2 className="text-sm font-semibold text-console-foreground">{t("title")}</h2>
         <span className="text-xs text-console-foreground/55 tabular-nums">{t("lines", { count })}</span>
@@ -37,8 +37,8 @@ export function ConsoleHeader(props: ConsoleHeaderProps) {
           </span>
         )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
-        <label className="relative flex min-w-40 flex-1 items-center sm:max-w-64">
+      <div className="flex min-w-0 grow basis-full flex-wrap items-center justify-between gap-2 @3xl:basis-0 @3xl:justify-end">
+        <label className="relative flex min-w-40 flex-1 items-center @max-md:basis-full @3xl:max-w-64">
           <Search className="pointer-events-none absolute left-2.5 size-3.5 text-console-foreground/50" aria-hidden="true" />
           <span className="sr-only">{t("search")}</span>
           <input
@@ -76,7 +76,7 @@ export function ConsoleHeader(props: ConsoleHeaderProps) {
           className="border-console-foreground/10 bg-transparent text-console-foreground hover:bg-console-foreground/10"
         >
           <Download aria-hidden="true" />
-          <span className="max-sm:sr-only">{t("download")}</span>
+          <span className="@max-xl:sr-only">{t("download")}</span>
         </Button>
       </div>
     </header>

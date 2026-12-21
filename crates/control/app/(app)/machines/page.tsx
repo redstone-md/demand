@@ -3,7 +3,7 @@ import { Plus, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { MachineCard } from "@/components/machines/machine-card";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
 import { PendingTokens } from "@/components/machines/pending-tokens";
@@ -25,8 +25,7 @@ export default function MachinesPage({ data }: PageProps<"/machines">) {
   );
   const empty = data.machines.length === 0;
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("lead")} actions={empty ? undefined : add} />
+    <Page title={t("title")} description={t("lead")} actions={empty ? undefined : add}>
       {empty ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
@@ -39,13 +38,13 @@ export default function MachinesPage({ data }: PageProps<"/machines">) {
           <EmptyContent>{add}</EmptyContent>
         </Empty>
       ) : (
-        <ul className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3">
           {data.machines.map((machine) => (
             <MachineCard key={machine.id} machine={machine} />
           ))}
         </ul>
       )}
       {data.tokens.length > 0 && <PendingTokens tokens={data.tokens} />}
-    </div>
+    </Page>
   );
 }

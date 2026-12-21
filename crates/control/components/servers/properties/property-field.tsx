@@ -77,17 +77,17 @@ export function PropertyField({ field, value, changed, onChange, managed, warnin
     }
     case "seed":
       input = (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Input {...control} value={value} onChange={(event) => onChange(event.target.value)} className="font-mono" placeholder={t("seedRandom")} />
           <Button type="button" variant="outline" onClick={() => onChange(randomSeed())} disabled={managed}>
-            <Dices /> <span className="max-sm:sr-only">{t("random")}</span>
+            <Dices /> <span className="@max-xl:sr-only">{t("random")}</span>
           </Button>
         </div>
       );
       break;
     case "secret":
       input = (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Input
             {...control}
             type={revealed ? "text" : "password"}
@@ -122,11 +122,11 @@ export function PropertyField({ field, value, changed, onChange, managed, warnin
       {changed && (
         <span className="rounded-full bg-primary/15 px-1.5 text-[0.6875rem] font-medium text-link">{t("changed")}</span>
       )}
-      <code className="ml-auto hidden truncate font-mono text-[0.6875rem] text-muted-foreground sm:block">{field.key}</code>
+      <code className="ml-auto hidden truncate font-mono text-[0.6875rem] text-muted-foreground @xl:block">{field.key}</code>
     </div>
   );
   return (
-    <div className={cn("grid content-start gap-2", field.wide && "sm:col-span-2")}>
+    <div className={cn("grid content-start gap-2", field.wide && "@xl:col-span-2")}>
       {field.kind === "switch" ? (
         <div className="flex items-center justify-between gap-4 rounded-lg border bg-background/40 px-3 py-2.5">
           {label}

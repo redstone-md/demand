@@ -36,8 +36,8 @@ export function FileTable({ serverId, folder, entries, onOpen, onRename, onDelet
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className="pl-4">{t("name")}</TableHead>
-          <TableHead className="w-28 text-right">{t("size")}</TableHead>
-          <TableHead className="hidden w-56 md:table-cell">{t("modified")}</TableHead>
+          <TableHead className="w-20 text-right @xl:w-28">{t("size")}</TableHead>
+          <TableHead className="hidden w-56 @3xl:table-cell">{t("modified")}</TableHead>
           <TableHead className="w-12 pr-4">
             <span className="sr-only">{t("actions", { name: "" })}</span>
           </TableHead>
@@ -86,7 +86,7 @@ export function FileTable({ serverId, folder, entries, onOpen, onRename, onDelet
               <TableCell className="text-right text-muted-foreground tabular-nums">
                 {entry.kind === "file" ? formatBytes(entry.size) : "—"}
               </TableCell>
-              <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">
+              <TableCell className="hidden text-muted-foreground tabular-nums @3xl:table-cell">
                 {entry.modified ? formatMoment(entry.modified, locale) : "—"}
               </TableCell>
               <TableCell className="pr-4 text-right">

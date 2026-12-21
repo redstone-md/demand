@@ -8,10 +8,12 @@ import { InstanceBadge } from "@/components/clouds/instance-badge";
 import { InstanceDetails } from "@/components/clouds/instance-details";
 import { Button } from "@/components/ui/button";
 import { OwnerBadge } from "@/components/team/owner-badge";
+import { useServerText } from "@/lib/i18n/server-text";
 
 /** One cloud machine on the Clouds page: its state, where it runs and its power controls. */
 export function CloudMachineCard({ machine }: { machine: CloudMachineView }) {
   const t = useTranslations("clouds.machine");
+  const serverText = useServerText();
   return (
     <li className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-5">
       <div className="flex items-start gap-3">
@@ -27,7 +29,7 @@ export function CloudMachineCard({ machine }: { machine: CloudMachineView }) {
           <OwnerBadge owner={machine.owner} />
         </div>
       </div>
-      {machine.error && <p className="text-sm text-muted-foreground">{t("unknownState", { error: machine.error })}</p>}
+      {machine.error && <p className="text-sm text-muted-foreground">{t("unknownState", { error: serverText(machine.error) })}</p>}
       <InstanceDetails machine={machine} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         {machine.enrolled ? (

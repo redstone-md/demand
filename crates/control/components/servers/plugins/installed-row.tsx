@@ -42,21 +42,21 @@ export function InstalledRow({ item, actions }: { item: InstalledItem; actions: 
           </div>
         </div>
       </TableCell>
-      <TableCell className="hidden font-mono text-xs sm:table-cell">{item.version?.number ?? "—"}</TableCell>
+      <TableCell className="hidden font-mono text-xs @xl:table-cell">{item.version?.number ?? "—"}</TableCell>
       <TableCell>
         <Status item={item} />
       </TableCell>
-      <TableCell className="hidden max-w-48 truncate font-mono text-xs text-muted-foreground lg:table-cell" title={item.fileName}>
+      <TableCell className="hidden max-w-48 truncate font-mono text-xs text-muted-foreground @4xl:table-cell" title={item.fileName}>
         {item.fileName}
         <span className="block font-sans">{formatBytes(item.size)}</span>
       </TableCell>
-      <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">
+      <TableCell className="hidden text-muted-foreground tabular-nums @3xl:table-cell">
         {item.modified ? shortDate(item.modified, locale) : "—"}
       </TableCell>
       <TableCell className="pr-4 text-right">
         <div className="flex items-center justify-end gap-1">
           {item.update && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => actions.onUpdate(item)} className="hidden sm:inline-flex">
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => actions.onUpdate(item)} className="hidden @xl:inline-flex">
               <ArrowUpCircle /> {t("update")}
             </Button>
           )}

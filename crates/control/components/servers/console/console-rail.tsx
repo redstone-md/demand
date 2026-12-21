@@ -56,7 +56,7 @@ export function ConsoleRail(props: ConsoleRailProps) {
   const share = buffered / limit;
 
   return (
-    <aside aria-label={t("label")} className="grid content-start gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
+    <aside aria-label={t("label")} className="grid content-start gap-3 @max-4xl:grid-cols-2 @max-xl:grid-cols-1">
       <RailCard
         icon={Globe}
         label={t("address")}

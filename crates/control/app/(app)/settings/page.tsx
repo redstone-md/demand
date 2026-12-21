@@ -1,7 +1,8 @@
 import { changePassword, deleteAccount, updateProfile, type PageProps } from "@volt/api";
+import { KeyRound, Link2, Lock, MonitorSmartphone, TriangleAlert, UserRound } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { ServerError } from "@/components/app/server-error";
 import { ActionForm } from "@/components/forms/action-form";
 import { ApiTokens } from "@/components/settings/api-tokens";
@@ -16,11 +17,10 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
   const { viewer } = data;
   const error = typeof searchParams.error === "string" ? searchParams.error : undefined;
   return (
-    <>
-      <PageHeader title={t("title")} description={t("lead")} />
-      <ServerError message={error} className="mb-6" />
-      <div className="grid grid-cols-1 gap-6">
-        <SettingsSection title={t("profile.title")} description={t("profile.text")}>
+    <Page title={t("title")} description={t("lead")}>
+      <ServerError message={error} />
+      <div className="grid gap-3.5">
+        <SettingsSection icon={UserRound} title={t("profile.title")} description={t("profile.text")}>
           <ActionForm
             action={updateProfile}
             fields={[
@@ -31,6 +31,7 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           />
         </SettingsSection>
         <SettingsSection
+          icon={Lock}
           title={t("password.title")}
           description={data.hasPassword ? t("password.change") : t("password.add")}
         >
@@ -45,16 +46,16 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
             submit={data.hasPassword ? t("password.submitChange") : t("password.submitSet")}
           />
         </SettingsSection>
-        <SettingsSection title={t("providers.title")} description={t("providers.text")}>
+        <SettingsSection icon={Link2} title={t("providers.title")} description={t("providers.text")}>
           <LinkedAccounts providers={data.providers} linked={data.linked} />
         </SettingsSection>
-        <SettingsSection title={t("devices.title")} description={t("devices.text")}>
+        <SettingsSection icon={MonitorSmartphone} title={t("devices.title")} description={t("devices.text")}>
           <SessionsList sessions={data.sessions} current={data.currentSession} />
         </SettingsSection>
-        <SettingsSection title={t("apiTokens.title")} description={t("apiTokens.text")}>
+        <SettingsSection icon={KeyRound} title={t("apiTokens.title")} description={t("apiTokens.text")}>
           <ApiTokens tokens={data.tokens} />
         </SettingsSection>
-        <SettingsSection danger title={t("delete.title")} description={t("delete.text")}>
+        <SettingsSection danger icon={TriangleAlert} title={t("delete.title")} description={t("delete.text")}>
           <ActionForm
             action={deleteAccount}
             variant="destructive"
@@ -63,6 +64,6 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           />
         </SettingsSection>
       </div>
-    </>
+    </Page>
   );
 }

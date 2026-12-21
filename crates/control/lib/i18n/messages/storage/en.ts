@@ -49,7 +49,7 @@ export const storageEn = {
         malformed: "This is not the address of that page. Copy the whole address from the address bar.",
       },
     },
-    adminHint: "Set {prefix}_CLIENT_ID and {prefix}_CLIENT_SECRET, and register {uri} as the redirect URI.",
+    adminHint: "Set <code>{prefix}_CLIENT_ID</code> and <code>{prefix}_CLIENT_SECRET</code>, and register <code>{uri}</code> as the redirect URI.",
   },
   added: "Added {date}",
   check: "Test",

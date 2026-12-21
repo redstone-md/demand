@@ -17,7 +17,7 @@ export function AddTargetTile({ owners }: { owners: OwnerChoice[] }) {
   return (
     <BentoTile title={t("title")} icon={Plus}>
       <Tabs defaultValue="s3" className="gap-4">
-        <TabsList aria-label={t("kinds")} className="w-full">
+        <TabsList aria-label={t("kinds")} className="w-full @max-sm:[&_svg]:hidden @max-2xs:[&_button]:px-1 @max-2xs:[&_button]:text-xs">
           <TabsTrigger value="s3">
             <Cloud aria-hidden="true" /> {kinds("s3")}
           </TabsTrigger>
@@ -29,6 +29,7 @@ export function AddTargetTile({ owners }: { owners: OwnerChoice[] }) {
           <ActionForm
             action={addStorageTarget}
             submit={t("submit")}
+            columns={2}
             hidden={{ kind: "s3" }}
             fields={[
               ...owner,
@@ -46,6 +47,7 @@ export function AddTargetTile({ owners }: { owners: OwnerChoice[] }) {
           <ActionForm
             action={addStorageTarget}
             submit={t("submit")}
+            columns={2}
             hidden={{ kind: "local" }}
             fields={[...owner, name, { name: "path", label: t("path"), hint: t("pathHint"), defaultValue: "/var/backups/demand" }]}
           />

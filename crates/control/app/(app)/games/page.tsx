@@ -2,7 +2,7 @@ import type { PageProps } from "@volt/api";
 import { Gamepad2, Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { Pager } from "@/components/app/pager";
 import { EggCard } from "@/components/games/egg-card";
 import { ImportPanel } from "@/components/games/import-panel";
@@ -18,12 +18,11 @@ export default function GamesPage({ data }: PageProps<"/games">) {
   const t = useTranslations("games");
   const pageHref = (page: number) => `/games?${new URLSearchParams({ q: data.query, page: String(page) })}`;
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t("title")}
-        description={t("lead")}
-        actions={<Badge variant="secondary">{t("count", { count: data.total })}</Badge>}
-      />
+    <Page
+      title={t("title")}
+      description={t("lead")}
+      actions={<Badge variant="secondary">{t("count", { count: data.total })}</Badge>}
+    >
       {data.canManage && <ImportPanel />}
       <form method="get" role="search" className="flex max-w-md gap-2">
         <Input name="q" defaultValue={data.query} placeholder={t("search")} aria-label={t("search")} />
@@ -32,7 +31,7 @@ export default function GamesPage({ data }: PageProps<"/games">) {
         </Button>
       </form>
       {data.eggs.length > 0 ? (
-        <ul className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3">
           {data.eggs.map((egg) => (
             <EggCard key={egg.id} egg={egg} canManage={data.canManage} />
           ))}
@@ -49,6 +48,6 @@ export default function GamesPage({ data }: PageProps<"/games">) {
         </Empty>
       )}
       <Pager page={data.page} pages={data.pages} href={pageHref} />
-    </div>
+    </Page>
   );
 }

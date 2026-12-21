@@ -23,7 +23,7 @@ export function SnapshotTable({ snapshots, canRestore, onRestore }: SnapshotTabl
       <TableHeader>
         <TableRow>
           <TableHead>{t("time")}</TableHead>
-          <TableHead className="hidden text-right sm:table-cell">{t("files")}</TableHead>
+          <TableHead className="hidden text-right @xl:table-cell">{t("files")}</TableHead>
           <TableHead className="text-right">{t("size")}</TableHead>
           <TableHead>
             <span className="sr-only">{t("restore")}</span>
@@ -40,7 +40,7 @@ export function SnapshotTable({ snapshots, canRestore, onRestore }: SnapshotTabl
               </div>
               <span className="font-mono text-xs text-muted-foreground">{snapshot.id.slice(0, 8)}</span>
             </TableCell>
-            <TableCell className="hidden text-right tabular-nums sm:table-cell">{snapshot.files.toLocaleString(locale)}</TableCell>
+            <TableCell className="hidden text-right tabular-nums @xl:table-cell">{snapshot.files.toLocaleString(locale)}</TableCell>
             <TableCell className="text-right tabular-nums">{formatBytes(snapshot.bytes)}</TableCell>
             <TableCell className="text-right">
               <Button size="sm" variant="outline" disabled={!canRestore} onClick={() => onRestore(snapshot)}

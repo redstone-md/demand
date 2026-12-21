@@ -28,7 +28,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
   const variables = (egg?.variables ?? []).slice(0, VISIBLE_VARIABLES);
   return (
     <ServerShell server={server} egg={egg} tab="overview">
-      <div className="grid items-start gap-3.5 lg:grid-cols-3">
+      <div className="grid items-start gap-3.5 @4xl:grid-cols-3">
         <PowerTile server={server} machines={data.machines} connect={data.domain?.connect ?? (data.bridge.address ? joined(data.bridge.address) : null)} />
         <BentoTile title={t("details")} icon={Info}>
           <dl className="grid gap-2.5 text-sm">
@@ -57,11 +57,11 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
               ? { href: `/servers/${server.id}/game`, label: t("edit") }
               : undefined
           }
-          className="lg:col-span-3"
+          className="@4xl:col-span-3"
         >
           {variables.length > 0 ? (
             <ValueGrid
-              className="xl:grid-cols-4"
+              className="@5xl:grid-cols-4"
               values={variables.map((v) => ({ id: v.field, label: v.name, value: v.value }))}
             />
           ) : (

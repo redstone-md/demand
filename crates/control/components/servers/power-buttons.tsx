@@ -15,16 +15,16 @@ export function PowerButtons({ server }: { server: Pick<ServerView, "id" | "mach
   if (label === "noMachine" || label === "machineOffline" || !server.capabilities.includes("server.power")) return null;
   const running = label === "online" || isTransitional(label);
   const button = (action: Power, icon: ReactNode, text: string, variant: "default" | "outline", className = "") => (
-    <Form key={action} action={powerServer} className="max-sm:flex-1">
+    <Form key={action} action={powerServer} className="@max-xl:flex-1">
       <input type="hidden" name="id" value={server.id} />
       <input type="hidden" name="action" value={action} />
-      <Button type="submit" variant={variant} className={`max-sm:w-full ${className}`}>
+      <Button type="submit" variant={variant} className={`@max-xl:w-full ${className}`}>
         {icon} {text}
       </Button>
     </Form>
   );
   return (
-    <div className="flex flex-wrap gap-2 max-sm:w-full">
+    <div className="flex flex-wrap gap-2 @max-xl:w-full">
       {running
         ? [
             label !== "stopping" && button("stop", <Square />, t("stop"), "default"),

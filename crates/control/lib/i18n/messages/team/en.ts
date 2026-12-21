@@ -46,7 +46,7 @@ export const teamEn = {
   },
   members: {
     title: "Members",
-    empty: "Nobody yet. Invite someone above.",
+    empty: "Nobody yet. Invite someone with a link.",
     lastSeen: "Last seen {date}",
     never: "Not seen yet",
     edit: "Edit access",

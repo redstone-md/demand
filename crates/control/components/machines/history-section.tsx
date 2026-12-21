@@ -24,27 +24,29 @@ export function HistorySection({ machineId, facts, range, points }: HistorySecti
   const labels = { average: t("average"), peak: t("peak"), latest: t("latest") };
   const percent = (value: number) => `${Math.round(value)}%`;
   const shared = { points, range, locale, labels };
+  const periods = (
+    <nav aria-label={t("rangeLabel")} className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg border bg-muted/40 p-1 text-sm">
+      {RANGES.map((value) => (
+        <Link
+          key={value}
+          href={`/machines/${machineId}?range=${value}`}
+          aria-current={value === range ? "page" : undefined}
+          className={cn(
+            "rounded-md px-2.5 py-1 font-medium tabular-nums transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+            value === range ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {t(`ranges.${value}`)}
+        </Link>
+      ))}
+    </nav>
+  );
   return (
-    <BentoTile title={t("history")} icon={ChartLine}>
-      <nav aria-label={t("rangeLabel")} className="-mt-1 flex w-fit gap-1 rounded-lg border bg-muted/40 p-1 text-sm">
-        {RANGES.map((value) => (
-          <Link
-            key={value}
-            href={`/machines/${machineId}?range=${value}`}
-            aria-current={value === range ? "page" : undefined}
-            className={cn(
-              "rounded-md px-2.5 py-1 font-medium tabular-nums transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-              value === range ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t(`ranges.${value}`)}
-          </Link>
-        ))}
-      </nav>
+    <BentoTile title={t("history")} icon={ChartLine} controls={periods}>
       {points.length === 0 ? (
         <TileEmpty>{t("historyEmpty")}</TileEmpty>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-x-8 gap-y-6 @4xl:grid-cols-3">
           <HistoryChart
             {...shared}
             title={t("cpu")}
