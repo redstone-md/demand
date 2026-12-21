@@ -8,5 +8,6 @@ mod forms;
 pub(crate) mod list;
 pub(crate) mod pages;
 mod players;
+mod power;
 mod properties;
 pub(crate) mod view;

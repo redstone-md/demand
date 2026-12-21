@@ -134,7 +134,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
               : t("form.portHint", { min: ports.min }),
           defaultValue: String(server?.port ?? ports.default),
         },
-        ...(cloud?.quotes.length || server?.autoPlaced
+        ...(cloud?.quotes.length || server?.autoSpot
           ? [
               {
                 name: "market",
