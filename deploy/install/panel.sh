@@ -9,7 +9,6 @@
 set -eu
 
 RAW_URL=https://raw.githubusercontent.com/redstone-md/demand
-AGENT_GATEWAY=https://127.0.0.1:8443
 
 domain=
 dir=/opt/demand
@@ -169,5 +168,5 @@ else
 fi
 if [ "$with_agent" = 1 ]; then
     say "to run games here: sign up, open Machines -> Add machine and run"
-    say "  sh $dir/agent.sh${agent_version:+ $agent_version} --join $AGENT_GATEWAY <token from the join command>"
+    say "  sh $dir/agent.sh${agent_version:+ $agent_version} --join https://$domain:8443 <token from the join command>"
 fi

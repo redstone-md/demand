@@ -5,6 +5,14 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `panel.sh --with-agent` tells you to enrol the local agent through the
+  panel's public name instead of `127.0.0.1`. Through the loopback the gateway
+  saw the agent at Docker's bridge address and showed players `172.18.0.1` as
+  the server's address. To fix an existing agent, set `gateway` in
+  `/var/lib/demand-agent/agent.json` to `https://<domain>:8443` and restart it.
+
 ## [0.1.0-rc.4] - 2026-12-21
 
 ### Fixed
