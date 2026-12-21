@@ -6,6 +6,7 @@ use voltrs::{Error, Result};
 use super::BridgeService;
 use crate::app::now;
 use crate::bridges::domain::{Bridge, BridgeTransport, DEFAULT_LINKS, MAX_LINKS};
+use crate::mail::Lang;
 use crate::servers::application::MIN_PORT;
 use crate::servers::domain::Server;
 
@@ -13,6 +14,7 @@ use crate::servers::domain::Server;
 const MAX_HOST: usize = 253;
 
 /// What the bridge form sends, as text. An empty machine turns the bridge off.
+#[derive(Default)]
 pub struct BridgeDraft {
     pub machine: String,
     pub port: String,
@@ -23,6 +25,21 @@ pub struct BridgeDraft {
     /// A knock on a server without a machine may create one.
     pub create_machine: bool,
     pub public_host: String,
+    /// `en` or `ru`; empty keeps the bridge's language.
+    pub language: String,
+}
+
+impl BridgeDraft {
+    /// A plain bridge for a Minecraft server on `machine_id`.
+    pub fn on(machine_id: &str, port: u16, language: Lang) -> Self {
+        Self {
+            machine: machine_id.to_owned(),
+            port: port.to_string(),
+            transport: BridgeTransport::Tcp.as_str().into(),
+            language: language.code().into(),
+            ..Self::default()
+        }
+    }
 }
 
 impl BridgeService {
@@ -32,9 +49,10 @@ impl BridgeService {
         let machine_id = draft.machine.trim().to_owned();
         let bridge = if machine_id.is_empty() {
             self.bridges.delete(&server.id).await?;
+            self.knocks.forget(&server.id);
             None
         } else {
-            let bridge = self.check(server, machine_id, &draft).await?;
+            let bridge = self.check(server, machine_id, &draft, previous.as_ref()).await?;
             self.bridges.save(&bridge).await?;
             Some(bridge)
         };
@@ -50,7 +68,13 @@ impl BridgeService {
         Ok(bridge)
     }
 
-    async fn check(&self, server: &Server, machine_id: String, draft: &BridgeDraft) -> Result<Bridge> {
+    async fn check(
+        &self,
+        server: &Server,
+        machine_id: String,
+        draft: &BridgeDraft,
+        previous: Option<&Bridge>,
+    ) -> Result<Bridge> {
         let mut errors: Vec<(String, String)> = Vec::new();
         let mut fail = |field: &str, message: &str| errors.push((field.into(), message.into()));
         let machines = self.machines()?;
@@ -101,6 +125,11 @@ impl BridgeService {
             proxy_protocol: draft.proxy_protocol,
             create_machine: draft.create_machine,
             public_host,
+            language: match draft.language.trim() {
+                "" => previous.map(|bridge| bridge.language).unwrap_or_default(),
+                code => Lang::from_locale(code),
+            },
+            start_seconds: previous.map_or(0, |bridge| bridge.start_seconds),
             updated_at: now(),
         })
     }

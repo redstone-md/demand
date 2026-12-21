@@ -1,24 +1,91 @@
 //! A player knocked on a bridge while its server slept: start the server through the usual start path, or,
-//! when it cannot start where it is, wake it through the on-demand cycle, which places it
-//! and restores its backup. A cloud machine is created only when the bridge allows it.
+//! when it cannot start where it is, wake it through the on-demand cycle, which places it and restores its backup;
+//! a cloud machine is created only when the bridge allows it. A knock during a stop, backup or restore waits for
+//! its end, and one within a minute of the last start for that minute.
 
+use std::time::Duration;
+
+use async_trait::async_trait;
 use demand_protocol::v1::BridgeState;
 use voltrs::{Result, log};
 
 use super::BridgeService;
+use super::knock::{KnockSteps, Outcome, Standing};
 use crate::app::now_ms;
-use crate::bridges::domain::{Knock, bridge_state, knock};
+use crate::bridges::domain::{Bridge, Knock, bridge_state, knock};
 use crate::libraries::Libraries;
 use crate::libraries::application::{Launch, Started, Starter};
 use crate::lifecycle::Lifecycle;
+use crate::machines::domain::RunPhase;
+use crate::servers::domain::Server;
 use crate::storage::Storage;
 
-/// Who the console names for a start a bridge asked for.
+/// Who the console names for a start a player's join caused.
 const ACTOR: &str = "Bridge";
+const POLL: Duration = Duration::from_secs(1);
+/// How long a started server may take to show up before its machine may sleep again.
+const REPORT_LIMIT: Duration = Duration::from_secs(60);
+
+/// One server behind its bridge, as its players' knocks see and start it.
+struct Live<'a> {
+    service: &'a BridgeService,
+    server: &'a Server,
+    bridge: &'a Bridge,
+}
+
+#[async_trait]
+impl KnockSteps for Live<'_> {
+    async fn standing(&self) -> Result<Standing> {
+        self.service.standing(self.server, self.bridge).await
+    }
+
+    async fn start(&self) -> Result<()> {
+        let (service, server) = (self.service, self.server);
+        // The owner set the bridge up, so a knock makes room in the server's library as they would.
+        let by = Starter { name: ACTOR.into(), actor: None, create_machine: self.bridge.create_machine };
+        let id = &server.id;
+        match service.app()?.state::<Libraries>().service.start(server, by).await? {
+            Started::Now(Launch::Started) => log::info(&format!("server {id} woken by a player on its bridge")),
+            Started::Now(Launch::Waking) => {
+                log::info(&format!("server {id}: a player on its bridge started its machine's creation"));
+            }
+            Started::AfterStopping(others) => {
+                log::info(&format!("server {id} woken by a player on its bridge, once {} stopped", others.join(", ")));
+            }
+        }
+        service.lock_joined().insert(server.id.clone());
+        Ok(())
+    }
+}
 
 impl BridgeService {
-    /// Starts `server_id` if `machine_id` is its bridge, the server sleeps, and it was not started by a
-    /// bridge in the last minute. Anything else is dropped: the bridge only reports a knock.
+    /// What a knock on `server` meets now.
+    pub(super) async fn standing(&self, server: &Server, bridge: &Bridge) -> Result<Standing> {
+        let (servers, machines) = (self.servers()?, self.machines()?);
+        let run = servers.run(server, &machines).await?;
+        if bridge_state(run.as_ref()) != BridgeState::Sleeping {
+            return Ok(Standing::Up);
+        }
+        if self.app()?.state::<Lifecycle>().ondemand.not_releasing(&server.id).is_err() {
+            // Where it may start is decided once it is released.
+            return Ok(Standing::Saving);
+        }
+        let storage = &self.app()?.state::<Storage>().service;
+        if run.is_some_and(|run| run.phase == RunPhase::Stopping)
+            || storage.as_ref().is_some_and(|storage| storage.busy(&server.id))
+        {
+            return Ok(Standing::Saving);
+        }
+        // One that has a machine may still get room there, once others in its library stop.
+        let spends = server.machine_id.is_none() && servers.needs_cloud(server, &machines).await?;
+        Ok(match knock(spends, bridge.create_machine) {
+            Knock::Refuse => Standing::Refused("it needs a cloud machine and its bridge may not create one"),
+            Knock::Start | Knock::CreateMachine => Standing::Down,
+        })
+    }
+
+    /// Starts `server_id`, now or once its world is saved, if `machine_id` is its bridge and no bridge started
+    /// it in the last minute. Anything else is dropped: the bridge only reports a knock.
     pub(super) async fn wake(&self, machine_id: &str, server_id: &str) -> Result<()> {
         let bridge = self.bridges.get(server_id).await?;
         let Some(bridge) = bridge.filter(|bridge| bridge.machine_id == machine_id) else {
@@ -27,50 +94,63 @@ impl BridgeService {
             ));
             return Ok(());
         };
-        let servers = self.servers()?;
-        let machines = self.machines()?;
-        let Some(server) = servers.find(server_id).await? else { return Ok(()) };
-        let run = servers.run(&server, &machines).await?;
-        if bridge_state(run.as_ref()) != BridgeState::Sleeping {
-            // The bridge's view is stale; correct it instead of starting twice.
-            self.push_bridges(machine_id).await;
-            return Ok(());
-        }
-        let storage = &self.app()?.state::<Storage>().service;
-        if storage.as_ref().is_some_and(|storage| storage.busy(server_id)) {
-            log::info(&format!("server {server_id} not woken: a backup or restore is running"));
-            return Ok(());
-        }
-        if self.app()?.state::<Lifecycle>().ondemand.not_releasing(server_id).is_err() {
-            log::info(&format!("server {server_id} not woken: it is being released"));
-            return Ok(());
-        }
-        // One that has a machine may still get room there, once others in its library stop.
-        let spends = server.machine_id.is_none() && servers.needs_cloud(&server, &machines).await?;
-        let action = knock(spends, bridge.create_machine);
-        if action == Knock::Refuse {
-            log::info(&format!(
-                "server {server_id} not woken: it needs a cloud machine and its bridge may not create one"
-            ));
-            return Ok(());
-        }
-        // Counted only now, right before the start: a knock refused above must not hold the next one back.
-        if !self.limiter.allow(server_id, now_ms()) {
-            return Ok(());
-        }
-        // The owner set the bridge up, so a knock makes room in the server's library as they would.
-        let by = Starter { name: ACTOR.into(), actor: None, create_machine: bridge.create_machine };
-        match self.app()?.state::<Libraries>().service.start(&server, by).await? {
-            Started::Now(Launch::Started) => log::info(&format!("server {server_id} woken by a player on its bridge")),
-            Started::Now(Launch::Waking) => {
-                log::info(&format!("server {server_id}: a player on its bridge started its machine's creation"));
+        let Some(server) = self.servers()?.find(server_id).await? else { return Ok(()) };
+        let steps = Live { service: self, server: &server, bridge: &bridge };
+        match self.knocks.knock(server_id, now_ms(), &steps).await? {
+            Outcome::Refused(why) => log::info(&format!("server {server_id} not woken: {why}")),
+            Outcome::TooSoon(wait) => {
+                let wait = Duration::from_millis(u64::try_from(wait).unwrap_or(0));
+                let id = server_id.to_owned();
+                self.spawn(format!("delayed wake of server {id}"), move |me| async move {
+                    tokio::time::sleep(wait).await;
+                    me.settle(&id).await
+                });
             }
-            Started::AfterStopping(others) => log::info(&format!(
-                "server {server_id} woken by a player on its bridge, once {} stopped",
-                others.join(", ")
-            )),
+            Outcome::Remembered => {
+                log::info(&format!("server {server_id} starts for a player once its world is saved"));
+                self.push_bridges(machine_id).await;
+            }
+            // For a server already up the bridge's view is stale; the push corrects it.
+            Outcome::Started | Outcome::AlreadyUp => self.push_bridges(machine_id).await,
         }
-        self.push_bridges(machine_id).await;
         Ok(())
+    }
+
+    /// What a waiting knock waited for may have ended: starts the server if so, and keeps its machine from
+    /// sleeping until the agent reports the start.
+    pub(super) async fn settle(&self, server_id: &str) -> Result<()> {
+        if !self.knocks.waits(server_id, now_ms()) {
+            return Ok(());
+        }
+        let Some(bridge) = self.bridges.get(server_id).await? else { return Ok(()) };
+        let Some(server) = self.servers()?.find(server_id).await? else { return Ok(()) };
+        let steps = Live { service: self, server: &server, bridge: &bridge };
+        if !self.knocks.settle(server_id, now_ms(), &steps).await? {
+            return Ok(());
+        }
+        self.push_bridges(&bridge.machine_id).await;
+        let machines = self.machines()?;
+        let reported = async {
+            while bridge_state(self.servers()?.run(&server, &machines).await?.as_ref()) == BridgeState::Sleeping {
+                tokio::time::sleep(POLL).await;
+            }
+            Ok(())
+        };
+        tokio::time::timeout(REPORT_LIMIT, reported).await.unwrap_or(Ok(()))
+    }
+
+    /// The owner started or stopped the server by hand: no knock decides about it any more.
+    pub fn owner_decided(&self, server_id: &str) {
+        self.knocks.forget(server_id);
+        self.lock_joined().remove(server_id);
+    }
+
+    /// Whether the server runs because a player joined.
+    pub fn started_by_join(&self, server_id: &str) -> bool {
+        self.lock_joined().contains(server_id)
+    }
+
+    pub(super) fn lock_joined(&self) -> std::sync::MutexGuard<'_, std::collections::HashSet<String>> {
+        self.joined.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 }

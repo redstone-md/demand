@@ -8,11 +8,8 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
 
 use super::Context;
-use super::minecraft::{self, Intent, Notice};
-use super::route::{Peers, Route};
-
-/// How long a generic client is held open while its server starts; most clients give up sooner.
-const START_WAIT: Duration = Duration::from_secs(120);
+use super::minecraft::{self, Absent, Intent};
+use super::route::{Peers, Route, START_WAIT};
 
 /// Accepts players until the task is aborted.
 pub async fn serve(listener: TcpListener, routes: watch::Receiver<Route>, context: Context) {
@@ -36,25 +33,23 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
     }
     if route.game == BridgeGame::MinecraftJava {
         let Ok(handshake) = minecraft::handshake(&mut player).await else { return };
-        let sleeping = route.state != BridgeState::Starting;
         // A status ping must not start the server: the multiplayer screen pings every saved server.
-        if handshake.intent == Intent::Login && sleeping {
+        if handshake.intent == Intent::Login && route.state != BridgeState::Starting {
             context.wake.request(&route.server_id);
         }
-        let minutes = route.starting_minutes;
-        let notice = if sleeping { Notice::Sleeping(minutes) } else { Notice::Starting(minutes) };
-        let version = context.versions.get(&route.server_id);
-        let _ = minecraft::answer(&mut player, handshake, notice, version.as_ref()).await;
+        let learned = context.statuses.get(&route.server_id);
+        let absent = Absent { name: route.name.clone(), learned, notice: route.notice() };
+        let _ = minecraft::answer(&mut player, handshake, &absent).await;
         return;
     }
     if route.state != BridgeState::Starting {
         context.wake.request(&route.server_id);
     }
     // A start of several minutes, such as a machine being created, outlasts any client's patience.
-    if route.starting_minutes > 1 {
+    if route.starts_slowly() {
         return;
     }
-    let running = routes.wait_for(|route| route.state == BridgeState::Running || route.starting_minutes > 1);
+    let running = routes.wait_for(|route| route.state == BridgeState::Running || route.starts_slowly());
     // Cloned in the match so the watch is not borrowed while relaying, which would block route updates.
     let route = match tokio::time::timeout(START_WAIT, running).await {
         Ok(Ok(route)) if route.state == BridgeState::Running => route.clone(),

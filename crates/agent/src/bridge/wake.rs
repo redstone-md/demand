@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::mpsc;
 
-/// One request per server in this span.
-const QUIET: Duration = Duration::from_secs(30);
+/// One request per server in this span; short, since a player may join again right after the server stopped.
+const QUIET: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
 pub struct Wake {
@@ -22,7 +22,7 @@ impl Wake {
         (Self { sender, last: Arc::default() }, receiver)
     }
 
-    /// Asks control to start the server, unless this bridge asked within the last half minute.
+    /// Asks control to start the server, unless this bridge asked moments ago.
     pub fn request(&self, server_id: &str) {
         let now = Instant::now();
         let mut last = self.last.lock().unwrap_or_else(std::sync::PoisonError::into_inner);

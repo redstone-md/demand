@@ -1,6 +1,6 @@
 import { updateServerBridge, type BridgePanel, type MachineChoice, type PortLimits, type PublicAddress, type ServerView } from "@volt/api";
 import { Waypoints } from "lucide-react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { CopyButton } from "@/components/app/copy-button";
 import { ActionForm } from "@/components/forms/action-form";
@@ -23,6 +23,7 @@ export function joined(address: PublicAddress): string | null {
 /** The Bridge section of a server's settings: off by default; the machine, port and upstream once on. */
 export function BridgeSettingsForm({ server, panel, machines, ports }: BridgeFormProps) {
   const t = useTranslations("servers.bridge");
+  const locale = useLocale();
   const { bridge, address } = panel;
   const shown = address ? joined(address) : null;
   return (
@@ -106,6 +107,17 @@ export function BridgeSettingsForm({ server, panel, machines, ports }: BridgeFor
               required: false,
               hint: t("publicHostHint"),
               defaultValue: bridge?.publicHost ?? "",
+            },
+            {
+              name: "language",
+              label: t("language"),
+              hint: t("languageHint"),
+              // Names of languages stay in their own language.
+              options: [
+                { value: "en", label: "English" },
+                { value: "ru", label: "Русский" },
+              ],
+              defaultValue: bridge?.language ?? locale,
             },
           ],
         },

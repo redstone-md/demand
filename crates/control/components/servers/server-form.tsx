@@ -1,6 +1,7 @@
 import {
   updateServer,
   updateServerVariables,
+  type BridgePanel,
   type EggForm,
   type CloudPlan,
   type IdleLimits,
@@ -15,6 +16,7 @@ import { useTranslations } from "use-intl";
 import { CloudQuote } from "@/components/clouds/cloud-quote";
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
 import type { Field } from "@/components/forms/use-action-form";
+import { joinField, joinShown } from "@/components/servers/join-start";
 import { LockedVariables } from "@/components/servers/locked-variables";
 
 export interface ServerFormProps {
@@ -26,6 +28,7 @@ export interface ServerFormProps {
   /** Where automatic placement can go now; `null` while no machine is online and no cloud is connected. */
   cloud?: CloudPlan | null;
   server?: ServerView;
+  bridge?: BridgePanel;
 }
 
 /** The machine field's value: `auto`, a machine id, or empty for an older server never placed. A new server is
@@ -38,7 +41,7 @@ export function placement({ server }: Pick<ServerFormProps, "server">): string {
 type Translate = ReturnType<typeof useTranslations<"servers">>;
 
 export function generalGroups(t: Translate, props: ServerFormProps): FieldGroup[] {
-  const { egg, memory, ports, idle, machines, server } = props;
+  const { egg, memory, ports, idle, machines, server, bridge } = props;
   const choose = egg.images.length > 1;
   const groups: FieldGroup[] = [
     {
@@ -120,7 +123,10 @@ export function generalGroups(t: Translate, props: ServerFormProps): FieldGroup[
           type: "number",
           min: ports.min,
           max: 65535,
-          hint: t("form.portHint", { min: ports.min }),
+          hint:
+            bridge?.joinStart === "on"
+              ? t("join.gamePortHint", { port: String(bridge.bridge?.port ?? "") })
+              : t("form.portHint", { min: ports.min }),
           defaultValue: String(server?.port ?? ports.default),
         },
       ],
@@ -141,6 +147,8 @@ export function generalGroups(t: Translate, props: ServerFormProps): FieldGroup[
           hint: t("form.idleAfterHint", { max: idle.max }),
           defaultValue: String(server?.idleAfter ?? idle.default),
         },
+        // Only Minecraft Java players can be told to wait; `properties` marks those servers.
+        ...(egg.properties ? [joinField(t, server, bridge)] : []),
         // Release needs a backup target, set on the Backups tab once the server exists.
         ...(server
           ? [
@@ -206,7 +214,7 @@ export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: s
       groups={generalGroups(t, props)}
       only={props.only}
       onGroup={props.onGroup}
-      hidden={{ id: server.id, image: fixedImage(egg) }}
+      hidden={{ id: server.id, image: fixedImage(egg), wakeShown: egg.properties ? joinShown(props.bridge) : undefined }}
       submit={t("form.save")}
       note={t("detail.settingsNote")}
     >

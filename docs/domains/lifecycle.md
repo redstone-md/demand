@@ -112,6 +112,12 @@ The clock lives in memory. A restart of the control plane, a reconnect of the
 agent or a lost count starts it again, so a server can stop late but never
 early. The decision is a pure function, `lifecycle::domain::judge`.
 
+What wakes the server again is the owner, or a player's join when a bridge waits
+for players. On the owner's own machine that is one switch, **Start when a
+player joins** ([bridges.md](bridges.md#start-when-a-player-joins)); the
+overview warns when a server sleeps and nothing can wake it. A join while the
+server stops or its world is backed up starts it right after.
+
 Player queries the agent runs today:
 
 | Egg | Query |
@@ -294,8 +300,8 @@ offline machine.
 On a cloud machine the wake time is mostly the download from the drive, so a
 small world wakes in about 3 minutes and a 5 GB one in about 8. The tile shows
 the measured time of every stage, and the bridge tells Minecraft players
-"Starting — rejoin in about N min", using the last wake of that server (5
-minutes before the first one). Other games get their connection dropped while
+how long it still takes, using the last wake of that server (5 minutes before
+the first one). Other games get their connection dropped while
 more than a minute is left; the client retries.
 
 | Between sessions | Cost |
@@ -345,8 +351,8 @@ more than a minute is left; the client retries.
 7. **Everyone leaves.** After `idle_after` minutes the server stops, backs up
    to Google Drive, verifies, and the VM and its disk are deleted. The AWS
    bill stops.
-8. **A friend connects.** The bridge answers "Starting — rejoin in about 4
-   min", creates a VM, restores the world from the drive and starts the
+8. **A friend connects.** The bridge answers "Starting: about 4 min left",
+   creates a VM, restores the world from the drive and starts the
    server. The friend rejoins and plays on the restored world.
 
 Not verified end to end against real AWS and Google Drive; the steps are

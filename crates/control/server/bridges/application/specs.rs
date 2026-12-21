@@ -8,7 +8,9 @@ use demand_protocol::v1::{
 use voltrs::Result;
 
 use super::BridgeService;
-use crate::bridges::domain::{Bridge, BridgeTransport, bridge_state};
+use super::knock::Standing;
+use crate::app::now_ms;
+use crate::bridges::domain::{Bridge, BridgeTransport, StartTimes, bridge_state};
 use crate::lifecycle::Lifecycle;
 use crate::servers::application::java_properties;
 use crate::servers::domain::Server;
@@ -50,6 +52,8 @@ impl BridgeService {
             BridgeTransport::Udp => demand_protocol::v1::BridgeTransport::Udp,
             BridgeTransport::TcpUdp => demand_protocol::v1::BridgeTransport::TcpUdp,
         };
+        let saving = self.standing(server, bridge).await? == Standing::Saving;
+        let times = self.start_times(server, bridge).await?;
         Ok(BridgeSpec {
             server_id: server.id.clone(),
             listen_port: u32::from(bridge.port),
@@ -57,17 +61,31 @@ impl BridgeService {
             upstream,
             state: bridge_state(run.as_ref()).into(),
             game: self.game(server).await?.into(),
-            starting_minutes: self.starting_minutes(server).await?,
+            starting_minutes: times.minutes_left(),
+            start_elapsed_seconds: times.elapsed,
+            start_seconds: times.expected,
+            name: server.name.clone(),
+            language: bridge.language.code().into(),
+            saving,
+            start_queued: self.knocks.waits(&server.id, now_ms()),
         })
     }
 
-    /// Minutes a start takes when it is a whole wake: the rest of one in flight, or for a server that must be
-    /// placed first, what its last wake took. 0 for a plain start, which takes about a minute.
-    async fn starting_minutes(&self, server: &Server) -> Result<u32> {
+    /// How long the start in flight runs and how long it takes: a whole wake for a server that is being placed
+    /// or must be, else what the server's last start took.
+    async fn start_times(&self, server: &Server, bridge: &Bridge) -> Result<StartTimes> {
         let machines = self.machines()?;
         let needs_placement = self.servers()?.needs_placement(server, &machines).await?;
         let ondemand = &self.app()?.state::<Lifecycle>().ondemand;
-        Ok(ondemand.minutes_left(&server.id, needs_placement).unwrap_or_default())
+        if let Some((elapsed, expected)) = ondemand.wake_times(&server.id, needs_placement) {
+            return Ok(StartTimes::of_wake(elapsed, expected));
+        }
+        Ok(match self.clock.elapsed(&server.id, now_ms()) {
+            // An install downloads the game: the last start says nothing about it.
+            Some((elapsed, true)) => StartTimes { elapsed, expected: 0 },
+            Some((elapsed, false)) => StartTimes { elapsed, expected: bridge.start_seconds },
+            None => StartTimes { elapsed: 0, expected: bridge.start_seconds },
+        })
     }
 
     /// Minecraft Java servers get the bridge's own status and disconnect answers.

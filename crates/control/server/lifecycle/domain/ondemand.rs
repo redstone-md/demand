@@ -6,7 +6,6 @@ use voltrs::prelude::*;
 
 /// What a wake takes before one was measured: creating a cloud machine, its first boot and a restore.
 pub const DEFAULT_WAKE_MS: i64 = 5 * 60_000;
-const MINUTE_MS: i64 = 60_000;
 
 #[model]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -101,11 +100,4 @@ impl Activity {
             last.ended_at = Some(now);
         }
     }
-}
-
-/// About how many whole minutes are left of a wake that started at `started_at`, given what the last wake
-/// of the server took; at least one.
-pub fn minutes_left(started_at: i64, typical_ms: Option<i64>, now: i64) -> u32 {
-    let left = typical_ms.unwrap_or(DEFAULT_WAKE_MS) - (now - started_at);
-    u32::try_from((left + MINUTE_MS - 1) / MINUTE_MS).unwrap_or(0).max(1)
 }

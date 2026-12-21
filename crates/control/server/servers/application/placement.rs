@@ -142,12 +142,21 @@ impl ServerService {
         self.servers.restore_pending().await
     }
 
-    /// Puts a server back on the machine it was leaving, whose files were never touched.
-    pub async fn return_home(&self, server_id: &str, machine_id: &str) -> Result<()> {
+    /// Puts a server on `machine_id` without a restore: back on the machine it was leaving, whose files were never
+    /// touched, or, for a new one, on its first.
+    pub async fn return_home(&self, server_id: &str, machine_id: &str) -> Result<Server> {
         let current = self.servers.get(server_id).await?.ok_or_else(Error::not_found)?;
         let home =
             Server { machine_id: Some(machine_id.to_owned()), restore_pending: false, updated_at: now(), ..current };
-        self.servers.update(&home, SettingsPart::General).await
+        self.servers.update(&home, SettingsPart::General).await?;
+        Ok(home)
+    }
+
+    /// The own machine a new automatic server of `memory` MiB would start on now.
+    pub async fn first_home(&self, owner_id: &str, memory: &str, machines: &MachineService) -> Result<Option<String>> {
+        let Ok(memory_mb) = memory.trim().parse::<u32>() else { return Ok(None) };
+        let own = self.own_capacity(owner_id, None, machines).await?;
+        Ok(best(&own, memory_mb).map(|machine| machine.machine_id.clone()))
     }
 
     /// Clears the restore mark once the backup is on the new machine, or there was none to restore.

@@ -46,6 +46,11 @@ pub struct Starter {
 }
 
 impl Starter {
+    /// What the console calls the start.
+    fn event(&self) -> ConsoleEvent {
+        if self.actor.is_some() { ConsoleEvent::Start } else { ConsoleEvent::Join }
+    }
+
     /// Whether the start may create a cloud machine. It is billed to the owner, so only they, someone managing
     /// their clouds, or a bridge they allowed to creates one.
     fn may_create(&self, server: &Server) -> bool {
@@ -220,12 +225,12 @@ impl Fleet for LiveFleet {
         if servers.needs_placement(&server, machines).await? {
             self.may_place(&server).await?;
             let may_create = self.by.may_create(&server);
-            self.app.state::<Lifecycle>().ondemand.wake(&server, &self.by.name, may_create).await?;
+            self.app.state::<Lifecycle>().ondemand.wake(&server, &self.by.name, self.by.event(), may_create).await?;
             return Ok(Launch::Waking);
         }
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;
         servers.start(&server, egg.as_ref(), machines).await?;
-        servers.note(&server, machines, ConsoleEvent::Start, &self.by.name);
+        servers.note(&server, machines, self.by.event(), &self.by.name);
         Ok(Launch::Started)
     }
 

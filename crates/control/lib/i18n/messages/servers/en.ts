@@ -1,5 +1,6 @@
 import { artEn } from "./art.en";
 import { bridgeEn } from "./bridge.en";
+import { joinEn } from "./join.en";
 import { consoleEn } from "./console.en";
 import { playersEn } from "./players.en";
 
@@ -139,6 +140,7 @@ export const serversEn = {
   art: artEn,
   console: consoleEn,
   bridge: bridgeEn,
+  join: joinEn,
   players: playersEn,
   idle: {
     players: "Players",

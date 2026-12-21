@@ -36,6 +36,17 @@ and [Semantic Versioning](https://semver.org/).
 - A server's banner and icon can be changed to a design or an uploaded PNG, JPEG
   or WebP, and an admin can do the same for an imported or copied egg.
 
+- "Start when a player joins", one switch for a Minecraft Java server on your own
+  machine (Settings → Sleep and the overview): the machine answers players on a
+  free port, 25565 first, and starts the server when one joins. On by default for
+  new servers; existing ones stay as they are. See
+  [bridges.md](docs/domains/bridges.md#start-when-a-player-joins).
+- While a server behind a bridge sleeps, starts or saves its world, the
+  multiplayer list shows its own icon, MOTD, version and player limit, and below
+  them its state with a progress bar timed by its last start. Joining tells the
+  same. In English or Russian, set in the Bridge form.
+- The console and the server's overview say when a player's join started the server.
+
 ### Changed
 
 - The panel no longer needs scrolling to reach a setting; only tables, catalogues
@@ -77,6 +88,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A player who joined while the server was stopping, backed up or restored, or
+  within a minute of its last start was told "Starting" and nothing happened.
+  The join is now remembered and the server starts as soon as it can.
 - A library no longer gives away the place of a server that is still stopping when
   the database cannot be read for a moment.
 - Backups of servers with a symbolic link in their folder, such as every NeoForge

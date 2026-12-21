@@ -12,6 +12,7 @@ use super::wake::{Follow, Placed, WakeSteps};
 use crate::app::now_ms;
 use crate::auth::domain::User;
 use crate::bridges::Bridges;
+use crate::domains::Domains;
 use crate::games::Games;
 use crate::lifecycle::domain::Stage;
 use crate::machines::Machines;
@@ -40,6 +41,8 @@ pub struct Live {
     pub app: AppHandle,
     pub owner: User,
     pub actor: String,
+    /// What the console calls that start.
+    pub event: ConsoleEvent,
     /// Whether this start may create a cloud machine, which the owner pays for.
     pub may_create: bool,
     /// The owner's placement lock: two wakes must not both count the same free memory on an own machine.
@@ -64,6 +67,18 @@ impl Live {
         if let Err(error) = self.app.state::<Bridges>().service.server_changed(server_id, previous).await {
             log::error(&format!("server {server_id}: bridges not told of its machine: {}", error.message()));
         }
+        self.point_names(server_id);
+    }
+
+    /// Points the server's DNS name at where players reach it now, in the background.
+    fn point_names(&self, server_id: &str) {
+        let Ok(names) = self.app.state::<Domains>().service().cloned() else { return };
+        let server_id = server_id.to_owned();
+        tokio::spawn(async move {
+            if let Err(error) = names.refresh(&server_id).await {
+                log::warn(&format!("server {server_id}: DNS records not updated: {}", error.message()));
+            }
+        });
     }
 
     fn console(&self, machine_id: &str, server_id: &str, event: ConsoleEvent, stage: Stage, detail: &str) {
@@ -178,6 +193,14 @@ impl WakeSteps for Live {
         if let Err(error) = self.free_slot(server, machine_id).await {
             log::info(&format!("server {}: files left on machine {machine_id}: {}", server.id, error.message()));
         }
+        match self.servers().find(&server.id).await {
+            Ok(Some(now)) => {
+                self.app.state::<Bridges>().service.follow_server(&now, Some(machine_id)).await;
+                self.point_names(&server.id);
+            }
+            Ok(None) => {}
+            Err(error) => log::warn(&format!("server {}: bridge not moved: {}", server.id, error.message())),
+        }
     }
 
     async fn undo(&self, server: &Server, placed: &Placed) -> Result<()> {
@@ -189,7 +212,7 @@ impl WakeSteps for Live {
             return Ok(());
         }
         match &placed.from {
-            Some(home) => self.servers().return_home(&server.id, home).await?,
+            Some(home) => self.servers().return_home(&server.id, home).await.map(|_| ())?,
             None => self.servers().unassign(&server.id, &placed.machine_id).await?,
         }
         self.moved(&server.id, Some(&placed.machine_id)).await;
@@ -203,7 +226,7 @@ impl WakeSteps for Live {
     async fn start(&self, server: &Server) -> Result<()> {
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;
         self.servers().start(server, egg.as_ref(), self.machines()).await?;
-        self.servers().note(server, self.machines(), ConsoleEvent::Start, &self.actor);
+        self.servers().note(server, self.machines(), self.event, &self.actor);
         Ok(())
     }
 

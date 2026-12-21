@@ -1,5 +1,6 @@
 import { artRu } from "./art.ru";
 import { bridgeRu } from "./bridge.ru";
+import { joinRu } from "./join.ru";
 import { consoleRu } from "./console.ru";
 import type { serversEn } from "./en";
 import { playersRu } from "./players.ru";
@@ -140,6 +141,7 @@ export const serversRu: typeof serversEn = {
   art: artRu,
   console: consoleRu,
   bridge: bridgeRu,
+  join: joinRu,
   players: playersRu,
   idle: {
     players: "Игроки",

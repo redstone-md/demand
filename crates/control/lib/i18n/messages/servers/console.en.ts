@@ -26,6 +26,7 @@ export const consoleEn = {
   panel: "PANEL",
   event: {
     start: "{actor} started the server",
+    join: "A player joined and started the server",
     stop: "{actor} stopped the server",
     kill: "{actor} killed the server",
     installing: "The server is installing",

@@ -143,14 +143,14 @@ impl Pair {
                     upstream: Some(upstream.clone()),
                     state: BridgeState::Running.into(),
                     game: BridgeGame::Generic.into(),
-                    starting_minutes: 0,
+                    ..Default::default()
                 })
                 .collect(),
             tunnel_port: u32::from(link_port),
             tunnel_certificate_pem: bridge_pem,
             tunnel_key_pem: bridge_key,
         };
-        let (bridges, _wakes) = Bridges::new(pki.ca_pem.clone(), ProxiedPorts::default());
+        let (bridges, _wakes) = Bridges::new(pki.ca_pem.clone(), ProxiedPorts::default(), None);
         bridges.apply(bridge_set.clone()).await;
         let credentials = Credentials { ca_pem: pki.ca_pem.clone(), certificate_pem: host_pem, key_pem: host_key };
         let links_kept = Links::new(credentials, ProxiedPorts::default());

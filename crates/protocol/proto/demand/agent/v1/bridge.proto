@@ -33,6 +33,19 @@ message BridgeSpec {
   // While starting: about how many minutes are left, such as while a machine is created and a backup
   // restored. 0 means about a minute or unknown. Generic games drop connections while it is above 1.
   uint32 starting_minutes = 9;
+  // While starting: seconds since the start began, as control measured them when it sent this set.
+  uint32 start_elapsed_seconds = 10;
+  // How many seconds a start of this server usually takes, from its previous one; 0 until one was measured.
+  uint32 start_seconds = 11;
+  // The server's name, shown to players until the bridge has seen the server's own MOTD.
+  string name = 12;
+  // The language of what players read: "ru", anything else is English.
+  string language = 13;
+  // The server is stopping, or a backup or restore runs. `state` is sleeping then: a join is still reported,
+  // and control starts the server once that ends.
+  bool saving = 14;
+  // A player already asked for that start.
+  bool start_queued = 15;
 }
 
 enum BridgeTransport {

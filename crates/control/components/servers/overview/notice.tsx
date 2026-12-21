@@ -1,4 +1,4 @@
-import type { Activity, LibraryPanel, OnDemandPanel, ServerView } from "@volt/api";
+import type { Activity, BridgePanel, LibraryPanel, OnDemandPanel, ServerView } from "@volt/api";
 import { Check, CircleAlert, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -6,6 +6,7 @@ import Link from "volt-rs/link";
 
 import { useStartHint } from "@/components/libraries/use-start-hint";
 import { useNow } from "@/components/servers/console/use-now";
+import { useJoinNotice } from "@/components/servers/join-start";
 import { isTransitional, runLabel, type RunLabel } from "@/components/servers/run-badge";
 import { Button } from "@/components/ui/button";
 import { useServerText } from "@/lib/i18n/server-text";
@@ -54,13 +55,14 @@ function useSentence(server: ServerView, label: RunLabel, machine: string): stri
 interface NoticeProps {
   server: ServerView;
   panel: OnDemandPanel;
+  bridge: BridgePanel;
   /** The name of the server's machine. */
   machine: string;
   library?: LibraryPanel | null;
 }
 
 /** One line above the overview for what needs attention; nothing while all is well. */
-export function OverviewNotice({ server, panel, machine, library }: NoticeProps) {
+export function OverviewNotice({ server, panel, bridge, machine, library }: NoticeProps) {
   const t = useTranslations("servers.detail");
   const label = runLabel(server);
   const running = panel.activity && !panel.activity.finishedAt && !panel.activity.error ? panel.activity : null;
@@ -68,9 +70,11 @@ export function OverviewNotice({ server, panel, machine, library }: NoticeProps)
   const hintOf = useStartHint();
   const serverText = useServerText();
   const hint = library ? hintOf(server.name, library.start, library.swap, up) : null;
-  const sentence = useSentence(server, label, machine) ?? hint?.text ?? (panel.activity?.error ? serverText(panel.activity.error) : null);
+  const join = useJoinNotice(server, bridge);
+  const urgent = useSentence(server, label, machine) ?? hint?.text ?? (panel.activity?.error ? serverText(panel.activity.error) : null);
+  const sentence = urgent ?? join?.text ?? null;
   if (!running && !sentence) return null;
-  let action: ReactNode = null;
+  let action: ReactNode = urgent || running ? null : join?.action;
   if (label === "noMachine" && server.capabilities.includes("server.settings")) {
     action = (
       <Button asChild size="sm">
@@ -97,7 +101,7 @@ export function OverviewNotice({ server, panel, machine, library }: NoticeProps)
       ) : (
         <>
           <CircleAlert className={cn("size-4 shrink-0", bad ? "text-danger" : "text-muted-foreground")} aria-hidden="true" />
-          <p className="line-clamp-3 min-w-0 flex-1 break-words">{sentence}</p>
+          <p className="line-clamp-4 min-w-0 flex-1 basis-60 break-words">{sentence}</p>
         </>
       )}
       {action}

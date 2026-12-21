@@ -4,12 +4,13 @@ mod entity;
 mod migration;
 
 use async_trait::async_trait;
-use sea_orm::sea_query::OnConflict;
+use sea_orm::sea_query::{Expr, OnConflict};
 use sea_orm::{ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
 use voltrs::Result;
 
 use crate::app::ResultExt;
 use crate::bridges::domain::{Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, MAX_LINKS};
+use crate::mail::Lang;
 
 /// What the `mode` column holds: every bridge is reached over links now; rows saved as "direct" read the
 /// same.
@@ -17,7 +18,12 @@ const MODE: &str = "tunnel";
 
 /// The bridges module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateBridges), Box::new(migration::AddLinks), Box::new(migration::AddCreateMachine)]
+    vec![
+        Box::new(migration::CreateBridges),
+        Box::new(migration::AddLinks),
+        Box::new(migration::AddCreateMachine),
+        Box::new(migration::AddPlayerTexts),
+    ]
 }
 
 pub struct SqlBridges {
@@ -44,6 +50,8 @@ impl From<entity::Model> for Bridge {
             proxy_protocol: row.proxy_protocol,
             create_machine: row.create_machine,
             public_host: row.public_host,
+            language: Lang::from_locale(&row.language),
+            start_seconds: u32::try_from(row.start_seconds).unwrap_or_default(),
             updated_at: row.updated_at,
         }
     }
@@ -67,6 +75,8 @@ impl BridgeRepository for SqlBridges {
             proxy_protocol: Set(bridge.proxy_protocol),
             create_machine: Set(bridge.create_machine),
             public_host: Set(bridge.public_host.clone()),
+            language: Set(bridge.language.code().into()),
+            start_seconds: Set(i32::try_from(bridge.start_seconds).unwrap_or_default()),
             updated_at: Set(bridge.updated_at),
         };
         let columns = [
@@ -78,10 +88,21 @@ impl BridgeRepository for SqlBridges {
             entity::Column::ProxyProtocol,
             entity::Column::CreateMachine,
             entity::Column::PublicHost,
+            entity::Column::Language,
             entity::Column::UpdatedAt,
         ];
         let upsert = OnConflict::column(entity::Column::ServerId).update_columns(columns).to_owned();
         entity::Entity::insert(row).on_conflict(upsert).exec(&self.db).await.or_internal("cannot save the bridge")?;
+        Ok(())
+    }
+
+    async fn start_took(&self, server_id: &str, seconds: u32) -> Result<()> {
+        entity::Entity::update_many()
+            .col_expr(entity::Column::StartSeconds, Expr::value(i32::try_from(seconds).unwrap_or_default()))
+            .filter(entity::Column::ServerId.eq(server_id))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot record how long the server started")?;
         Ok(())
     }
 

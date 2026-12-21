@@ -15,6 +15,7 @@ use crate::art::Art;
 use crate::art::domain::ArtScope;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
+use crate::bridges::presentation::join;
 use crate::games::Games;
 use crate::libraries::Libraries;
 use crate::libraries::application::{Launch, Started, Starter};
@@ -45,6 +46,10 @@ pub struct CreateServer {
     /// `on` when the owner accepts the Minecraft EULA.
     #[serde(default)]
     pub eula: String,
+    /// `on` to start the server when a player joins, where its machine can wait for them: players then get
+    /// `port`, and the game one behind it.
+    #[serde(default)]
+    pub wake_on_join: String,
     /// Egg variables, as `var.<ENV>` fields.
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
@@ -66,9 +71,13 @@ pub struct UpdateServer {
     /// `sleep`, `release`, or empty for the default.
     #[serde(default)]
     pub idle_policy: String,
-    /// `on` when the owner accepts the Minecraft EULA.
+    /// `on` when the owner accepts the Minecraft EULA. An `Option`, as the form leaves out a box without a tick.
+    pub eula: Option<String>,
+    /// `on` to start the server when a player joins; applied only when it differs from `wake_shown`, what
+    /// the form showed (`on` or `off`), so a client that sends neither changes nothing.
+    pub wake_on_join: Option<String>,
     #[serde(default)]
-    pub eula: String,
+    pub wake_shown: String,
 }
 
 /// The game settings form: the egg variables, as `var.<ENV>` fields.
@@ -106,19 +115,26 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
     let actor = current_actor(&ctx)?;
     let owner = owner_for(&ctx, &actor, Some(&input.owner), Capability::ServerCreateDelete).await?;
     let egg = ctx.state::<Games>().catalog.egg(&input.egg).await?.ok_or_else(Error::not_found)?;
+    let waits = input.wake_on_join == "on" && input.idle_after.trim() != "0";
+    let service = &ctx.state::<Servers>().service;
+    let machines = &ctx.state::<Machines>().service;
+    let place = join::Place { machine: &input.machine, memory: &input.memory, port: &input.port };
+    let front = if waits { join::Front::of(&ctx, &owner.id, &egg, place).await? } else { None };
     let general = GeneralDraft {
         name: input.name,
         image: input.image,
         memory: input.memory,
         machine: input.machine,
-        port: input.port,
+        port: front.as_ref().map_or(input.port, |front| front.behind.to_string()),
         idle_after: input.idle_after,
         idle_policy: String::new(),
         eula: input.eula,
     };
     let draft = ServerDraft { general, fields: input.fields };
-    let machines = &ctx.state::<Machines>().service;
-    let server = ctx.state::<Servers>().service.create(&owner, &egg, draft, machines).await?;
+    let server = service.create(&owner, &egg, draft, machines).await?;
+    if let Some(front) = front {
+        front.open(&ctx, &server).await;
+    }
     ctx.revalidate_path("/servers");
     Err(redirect(format!("/servers/{}", server.id)))
 }
@@ -134,7 +150,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         port: input.port,
         idle_after: input.idle_after,
         idle_policy: input.idle_policy,
-        eula: input.eula,
+        eula: input.eula.unwrap_or_default(),
     };
     if draft.idle_policy.trim() == IdlePolicy::Release.as_str() {
         if draft.machine.trim() != AUTO_MACHINE {
@@ -154,7 +170,13 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
     let machines = &ctx.state::<Machines>().service;
     let previous_host = server.machine_id.clone();
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
-    ctx.state::<Bridges>().service.server_changed(&server.id, previous_host.as_deref()).await?;
+    let bridges = &ctx.state::<Bridges>().service;
+    bridges.follow_server(&server, previous_host.as_deref()).await;
+    bridges.server_changed(&server.id, previous_host.as_deref()).await?;
+    let wakes = input.wake_on_join.as_deref() == Some("on");
+    if !input.wake_shown.is_empty() && (input.wake_shown == "on") != wakes {
+        join::switch(&ctx, &server, wakes).await?;
+    }
     audit(&ctx, &server, ConsoleEvent::Settings, "general");
     crate::domains::presentation::refresh_later(&ctx, &server.id);
     saved(&ctx, &server)
@@ -206,10 +228,12 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
         Power::Start => {
             let by = Starter { name: viewer.name, actor: Some(actor), create_machine: false };
             let started = libraries.start(&server, by).await?;
+            ctx.state::<Bridges>().service.owner_decided(&server.id);
             ctx.revalidate_path(&format!("/servers/{}", server.id));
             return Ok(Notice { message: started_message(&ctx, &server, started).await? });
         }
         Power::Stop | Power::Kill if libraries.cancel(&server.id) => {
+            ctx.state::<Bridges>().service.owner_decided(&server.id);
             ctx.revalidate_path(&format!("/servers/{}", server.id));
             return Ok(Notice { message: "The start was called off.".into() });
         }
@@ -222,6 +246,7 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
             ("Killed.", ConsoleEvent::Kill)
         }
     };
+    ctx.state::<Bridges>().service.owner_decided(&server.id);
     service.note(&server, machines, event, &viewer.name);
     ctx.revalidate_path(&format!("/servers/{}", server.id));
     Ok(Notice { message: message.into() })

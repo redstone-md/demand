@@ -17,7 +17,7 @@ const ICONS = { general: IdCard, resources: MemoryStick, placement: Server, slee
 export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
   const t = useTranslations("servers");
   const { server, egg } = data;
-  const form = egg && { egg, memory: data.memory, ports: data.ports, idle: data.idle, machines: data.machines, cloud: data.cloud ?? null, server };
+  const form = egg && { egg, memory: data.memory, ports: data.ports, idle: data.idle, machines: data.machines, cloud: data.cloud ?? null, server, bridge: data.bridge };
   const groups = form ? generalGroups(t, form).map((group) => group.id) : ["general"];
   const removable = server.capabilities.includes("server.create_delete");
   const panes: PaneMark[] = [
