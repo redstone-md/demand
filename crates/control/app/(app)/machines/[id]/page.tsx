@@ -1,11 +1,12 @@
 import { removeMachine, type PageProps } from "@volt/api";
-import { ArrowLeft, Bot, Clock, Cloud, Cpu, HardDrive, Info, MemoryStick, PlugZap, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Bot, ChartLine, Clock, Cloud, Cpu, HardDrive, Info, ListTree, MemoryStick, PlugZap, Shuffle, Trash2, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 import Link from "volt-rs/link";
 
 import { Page } from "@/components/app/page";
 import { BentoTile } from "@/components/app/bento-tile";
+import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { DetailList } from "@/components/app/detail-list";
 import { InstanceActions } from "@/components/clouds/instance-actions";
 import { InstanceBadge } from "@/components/clouds/instance-badge";
@@ -48,8 +49,15 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
     : machine.lastSeenAt
       ? machines("lastSeen", { time: formatMoment(machine.lastSeenAt, locale) })
       : machines("neverConnected");
+  const panes = [
+    { id: "load", label: t("load"), icon: ChartLine },
+    { id: "processes", label: t("processes"), icon: ListTree },
+    { id: "system", label: t("system"), icon: Info },
+    data.cloud ? { id: "cloud", label: clouds("tile.title"), icon: Cloud } : { id: "placement", label: machines("placement.title"), icon: Shuffle },
+    { id: "danger", label: t("dangerTitle"), icon: TriangleAlert, danger: true },
+  ];
   return (
-    <Page>
+    <Page fill>
       <section className="flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-5 @xl:p-6">
         <OsIcon distribution={facts.distribution} os={facts.os} size="lg" />
         <div className="min-w-0 flex-1 space-y-1">
@@ -76,98 +84,112 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3.5 @4xl:grid-cols-4">
-        <MetricTile
-          label={t("cpu")}
-          icon={Cpu}
-          value={machine.cpu == null ? undefined : formatShare(machine.cpu)}
-          detail={connected ? t("cores", { count: facts.cpus }) : undefined}
-          percent={(machine.cpu ?? 0) * 100}
-        />
-        <MetricTile
-          label={t("memory")}
-          icon={MemoryStick}
-          value={memory && formatBytes(memory.used)}
-          detail={connected ? t("of", { total: formatBytes(facts.memoryBytes) }) : undefined}
-          percent={memory?.percent ?? 0}
-        />
-        <MetricTile
-          label={t("disk")}
-          icon={HardDrive}
-          value={disk && formatBytes(disk.used)}
-          detail={connected ? t("of", { total: formatBytes(facts.diskBytes) }) : undefined}
-          percent={disk?.percent ?? 0}
-        />
-        <MetricTile
-          label={t("uptime")}
-          icon={Clock}
-          value={machine.uptimeSeconds == null ? undefined : formatDuration(machine.uptimeSeconds, locale)}
-          detail={facts.bootTime > 0 ? t("booted", { time: formatMoment(facts.bootTime, locale) }) : undefined}
-        />
-      </div>
-
-      <HistorySection machineId={machine.id} facts={facts} range={data.range} points={data.history} />
-
-      <div className="grid gap-3.5 @4xl:grid-cols-3">
-        <ProcessList processes={machine.processes} className="@4xl:row-span-2" />
-        <BentoTile title={t("system")} icon={Info} className="@4xl:col-span-2">
-          <DetailList
-            details={[
-              { id: "hostname", label: t("hostname"), value: facts.hostname },
-              {
-                id: "os",
-                label: t("os"),
-                value: facts.os && (
-                  <>
-                    <OsIcon distribution={facts.distribution} os={facts.os} className="size-6 rounded-md border-0 bg-transparent [&>*]:size-4" />
-                    <span>{facts.os}</span>
-                  </>
-                ),
-              },
-              { id: "kernel", label: t("kernel"), value: facts.kernel && <span className="font-mono break-all">{facts.kernel}</span> },
-              { id: "arch", label: t("arch"), value: facts.arch && <span className="font-mono">{facts.arch}</span> },
-            ]}
-          />
-        </BentoTile>
-        <BentoTile title={t("agentTile")} icon={Bot} className="@4xl:col-span-2">
-          <DetailList
-            details={[
-              { id: "connection", label: t("connection"), value: seen },
-              { id: "agent", label: t("agent"), value: facts.agentVersion && <span className="font-mono">{facts.agentVersion}</span> },
-              { id: "runtime", label: t("runtime"), value: connected ? machines(`runtime.${facts.runtime}`) : "" },
-              { id: "enrolled", label: t("enrolled"), value: formatMoment(machine.enrolledAt, locale) },
-            ]}
-          />
-        </BentoTile>
-      </div>
-
-      {data.cloud && (
-        <BentoTile title={clouds("tile.title")} icon={Cloud}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <InstanceBadge state={data.cloud.state} />
-            <InstanceActions machine={data.cloud} />
-          </div>
-          <InstanceDetails machine={data.cloud} withAccount />
-        </BentoTile>
-      )}
-
-      {!data.cloud && (
-        <div className="rounded-2xl border bg-card p-5 @xl:p-6">
-          <PlacementForm machine={machine} />
-        </div>
-      )}
-
-      <div className="rounded-2xl border border-destructive/40 bg-card p-5 @xl:p-6">
-        <FormSection title={t("dangerTitle")} description={t("dangerText")} icon={TriangleAlert}>
-          <Form action={removeMachine} className="flex flex-wrap items-center justify-between gap-4">
-            <input type="hidden" name="id" value={machine.id} />
-            <p className="max-w-md text-sm text-muted-foreground">{t("removeText", { name: machine.name })}</p>
-            <Button type="submit" variant="outline" className="text-danger hover:bg-destructive/15 hover:text-foreground">
-              <Trash2 /> {t("remove")}
-            </Button>
-          </Form>
-        </FormSection>
-      </div>
+      <SettingsPanes bare label={machine.name} name={`machine:${machine.id}`} panes={panes}>
+        {(open) => (
+          <>
+            <Pane bare open={open === "load"}>
+              <div className="grid gap-3.5">
+                <div className="grid grid-cols-2 gap-3.5 @3xl:grid-cols-4">
+                  <MetricTile
+                    label={t("cpu")}
+                    icon={Cpu}
+                    value={machine.cpu == null ? undefined : formatShare(machine.cpu)}
+                    detail={connected ? t("cores", { count: facts.cpus }) : undefined}
+                    percent={(machine.cpu ?? 0) * 100}
+                  />
+                  <MetricTile
+                    label={t("memory")}
+                    icon={MemoryStick}
+                    value={memory && formatBytes(memory.used)}
+                    detail={connected ? t("of", { total: formatBytes(facts.memoryBytes) }) : undefined}
+                    percent={memory?.percent ?? 0}
+                  />
+                  <MetricTile
+                    label={t("disk")}
+                    icon={HardDrive}
+                    value={disk && formatBytes(disk.used)}
+                    detail={connected ? t("of", { total: formatBytes(facts.diskBytes) }) : undefined}
+                    percent={disk?.percent ?? 0}
+                  />
+                  <MetricTile
+                    label={t("uptime")}
+                    icon={Clock}
+                    value={machine.uptimeSeconds == null ? undefined : formatDuration(machine.uptimeSeconds, locale)}
+                    detail={facts.bootTime > 0 ? t("booted", { time: formatMoment(facts.bootTime, locale) }) : undefined}
+                  />
+                </div>
+                <HistorySection machineId={machine.id} facts={facts} range={data.range} points={data.history} />
+              </div>
+            </Pane>
+            <Pane bare open={open === "processes"}>
+              <ProcessList processes={machine.processes} />
+            </Pane>
+            <Pane bare open={open === "system"}>
+              <div className="grid gap-3.5 @4xl:grid-cols-2">
+                <BentoTile title={t("system")} icon={Info}>
+                  <DetailList
+                    details={[
+                      { id: "hostname", label: t("hostname"), value: facts.hostname },
+                      {
+                        id: "os",
+                        label: t("os"),
+                        value: facts.os && (
+                          <>
+                            <OsIcon distribution={facts.distribution} os={facts.os} className="size-6 rounded-md border-0 bg-transparent [&>*]:size-4" />
+                            <span>{facts.os}</span>
+                          </>
+                        ),
+                      },
+                      { id: "kernel", label: t("kernel"), value: facts.kernel && <span className="font-mono break-all">{facts.kernel}</span> },
+                      { id: "arch", label: t("arch"), value: facts.arch && <span className="font-mono">{facts.arch}</span> },
+                    ]}
+                  />
+                </BentoTile>
+                <BentoTile title={t("agentTile")} icon={Bot}>
+                  <DetailList
+                    details={[
+                      { id: "connection", label: t("connection"), value: seen },
+                      { id: "agent", label: t("agent"), value: facts.agentVersion && <span className="font-mono">{facts.agentVersion}</span> },
+                      { id: "runtime", label: t("runtime"), value: connected ? machines(`runtime.${facts.runtime}`) : "" },
+                      { id: "enrolled", label: t("enrolled"), value: formatMoment(machine.enrolledAt, locale) },
+                    ]}
+                  />
+                </BentoTile>
+              </div>
+            </Pane>
+            {data.cloud ? (
+              <Pane bare open={open === "cloud"}>
+                <BentoTile title={clouds("tile.title")} icon={Cloud}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <InstanceBadge state={data.cloud.state} />
+                    <InstanceActions machine={data.cloud} />
+                  </div>
+                  <InstanceDetails machine={data.cloud} withAccount />
+                </BentoTile>
+              </Pane>
+            ) : (
+              <Pane bare open={open === "placement"}>
+                <div className="rounded-2xl border bg-card p-5 @xl:p-6">
+                  <PlacementForm machine={machine} />
+                </div>
+              </Pane>
+            )}
+            <Pane bare open={open === "danger"}>
+              <div className="rounded-2xl border border-destructive/40 bg-card p-5 @xl:p-6">
+                <FormSection stacked title={t("dangerTitle")} description={t("dangerText")} icon={TriangleAlert}>
+                  <Form action={removeMachine} className="flex flex-wrap items-center justify-between gap-4">
+                    <input type="hidden" name="id" value={machine.id} />
+                    <p className="max-w-md text-sm text-muted-foreground">{t("removeText", { name: machine.name })}</p>
+                    <Button type="submit" variant="outline" className="text-danger hover:bg-destructive/15 hover:text-foreground">
+                      <Trash2 /> {t("remove")}
+                    </Button>
+                  </Form>
+                </FormSection>
+              </div>
+            </Pane>
+          </>
+        )}
+      </SettingsPanes>
     </Page>
   );
 }

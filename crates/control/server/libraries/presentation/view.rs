@@ -12,7 +12,7 @@ use crate::libraries::domain::{Decision, Holder, Library, Reason, SwapStage};
 use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
-use crate::servers::presentation::pages::server_view;
+use crate::servers::presentation::list::server_view;
 use crate::servers::presentation::view::ServerView;
 
 /// What pressing Start on a server of the library does now.

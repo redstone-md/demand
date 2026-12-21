@@ -3,13 +3,15 @@ import { ArrowLeftRight, Boxes, Cpu, Library } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
+import { StepForm } from "@/components/forms/step-form";
 import { TileEmpty } from "@/components/app/bento-tile";
 
 const FIELD = "server.";
 
-/** Creates a library of account `owner`, or changes `library`. */
-export function LibraryForm({ options, owner, library }: { options: LibraryOptions; owner?: string; library?: LibraryView }) {
-  const t = useTranslations("libraries.form");
+type Translate = ReturnType<typeof useTranslations<"libraries.form">>;
+
+/** The sections both forms share: `library` fills them in, and is left out for a new one. */
+export function libraryGroups(t: Translate, options: LibraryOptions, library?: LibraryView): FieldGroup[] {
   const inside = new Set(library?.servers.map(({ server }) => FIELD + server.id));
   const place = (server: ServerChoice) =>
     server.library
@@ -94,15 +96,44 @@ export function LibraryForm({ options, owner, library }: { options: LibraryOptio
       ],
     },
   ];
-  const note = options.servers.length === 0 ? <TileEmpty>{t("noServers")}</TileEmpty> : null;
-  const shown = groups.filter((group) => group.fields.length > 0);
-  return library ? (
-    <ActionForm action={updateLibrary} groups={shown} hidden={{ id: library.id }} submit={t("save")}>
-      {note}
-    </ActionForm>
-  ) : (
-    <ActionForm action={createLibrary} groups={shown} hidden={{ owner }} submit={t("create")}>
-      {note}
-    </ActionForm>
+  return groups.filter((group) => group.fields.length > 0);
+}
+
+/** A new library of account `owner`, step by step. */
+export function NewLibraryForm({ options, owner }: { options: LibraryOptions; owner: string }) {
+  const t = useTranslations("libraries.form");
+  const groups = libraryGroups(t, options);
+  return (
+    <StepForm
+      action={createLibrary}
+      steps={groups.map(({ id, title, description, icon, fields, columns }) => ({
+        id,
+        mark: id,
+        title,
+        lead: description,
+        icon,
+        fields,
+        columns: columns === 2 ? 2 : 1,
+        content: id === "general" && options.servers.length === 0 && <TileEmpty>{t("noServers")}</TileEmpty>,
+      }))}
+      marks={groups.map(({ id, title }) => ({ id, label: title }))}
+      hidden={{ owner }}
+      submit={t("create")}
+    />
+  );
+}
+
+/** The settings of a library: one section shown, all of them saved together. */
+export function LibrarySettingsForm({ options, library, only, onGroup }: { options: LibraryOptions; library: LibraryView; only: string; onGroup: (id: string) => void }) {
+  const t = useTranslations("libraries.form");
+  return (
+    <ActionForm
+      action={updateLibrary}
+      groups={libraryGroups(t, options, library)}
+      only={only}
+      onGroup={onGroup}
+      hidden={{ id: library.id }}
+      submit={t("save")}
+    />
   );
 }

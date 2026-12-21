@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 const BUSY_REFRESH_SECONDS = 3;
 
 /** Tabs whose content sizes itself to the space left and scrolls inside, instead of scrolling as a whole. */
-const FIXED: ReadonlySet<ServerTab> = new Set(["overview", "console", "files", "settings", "game"]);
+const FIXED: ReadonlySet<ServerTab> = new Set(["overview", "console", "files", "settings", "game", "backups"]);
 
 interface ServerShellProps {
   server: ServerView;

@@ -33,7 +33,7 @@ interface StepFormProps<Input, Output> {
   hidden?: Record<string, string | undefined>;
   submit: string;
   /** The button that goes to the last step at once, for those who keep the defaults. */
-  skip: string;
+  skip?: string;
   /** Stays beside the steps on wide windows, such as a preview of the result. */
   aside?: ReactNode;
 }
@@ -75,7 +75,7 @@ export function StepForm<Input, Output>({ action, steps, marks, hidden = {}, sub
 
   const mark = marks.findIndex((item) => item.id === steps[step].mark);
   return (
-    <form ref={form} action={formAction} onKeyDown={onKeyDown} className="grid min-h-0 flex-1 gap-4 @5xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <form ref={form} action={formAction} onKeyDown={onKeyDown} className={cn("grid min-h-0 flex-1 gap-4", aside && "@5xl:grid-cols-[minmax(0,1fr)_20rem]")}>
       <HiddenInputs values={hidden} />
       <section data-reveal className="@container flex min-h-0 min-w-0 flex-col rounded-2xl border bg-card">
         <div className="border-b px-5 py-4 @4xl:px-8">
@@ -86,13 +86,13 @@ export function StepForm<Input, Output>({ action, steps, marks, hidden = {}, sub
           className="flex-1"
           panels={steps.map((item) => ({ id: item.id, content: <Panel step={item} field={field} part={partOf(steps, item)} /> }))}
         />
-        <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3.5 @4xl:px-8">
-          <Button type="button" variant="ghost" onClick={() => setStep(step - 1)} className={cn(step === 0 && "invisible")}>
-            <ArrowLeft /> {t("back")}
+        <div className="flex items-center gap-2 border-t px-5 py-3.5 @4xl:px-8">
+          <Button type="button" variant="ghost" onClick={() => setStep(step - 1)} className={cn("@max-md:px-2.5", step === 0 && "invisible")}>
+            <ArrowLeft /> <span className="@max-md:sr-only">{t("back")}</span>
           </Button>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {status}
-            {!last && step < steps.length - 2 && (
+            {skip && !last && step < steps.length - 2 && (
               <Button type="button" variant="ghost" onClick={() => go(steps.length - 1)}>
                 {skip}
               </Button>

@@ -30,7 +30,7 @@ export function Stepper({ label, steps, current, onPick }: { label: string; step
               >
                 {done ? <Check className="size-3.5" aria-hidden="true" /> : index + 1}
               </span>
-              <span className={cn("text-sm whitespace-nowrap", active ? "font-semibold" : "text-muted-foreground @max-2xl:sr-only")}>{step.label}</span>
+              <span className={cn("text-sm whitespace-nowrap", active ? "font-semibold @max-md:sr-only" : "text-muted-foreground @max-2xl:sr-only")}>{step.label}</span>
             </>
           );
           const frame = "flex min-w-0 items-center gap-2 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";

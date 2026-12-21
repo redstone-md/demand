@@ -18,12 +18,14 @@ interface SettingsPanesProps {
   /** Names the list for its gliding mark; unique on the page. */
   name: string;
   panes: PaneMark[];
+  /** No frame around the open section, for sections made of cards of their own. */
+  bare?: boolean;
   /** The content for the open section. All sections must stay mounted, so nothing typed is lost. */
   children: (open: string, onOpen: (id: string) => void) => ReactNode;
 }
 
 /** Settings as a list of sections with one of them open beside it, instead of one long page. `#id` opens a section. */
-export function SettingsPanes({ label, name, panes, children }: SettingsPanesProps) {
+export function SettingsPanes({ label, name, panes, bare, children }: SettingsPanesProps) {
   const [open, setOpen] = useState(panes[0].id);
   const list = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -72,7 +74,7 @@ export function SettingsPanes({ label, name, panes, children }: SettingsPanesPro
           </button>
         ))}
       </nav>
-      <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card">
+      <div className={cn("flex min-h-0 min-w-0 flex-col", !bare && "overflow-hidden rounded-2xl border bg-card")}>
         <div ref={body} className="@container flex min-h-0 flex-1 flex-col">
           {children(open, show)}
         </div>
@@ -82,9 +84,9 @@ export function SettingsPanes({ label, name, panes, children }: SettingsPanesPro
 }
 
 /** One section's body: hidden, not removed, while another one is open. Scrolls only if it cannot fit. */
-export function Pane({ open, children }: { open: boolean; children: ReactNode }) {
+export function Pane({ open, bare, children }: { open: boolean; bare?: boolean; children: ReactNode }) {
   return (
-    <div hidden={!open} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 @xl:p-6">
+    <div hidden={!open} className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", bare ? "-mr-2 pr-2" : "p-5 @xl:p-6")}>
       {children}
     </div>
   );

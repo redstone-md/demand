@@ -3,12 +3,13 @@
 use voltrs::prelude::*;
 
 use super::forms::EggForm;
+use super::list::server_views;
 use super::view::{MachineKind, OnDemandPanel, PlayersView, ServerView};
-use crate::access::domain::{Actor, Capability};
+use crate::access::domain::Capability;
 use crate::access::presentation::owners::{OwnerChoice, OwnerNames, owner_choices, owner_for};
 use crate::app::page_query;
 use crate::art::Art;
-use crate::art::domain::{ArtView, Subject};
+use crate::art::domain::Subject;
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::bridges::presentation::view::BridgePanel;
@@ -23,7 +24,7 @@ use crate::servers::Servers;
 use crate::servers::application::{
     DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT,
 };
-use crate::servers::domain::{PublicAddress, Server};
+use crate::servers::domain::PublicAddress;
 use crate::storage::Storage;
 
 const PER_PAGE: u64 = 24;
@@ -155,35 +156,6 @@ async fn list(ctx: Ctx) -> Result<ServersPage> {
         (servers, _) = server_views(&ctx, &actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
     }
     Ok(ServersPage { viewer: actor.user, servers, total, page, pages })
-}
-
-/// A page of the servers `actor` may see, newest first, with their state and players, and how many there are.
-pub(crate) async fn server_views(ctx: &Ctx, actor: &Actor, offset: u64, limit: u64) -> Result<(Vec<ServerView>, u64)> {
-    let result = ctx.state::<Servers>().service.list(actor, offset, limit).await?;
-    let mut names = OwnerNames::default();
-    let mut servers = Vec::with_capacity(result.servers.len());
-    let subjects: Vec<_> = result.servers.iter().map(ServerView::art_subject).collect();
-    let art = ctx.state::<Art>().service.views(&subjects).await?;
-    for (server, art) in result.servers.into_iter().zip(art) {
-        servers.push(server_view(ctx, actor, &mut names, server, art).await?);
-    }
-    Ok((servers, result.total))
-}
-
-/// One server as `actor` sees it, with its state and players.
-pub(crate) async fn server_view(
-    ctx: &Ctx,
-    actor: &Actor,
-    names: &mut OwnerNames,
-    server: Server,
-    art: ArtView,
-) -> Result<ServerView> {
-    let machines = &ctx.state::<Machines>().service;
-    let run = ctx.state::<Servers>().service.run(&server, machines).await?;
-    let players = PlayersView::of(&server, machines, &ctx.state::<Lifecycle>().idle);
-    let owner = names.of(ctx, actor, &server.owner_id).await?;
-    let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
-    Ok(ServerView::new(server, run, players, art).for_viewer(owner, capabilities))
 }
 
 #[loader("/servers/new", guard = signed_in)]

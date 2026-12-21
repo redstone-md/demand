@@ -6,7 +6,7 @@ import Link from "volt-rs/link";
 import { isTransitional, runLabel } from "@/components/servers/run-badge";
 import { ServerCard } from "@/components/servers/server-card";
 
-const SHOWN = 6;
+const SHOWN = 3;
 
 /** Running servers first, then busy and failed ones, then the rest in their given order. */
 function rank(server: ServerView): number {

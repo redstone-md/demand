@@ -50,6 +50,13 @@ Rules that keep every page on one grid:
   render outside the shell, so they keep viewport breakpoints.
 - Names, hosts and paths can be one long word. `app/globals.css` wraps text anywhere and
   caps implicit grid columns; rows that must stay on one line use `min-w-0` and `truncate`.
+- Only tables, catalogues and logs scroll. `Page fill` gives a page the window's height
+  (the `tall` variant; a window under 35 rem scrolls as usual). A new thing with many
+  fields is a `StepForm` (`components/forms/step-form.tsx`): at most six fields a step,
+  steps slide sideways, nothing is sent before the last one. An existing thing with many
+  settings is `SettingsPanes` (`components/app/settings-panes.tsx`): a list of sections
+  with one open, also reachable as `#section`. Closed sections stay mounted, and
+  `ActionForm` with `only` splits one form over several of them.
 - A row of buttons is `flex flex-wrap`; a button's label wraps instead of leaving its card.
 
 | Area | Files | Source |
@@ -57,9 +64,9 @@ Rules that keep every page on one grid:
 | App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx`, `sidebar-capacity.tsx`, `app-breadcrumbs.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar`; the active link is a brand-coloured pill, a Machines shortcut sits above the user. The top bar is opaque with a bottom rule, as tall as the sidebar's logo row, and shows the page as breadcrumbs (shadcn `breadcrumb`, Origin UI layout): the sidebar section with its icon, then the pages below it from `crumbs` in the catalogue; phones show only the last crumb |
 | Overview | `app/(app)/dashboard/page.tsx`, `components/dashboard/*`, `components/app/bento-tile.tsx` | variant 09 "Bento" of the console design canvas; the loader in `server/overview` sums up servers, players, machines, backups and 30-day cloud spend, and a new account sees three set-up steps with done marks |
 | Navigation | `lib/nav.ts` | groups by domain; labels are catalogue keys |
-| Libraries | `app/(app)/libraries/**`, `components/libraries/*` | cards and the server list with `PlacesBar` (one segment per running place); `useStartHint` words what a start would do from the loader's `StartPreview` and `SwapView`, on the library page and in the server page's `LibraryTile`; texts in `lib/i18n/messages/libraries/`. `DeleteForm` (`components/forms`) is the danger-zone button of servers and libraries |
+| Libraries | `app/(app)/libraries/**`, `components/libraries/*` | cards and the server list with `PlacesBar` (one segment per running place); `useStartHint` words what a start would do from the loader's `StartPreview` and `SwapView`, on the library page and in the server overview's notice; texts in `lib/i18n/messages/libraries/`. `DeleteForm` (`components/forms`) is the danger-zone button of servers and libraries |
 | Storage | `app/(app)/storage`, `servers/[id]/backups` | targets as Bento cards; Backups tab polls jobs |
-| Server pages | `app/(app)/servers/**`, `components/servers/*`, `components/games/game-art.tsx` | texts in `lib/i18n/messages/servers/`; header with game banner and icon, route-based tabs; settings use `ActionForm` `groups`, each a `FormSection` (title and text left, fields in a grid right), after the sectioned form layout of shadcn-studio `form-layout-02` (21st); `RunBadge` and `PowerButtons` (one small `Form` per action) sit in the header of every tab, and `ServerShell` reloads every tab through `useAutoRefresh` faster while a phase is changing |
+| Server pages | `app/(app)/servers/**`, `components/servers/*`, `components/games/game-art.tsx` | texts in `lib/i18n/messages/servers/`; header with game banner and icon, route-based tabs; the overview (`components/servers/overview/*`) is one window: address, console tail, players and facts; settings are `SettingsPanes` over one `ActionForm` whose `groups` are `FormSection`s; a new server is a `StepForm` with a live `ServerPreview` beside it; `RunBadge` and `PowerButtons` (one small `Form` per action) sit in the header of every tab, and `ServerShell` reloads every tab through `useAutoRefresh` faster while a phase is changing |
 | Server console | `components/servers/console/*` | log panel and side rail; header layout (search, level chips, line count) after 21st.dev's Log Viewer by klyv-ui; console tokens `--console`, `--console-foreground`, `--info`, `--warning`, `--event` in `app/globals.css`; `npm test` runs the line parser test with Node's test runner |
 | Properties editor | `app/(app)/servers/[id]/properties`, `components/servers/properties/*` | typed `server.properties` fields in shadcn `tabs` with a change count per tab; field kinds, groups and defaults in `schema.ts`, the draft and diff as pure functions in `draft.ts`; a floating unsaved-changes bar (structure after 21st "Unsaved changes"), a diff `dialog`, and a MOTD preview drawn with Minecraft's 16 colours as inline styles, since they are game data rather than theme colours; texts in `lib/i18n/messages/properties/` |
 | Players tab | `app/(app)/servers/[id]/players`, `components/servers/players/*` | texts in `lib/i18n/messages/servers/players.*.ts`; the count comes with the loader and its auto refresh, the lists from an action, and changes answer in the toasts of the plugins tab |
@@ -67,6 +74,27 @@ Rules that keep every page on one grid:
 | Game pages | `app/(app)/games/**`, `components/games/*` | `BannerHeader` (game banner, overlapping icon, title row) is shared by server and game pages; `FactList` (pills) and `ValueGrid` (name and value cells) live in `components/app`; the egg editor is a monospace shadcn `textarea` field of `ActionForm` |
 | Machine pages | `app/(app)/machines/**`, `components/machines/*` | cards with the OS logo (`OsIcon`, glyphs from `simple-icons`, CC0), status and hardware; the detail page has CPU, memory, disk and uptime tiles (`MetricTile`), usage charts with a period switch (`HistorySection`, `HistoryChart` on the shadcn `chart` block over Recharts), the busiest programs (`ProcessList`) and System and Agent lists (`DetailList`, `components/app`); machine texts live in `lib/i18n/messages/machines/`; the add page shows the join command through `ActionForm`'s `result` render prop; `CopyButton` (`components/app`) after Origin UI's copy button with tooltip (21st) |
 | Landing | `components/site/landing/*` | hero structure from the upstash.com hero (21st Sites), React Bits `ShinyText` and `SpotlightCard` |
+
+## Motion
+
+GSAP with `@gsap/react`, only through `lib/motion/gsap.ts`. `useGSAP` cleans up after
+React, and `motionAllowed()` turns everything off under `prefers-reduced-motion`.
+
+| What | Where |
+|---|---|
+| Blocks of a page rise in once per route: `data-reveal`, `data-reveal-group` for a list | `lib/motion/use-page-reveal.ts` |
+| The mark behind the active link, tab or section glides to the next one | `lib/motion/use-glide.ts` |
+| Steps of a form slide sideways | `components/forms/step-track.tsx` |
+| Numbers roll, game covers tilt | `components/motion/*` |
+
+GSAP is free to use under its [standard licence](https://gsap.com/standard-license),
+which is not an open-source one.
+
+## Artwork
+
+`public/presets/<id>-{banner,cover,icon}.webp` are the project's own renders. Art of
+Steam games is not in the repository: the panel fetches it from Steam and serves it
+itself, see [games.md](domains/games.md#artwork).
 
 ## React Bits
 

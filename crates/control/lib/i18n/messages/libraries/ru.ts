@@ -29,11 +29,6 @@ export const librariesRu: typeof librariesEn = {
   stopping: "Останавливаем {servers}, затем запустим {server}.",
   starting: "Место свободно, запускаем {server}.",
   failed: "Не удалось поменять серверы местами: {error}",
-  tile: {
-    title: "Библиотека",
-    text: "Делит места с другими серверами библиотеки «{library}».",
-    open: "Открыть",
-  },
   form: {
     title: "Новая библиотека",
     lead: "Всё это можно поменять потом.",

@@ -22,7 +22,7 @@ export function ConsolePeek({ server }: { server: ServerView }) {
     <section
       data-reveal
       aria-label={t("label")}
-      className="group relative flex min-h-64 min-w-0 flex-col overflow-hidden rounded-2xl border bg-console text-console-foreground transition-colors focus-within:ring-[3px] focus-within:ring-ring/50 hover:border-primary/50 tall:min-h-0"
+      className="group relative flex min-h-64 min-w-0 flex-col overflow-hidden rounded-2xl border bg-console text-console-foreground transition-colors focus-within:ring-[3px] focus-within:ring-ring/50 hover:border-primary/50 @max-4xl:hidden tall:min-h-0"
     >
       <header className="flex items-center gap-2 border-b px-4 py-3">
         <Terminal className="size-4 text-muted-foreground" aria-hidden="true" />

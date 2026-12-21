@@ -27,11 +27,6 @@ export const librariesEn = {
   stopping: "Stopping {servers}, then starting {server}.",
   starting: "Its place is free; starting {server}.",
   failed: "The swap failed: {error}",
-  tile: {
-    title: "Library",
-    text: "Shares its running places with the other servers of {library}.",
-    open: "Open",
-  },
   form: {
     title: "New library",
     lead: "You can change all of this later.",
