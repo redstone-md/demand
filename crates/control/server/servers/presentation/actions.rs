@@ -49,28 +49,23 @@ pub struct CreateServer {
     pub fields: BTreeMap<String, String>,
 }
 
-/// The general settings form.
+/// The general settings form. Fields a game or placement does not show are absent; the form decoder accepts
+/// that only for options.
 #[model]
 pub struct UpdateServer {
     pub id: String,
     pub name: String,
-    #[serde(default)]
-    pub image: String,
+    pub image: Option<String>,
     pub memory: String,
-    #[serde(default)]
-    pub machine: String,
+    pub machine: Option<String>,
     /// `spot` buys an automatic server's machine as spot; empty or `ondemand` does not.
-    #[serde(default)]
-    pub market: String,
+    pub market: Option<String>,
     pub port: String,
-    #[serde(default)]
-    pub idle_after: String,
+    pub idle_after: Option<String>,
     /// `sleep`, `release`, or empty for the default.
-    #[serde(default)]
-    pub idle_policy: String,
+    pub idle_policy: Option<String>,
     /// `on` when the owner accepts the Minecraft EULA.
-    #[serde(default)]
-    pub eula: String,
+    pub eula: Option<String>,
 }
 
 /// The game settings form: the egg variables, as `var.<ENV>` fields.
@@ -131,14 +126,14 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
     let (server, egg) = editable(&ctx, &input.id, Capability::ServerSettings).await?;
     let draft = GeneralDraft {
         name: input.name,
-        image: input.image,
+        image: input.image.unwrap_or_default(),
         memory: input.memory,
-        machine: input.machine,
-        market: input.market,
+        machine: input.machine.unwrap_or_default(),
+        market: input.market.unwrap_or_default(),
         port: input.port,
-        idle_after: input.idle_after,
-        idle_policy: input.idle_policy,
-        eula: input.eula,
+        idle_after: input.idle_after.unwrap_or_default(),
+        idle_policy: input.idle_policy.unwrap_or_default(),
+        eula: input.eula.unwrap_or_default(),
     };
     if draft.idle_policy.trim() == IdlePolicy::Release.as_str() {
         if draft.machine.trim() != AUTO_MACHINE {
@@ -254,4 +249,16 @@ fn saved(ctx: &Ctx, server: &Server) -> Result<Notice> {
         ctx.revalidate_path(&format!("/servers/{}{tab}", server.id));
     }
     Ok(Notice { message: "Saved.".into() })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_settings_form_of_a_game_that_cannot_sleep_or_needs_no_eula_is_accepted() {
+        let form = b"id=s1&name=Valheim&memory=4096&machine=&port=2456";
+        let input: UpdateServer = voltrs::form::from_bytes(form).unwrap();
+        assert_eq!((input.port.as_str(), input.idle_after, input.eula), ("2456", None, None));
+    }
 }

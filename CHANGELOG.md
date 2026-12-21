@@ -41,6 +41,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Server settings can be saved again for games other than Minecraft Java; the
+  form was refused with "missing field `idleAfter`".
+- A refused start, stop or delete, such as a cloud with no free machine, is
+  shown beside the button instead of replacing the page.
 - Long names, hosts and labels no longer push pages wider than the window, on any
   page from 320 px up, in English and Russian.
 - More server messages (offline machine, unreachable domain address, protected
