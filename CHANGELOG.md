@@ -56,6 +56,10 @@ and [Semantic Versioning](https://semver.org/).
   Rust, Valheim without crossplay, Counter-Strike 2, Garry's Mod and other
   Source games, 7 Days to Die, V Rising, Enshrouded, Unturned, Project Zomboid
   and ARK: Survival Evolved. It needs the new agent and a restart of the server.
+
+- The panel installs as an app on phones and computers (Settings → App, or the
+  sidebar), with its own icon and window and a page for when there is no
+  connection. It needs HTTPS. See [frontend.md](docs/frontend.md#installable-app).
 - Games have icons, covers and banners. The panel fetches them from Steam for 35
   known games, keeps them on disk and serves them itself; `GAME_ART=off` turns it
   off. See [games.md](docs/domains/games.md#artwork).

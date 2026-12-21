@@ -15,6 +15,7 @@ import { teamEn } from "./team/en";
 /** English catalogue. The Russian one must have the same shape: `Messages` is derived from this object. */
 export const en = {
   nav: {
+    install: "Install the app",
     overview: "Overview",
     servers: "Servers",
     games: "Games",
@@ -199,6 +200,15 @@ export const en = {
       deleteText: "Removes {name} from the catalogue. Servers made from it keep their settings, read-only.",
       delete: "Remove egg",
     },
+  },
+  pwa: {
+    title: "App",
+    text: "Open Demand from your home screen or taskbar, in a window of its own.",
+    install: "Install",
+    installed: "You are using the app.",
+    ios: "In Safari, tap Share, then Add to Home Screen.",
+    manual: "Open the browser menu and choose Install or Add to Home Screen. Chrome, Edge and Safari have it; the panel must be opened over HTTPS.",
+    offline: "No connection: what you see may be out of date",
   },
   common: {
     steps: { label: "Steps", back: "Back", next: "Next" },
