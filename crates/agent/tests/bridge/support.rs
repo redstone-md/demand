@@ -1,6 +1,7 @@
 //! A bridge and a game machine in one process: the gateway authority, fake games, and the sets control
 //! would send.
 
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::Duration;
 
 use demand_agent::bridge::Bridges;
@@ -17,8 +18,18 @@ use tokio::net::{TcpListener, UdpSocket};
 
 pub const BRIDGE_ID: &str = "bridge-1";
 
+/// A port no other test here gets. Below the ephemeral range (32768 and up on Linux), because the kernel
+/// could hand an ephemeral one to another test's connection before the bridge binds it.
 pub fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    static NEXT: AtomicU16 = AtomicU16::new(20_000);
+    loop {
+        let port = NEXT.fetch_add(1, Ordering::Relaxed);
+        if std::net::TcpListener::bind(("0.0.0.0", port)).is_ok()
+            && std::net::UdpSocket::bind(("0.0.0.0", port)).is_ok()
+        {
+            return port;
+        }
+    }
 }
 
 /// A TCP echo server on a free local port, standing in for the game.
