@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0-rc.4] - 2026-12-21
+
 ### Fixed
 
 - A server's container gets memory headroom above the server's memory (15 %
