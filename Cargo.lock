@@ -2028,6 +2028,7 @@ dependencies = [
  "demand-protocol",
  "demand-providers",
  "hex",
+ "image",
  "lettre",
  "moka",
  "oauth2",

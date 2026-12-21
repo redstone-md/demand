@@ -5,6 +5,7 @@ use voltrs::prelude::*;
 
 use crate::access::domain::Capability;
 use crate::app::now_ms;
+use crate::art::domain::{ArtView, Subject};
 use crate::lifecycle::application::IdleService;
 use crate::lifecycle::domain::{Activity, current_count};
 use crate::machines::application::MachineService;
@@ -18,6 +19,7 @@ pub struct ServerView {
     pub name: String,
     pub egg_id: String,
     pub egg_name: String,
+    pub art: ArtView,
     pub image: String,
     pub memory_mb: u32,
     pub machine_id: Option<String>,
@@ -107,18 +109,24 @@ impl PlayersView {
 }
 
 impl ServerView {
+    /// What the server's pictures are looked up by.
+    pub fn art_subject(server: &Server) -> Subject<'_> {
+        Subject { server_id: Some(&server.id), egg_id: &server.egg_id, egg_name: &server.egg_name }
+    }
+
     /// Adds whose the server is and what the viewer may do on it.
     pub fn for_viewer(self, owner: Option<String>, capabilities: Vec<Capability>) -> Self {
         Self { owner, capabilities, ..self }
     }
 
-    pub fn new(server: Server, run: Option<ServerRun>, players: Option<PlayersView>) -> Self {
+    pub fn new(server: Server, run: Option<ServerRun>, players: Option<PlayersView>, art: ArtView) -> Self {
         let content = Software::detect(&server.egg_name).map(Software::kind);
         Self {
             id: server.id,
             name: server.name,
             egg_id: server.egg_id,
             egg_name: server.egg_name,
+            art,
             image: server.image,
             memory_mb: server.memory_mb,
             machine_id: server.machine_id,

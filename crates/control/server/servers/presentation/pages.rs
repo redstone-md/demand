@@ -7,6 +7,8 @@ use super::view::{MachineKind, OnDemandPanel, PlayersView, ServerView};
 use crate::access::domain::{Actor, Capability};
 use crate::access::presentation::owners::{OwnerChoice, OwnerNames, owner_choices, owner_for};
 use crate::app::page_query;
+use crate::art::Art;
+use crate::art::domain::Subject;
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::bridges::presentation::view::BridgePanel;
@@ -157,12 +159,14 @@ pub(crate) async fn server_views(ctx: &Ctx, actor: &Actor, offset: u64, limit: u
     let result = service.list(actor, offset, limit).await?;
     let mut names = OwnerNames::default();
     let mut servers = Vec::with_capacity(result.servers.len());
-    for server in result.servers {
+    let subjects: Vec<_> = result.servers.iter().map(ServerView::art_subject).collect();
+    let art = ctx.state::<Art>().service.views(&subjects).await?;
+    for (server, art) in result.servers.into_iter().zip(art) {
         let run = service.run(&server, machines).await?;
         let players = PlayersView::of(&server, machines, idle);
         let owner = names.of(ctx, actor, &server.owner_id).await?;
         let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
-        servers.push(ServerView::new(server, run, players).for_viewer(owner, capabilities));
+        servers.push(ServerView::new(server, run, players, art).for_viewer(owner, capabilities));
     }
     Ok((servers, result.total))
 }
@@ -190,7 +194,9 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let owner = owner_for(&ctx, &actor, page_query(&ctx, "owner").as_deref(), Capability::ServerCreateDelete).await?;
     let machines = machine_choices(&ctx, &owner.id).await?;
     let cloud = plan(&ctx, &owner.id).await?;
-    let egg = EggForm::new(&egg, &[]);
+    let subject = Subject { server_id: None, egg_id: &id, egg_name: &egg.name };
+    let art = ctx.state::<Art>().service.view(subject).await?;
+    let egg = EggForm::new(&egg, &[], art);
     let owners = owner_choices(&ctx, &actor, Capability::ServerCreateDelete).await?;
     let viewer = actor.user;
     Ok(NewServerPage {
@@ -216,7 +222,13 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
     let owner = OwnerNames::default().of(ctx, &actor, &server.owner_id).await?;
     let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
     let settings = capabilities.contains(&Capability::ServerSettings);
-    let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?.map(|egg| EggForm::new(&egg, &server.variables));
+    let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?;
+    let subject = ServerView::art_subject(&server);
+    let egg_name = egg.as_ref().map_or(subject.egg_name, |egg| egg.name.as_str());
+    let of_egg = Subject { server_id: None, egg_name, ..subject };
+    let mut art = ctx.state::<Art>().service.views(&[subject, of_egg]).await?.into_iter();
+    let (art, egg_art) = (art.next().unwrap_or_default(), art.next().unwrap_or_default());
+    let egg = egg.map(|egg| EggForm::new(&egg, &server.variables, egg_art));
     // Members and admins place a server on its owner's machines, not on their own.
     let machines = if settings { machine_choices(ctx, &server.owner_id).await? } else { Vec::new() };
     let fleet = &ctx.state::<Machines>().service;
@@ -237,7 +249,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         activity: ondemand.activity(&server.id),
     };
     let domain = if settings { domain_panel(ctx, &server).await } else { None };
-    let server = ServerView::new(server, run, players).for_viewer(owner, capabilities);
+    let server = ServerView::new(server, run, players, art).for_viewer(owner, capabilities);
     let viewer = actor.user;
     Ok(ServerDetailPage {
         viewer,

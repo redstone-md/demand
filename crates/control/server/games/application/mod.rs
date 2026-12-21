@@ -11,6 +11,8 @@ use voltrs::{Error, Result};
 pub use fetch::{EggFetcher, MAX_EGG_BYTES};
 
 use crate::app::now;
+use crate::art::application::ArtService;
+use crate::art::domain::{ArtScope, ArtView, Subject};
 use crate::auth::domain::User;
 use crate::games::domain::{EggOrigin, EggPage, EggRecord, EggRepository, EggSummary};
 
@@ -21,11 +23,12 @@ const BUILTIN_AUTHOR: &str = "demand";
 pub struct CatalogService {
     eggs: Arc<dyn EggRepository>,
     fetcher: EggFetcher,
+    art: Arc<ArtService>,
 }
 
 impl CatalogService {
-    pub fn new(eggs: Arc<dyn EggRepository>, fetcher: EggFetcher) -> Self {
-        Self { eggs, fetcher }
+    pub fn new(eggs: Arc<dyn EggRepository>, fetcher: EggFetcher, art: Arc<ArtService>) -> Self {
+        Self { eggs, fetcher, art }
     }
 
     /// Stores the eggs that ship with Demand, replacing older built-in versions. An egg an admin imported
@@ -83,12 +86,27 @@ impl CatalogService {
     }
 
     pub async fn list(&self, query: &str, offset: u64, limit: u64) -> Result<EggPage> {
-        self.eggs.list(query, offset, limit).await
+        let mut page = self.eggs.list(query, offset, limit).await?;
+        let subjects: Vec<_> = page.eggs.iter().map(subject).collect();
+        let views = self.art.views(&subjects).await?;
+        for (egg, view) in page.eggs.iter_mut().zip(views) {
+            egg.art = view;
+        }
+        Ok(page)
     }
 
     /// The stored egg `id`, or 404.
     pub async fn record(&self, id: &str) -> Result<EggRecord> {
-        self.eggs.get(id).await?.ok_or_else(Error::not_found)
+        let mut record = self.eggs.get(id).await?.ok_or_else(Error::not_found)?;
+        record.summary.art = self.art.view(subject(&record.summary)).await?;
+        Ok(record)
+    }
+
+    /// The egg `id` if admins may change it: any but a built-in one.
+    pub async fn editable(&self, id: &str) -> Result<EggSummary> {
+        let summary = self.record(id).await?.summary;
+        writable(&summary)?;
+        Ok(summary)
     }
 
     /// The parsed egg, for servers created from it.
@@ -101,8 +119,9 @@ impl CatalogService {
 
     /// Removes an egg that is not built in.
     pub async fn delete(&self, id: &str) -> Result<()> {
-        writable(&self.record(id).await?.summary)?;
-        self.eggs.delete(id).await
+        self.editable(id).await?;
+        self.eggs.delete(id).await?;
+        self.art.forget(ArtScope::Egg, id).await
     }
 
     async fn store(&self, egg: &Egg, source: String, origin: EggOrigin, by: &User) -> Result<EggSummary> {
@@ -110,6 +129,10 @@ impl CatalogService {
         self.eggs.save(&EggRecord { summary: summary.clone(), source, imported_by: by.id.clone() }).await?;
         Ok(summary)
     }
+}
+
+fn subject(egg: &EggSummary) -> Subject<'_> {
+    Subject { server_id: None, egg_id: &egg.id, egg_name: &egg.name }
 }
 
 fn parse(source: &str) -> Result<Egg> {
@@ -142,6 +165,7 @@ fn summarize(egg: &Egg, origin: EggOrigin) -> EggSummary {
         variables: u32::try_from(egg.variables.len()).unwrap_or(u32::MAX),
         update_url: egg.update_url.clone(),
         origin,
+        art: ArtView::default(),
         updated_at: now(),
     }
 }
