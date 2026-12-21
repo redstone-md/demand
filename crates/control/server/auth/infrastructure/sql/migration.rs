@@ -1,6 +1,6 @@
 use sea_orm_migration::prelude::*;
 
-use super::entities::{account, session, setting, token, user};
+use super::entities::{account, api_token, session, setting, token, user};
 use crate::db::schema::{create_table, drop_tables};
 
 /// Creates the users, OAuth accounts, email tokens and sessions tables from their entities.
@@ -44,5 +44,25 @@ impl MigrationTrait for CreateInstanceSettings {
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         drop_tables(manager, &["instance_settings"]).await
+    }
+}
+
+/// Adds personal API tokens.
+pub struct CreateApiTokens;
+
+impl MigrationName for CreateApiTokens {
+    fn name(&self) -> &str {
+        "m20261221_000003_create_api_tokens"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for CreateApiTokens {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        create_table(manager, api_token::Entity).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        drop_tables(manager, &["api_tokens"]).await
     }
 }

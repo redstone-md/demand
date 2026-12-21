@@ -5,6 +5,13 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Personal API tokens for scripts and AI agents (Settings → API tokens). A
+  request with `Authorization: Bearer dmd_pat_...` acts as the token's owner;
+  managing tokens, the password, devices and the account still needs a browser
+  session. See [identity.md](docs/domains/identity.md#api-tokens).
+
 ## [0.1.0-rc.4] - 2026-12-21
 
 ### Fixed
