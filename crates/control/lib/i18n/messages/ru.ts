@@ -50,6 +50,7 @@ export const ru: Messages = {
     settings: "Настройки",
     game: "Игра",
     console: "Консоль",
+    players: "Игроки",
     files: "Файлы",
     properties: "Свойства",
     plugins: "Дополнения",

@@ -162,8 +162,8 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
       ],
     },
   ];
-  // Only Minecraft Java reports players today; elsewhere the setting could never stop the server.
-  return egg.properties ? groups : groups.filter((group) => group.id !== "sleep");
+  // Without a player count the setting could never stop the server.
+  return egg.countsPlayers ? groups : groups.filter((group) => group.id !== "sleep");
 }
 
 function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {

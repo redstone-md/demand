@@ -1,50 +1,31 @@
 //! Counting players on online servers, so the control plane can stop a server nobody plays on.
 //!
-//! Only eggs with a known query method are polled. Others send no counts: the control plane then treats
-//! the count as unknown and never stops them for being empty.
+//! Only eggs with a known query method are polled. A server whose query fails sends no count: the control
+//! plane then treats it as unknown and never stops the server for being empty.
 
+mod a2s;
+mod bedrock;
+mod probe;
 mod slp;
 
+use std::net::SocketAddr;
 use std::time::Duration;
 
-use demand_protocol::v1::{PlayerQuery, ServerPhase, ServerSpec, agent_message};
+use anyhow::{Context, Result};
+use demand_protocol::v1::{PlayerCount, PlayerQuery, ServerPhase, agent_message};
+
+pub use probe::Probe;
 
 use super::Supervisor;
 use crate::session::log;
+
+/// What the control plane may ask this agent for.
+pub const PLAYER_QUERIES: [PlayerQuery; 3] = [PlayerQuery::MinecraftSlp, PlayerQuery::BedrockPing, PlayerQuery::A2s];
 
 /// Matches the architecture's budget of one player query every 30 to 60 seconds.
 const EVERY: Duration = Duration::from_secs(30);
 /// The first query waits a little after start, while plugins finish loading.
 const FIRST: Duration = Duration::from_secs(5);
-
-/// How to count a server's players; kept on its container so an adopted server is polled the same way.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Probe {
-    MinecraftSlp { port: u16 },
-}
-
-impl Probe {
-    pub fn of(spec: &ServerSpec) -> Option<Self> {
-        let port = u16::try_from(spec.port).ok()?;
-        match spec.players() {
-            PlayerQuery::MinecraftSlp => Some(Self::MinecraftSlp { port }),
-            PlayerQuery::Unspecified => None,
-        }
-    }
-
-    /// The label value written on the container.
-    pub fn label(self) -> String {
-        match self {
-            Self::MinecraftSlp { port } => format!("minecraft-slp:{port}"),
-        }
-    }
-
-    pub fn parse(label: &str) -> Option<Self> {
-        let (kind, port) = label.split_once(':')?;
-        let port = port.parse().ok()?;
-        (kind == "minecraft-slp").then_some(Self::MinecraftSlp { port })
-    }
-}
 
 impl Supervisor {
     /// Polls the server's players while it is online; the caller aborts it when the server's process exits.
@@ -53,8 +34,7 @@ impl Supervisor {
         let mut failing = false;
         loop {
             if self.phase(&id) == Some(ServerPhase::Online) {
-                let Probe::MinecraftSlp { port } = probe;
-                match slp::query(port, self.inner.proxied.contains(port)).await {
+                match self.count_players(&id, &probe).await {
                     Ok(mut count) => {
                         failing = false;
                         count.server_id.clone_from(&id);
@@ -70,5 +50,29 @@ impl Supervisor {
             }
             tokio::time::sleep(EVERY).await;
         }
+    }
+
+    /// UDP queries go to the container's own address: the query port is often not published, and on the
+    /// machine's address a wrong port could belong to another, empty server.
+    async fn count_players(&self, id: &str, probe: &Probe) -> Result<PlayerCount> {
+        match probe {
+            Probe::MinecraftSlp { port } => slp::query(*port, self.inner.proxied.contains(*port)).await,
+            Probe::BedrockPing { port } => bedrock::query(self.within(id, *port).await?).await,
+            Probe::A2s { ports } => {
+                let mut failure = None;
+                for port in ports {
+                    match a2s::query(self.within(id, *port).await?).await {
+                        Ok(count) => return Ok(count),
+                        Err(error) => failure = Some(error.context(format!("query port {port}"))),
+                    }
+                }
+                Err(failure.context("no query port")?)
+            }
+        }
+    }
+
+    async fn within(&self, id: &str, port: u16) -> Result<SocketAddr> {
+        let runtime = self.inner.runtime.as_ref().context("no container runtime")?;
+        Ok(SocketAddr::new(runtime.address(id).await?, port))
     }
 }

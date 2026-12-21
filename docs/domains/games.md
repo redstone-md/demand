@@ -157,13 +157,33 @@ With `players: none` the server sleeps only on a schedule or a manual stop.
 
 | Protocol | Games | Transport |
 |---|---|---|
-| `minecraft-slp` | Minecraft Java | TCP, Server List Ping |
-| `bedrock-ping` | Minecraft Bedrock | UDP, RakNet unconnected ping |
-| `a2s` | Source and most SteamCMD games | UDP, `A2S_INFO` |
+| `minecraft-slp` | Minecraft Java | TCP, Server List Ping: count, limit, up to 12 names |
+| `bedrock-ping` | Minecraft Bedrock | UDP, RakNet unconnected ping: count and limit, no names |
+| `a2s` | Source and most SteamCMD games | UDP, `A2S_INFO` for the count, `A2S_PLAYER` for names |
 | `rcon` | games with Source RCON | TCP, a command the overlay names |
 | `ts3-serverquery` | TeamSpeak 3 | TCP, ServerQuery `clientlist`, query clients excluded |
 | `mumble-ping` | Mumble | UDP, the server's ping packet carries the user count |
 | `log-regex` | games that log joins and leaves | the agent's log stream |
+
+Implemented: `minecraft-slp`, `bedrock-ping` and `a2s`. The overlay is not, so
+the control plane picks the query from the egg itself
+(`servers/application/players/query.rs`): Java by its `server.properties`,
+Bedrock by `bedrock_server` in the start command, Steam games by the program
+the start command runs:
+
+| Program in the start command | Query port, tried in order |
+|---|---|
+| `srcds_run`, Counter-Strike 2, Project Zomboid | the server's port |
+| Unturned | the server's port, then the next one |
+| 7 Days to Die | the next port, then the server's |
+| Valheim | the next port; none while `ENABLE_CROSSPLAY` is on, since the game then answers no queries |
+| Rust, ARK: Survival Evolved, Enshrouded | the egg variable `QUERY_PORT` |
+| V Rising | the egg variable `VR_QUERY_PORT` |
+
+Every other game has no query, Palworld, Satisfactory, ARK: Survival Ascended,
+Factorio, Terraria, Velocity, TeamSpeak and Mumble among them: its count stays
+unknown. A game joins the table only when its answer is known to carry the
+real count, because an empty server is put to sleep.
 
 ## Voice servers and companions
 

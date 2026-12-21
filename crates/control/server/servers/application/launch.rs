@@ -4,10 +4,10 @@ use std::collections::{BTreeMap, HashMap};
 
 use demand_eggs::placeholders::{Context, render};
 use demand_eggs::{Egg, Parser, Stop, StopSignal};
-use demand_protocol::v1::{FilePatch, Installer, PlayerQuery, ServerSpec};
+use demand_protocol::v1::{FilePatch, Installer, ServerSpec};
 use serde_json::Value;
 
-use super::java_properties;
+use super::players::probe;
 use crate::servers::domain::Server;
 
 const EULA_MISSING: &str = "Accept the Minecraft EULA (https://aka.ms/MinecraftEULA) in the server's settings first.";
@@ -41,6 +41,7 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
     let context =
         Context { env: env.clone(), ip: BIND_IP.into(), port: server.port, memory: u64::from(server.memory_mb) };
     let startup = egg.startup.first().map(|command| render(&command.command, &context)).unwrap_or_default();
+    let (players, query_ports) = probe(egg, server);
     ServerSpec {
         id: server.id.clone(),
         image: server.image.clone(),
@@ -65,7 +66,8 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
             })
             .chain(eula(server, egg))
             .collect(),
-        players: players(egg).into(),
+        players: players.into(),
+        query_ports,
     }
 }
 
@@ -76,11 +78,6 @@ fn eula(server: &Server, egg: &Egg) -> Option<FilePatch> {
         parser: "properties".into(),
         values: HashMap::from([("eula".to_owned(), "true".to_owned())]),
     })
-}
-
-/// How the agent counts players. Eggs without a known query send no counts, so they never stop when empty.
-fn players(egg: &Egg) -> PlayerQuery {
-    if java_properties(egg).is_some() { PlayerQuery::MinecraftSlp } else { PlayerQuery::Unspecified }
 }
 
 /// The stop as the agent reads it: a console command, or `^` and a signal name.
@@ -115,6 +112,8 @@ fn text(value: &Value, context: &Context) -> String {
 
 #[cfg(test)]
 mod tests {
+    use demand_protocol::v1::PlayerQuery;
+
     use super::*;
     use crate::servers::domain::{ServerState, ServerVariable};
 

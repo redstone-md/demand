@@ -4,6 +4,7 @@
 //! a restart. The data directory is bind-mounted where Pterodactyl images expect it.
 
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -161,6 +162,20 @@ impl DockerRuntime {
         self.docker
             .logs(&container(id), Some(options))
             .filter_map(|chunk| async move { chunk.ok().map(|chunk| text(&chunk)) })
+    }
+
+    /// The server container's own address on Docker's network, where the host reaches every port the game
+    /// opened, published or not.
+    pub async fn address(&self, id: &str) -> Result<IpAddr> {
+        let options = None::<bollard::query_parameters::InspectContainerOptions>;
+        let found =
+            self.docker.inspect_container(&container(id), options).await.context("cannot inspect the server")?;
+        let networks = found.network_settings.and_then(|settings| settings.networks).unwrap_or_default();
+        networks
+            .into_values()
+            .filter_map(|network| network.ip_address?.parse().ok())
+            .next()
+            .context("the server's container has no address")
     }
 
     /// Waits for the server's container to exit.
