@@ -30,6 +30,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Backups of servers with a symbolic link in their folder, such as every NeoForge
+  server, no longer fail their check.
 - Long names, hosts and labels no longer push pages wider than the window, on any
   page from 320 px up, in English and Russian.
 - More server messages (offline machine, unreachable domain address, protected
