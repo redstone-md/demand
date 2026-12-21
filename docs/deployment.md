@@ -167,21 +167,23 @@ A small VPS can run the panel and be the bridge for servers that run on cloud
 VMs ([lifecycle.md](domains/lifecycle.md#on-demand)). The Compose `agent`
 profile cannot be the bridge: its container publishes no bridge ports. Run the
 agent on the host instead: `panel.sh --with-agent` installs it, and after
-sign-up you enrol it with the command from Machines → Add machine, using the
-local gateway:
+sign-up you enrol it with the command from Machines → Add machine, dialling
+the gateway by the panel's public name:
 
 ```bash
-sh /opt/demand/agent.sh --join https://127.0.0.1:8443 dmd1_...
+sh /opt/demand/agent.sh --join https://demand.example.com:8443 dmd1_...
 ```
 
 The same works with the container, `--network host` and
-`DEMAND_GATEWAY=https://127.0.0.1:8443`.
+`DEMAND_GATEWAY=https://demand.example.com:8443`. Through `127.0.0.1` the
+gateway would see the agent at Docker's bridge address, such as `172.18.0.1`,
+and show that to players as the server's address.
 
 - Keep `APP_URL` and `GATEWAY_URL` on the VPS's public name, so cloud VMs can
   download the agent and dial the gateway.
 - Open the bridge's game ports and the link port 8444 in the VPS firewall.
-- The gateway sees this agent at `127.0.0.1`: type the VPS's public address in
-  each server's Bridge form.
+- The gateway sees this agent at the VPS's public address, which servers
+  placed here show to players.
 - Do not offer this machine to automatic placement unless a server fits next
   to the panel ([compute.md](domains/compute.md#own-machines-for-automatic-placement)).
 
