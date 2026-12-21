@@ -9,8 +9,8 @@ import { SleepCountdown } from "@/components/servers/sleep-countdown";
 import { Button } from "@/components/ui/button";
 
 /** The hero tile of a server: its phase and connect address (its domain, else its public IP, else the machine), or what to do before it can start. The buttons sit in the header. */
-export function PowerTile(props: { server: ServerView; machines: MachineChoice[]; connect?: string | null }) {
-  const { server, machines, connect } = props;
+export function PowerTile(props: { server: ServerView; machines: MachineChoice[]; connect?: string | null; swapping?: boolean }) {
+  const { server, machines, connect, swapping } = props;
   const t = useTranslations("servers.detail");
   const tIdle = useTranslations("servers.idle");
   const players = server.players;
@@ -71,7 +71,7 @@ export function PowerTile(props: { server: ServerView; machines: MachineChoice[]
               {t("failedText", { detail: server.run.detail })}
             </p>
           )}
-          {label === "waking" && <TileEmpty>{t("wakingText")}</TileEmpty>}
+          {label === "waking" && !swapping && <TileEmpty>{t("wakingText")}</TileEmpty>}
           {label === "installing" && <TileEmpty>{t("firstStart")}</TileEmpty>}
           {(label === "online" || (isTransitional(label) && label !== "waking")) && <TileEmpty>{t("killHint")}</TileEmpty>}
         </>

@@ -14,12 +14,14 @@ use crate::clouds::presentation::plan::{CloudPlan, plan};
 use crate::domains::presentation::{DomainPanel, panel as domain_panel};
 use crate::games::Games;
 use crate::games::domain::EggSummary;
+use crate::libraries::presentation::view::LibraryPanel;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::application::{
     DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT,
 };
+use crate::servers::domain::Server;
 use crate::storage::Storage;
 
 const PER_PAGE: u64 = 24;
@@ -62,7 +64,7 @@ pub struct MachineChoice {
 }
 
 /// The owner's machines, by name.
-async fn machine_choices(ctx: &Ctx, owner_id: &str) -> Result<Vec<MachineChoice>> {
+pub(crate) async fn machine_choices(ctx: &Ctx, owner_id: &str) -> Result<Vec<MachineChoice>> {
     let machines = ctx.state::<Machines>().service.owned_by(owner_id).await?;
     Ok(machines
         .into_iter()
@@ -120,6 +122,8 @@ pub(crate) struct ServerDetailPage {
     on_demand: OnDemandPanel,
     /// The server's name in a DNS zone; `None` when domains are off on this instance.
     domain: Option<DomainPanel>,
+    /// The library the server shares running places with.
+    library: Option<LibraryPanel>,
 }
 
 #[model]
@@ -151,20 +155,28 @@ async fn list(ctx: Ctx) -> Result<ServersPage> {
 
 /// A page of the servers `actor` may see, newest first, with their state and players, and how many there are.
 pub(crate) async fn server_views(ctx: &Ctx, actor: &Actor, offset: u64, limit: u64) -> Result<(Vec<ServerView>, u64)> {
-    let service = &ctx.state::<Servers>().service;
-    let machines = &ctx.state::<Machines>().service;
-    let idle = &ctx.state::<Lifecycle>().idle;
-    let result = service.list(actor, offset, limit).await?;
+    let result = ctx.state::<Servers>().service.list(actor, offset, limit).await?;
     let mut names = OwnerNames::default();
     let mut servers = Vec::with_capacity(result.servers.len());
     for server in result.servers {
-        let run = service.run(&server, machines).await?;
-        let players = PlayersView::of(&server, machines, idle);
-        let owner = names.of(ctx, actor, &server.owner_id).await?;
-        let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
-        servers.push(ServerView::new(server, run, players).for_viewer(owner, capabilities));
+        servers.push(server_view(ctx, actor, &mut names, server).await?);
     }
     Ok((servers, result.total))
+}
+
+/// One server as `actor` sees it, with its state and players.
+pub(crate) async fn server_view(
+    ctx: &Ctx,
+    actor: &Actor,
+    names: &mut OwnerNames,
+    server: Server,
+) -> Result<ServerView> {
+    let machines = &ctx.state::<Machines>().service;
+    let run = ctx.state::<Servers>().service.run(&server, machines).await?;
+    let players = PlayersView::of(&server, machines, &ctx.state::<Lifecycle>().idle);
+    let owner = names.of(ctx, actor, &server.owner_id).await?;
+    let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
+    Ok(ServerView::new(server, run, players).for_viewer(owner, capabilities))
 }
 
 #[loader("/servers/new", guard = signed_in)]
@@ -237,6 +249,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         activity: ondemand.activity(&server.id),
     };
     let domain = if settings { domain_panel(ctx, &server).await } else { None };
+    let library = LibraryPanel::of(ctx, &actor, &server).await?;
     let server = ServerView::new(server, run, players).for_viewer(owner, capabilities);
     let viewer = actor.user;
     Ok(ServerDetailPage {
@@ -251,6 +264,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         bridge,
         on_demand,
         domain,
+        library,
     })
 }
 

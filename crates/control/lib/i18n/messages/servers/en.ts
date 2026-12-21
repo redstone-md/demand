@@ -13,7 +13,7 @@ export const serversEn = {
     noMachine: "No machine",
     machineOffline: "Machine offline",
     offline: "Stopped",
-    waking: "Waking machine",
+    waking: "Waking up",
     installing: "Installing",
     starting: "Starting",
     online: "Online",

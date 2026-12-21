@@ -40,6 +40,7 @@ export const consoleEn = {
     backup: "{actor} started a backup",
     restore: "{actor} started a restore",
     wake: "Waking",
+    swap: "{actor} stopped the server to make room for {server}",
     release: "Releasing",
   },
   eventBy: "By {actor}",
