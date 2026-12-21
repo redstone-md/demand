@@ -9,6 +9,7 @@ use demand_protocol::v1::{
 use voltrs::{Error, Result, log};
 
 use super::policy::NO_STORAGE;
+use super::space::Room;
 use super::{BackupJob, BackupJobKind, BackupServer, StorageService};
 use crate::machines::application::Hold;
 use crate::storage::domain::StorageTarget;
@@ -16,7 +17,10 @@ use crate::storage::domain::StorageTarget;
 /// What to run.
 #[derive(Clone, Debug)]
 pub enum JobRequest {
-    Snapshot,
+    Snapshot {
+        /// The server crashed; see `AfterStop::Crashed`.
+        after_crash: bool,
+    },
     /// A snapshot id, or `None` for the latest.
     Restore(Option<String>),
 }
@@ -29,12 +33,12 @@ impl StorageService {
         let target = self.targets.get(target_id.as_deref().unwrap_or_default()).await?;
         let target = target.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
         // Held by the job until it ends, so concurrent backups to one Demand storage count each other.
-        let reservation = match request {
-            JobRequest::Snapshot => self.ensure_room(&target, server).await?,
-            JobRequest::Restore(_) => None,
+        let room = match request {
+            JobRequest::Snapshot { .. } => self.ensure_room(&target, server).await?,
+            JobRequest::Restore(_) => Room::default(),
         };
         let kind = match request {
-            JobRequest::Snapshot => BackupJobKind::Snapshot,
+            JobRequest::Snapshot { .. } => BackupJobKind::Snapshot,
             JobRequest::Restore(_) => BackupJobKind::Restore,
         };
         let job = self.jobs.open(&server.id, kind).ok_or_else(|| Error::conflict(BUSY))?;
@@ -44,19 +48,19 @@ impl StorageService {
         tokio::spawn(async move {
             let queue = me.queue(&server_id);
             let _turn = queue.lock().await;
-            let outcome = me.drive(id, &server_id, &machine_id, request).await;
+            let outcome = me.drive(id, &server_id, &machine_id, request, room.free_bytes).await;
             if let Err(error) = &outcome {
                 log::info(&format!("backup job of server {server_id} failed: {}", error.message()));
             }
             me.jobs.finish(id, &outcome);
             me.job_changed(&machine_id, &server_id);
-            drop(reservation);
+            drop(room);
             drop(hold);
         });
         Ok(job)
     }
 
-    /// Whether a snapshot or restore of the server waits or runs, so it must not start.
+    /// Whether a snapshot or restore of the server waits, runs or is about to be queued, so it must not start.
     pub fn busy(&self, server_id: &str) -> bool {
         self.jobs.busy(server_id) || self.deciding.held(server_id)
     }
@@ -80,24 +84,58 @@ impl StorageService {
         });
     }
 
-    async fn drive(&self, job: u64, server_id: &str, machine_id: &str, request: JobRequest) -> Result<()> {
+    /// Runs the job; `free_bytes` is what a snapshot may take of the storage, when known.
+    async fn drive(
+        &self,
+        job: u64,
+        server_id: &str,
+        machine_id: &str,
+        request: JobRequest,
+        free_bytes: Option<u64>,
+    ) -> Result<()> {
         let policy = self.policies.get(server_id).await?.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
         let target_id = policy.target_id.as_deref().ok_or_else(|| Error::bad_request(NO_STORAGE))?;
         let target = self.targets.get(target_id).await?.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
         let password = self.sealer.open(&policy.sealed_password)?;
         let op = match &request {
             // Exclusions come from egg overlays once they define `backup.exclude`; no egg does yet.
-            JobRequest::Snapshot => backup_request::Op::Snapshot(TakeSnapshot {
+            JobRequest::Snapshot { after_crash } => backup_request::Op::Snapshot(TakeSnapshot {
                 keep_snapshots: policy.keep_snapshots,
                 exclude: Vec::new(),
+                after_crash: *after_crash,
+                free_bytes,
             }),
             JobRequest::Restore(id) => {
                 backup_request::Op::Restore(RestoreSnapshot { snapshot_id: id.clone().unwrap_or_default() })
             }
         };
-        let repository = self.repository(&target, server_id, password).await?;
         // A running server writes on, so only a snapshot of a stopped one can hold everything.
         let settled = self.stopped(machine_id, server_id)?.then(|| self.changes.count(server_id));
+        self.run(job, &target, server_id, machine_id, password, op).await?;
+        match (&request, settled) {
+            // Either way the files now are what the latest snapshot holds.
+            (JobRequest::Snapshot { .. } | JobRequest::Restore(None), Some(changes)) => {
+                self.matches_latest(server_id, changes).await?;
+            }
+            (JobRequest::Restore(Some(_)), _) => self.changed(server_id),
+            _ => {}
+        }
+        // The list changed; read it now, while the machine is still held awake.
+        let _ = self.refresh(server_id, machine_id).await;
+        Ok(())
+    }
+
+    /// Has machine `machine_id` do `op` on the server's repository and follows it as job `job` to its end.
+    pub(super) async fn run(
+        &self,
+        job: u64,
+        target: &StorageTarget,
+        server_id: &str,
+        machine_id: &str,
+        password: String,
+        op: backup_request::Op,
+    ) -> Result<()> {
+        let repository = self.repository(target, server_id, password).await?;
         let renews = matches!(repository.location, Some(backup_repository::Location::Oauth(_)));
         let message = BackupRequest {
             request_id: 0,
@@ -112,7 +150,7 @@ impl StorageService {
             let body = tokio::select! {
                 body = stream.recv() => body,
                 _ = renew.tick(), if renews => {
-                    self.renew(&target, server_id, machine_id, stream.id);
+                    self.renew(target, server_id, machine_id, stream.id);
                     continue;
                 }
             };
@@ -120,20 +158,7 @@ impl StorageService {
             match body {
                 backup_update::Body::Progress(progress) => self.jobs.progress(job, progress),
                 backup_update::Body::Error(error) => return Err(Error::bad_request(error)),
-                _ => {
-                    match &request {
-                        // Either way the files now are what the latest snapshot holds.
-                        JobRequest::Snapshot | JobRequest::Restore(None) => {
-                            if let Some(changes) = settled {
-                                self.matches_latest(server_id, changes).await?;
-                            }
-                        }
-                        JobRequest::Restore(Some(_)) => self.changed(server_id),
-                    }
-                    // The list changed; read it now, while the machine is still held awake.
-                    let _ = self.refresh(server_id, machine_id).await;
-                    return Ok(());
-                }
+                _ => return Ok(()),
             }
         }
         Err(Error::bad_request("The machine disconnected before the job ended."))
@@ -145,4 +170,4 @@ impl StorageService {
 const RENEW: Duration = Duration::from_secs(20 * 60);
 const _: () = assert!(RENEW.as_secs() < super::access::MIN_LIFE.as_secs());
 const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
-const BUSY: &str = "A backup or restore of this server is already running.";
+pub(super) const BUSY: &str = "A backup or restore of this server is already running.";

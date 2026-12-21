@@ -1,7 +1,7 @@
 //! What happens when a server on a machine stops: observers such as backups may keep the machine awake with a
 //! `Hold`, and a machine that sleeps between sessions goes back to sleep once nothing runs or holds it.
 
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, PoisonError, Weak};
 
 use demand_protocol::v1::{ServerPhase, ServerStatus};
 use voltrs::{Error, Result, log};
@@ -30,14 +30,14 @@ impl Drop for Hold {
 /// Told when a server stops, while `hold` keeps its machine awake; dropping the hold lets it sleep.
 pub trait StopObserver: Send + Sync {
     /// The server's files are being changed: it runs, or someone edits them.
-    fn touched(&self, server_id: &str);
+    fn touched(&self, _server_id: &str) {}
     fn stopped(&self, machine_id: &str, server_id: &str, before: RunPhase, after: RunPhase, hold: Hold);
 }
 
 impl MachineService {
-    /// Lets another module act on stopped servers before their machine sleeps.
-    pub fn set_stop_observer(&self, observer: Arc<dyn StopObserver>) {
-        let _ = self.stop_observer.set(observer);
+    /// Lets other modules act on stopped servers before their machine sleeps, each with a hold of its own.
+    pub fn add_stop_observer(&self, observer: Arc<dyn StopObserver>) {
+        self.stop_observers.write().unwrap_or_else(PoisonError::into_inner).push(observer);
     }
 
     /// Keeps machine `id` awake until the hold is dropped.
@@ -52,7 +52,7 @@ impl MachineService {
     }
 
     pub(super) fn touched(&self, server_id: &str) {
-        if let Some(observer) = self.stop_observer.get() {
+        for observer in self.stop_observers.read().unwrap_or_else(PoisonError::into_inner).iter() {
             observer.touched(server_id);
         }
     }
@@ -89,12 +89,12 @@ impl MachineService {
         let down = |phase: RunPhase| matches!(phase, RunPhase::Offline | RunPhase::Failed);
         // Dropped at the end when nobody took one of their own, which puts an idle machine to sleep.
         let hold = before.filter(|before| down(phase) && !down(*before)).map(|before| {
-            if let Some(observer) = self.stop_observer.get() {
+            for observer in self.stop_observers.read().unwrap_or_else(PoisonError::into_inner).iter() {
                 observer.stopped(id, &status.id, before, phase, self.hold(id));
             }
             self.hold(id)
         });
-        // After the stop observer, so whoever follows phases already sees that a backup is coming.
+        // After the stop observers, so whoever follows phases already sees that a backup is coming.
         if before != Some(phase) {
             self.phase_changed(id, &status.id);
             if matches!(phase, RunPhase::Installing | RunPhase::Starting | RunPhase::Online) {

@@ -73,7 +73,7 @@ pub async fn visible_names(ctx: &Ctx, ids: &[String]) -> Result<Vec<String>> {
 }
 
 fn starter(actor: &Actor) -> Starter {
-    Starter { name: actor.user.name.clone(), actor: Some(actor.clone()), create_machine: false }
+    Starter { name: actor.user.name.clone(), actor: Some(actor.clone()), create_machine: false, restart: None }
 }
 
 fn count(length: usize) -> u32 {

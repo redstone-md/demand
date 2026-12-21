@@ -26,6 +26,7 @@ pub struct Model {
     pub idle_policy: String,
     pub restore_pending: bool,
     pub eula_accepted: bool,
+    pub auto_restart: bool,
     #[sea_orm(column_type = "Text")]
     pub variables: String,
     pub state: String,

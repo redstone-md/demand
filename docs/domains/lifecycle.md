@@ -11,6 +11,7 @@ the scheduler and the job queue.
 | Waking and sleeping cloud machines | `clouds/application/waker.rs` | done: a start wakes the VM, the last stop puts it to sleep (`warm`) |
 | Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for Minecraft and Steam games with a player query, see below |
 | On demand: release on idle, wake on connect or Start | `lifecycle/application/ondemand` | done, see [On demand](#on-demand) |
+| Restart after a crash | `lifecycle/application/restart.rs` | done, off by default, see [Crashes](#crashes) |
 | Swap in a library | `libraries` | done, see [servers.md](servers.md#admission-on-start) |
 | Durable reconciler, job queue, scheduler | — | planned; the on-demand steps run as in-memory tasks |
 
@@ -147,6 +148,43 @@ the overlay, which is not implemented yet. The stop sends the egg's stop
 command; the overlay's `save` commands and the snapshot come with the
 sequence below.
 
+## Crashes
+
+A crash is an end nobody asked for: the process exits without a Stop, or
+exits before the game was ready, even with code 0. A server that ends itself
+with code 0 while online, such as after `stop` typed in the console, is
+stopped, not crashed. A failed installer and a container Docker refused to
+start are reported the same way.
+
+The agent sends a `ServerCrash`: the stage (install, start, run), exit code,
+whether the kernel killed the process for its memory, time, uptime and the
+last 40 console lines. It keeps the last crash of each server and sends it
+again when it reconnects; the panel knows it by its time and stores it once.
+`crashes` keeps the newest 5 per server and reads the reason from them
+([servers.md](servers.md#crashes)).
+
+### Restart after a crash
+
+A server's setting, off by default. The rules are the pure function
+`lifecycle::domain::next_restart`:
+
+| Step | Rule |
+|---|---|
+| Which crashes | a server that failed to start or crashed while running; not a failed install |
+| When | 10 seconds after the crash, or once the backup after it ends |
+| How often | 3 times in 10 minutes; the next crash leaves it stopped, and the page and console say so |
+| In a library | only into a free place: no other server stops for it. Without one it stays stopped and the notice says so |
+| What cancels it | Start, Stop or Kill, a changed setting that turns it off, a release, deletion |
+
+The order after a crash is always the backup, then the restart: a snapshot
+needs a stopped server. When the backup fails, the server still restarts,
+since keeping it down would not save the files either; the Backups tab shows
+the failed job. The machine is held awake from the crash to the restart.
+
+Pending restarts live in memory. After a restart of the panel, or for a
+crash that happened while the agent was disconnected, the server stays
+stopped and only the reason is shown.
+
 ## Saving before stop
 
 1. Send the overlay's `save` commands to the console, then `config.stop`.
@@ -160,7 +198,8 @@ A VM is never deleted before its data is in a verified snapshot.
 Implemented so far: when a server with a storage target stops, by the owner or
 after `idle_after` without players, the control plane queues a snapshot once
 the agent reports it offline. The machine is held awake and cannot be deleted
-until the job ends, and the server cannot start while it runs. A server whose
+until the job ends, and the server cannot start while it runs. A crash is
+backed up the same way, with the snapshot marked. A server whose
 idle policy is `release` goes further: see [On demand](#on-demand).
 
 ## Spot and preemptible VMs

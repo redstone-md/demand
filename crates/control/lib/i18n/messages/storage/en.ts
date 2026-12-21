@@ -24,6 +24,7 @@ export const storageEn = {
     noQuota: "S3 reports no quota.",
     unknown: "Space shows after the next backup.",
     full: "Demand storage is full. Keep fewer snapshots, or connect your own cloud.",
+    nearlyFull: "The storage is almost full, so the next backups may not fit. Free some space or keep fewer snapshots.",
   },
   kit: {
     download: "Download recovery kit",
@@ -96,6 +97,8 @@ export const storageEn = {
     files: "Files",
     size: "Size",
     latest: "Latest",
+    afterCrash: "After a crash",
+    afterCrashHint: "Taken after the server crashed, so its files may be damaged. The newest 3 are kept apart from the others.",
     restore: "Restore",
     restoreOne: "Restore the snapshot of {time}",
     restoreTitle: "Restore the snapshot of {time}?",
@@ -108,6 +111,8 @@ export const storageEn = {
       queued: "Waiting for the machine",
       doneSnapshot: "Backed up",
       doneRestore: "Restored",
+      delete: "Deleting backups",
+      doneDelete: "Backups deleted",
       failed: "Failed",
     },
     stages: {
@@ -117,6 +122,7 @@ export const storageEn = {
       forget: "Applying retention",
       prepare: "Preparing",
       restore: "Writing files",
+      delete: "Deleting the backups",
     },
     settings: {
       title: "Settings",
@@ -126,7 +132,8 @@ export const storageEn = {
       keep: "Snapshots to keep",
       keepHint: "Older ones are forgotten and their unused data pruned.",
       afterStop: "Back up after every stop",
-      afterStopHint: "The machine stays on until the snapshot is verified.",
+      afterStopHint: "After a crash too; such snapshots are marked and never replace good ones. The machine stays on until the snapshot is verified.",
+      crashOutdated: "The agent on this machine is too old to back up after a crash; update it.",
       save: "Save",
     },
     password: {

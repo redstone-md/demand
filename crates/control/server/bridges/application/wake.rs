@@ -42,7 +42,7 @@ impl KnockSteps for Live<'_> {
     async fn start(&self) -> Result<()> {
         let (service, server) = (self.service, self.server);
         // The owner set the bridge up, so a knock makes room in the server's library as they would.
-        let by = Starter { name: ACTOR.into(), actor: None, create_machine: self.bridge.create_machine };
+        let by = Starter { name: ACTOR.into(), actor: None, create_machine: self.bridge.create_machine, restart: None };
         let id = &server.id;
         match service.app()?.state::<Libraries>().service.start(server, by).await? {
             Started::Now(Launch::Started) => log::info(&format!("server {id} woken by a player on its bridge")),

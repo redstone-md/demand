@@ -8,7 +8,7 @@ use demand_agent::bridge::link::{Credentials, Links};
 use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_agent::preemption::Preemption;
 use demand_protocol::v1::gateway_client::GatewayClient;
-use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, WakeRequest, agent_message, control_message};
+use demand_protocol::v1::{AgentMessage, ControlMessage, Feature, Hello, WakeRequest, agent_message, control_message};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::Code;
@@ -25,6 +25,9 @@ const STABLE: Duration = Duration::from_secs(120);
 const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
+
+const FEATURES: [Feature; 4] =
+    [Feature::CrashReports, Feature::CrashSnapshots, Feature::DeleteRepository, Feature::RoomCheck];
 
 /// Bridges this machine serves, links it keeps to bridges, and its watch for being taken back; all outlive
 /// gateway sessions.
@@ -103,6 +106,7 @@ async fn session(
         agent_version: env!("CARGO_PKG_VERSION").to_owned(),
         facts: Some(probe.facts()),
         watches_preemption: true,
+        features: FEATURES.iter().map(|feature| i32::from(*feature)).collect(),
         player_queries: PLAYER_QUERIES.map(i32::from).to_vec(),
     };
     let _ = outbound.send(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }).await;
@@ -122,11 +126,13 @@ async fn session(
         Ok(None) => return Ended::Lost("the gateway closed the session".into()),
         Err(status) => return ended(status),
     };
-    // Updates queued while disconnected are already in the statuses and lines sent here.
+    // Updates queued while disconnected are already in the crashes, statuses and lines sent here.
     while feeds.updates.try_recv().is_ok() {}
     let statuses = supervisor.statuses().into_iter().map(agent_message::Body::ServerStatus);
     let consoles = supervisor.consoles(&mut feeds.console).into_iter().map(agent_message::Body::ConsoleOutput);
-    for body in statuses.chain(consoles) {
+    // Before the statuses: a server's crash explains the failure its status reports.
+    let crashes = supervisor.crashes().into_iter().map(agent_message::Body::ServerCrash);
+    for body in crashes.chain(statuses).chain(consoles) {
         let _ = outbound.send(AgentMessage { body: Some(body) }).await;
     }
     let mut notices = relays.preemption.notices();

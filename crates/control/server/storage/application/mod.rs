@@ -9,6 +9,7 @@ mod managed;
 mod observer;
 mod ondemand;
 mod policy;
+mod purge;
 mod reserve;
 pub mod runner;
 mod saved;
@@ -29,6 +30,7 @@ pub use jobs::{BackupJob, BackupJobKind};
 pub use kit::{KitServer, RecoveryKit};
 pub use observer::JobObserver;
 pub use policy::{MAX_KEEP, PolicyDraft};
+pub use purge::{PurgeBlock, StoredBackups};
 pub use runner::JobRequest;
 pub use snapshots::SnapshotView;
 pub use space::TargetSpace;
@@ -114,7 +116,7 @@ impl StorageService {
 
     /// Connects to the machines, and starts watching for stopped servers.
     pub fn attach(self: &Arc<Self>, fleet: Arc<MachineService>) {
-        fleet.set_stop_observer(self.clone());
+        fleet.add_stop_observer(self.clone());
         let _ = self.fleet.set(fleet);
     }
 

@@ -162,6 +162,7 @@ fn server(machine_id: Option<&str>) -> Server {
         idle_policy: None,
         restore_pending: false,
         eula_accepted: false,
+        auto_restart: false,
         variables: Vec::new(),
         state: ServerState::Archived,
         created_at: 0,

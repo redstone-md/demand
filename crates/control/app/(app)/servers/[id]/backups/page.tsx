@@ -10,7 +10,14 @@ export default function ServerBackupsPage({ data }: PageProps<"/servers/[id]/bac
   const { detail, settings, targets, maxKeep } = data;
   return (
     <ServerShell server={detail.server} egg={detail.egg} tab="backups">
-      <BackupsPanel key={detail.server.id} server={detail.server} settings={settings} targets={targets} maxKeep={maxKeep} />
+      <BackupsPanel
+        key={detail.server.id}
+        server={detail.server}
+        settings={settings}
+        targets={targets}
+        maxKeep={maxKeep}
+        crashOutdated={detail.crashes.agentOutdated}
+      />
     </ServerShell>
   );
 }

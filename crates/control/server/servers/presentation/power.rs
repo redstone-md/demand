@@ -10,6 +10,7 @@ use crate::bridges::Bridges;
 use crate::libraries::Libraries;
 use crate::libraries::application::{Launch, Started, Starter};
 use crate::libraries::presentation::view::visible_names;
+use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
@@ -40,9 +41,18 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     let libraries = &ctx.state::<Libraries>().service;
     let actor = current_actor(&ctx)?;
     let viewer = actor.user.clone();
+    // Whatever is decided here replaces an automatic restart on its way.
+    let restarts = &ctx.state::<Lifecycle>().restarts;
+    let waiting = restarts.view(&server.id).is_some_and(|restart| restart.pending);
+    restarts.cancel(&server.id);
+    if waiting && input.action != Power::Start {
+        ctx.state::<Bridges>().service.owner_decided(&server.id);
+        ctx.revalidate_path(&format!("/servers/{}", server.id));
+        return Ok(Notice { message: "The automatic restart was cancelled.".into() });
+    }
     let (message, event) = match input.action {
         Power::Start => {
-            let by = Starter { name: viewer.name, actor: Some(actor), create_machine: false };
+            let by = Starter { name: viewer.name, actor: Some(actor), create_machine: false, restart: None };
             let started = libraries.start(&server, by).await?;
             ctx.state::<Bridges>().service.owner_decided(&server.id);
             ctx.revalidate_path(&format!("/servers/{}", server.id));

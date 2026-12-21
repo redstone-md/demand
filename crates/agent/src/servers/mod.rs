@@ -6,6 +6,7 @@
 mod backups;
 mod browse;
 mod console;
+mod crashes;
 mod digests;
 mod docker;
 mod fetch;
@@ -15,21 +16,20 @@ mod patch;
 mod players;
 mod removal;
 mod stopping;
+mod watch;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::time::Duration;
 
 use anyhow::{Context, Result};
 use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_protocol::v1::{ConsoleOutput, ServerPhase, ServerSpec, ServerStatus, agent_message};
-use futures_util::StreamExt;
 use tokio::sync::mpsc;
 
 use crate::session::log;
-use console::{last_line, telling};
+use crashes::{Crashes, InstallFailed};
 use docker::DockerRuntime;
 use files::own;
 use output::Output;
@@ -38,8 +38,6 @@ use players::Probe;
 
 /// Console messages waiting for the gateway session before new ones are dropped.
 const CONSOLE_BACKLOG: usize = 64;
-/// How long the console may keep printing after the process exited.
-const DRAIN: Duration = Duration::from_secs(2);
 const NO_RUNTIME: &str = "this machine has no container runtime yet: install Docker, or wait for the built-in runtime";
 
 /// Shared by the session and the tasks that watch servers.
@@ -67,6 +65,7 @@ struct Inner {
     /// Running backup workers by request id, for fresh drive tokens from the gateway.
     tokens: Mutex<HashMap<u64, mpsc::UnboundedSender<String>>>,
     output: Mutex<Output>,
+    crashes: Mutex<Crashes>,
     /// Statuses for the gateway session.
     updates: mpsc::UnboundedSender<agent_message::Body>,
     /// Console lines; bounded, since a new session gets the kept lines instead of a backlog.
@@ -102,6 +101,7 @@ impl Supervisor {
             launching: Mutex::default(),
             tokens: Mutex::default(),
             output: Mutex::default(),
+            crashes: Mutex::default(),
             updates,
             console,
             proxied,
@@ -129,6 +129,7 @@ impl Supervisor {
         tokio::spawn(async move {
             let id = spec.id.clone();
             if let Err(error) = supervisor.run(spec).await {
+                supervisor.start_failed(&id, &error);
                 supervisor.report(&id, ServerPhase::Failed, &format!("{error:#}"));
             }
         });
@@ -143,7 +144,7 @@ impl Supervisor {
                         lock(&self.inner.stops).insert(server.id.clone(), server.stop);
                     }
                     self.report(&server.id, ServerPhase::Online, "");
-                    self.watch_with(server.id, Vec::new(), server.probe);
+                    self.watch(server.id, None, server.probe);
                 }
             }
             Err(error) => log(&format!("cannot list running servers: {error:#}")),
@@ -169,7 +170,7 @@ impl Supervisor {
             let _ = tokio::fs::remove_file(&script).await;
             let (exit, output) = installed?;
             if exit.code != 0 {
-                anyhow::bail!("the installer exited with code {}: {}", exit.code, last_line(&output));
+                return Err(InstallFailed::new(exit, &output).into());
             }
         }
         tokio::fs::write(&marker, b"").await?;
@@ -188,54 +189,8 @@ impl Supervisor {
         }
         runtime.start(&spec, &data).await?;
         let probe = Probe::of(&spec);
-        self.watch_with(spec.id, spec.done, probe);
+        self.watch(spec.id, Some(spec.done), probe);
         Ok(())
-    }
-
-    /// Follows the console until a `done` line, then waits for the process to exit; counts players meanwhile.
-    fn watch_with(&self, id: String, done: Vec<String>, probe: Option<Probe>) {
-        let supervisor = self.clone();
-        tokio::spawn(async move {
-            let Some(runtime) = &supervisor.inner.runtime else { return };
-            let poller = probe.map(|probe| tokio::spawn(supervisor.clone().poll_players(id.clone(), probe)));
-            let console = runtime.console(&id);
-            let exited = runtime.exited(&id);
-            tokio::pin!(console, exited);
-            let mut last = String::new();
-            let mut take = |lines: Vec<String>| {
-                for line in lines.iter().map(|line| line.trim()).filter(|line| telling(line)) {
-                    last = line.chars().take(300).collect();
-                    if supervisor.phase(&id) == Some(ServerPhase::Starting)
-                        && done.iter().any(|marker| line.contains(marker.as_str()))
-                    {
-                        supervisor.report(&id, ServerPhase::Online, "");
-                    }
-                }
-            };
-            let exit = loop {
-                tokio::select! {
-                    exit = &mut exited => break exit,
-                    Some(chunk) = console.next() => take(supervisor.print(&id, |output| output.push(&id, &chunk))),
-                }
-            };
-            // The log stream ends soon after the process; its last lines often say why it stopped.
-            while let Ok(Some(chunk)) = tokio::time::timeout(DRAIN, console.next()).await {
-                take(supervisor.print(&id, |output| output.push(&id, &chunk)));
-            }
-            take(supervisor.print(&id, |output| output.flush(&id)));
-            if let Some(poller) = poller {
-                poller.abort();
-            }
-            let _ = runtime.discard(&id).await;
-            let stopping = supervisor.phase(&id) == Some(ServerPhase::Stopping);
-            match exit {
-                Ok(exit) if exit.code == 0 || stopping => supervisor.report(&id, ServerPhase::Offline, ""),
-                Ok(exit) => {
-                    supervisor.report(&id, ServerPhase::Failed, &format!("exited with code {}: {last}", exit.code))
-                }
-                Err(error) => supervisor.report(&id, ServerPhase::Failed, &format!("{error:#}")),
-            }
-        });
     }
 
     /// Whether a stop or a removal came while `run` was installing or preparing; reports it stopped if so.

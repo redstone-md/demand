@@ -39,16 +39,22 @@ const MIB: u64 = 1024 * 1024;
 pub struct Starter {
     /// The name consoles show.
     pub name: String,
-    /// `None` for a player at a bridge: the owner set the bridge up, so it acts for them.
+    /// `None` for a player at a bridge or a restart after a crash: the owner set those up, so they act for them.
     pub actor: Option<Actor>,
     /// Whether a start without an actor may create a cloud machine, as the owner allowed the bridge.
     pub create_machine: bool,
+    /// Which attempt this is, such as `1/3`, when the server is started again after a crash.
+    pub restart: Option<String>,
 }
 
 impl Starter {
     /// What the console calls the start.
     fn event(&self) -> ConsoleEvent {
-        if self.actor.is_some() { ConsoleEvent::Start } else { ConsoleEvent::Join }
+        match (&self.restart, &self.actor) {
+            (Some(_), _) => ConsoleEvent::Restart,
+            (None, Some(_)) => ConsoleEvent::Start,
+            (None, None) => ConsoleEvent::Join,
+        }
     }
 
     /// Whether the start may create a cloud machine. It is billed to the owner, so only they, someone managing
@@ -230,7 +236,8 @@ impl Fleet for LiveFleet {
         }
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;
         servers.start(&server, egg.as_ref(), machines).await?;
-        servers.note(&server, machines, self.by.event(), &self.by.name);
+        let detail = self.by.restart.as_deref().unwrap_or_default();
+        servers.note_detail(&server, machines, self.by.event(), detail, &self.by.name);
         Ok(Launch::Started)
     }
 

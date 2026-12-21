@@ -19,6 +19,8 @@ const KEEP_FINISHED: i64 = 600;
 pub enum BackupJobKind {
     Snapshot,
     Restore,
+    /// Deletes the repository, before its server is deleted.
+    Delete,
 }
 
 #[model]
@@ -38,7 +40,7 @@ pub struct BackupJob {
     pub server_id: String,
     pub kind: BackupJobKind,
     pub state: BackupJobState,
-    /// What the agent does now: scan, backup, verify, forget, prepare, restore.
+    /// What the agent does now: scan, backup, verify, forget, prepare, restore, delete.
     pub stage: String,
     /// From 0 to 100, within the stage.
     pub percent: u8,

@@ -41,6 +41,7 @@ message AgentMessage {
     BackupUpdate backup_update = 7;
     WakeRequest wake_request = 8;
     Preempted preempted = 20;
+    ServerCrash server_crash = 9;
   }
 }
 
@@ -50,9 +51,24 @@ message Hello {
   Facts facts = 2;
   // The agent honours Welcome.preemption_watch; false from an older agent.
   bool watches_preemption = 8;
+  // What this agent can do beyond the first protocol; empty from agents older than this field.
+  repeated Feature features = 3;
   // The player queries this agent can run. An agent from before this field sends none and knows only
   // PLAYER_QUERY_MINECRAFT_SLP.
   repeated PlayerQuery player_queries = 10;
+}
+
+// Optional abilities control asks about before relying on them, and names in the UI when they are missing.
+enum Feature {
+  FEATURE_UNSPECIFIED = 0;
+  // Sends ServerCrash.
+  FEATURE_CRASH_REPORTS = 1;
+  // Honours TakeSnapshot.after_crash.
+  FEATURE_CRASH_SNAPSHOTS = 2;
+  // Answers DeleteRepository.
+  FEATURE_DELETE_REPOSITORY = 3;
+  // Checks the room for a snapshot itself; see TakeSnapshot.free_bytes.
+  FEATURE_ROOM_CHECK = 4;
 }
 
 // What does not change while the agent runs.
@@ -214,6 +230,36 @@ message ServerStatus {
   ServerPhase phase = 2;
   // Why it failed, or the last console line that matters.
   string detail = 3;
+}
+
+// A server ended without being asked to, or could not be installed or started. Sent before the status it
+// leads to, and again at the start of every session, so none is lost while the agent is disconnected;
+// `server_id` and `at_ms` tell a repeat from a new crash.
+message ServerCrash {
+  string server_id = 1;
+  CrashStage stage = 2;
+  // Unset when no process ran, such as when the image cannot be pulled.
+  optional int64 exit_code = 3;
+  // The kernel killed a process of the container for using too much memory.
+  bool oom_killed = 4;
+  // Unix milliseconds.
+  int64 at_ms = 5;
+  // How long the process ran; 0 when none did.
+  uint64 uptime_seconds = 6;
+  // The last console lines, at most 40, oldest first, without terminal colours.
+  repeated string lines = 7;
+  // What the agent itself says went wrong, such as Docker's answer; empty when the process just ended.
+  string error = 8;
+}
+
+enum CrashStage {
+  CRASH_STAGE_UNSPECIFIED = 0;
+  // The egg's installer failed.
+  CRASH_STAGE_INSTALL = 1;
+  // It ended, or could not be started, before it was ready for players.
+  CRASH_STAGE_START = 2;
+  // It was online.
+  CRASH_STAGE_RUN = 3;
 }
 
 enum ServerPhase {

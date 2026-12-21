@@ -8,6 +8,7 @@ mod bridges;
 mod cache;
 mod clouds;
 mod config;
+mod crashes;
 mod db;
 mod domains;
 mod games;

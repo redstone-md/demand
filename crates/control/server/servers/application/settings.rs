@@ -43,6 +43,8 @@ pub struct GeneralDraft {
     pub idle_policy: String,
     /// `on` when the owner accepts the Minecraft EULA.
     pub eula: String,
+    /// `on` when Demand restarts the server after a crash.
+    pub auto_restart: String,
 }
 
 /// What the create form sends: the general settings and the egg variables, as `var.<ENV>` fields.
@@ -65,6 +67,7 @@ pub struct General {
     pub idle_after: u32,
     pub idle_policy: Option<IdlePolicy>,
     pub eula_accepted: bool,
+    pub auto_restart: bool,
 }
 
 /// Validated settings of a new server.
@@ -149,6 +152,7 @@ impl GeneralDraft {
             idle_after,
             idle_policy,
             eula_accepted,
+            auto_restart: self.auto_restart.trim() == "on",
         }
     }
 }
@@ -240,6 +244,7 @@ mod tests {
             idle_after: String::new(),
             idle_policy: String::new(),
             eula: String::new(),
+            auto_restart: String::new(),
         };
         let error = ServerDraft { general, fields: fields("80") }.settle(&egg).err().unwrap();
         let errors = error.field_errors().unwrap();

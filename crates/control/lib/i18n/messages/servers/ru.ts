@@ -2,6 +2,7 @@ import { artRu } from "./art.ru";
 import { bridgeRu } from "./bridge.ru";
 import { joinRu } from "./join.ru";
 import { consoleRu } from "./console.ru";
+import { crashRu } from "./crash.ru";
 import type { serversEn } from "./en";
 import { playersRu } from "./players.ru";
 
@@ -108,6 +109,7 @@ export const serversRu: typeof serversEn = {
   },
   tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", players: "Игроки", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды", backups: "Бэкапы" },
   overview: {
+    lastCrash: "Последний сбой",
     library: "Библиотека",
     libraryPlaces: "{name}, работают {running} из {max}",
     players: "Игроки",
@@ -143,6 +145,7 @@ export const serversRu: typeof serversEn = {
   },
   art: artRu,
   console: consoleRu,
+  crash: crashRu,
   bridge: bridgeRu,
   join: joinRu,
   players: playersRu,
@@ -208,11 +211,30 @@ export const serversRu: typeof serversEn = {
       emptyText: "Все настройки этой игры заданы в яйце.",
     },
     locked: { title: "Заданы игрой", text: "Их меняет только админ, в яйце." },
+    crashes: { title: "Сбои", text: "Что делает Demand, когда сервер остановился сам." },
     danger: {
       title: "Опасная зона",
       text: "Действия, которые нельзя отменить.",
-      delete: "Удаляет {name}, его настройки и файлы на машине. Бэкапы в вашем хранилище останутся.",
+      delete: "Удаляет {name}, его настройки и файлы на машине. Бэкапы можно оставить или удалить вместе с ним.",
       confirmTitle: "Удалить {name}?",
+      confirmText: "Настройки сервера и его файлы на машине будут удалены. Это нельзя отменить.",
+      backups: {
+        looking: "Проверяем бэкапы…",
+        label: "Удалить и бэкапы",
+        where: "В хранилище «{storage}»",
+        count: "{count, plural, one {# снапшот} few {# снапшота} other {# снапшотов}}",
+        kept: "Без галочки они останутся в хранилище. Скачайте набор для восстановления на вкладке «Бэкапы»: без пароля из него их не открыть.",
+        forever: "Все бэкапы этого сервера будут удалены навсегда. Восстановить его будет не из чего.",
+        trash: "Все бэкапы этого сервера попадут в корзину Google Диска, и он удалит их через 30 дней. Место освободится после очистки корзины.",
+        confirm: "Удалить с бэкапами",
+        blocked: {
+          running: "Чтобы удалить и бэкапы, сначала остановите сервер.",
+          machineOffline: "Бэкапы лежат на машине сервера, а она выключена. Запустите её, чтобы удалить их, иначе они останутся там.",
+          noMachine: "Бэкапы лежат в папке машины, на которой работал сервер, а сейчас машины у него нет. Удалите их там вручную.",
+          noneOnline: "Бэкапы удаляет одна из ваших машин, а сейчас все выключены. Запустите любую, иначе бэкапы останутся.",
+          agentOutdated: "Агент на машине слишком старый, чтобы удалить бэкапы. Обновите его, иначе они останутся.",
+        },
+      },
     },
   },
 };

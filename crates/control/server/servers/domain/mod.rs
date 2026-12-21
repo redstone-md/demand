@@ -70,6 +70,8 @@ pub struct Server {
     pub restore_pending: bool,
     /// The owner accepted the Minecraft EULA for this server; eggs with the `eula` feature need it to start.
     pub eula_accepted: bool,
+    /// Demand starts the server again after a crash, a few times; see `lifecycle::domain::next_restart`.
+    pub auto_restart: bool,
     pub variables: Vec<ServerVariable>,
     pub state: ServerState,
     /// Unix seconds.
@@ -93,7 +95,7 @@ pub struct ServerPage {
 /// Which settings an update writes, so saves of different tabs do not overwrite each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsPart {
-    /// Name, image, memory, machine, port, idle stop and idle policy.
+    /// Name, image, memory, machine, port, idle stop, idle policy and automatic restart.
     General,
     /// The egg variables.
     Variables,

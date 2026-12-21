@@ -146,6 +146,7 @@ fn server(id: &str) -> Server {
         port: 25565,
         idle_after: 10,
         idle_policy: None,
+        auto_restart: false,
         restore_pending: false,
         eula_accepted: false,
         variables: Vec::new(),

@@ -8,6 +8,7 @@ mod progress;
 mod repository;
 mod restore;
 pub mod retention;
+mod room;
 mod snapshot;
 mod verify;
 pub mod worker;
@@ -48,7 +49,8 @@ fn run(
     let store = || repository::store(repository, cache, token, &reporter);
     Ok(match request.op.as_ref().context("the request names no operation")? {
         backup_request::Op::Snapshot(op) => {
-            backup_update::Body::Snapshot(snapshot::take(&store, data, &request.server_id, op, &reporter)?)
+            let free = room::free(op, repository);
+            backup_update::Body::Snapshot(snapshot::take(&store, data, &request.server_id, op, free, &reporter)?)
         }
         backup_request::Op::Restore(op) => {
             restore::restore(store()?, data, op, &reporter)?;
@@ -67,6 +69,12 @@ fn run(
         }
         backup_request::Op::Check(_) => {
             demand_backup_core::probe(&repository::location(repository)?)?;
+            backup_update::Body::Done(true)
+        }
+        backup_request::Op::DeleteRepository(op) => {
+            reporter.stage("delete");
+            let location = repository::location(repository)?;
+            demand_backup_core::delete_repository(&location, &request.server_id, op.must_exist)?;
             backup_update::Body::Done(true)
         }
     })

@@ -44,14 +44,20 @@ pub enum Location {
 impl Location {
     /// Opens the backend; nothing is read or written yet.
     pub fn backend(&self) -> Result<Arc<dyn WriteBackend>> {
-        let backend = match self {
-            Self::S3(s3) => OpenDALBackend::new("s3", s3_options(s3)),
+        let (service, options) = self.options()?;
+        Ok(Arc::new(OpenDALBackend::new(service, options).map_err(|error| anyhow::anyhow!("{error}"))?))
+    }
+
+    /// The OpenDAL service and its settings.
+    pub(crate) fn options(&self) -> Result<(&str, BTreeMap<String, String>)> {
+        Ok(match self {
+            Self::S3(s3) => ("s3", s3_options(s3)),
             Self::Local { path } => {
                 let folder = Path::new(path);
                 if !folder.is_absolute() || folder.components().any(|part| matches!(part, Component::ParentDir)) {
                     bail!("the backup folder must be an absolute path without `..`");
                 }
-                OpenDALBackend::new("fs", BTreeMap::from([("root".to_owned(), path.clone())]))
+                ("fs", BTreeMap::from([("root".to_owned(), path.clone())]))
             }
             Self::Drive { service, root, access_token } => {
                 if !OAUTH_SERVICES.contains(&service.as_str()) {
@@ -61,10 +67,28 @@ impl Location {
                     ("root".to_owned(), absolute(root)),
                     ("access_token".to_owned(), access_token.clone()),
                 ]);
-                OpenDALBackend::new(service, options)
+                (service, options)
+            }
+        })
+    }
+
+    /// The storage's folder that holds this location, and the location's own name in it.
+    pub(crate) fn split(&self) -> Option<(Self, String)> {
+        let folder = match self {
+            Self::S3(s3) => &s3.root,
+            Self::Local { path } => path,
+            Self::Drive { root, .. } => root,
+        };
+        let (parent, name) = folder.trim_end_matches('/').rsplit_once('/').unwrap_or(("", folder));
+        let name = name.to_owned();
+        let parent = match self {
+            Self::S3(s3) => Self::S3(S3Location { root: parent.to_owned(), ..s3.clone() }),
+            Self::Local { .. } => Self::Local { path: format!("{parent}/") },
+            Self::Drive { service, access_token, .. } => {
+                Self::Drive { service: service.clone(), root: parent.to_owned(), access_token: access_token.clone() }
             }
         };
-        Ok(Arc::new(backend.map_err(|error| anyhow::anyhow!("{error}"))?))
+        (!name.is_empty()).then_some((parent, name))
     }
 
     /// The same storage one folder deeper.

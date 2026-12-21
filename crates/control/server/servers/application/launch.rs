@@ -144,6 +144,7 @@ mod tests {
             idle_policy: None,
             restore_pending: false,
             eula_accepted: false,
+            auto_restart: false,
             variables: vec![ServerVariable { env: "SERVER_JARFILE".into(), value: "paper.jar".into() }],
             state: ServerState::Archived,
             created_at: 0,
