@@ -18,10 +18,12 @@ pub fn snapshot<S: IndexedTree>(
     packs_before: &HashSet<Id>,
 ) -> Result<()> {
     let summary = snapshot.summary.clone().unwrap_or_default();
-    let Totals { files, bytes, links, .. } = totals(repository, snapshot, "")?;
-    // The backup's summary counts a symbolic link as a file.
+    let Totals { files, bytes, links, link_bytes } = totals(repository, snapshot, "")?;
+    // The backup's summary counts a symbolic link as a file, and adds its size only when the link is
+    // unchanged since the previous snapshot.
     let files = files + links;
-    if files != summary.total_files_processed || bytes != summary.total_bytes_processed {
+    let expected_bytes = bytes..=bytes + link_bytes;
+    if files != summary.total_files_processed || !expected_bytes.contains(&summary.total_bytes_processed) {
         bail!(
             "the snapshot holds {files} files and {bytes} bytes, but the backup read {} files and {} bytes",
             summary.total_files_processed,

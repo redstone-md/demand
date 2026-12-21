@@ -109,6 +109,8 @@ fn a_snapshot_with_a_symbolic_link_passes_its_check_and_restores_the_link() {
     write(&data.join("args.txt"), "-Xmx4G");
     std::os::unix::fs::symlink("args.txt", data.join("unix_args.txt")).unwrap();
 
+    scratch.snapshot(10);
+    // The second one finds the link unchanged and counts its size in the summary, unlike the first.
     let snapshot = scratch.snapshot(10);
     std::fs::remove_file(data.join("unix_args.txt")).unwrap();
     let (result, _) = scratch.run(backup_request::Op::Restore(RestoreSnapshot { snapshot_id: snapshot.id }));
