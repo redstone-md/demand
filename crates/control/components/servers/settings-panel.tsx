@@ -1,5 +1,5 @@
 import type { ServerDetailPage } from "@volt/api";
-import { Globe, IdCard, MemoryStick, Moon, Network, Server, TriangleAlert } from "lucide-react";
+import { Globe, IdCard, MemoryStick, Moon, Network, RotateCcw, Server, TriangleAlert } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { TileEmpty } from "@/components/app/bento-tile";
@@ -12,7 +12,7 @@ import { DeleteServerForm } from "@/components/servers/delete-server-form";
 import { GeneralSettingsForm, generalGroups } from "@/components/servers/server-form";
 
 /** Icons of the sections the general form has; one it adds later gets the server's. */
-const ICONS = { general: IdCard, resources: MemoryStick, placement: Server, sleep: Moon } as const;
+const ICONS = { general: IdCard, resources: MemoryStick, placement: Server, sleep: Moon, crashes: RotateCcw } as const;
 
 /** The settings of a server by section: its own form split over the first ones, then its domain, bridge and deletion. */
 export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {

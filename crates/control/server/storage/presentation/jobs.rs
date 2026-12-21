@@ -36,7 +36,7 @@ async fn server_backup_jobs(ctx: Ctx, input: BackupServerId) -> Result<BackupJob
 
 #[action(guard = signed_in)]
 async fn back_up_server(ctx: Ctx, input: BackupServerId) -> Result<BackupJob> {
-    run(&ctx, &input.id, JobRequest::Snapshot).await
+    run(&ctx, &input.id, JobRequest::Snapshot { after_crash: false }).await
 }
 
 #[action(guard = signed_in)]
@@ -55,7 +55,8 @@ async fn run(ctx: &Ctx, id: &str, request: JobRequest) -> Result<BackupJob> {
         return Err(Error::bad_request("Stop the server and make sure its machine is online first."));
     }
     let machine_id = server.machine_id.as_deref().unwrap_or_default();
-    let event = if matches!(request, JobRequest::Snapshot) { ConsoleEvent::Backup } else { ConsoleEvent::Restore };
+    let event =
+        if matches!(request, JobRequest::Snapshot { .. }) { ConsoleEvent::Backup } else { ConsoleEvent::Restore };
     let hold = ctx.state::<Machines>().service.hold(machine_id);
     let job = ctx.state::<Storage>().service()?.enqueue(&server, request, hold).await?;
     if let Some(full) = ctx.state::<Servers>().service.find(&server.id).await? {

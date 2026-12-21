@@ -15,6 +15,7 @@ message BackupRequest {
     RestoreSnapshot restore = 5;
     ListSnapshots list = 6;
     CheckStorage check = 7;
+    DeleteRepository delete_repository = 8;
   }
 }
 
@@ -72,6 +73,12 @@ message TakeSnapshot {
   uint32 keep_snapshots = 1;
   // Glob patterns, relative to the data directory, left out of the snapshot.
   repeated string exclude = 2;
+  // The server crashed and its files may be half written: the snapshot is tagged, and neither counts towards
+  // `keep_snapshots` nor pushes a snapshot of a clean stop out. The newest few of these are kept.
+  bool after_crash = 3;
+  // Free space of the storage as its API reports it; unset when it does not say. The agent refuses a snapshot
+  // that may not fit in it, or on the disk of a local folder, before it writes anything.
+  optional uint64 free_bytes = 4;
 }
 
 // Replaces a stopped server's data directory with a snapshot.
@@ -85,6 +92,13 @@ message ListSnapshots {}
 // Writes, reads back and deletes a small file at the location.
 message CheckStorage {}
 
+// Deletes the server's repository, with every snapshot, for good. The location must be a folder named after
+// the server; nothing beside it is touched. Any machine of the owner can do it for cloud storage.
+message DeleteRepository {
+  // Backups were made here, so finding nothing is an error, such as a share that is not mounted.
+  bool must_exist = 1;
+}
+
 message BackupUpdate {
   uint64 request_id = 1;
   oneof body {
@@ -95,7 +109,7 @@ message BackupUpdate {
     SnapshotInfo snapshot = 4;
     // ListSnapshots succeeded.
     SnapshotList snapshots = 5;
-    // RestoreSnapshot or CheckStorage succeeded.
+    // RestoreSnapshot, CheckStorage or DeleteRepository succeeded.
     bool done = 6;
   }
 }
@@ -121,6 +135,8 @@ message SnapshotInfo {
   uint64 added_bytes = 5;
   // Snapshots forgotten by retention after this one.
   uint32 forgotten = 6;
+  // Taken after a crash; see TakeSnapshot.
+  bool after_crash = 7;
 }
 
 message SnapshotList {

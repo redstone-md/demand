@@ -36,6 +36,7 @@ pub struct ServerView {
     /// The owner's choice for an idle stop; `None` takes the default.
     pub idle_policy: Option<IdlePolicy>,
     pub eula_accepted: bool,
+    pub auto_restart: bool,
     /// Who plays, while the server is online and its agent counts players; `None` when the count is unknown.
     pub players: Option<PlayersView>,
     /// Where the server is on its machine; `None` without a machine or while the machine is offline.
@@ -149,6 +150,7 @@ impl ServerView {
             idle_after: server.idle_after,
             idle_policy: server.idle_policy,
             eula_accepted: server.eula_accepted,
+            auto_restart: server.auto_restart,
             players,
             run,
             state: server.state,

@@ -57,7 +57,14 @@ async fn backups(ctx: Ctx) -> Result<BackupsPage> {
     let policy = storage.policy(&server.id).await?;
     let fresh = policy.is_none();
     let mut settings = BackupSettingsView::from(policy);
-    let targets: Vec<TargetView> = storage.targets(&server.owner_id).await?.into_iter().map(TargetView::from).collect();
+    let mut targets = Vec::new();
+    for target in storage.targets(&server.owner_id).await? {
+        let space = match target.id == settings.target_id {
+            true => Some(storage.space(&target, server.machine_id.as_deref()).await?),
+            false => None,
+        };
+        targets.push(TargetView::new(target, space));
+    }
     // A server never configured is offered Demand storage, which every account has when the instance offers it.
     if let Some(managed) = targets.iter().find(|target| fresh && target.kind == StorageKind::Managed) {
         settings.target_id = managed.id.clone();

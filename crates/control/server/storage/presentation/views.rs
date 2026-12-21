@@ -15,7 +15,7 @@ pub struct TargetView {
     pub endpoint: String,
     /// Unix seconds.
     pub created_at: i64,
-    /// Only the Storage page reads space; other pages leave it out.
+    /// Read by the Storage page, and by the Backups tab for the storage in use; left out elsewhere.
     pub space: Option<TargetSpace>,
     /// The owner's name when the target is shared with the viewer; `None` on their own.
     pub owner: Option<String>,

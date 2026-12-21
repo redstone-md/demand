@@ -25,6 +25,7 @@ impl Supervisor {
                 Ok(()) => {
                     lock(&supervisor.inner.statuses).remove(&id);
                     lock(&supervisor.inner.output).forget(&id);
+                    lock(&supervisor.inner.crashes).remove(&id);
                     let _ = supervisor.inner.updates.send(status(&id, ServerPhase::Removed, ""));
                 }
                 Err(error) => log(&format!("server {id}: cannot remove: {error:#}")),
@@ -65,6 +66,7 @@ mod tests {
             launching: Mutex::default(),
             tokens: Mutex::default(),
             output: Mutex::default(),
+            crashes: Mutex::default(),
             updates,
             console,
             proxied: ProxiedPorts::default(),

@@ -65,7 +65,8 @@ impl StorageService {
         Ok(policy)
     }
 
-    /// Forgets a deleted server's usage and snapshot list; its repository is left in the storage.
+    /// Forgets a deleted server's usage and snapshot list. Its settings stay: they hold the password of the
+    /// repository left in the storage.
     pub async fn forget_server(&self, server_id: &str) -> Result<()> {
         self.snapshots.forget(server_id);
         self.usage.forget(server_id).await

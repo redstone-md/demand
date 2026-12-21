@@ -67,6 +67,12 @@ impl LibraryService {
         }
     }
 
+    /// Whether `server` could start now without another one stopping for it.
+    pub async fn has_room(&self, server: &Server, by: Starter) -> Result<bool> {
+        let Some(library) = self.of_server(&server.id).await? else { return Ok(true) };
+        Ok(self.places(library, by).await?.preview(server).await? == Decision::Admit)
+    }
+
     /// Calls off a start that waits for other servers to stop; false when none does.
     pub fn cancel(&self, server_id: &str) -> bool {
         self.admission.slots.cancel(server_id)

@@ -52,6 +52,10 @@ pub enum ConsoleEvent {
     Release,
     /// The cloud takes back the spot machine the server runs on, so Demand stops the server.
     Reclaimed,
+    /// Demand starts the server again after a crash; the text is which attempt this is, as "1/3".
+    Restart,
+    /// Demand stopped restarting a server that keeps crashing; the text is how many attempts it made.
+    GaveUp,
 }
 
 impl ConsoleEvent {

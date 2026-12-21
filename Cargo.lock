@@ -2013,8 +2013,10 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bytes",
+ "opendal",
  "rustic_backend",
  "rustic_core",
+ "tokio",
 ]
 
 [[package]]

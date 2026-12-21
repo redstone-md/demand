@@ -10,7 +10,7 @@ import {
   type PortLimits,
   type ServerView,
 } from "@volt/api";
-import { Gamepad2, IdCard, MemoryStick, Moon, Server } from "lucide-react";
+import { Gamepad2, IdCard, MemoryStick, Moon, RotateCcw, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
@@ -183,6 +183,22 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
               },
             ]
           : []),
+      ],
+    },
+    {
+      id: "crashes",
+      title: t("sections.crashes.title"),
+      description: t("sections.crashes.text"),
+      icon: RotateCcw,
+      fields: [
+        {
+          name: "autoRestart",
+          label: t("crash.autoRestart"),
+          type: "checkbox",
+          required: false,
+          hint: t("crash.autoRestartHint"),
+          defaultValue: server?.autoRestart ? "on" : "",
+        },
       ],
     },
   ];

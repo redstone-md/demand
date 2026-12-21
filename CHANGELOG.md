@@ -26,6 +26,22 @@ and [Semantic Versioning](https://semver.org/).
   or for automatic placement. Prices come from a dated table and are estimates.
   Not yet tried on the real Google Cloud. See
   [compute.md](docs/domains/compute.md#google-compute-engine).
+- The overview of a server that crashed says why in plain words (out of memory,
+  port in use, EULA, wrong Java version, mod or plugin, missing file, full disk)
+  with the console lines before the crash. The last 5 crashes are kept, failed
+  installs too. Needs an updated agent. See
+  [servers.md](docs/domains/servers.md#crashes).
+- A server can restart itself after a crash: a setting, off by default, at most
+  3 times in 10 minutes, and in a library only into a free place. See
+  [lifecycle.md](docs/domains/lifecycle.md#restart-after-a-crash).
+- A server with "backup after each stop" is backed up after a crash too. Such
+  snapshots are marked and counted apart, so they never push out a good one.
+- Deleting a server can delete its backups too, in any storage. One of the
+  owner's online machines does it, and the server stays until they are gone. See
+  [storage.md](docs/domains/storage.md#deleting-backups-with-a-server).
+- A backup that would not fit is refused before it writes anything, with the
+  sizes. Storage and the Backups tab warn when a storage is over 90 % full. See
+  [storage.md](docs/domains/storage.md#space).
 - Libraries: a group of servers of which only a set number runs at a time.
   Starting a server in a full library stops an empty one first, then starts;
   with players on every running server the start is refused and names them. It
@@ -40,7 +56,6 @@ and [Semantic Versioning](https://semver.org/).
   Rust, Valheim without crossplay, Counter-Strike 2, Garry's Mod and other
   Source games, 7 Days to Die, V Rising, Enshrouded, Unturned, Project Zomboid
   and ARK: Survival Evolved. It needs the new agent and a restart of the server.
-
 - Games have icons, covers and banners. The panel fetches them from Steam for 35
   known games, keeps them on disk and serves them itself; `GAME_ART=off` turns it
   off. See [games.md](docs/domains/games.md#artwork).
@@ -106,6 +121,8 @@ and [Semantic Versioning](https://semver.org/).
 - A player who joined while the server was stopping, backed up or restored, or
   within a minute of its last start was told "Starting" and nothing happened.
   The join is now remembered and the server starts as soon as it can.
+- The free space of a local storage on a network share (NFS, SMB) is the share's,
+  not that of the disk it is mounted on.
 - A library no longer gives away the place of a server that is still stopping when
   the database cannot be read for a moment.
 - Backups of servers with a symbolic link in their folder, such as every NeoForge

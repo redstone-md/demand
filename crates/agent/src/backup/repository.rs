@@ -45,7 +45,5 @@ pub fn store(repository: &BackupRepository, cache: &Path, token: &SharedToken, r
 /// Free and total space of the disk under a local folder; cloud storage reports its own through its API.
 pub fn space(request: &BackupRepository) -> Option<DiskSpace> {
     let Some(backup_repository::Location::Local(local)) = request.location.as_ref() else { return None };
-    let disks = sysinfo::Disks::new_with_refreshed_list().ok()?;
-    let disk = crate::disks::disk_of(&disks, Path::new(&local.path))?;
-    Some(DiskSpace { total_bytes: disk.total_space(), free_bytes: disk.available_space() })
+    crate::disks::space(Path::new(&local.path))
 }

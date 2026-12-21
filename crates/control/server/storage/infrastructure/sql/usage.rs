@@ -48,6 +48,16 @@ impl UsageRepository for SqlUsage {
         Ok(rows.iter().map(|row| u64::try_from(row.bytes).unwrap_or_default()).sum())
     }
 
+    async fn of(&self, target_id: &str, server_id: &str) -> Result<Option<u64>> {
+        let row = usage::Entity::find()
+            .filter(usage::Column::TargetId.eq(target_id))
+            .filter(usage::Column::ServerId.eq(server_id))
+            .one(&self.db)
+            .await
+            .or_internal("cannot read the storage usage")?;
+        Ok(row.map(|row| u64::try_from(row.bytes).unwrap_or_default()))
+    }
+
     async fn forget(&self, server_id: &str) -> Result<()> {
         usage::Entity::delete_many()
             .filter(usage::Column::ServerId.eq(server_id))

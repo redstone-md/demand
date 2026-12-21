@@ -21,7 +21,7 @@ export function SpaceBar({ space, kind }: { space: TargetSpace; kind: StorageKin
             value={share}
             aria-label={t("label")}
             aria-valuetext={t("of", { used: formatBytes(used), total: formatBytes(total) })}
-            className={cn(share >= 90 && "[&>[data-slot=progress-indicator]]:bg-danger")}
+            className={cn(space.nearlyFull && "[&>[data-slot=progress-indicator]]:bg-danger")}
           />
           <p className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
             <span>{t("of", { used: formatBytes(used), total: formatBytes(total) })}</span>
@@ -37,6 +37,11 @@ export function SpaceBar({ space, kind }: { space: TargetSpace; kind: StorageKin
       {full && (
         <p role="alert" className="text-sm text-danger">
           {t("full")}
+        </p>
+      )}
+      {space.nearlyFull && !full && (
+        <p role="alert" className="text-sm text-danger">
+          {t("nearlyFull")}
         </p>
       )}
     </div>

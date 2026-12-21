@@ -79,6 +79,7 @@ impl ServerService {
             idle_policy: general.idle_policy,
             restore_pending: false,
             eula_accepted: general.eula_accepted,
+            auto_restart: general.auto_restart,
             variables,
             state: ServerState::Archived,
             created_at: created,
@@ -127,6 +128,7 @@ impl ServerService {
             idle_after: general.idle_after,
             idle_policy: general.idle_policy,
             eula_accepted: general.eula_accepted,
+            auto_restart: general.auto_restart,
             restore_pending,
             updated_at: now(),
             ..server

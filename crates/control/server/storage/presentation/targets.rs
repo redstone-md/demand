@@ -51,7 +51,7 @@ async fn storage(ctx: Ctx) -> Result<StoragePage> {
     let mut targets = Vec::new();
     for owner in &owners {
         for target in storage.targets(&owner.id).await? {
-            let space = storage.space(&target).await?;
+            let space = storage.space(&target, None).await?;
             let owner_name = names.of(&ctx, &actor, &target.owner_id).await?;
             targets.push(TargetView::new(target, Some(space)).owned_by(owner_name));
         }

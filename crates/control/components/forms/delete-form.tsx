@@ -1,9 +1,10 @@
 import { Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import type { Action } from "volt-rs/actions";
 import Form from "volt-rs/form";
 
+import { HiddenInputs } from "@/components/forms/hidden-inputs";
 import { useServerText } from "@/lib/i18n/server-text";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -16,10 +17,19 @@ interface DeleteFormProps<Output> {
   text: string;
   title: string;
   button: string;
+  /** The dialog's own text and button, when they say more than the danger zone does. */
+  question?: string;
+  confirm?: string;
+  /** More values to send, such as what else goes. */
+  hidden?: Record<string, string | undefined>;
+  onClose?: () => void;
+  /** Choices in the dialog; `pending` while the deletion runs. */
+  children?: (pending: boolean) => ReactNode;
 }
 
 /** A danger-zone delete button that asks first. Without JavaScript it posts at once. */
-export function DeleteForm<Output>({ action, id, text, title, button }: DeleteFormProps<Output>) {
+export function DeleteForm<Output>(props: DeleteFormProps<Output>) {
+  const { action, id, text, title, button, question = text, confirm = button, hidden = {}, onClose, children } = props;
   const tCommon = useTranslations("common");
   const serverText = useServerText();
   const form = useRef<HTMLFormElement>(null);
@@ -37,7 +47,7 @@ export function DeleteForm<Output>({ action, id, text, title, button }: DeleteFo
       }}
       className="flex flex-wrap items-center justify-between gap-4"
     >
-      <input type="hidden" name="id" value={id} />
+      <HiddenInputs values={{ id, ...hidden }} />
       <p className="max-w-md text-sm text-muted-foreground">{text}</p>
       {/* A submit button, so the form still posts without JavaScript; with it, the click asks first. */}
       <Button
@@ -55,8 +65,8 @@ export function DeleteForm<Output>({ action, id, text, title, button }: DeleteFo
       <ConfirmDialog
         open={open}
         title={title}
-        text={text}
-        confirm={button}
+        text={question}
+        confirm={confirm}
         cancel={tCommon("cancel")}
         pending={pending}
         error={error}
@@ -65,13 +75,16 @@ export function DeleteForm<Output>({ action, id, text, title, button }: DeleteFo
         onClose={() => {
           setOpen(false);
           setError(undefined);
+          onClose?.();
         }}
         onConfirm={() => {
           setPending(true);
           setError(undefined);
           form.current?.requestSubmit();
         }}
-      />
+      >
+        {children?.(pending)}
+      </ConfirmDialog>
     </Form>
   );
 }

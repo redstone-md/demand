@@ -69,6 +69,12 @@ impl Output {
             .collect()
     }
 
+    /// The last `count` lines of one server, oldest first.
+    pub fn last(&self, id: &str, count: usize) -> Vec<String> {
+        let Some(server) = self.servers.get(id) else { return Vec::new() };
+        server.lines.iter().skip(server.lines.len().saturating_sub(count)).cloned().collect()
+    }
+
     pub fn forget(&mut self, id: &str) {
         self.servers.remove(id);
     }
@@ -94,7 +100,7 @@ pub fn shown(line: &str) -> String {
 }
 
 /// Drops ANSI escape sequences, carriage returns and other control characters.
-fn clean(line: &str) -> String {
+pub fn clean(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
     let mut chars = line.chars().peekable();
     while let Some(c) = chars.next() {
@@ -131,6 +137,7 @@ mod tests {
         assert_eq!(output.push("a", "e (3.2s)!\u{1b}[0m\r\n> "), vec!["[INFO] Done (3.2s)!"]);
         assert_eq!(output.flush("a"), vec!["> "]);
         assert_eq!(clean("\u{1b}]0;title\u{7}x\u{1b}[200~y"), "xy");
+        assert_eq!(output.last("a", 1), vec!["> "]);
         assert_eq!(output.kept(), vec![("a".to_owned(), vec!["[INFO] Done (3.2s)!".to_owned(), "> ".to_owned()])]);
     }
 }

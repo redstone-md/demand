@@ -210,3 +210,28 @@ impl MigrationTrait for AddAutoSpot {
         manager.alter_table(drop).await
     }
 }
+
+/// Adds whether Demand starts a server again after a crash.
+pub struct AddAutoRestart;
+
+impl MigrationName for AddAutoRestart {
+    fn name(&self) -> &str {
+        "m20270104_000001_add_server_auto_restart"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddAutoRestart {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column("servers", "auto_restart").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("auto_restart")).boolean().not_null().default(false).to_owned();
+        manager.alter_table(Table::alter().table(Alias::new("servers")).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new("servers")).drop_column(Alias::new("auto_restart")).to_owned();
+        manager.alter_table(drop).await
+    }
+}

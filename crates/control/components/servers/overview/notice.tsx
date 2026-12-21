@@ -1,4 +1,4 @@
-import type { Activity, BridgePanel, LibraryPanel, OnDemandPanel, ServerView } from "@volt/api";
+import type { Activity, BridgePanel, CrashPanel, LibraryPanel, OnDemandPanel, ServerView } from "@volt/api";
 import { Check, CircleAlert, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -8,6 +8,7 @@ import { ReclaimedNotice } from "@/components/clouds/reclaimed-notice";
 import { useStartHint } from "@/components/libraries/use-start-hint";
 import { useNow } from "@/components/servers/console/use-now";
 import { useJoinNotice } from "@/components/servers/join-start";
+import { CrashNotice, crashNews, RestartedNotice } from "@/components/servers/overview/crash-notice";
 import { isTransitional, runLabel, type RunLabel } from "@/components/servers/run-badge";
 import { Button } from "@/components/ui/button";
 import { useServerText } from "@/lib/i18n/server-text";
@@ -57,15 +58,18 @@ interface NoticeProps {
   server: ServerView;
   panel: OnDemandPanel;
   bridge: BridgePanel;
+  crashes: CrashPanel;
   /** The name of the server's machine. */
   machine: string;
   library?: LibraryPanel | null;
 }
 
 /** One line above the overview for what needs attention; nothing while all is well. */
-export function OverviewNotice({ server, panel, bridge, machine, library }: NoticeProps) {
+export function OverviewNotice({ server, panel, bridge, crashes, machine, library }: NoticeProps) {
   const t = useTranslations("servers.detail");
+  const tCrash = useTranslations("servers.crash");
   const label = runLabel(server);
+  const crash = crashNews(server, crashes);
   const running = panel.activity && !panel.activity.finishedAt && !panel.activity.error ? panel.activity : null;
   const up = label === "online" || isTransitional(label);
   const hintOf = useStartHint();
@@ -75,11 +79,11 @@ export function OverviewNotice({ server, panel, bridge, machine, library }: Noti
   const urgent = useSentence(server, label, machine) ?? hint?.text ?? (panel.activity?.error ? serverText(panel.activity.error) : null);
   const sentence = urgent ?? join?.text ?? null;
   // Until its next start, unless something newer needs saying.
-  if (!running && !up && panel.reclaimedAt && label !== "failed" && !panel.activity?.error) {
+  if (!running && !up && !crash && panel.reclaimedAt && label !== "failed" && !panel.activity?.error) {
     return <ReclaimedNotice at={panel.reclaimedAt} place="server" />;
   }
-  if (!running && !sentence) return null;
-  let action: ReactNode = urgent || running ? null : join?.action;
+  if (!running && !sentence && !crash) return null;
+  let action: ReactNode = urgent || running || crash ? null : join?.action;
   if (label === "noMachine" && server.capabilities.includes("server.settings")) {
     action = (
       <Button asChild size="sm">
@@ -91,7 +95,7 @@ export function OverviewNotice({ server, panel, bridge, machine, library }: Noti
       </Button>
     );
   }
-  const bad = !running && (label === "failed" || hint?.tone === "danger" || Boolean(panel.activity?.error));
+  const bad = !running && (label === "failed" || hint?.tone === "danger" || (!crash && Boolean(panel.activity?.error)));
   return (
     <div
       role="status"
@@ -103,10 +107,18 @@ export function OverviewNotice({ server, panel, bridge, machine, library }: Noti
     >
       {running ? (
         <Stages activity={running} />
+      ) : crash ? (
+        <>
+          <CircleAlert className={cn("size-4 shrink-0 @max-xl:hidden", crash === "failed" ? "self-start text-danger" : "text-muted-foreground")} aria-hidden="true" />
+          {crash === "failed" ? <CrashNotice server={server} panel={crashes} /> : <RestartedNotice server={server} panel={crashes} />}
+        </>
       ) : (
         <>
           <CircleAlert className={cn("size-4 shrink-0", bad ? "text-danger" : "text-muted-foreground")} aria-hidden="true" />
-          <p className="line-clamp-4 min-w-0 flex-1 basis-60 break-words">{sentence}</p>
+          <div className="grid min-w-0 flex-1 basis-60 gap-1">
+            <p className="line-clamp-4 break-words">{sentence}</p>
+            {label === "failed" && crashes.agentOutdated && <p className="text-muted-foreground">{tCrash("outdated")}</p>}
+          </div>
         </>
       )}
       {action}

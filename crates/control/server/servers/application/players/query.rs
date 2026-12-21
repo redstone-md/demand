@@ -179,6 +179,7 @@ mod tests {
             port,
             idle_after: 10,
             idle_policy: None,
+            auto_restart: false,
             restore_pending: false,
             eula_accepted: false,
             variables: variables

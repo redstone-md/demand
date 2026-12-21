@@ -37,6 +37,11 @@ export function SnapshotTable({ snapshots, canRestore, onRestore }: SnapshotTabl
               <div className="flex flex-wrap items-center gap-2">
                 <span>{formatMoment(snapshot.time, locale)}</span>
                 {index === 0 && <Badge variant="secondary">{t("latest")}</Badge>}
+                {snapshot.afterCrash && (
+                  <Badge variant="outline" title={t("afterCrashHint")}>
+                    {t("afterCrash")}
+                  </Badge>
+                )}
               </div>
               <span className="font-mono text-xs text-muted-foreground">{snapshot.id.slice(0, 8)}</span>
             </TableCell>
@@ -46,7 +51,7 @@ export function SnapshotTable({ snapshots, canRestore, onRestore }: SnapshotTabl
               <Button size="sm" variant="outline" disabled={!canRestore} onClick={() => onRestore(snapshot)}
                 aria-label={t("restoreOne", { time: formatMoment(snapshot.time, locale) })}
               >
-                <History /> {t("restore")}
+                <History /> <span className="@max-xl:sr-only">{t("restore")}</span>
               </Button>
             </TableCell>
           </TableRow>

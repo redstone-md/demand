@@ -1,4 +1,4 @@
-//! Actions of the server pages: create, save general and game settings, delete. Each needs
+//! Actions of the server pages: create, save general and game settings. Each needs
 //! its capability on the server; owners and instance admins have them all.
 
 use std::collections::BTreeMap;
@@ -11,8 +11,6 @@ use super::access::{audit, server_for};
 use crate::access::domain::Capability;
 use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
-use crate::art::Art;
-use crate::art::domain::ArtScope;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::bridges::presentation::join;
@@ -51,6 +49,9 @@ pub struct CreateServer {
     /// `port`, and the game one behind it.
     #[serde(default)]
     pub wake_on_join: String,
+    /// `on` when Demand restarts the server after a crash.
+    #[serde(default)]
+    pub auto_restart: String,
     /// Egg variables, as `var.<ENV>` fields.
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
@@ -77,6 +78,8 @@ pub struct UpdateServer {
     /// the form showed (`on` or `off`), so a client that sends neither changes nothing.
     pub wake_on_join: Option<String>,
     pub wake_shown: Option<String>,
+    /// `on` when Demand restarts the server after a crash.
+    pub auto_restart: Option<String>,
 }
 
 /// The game settings form: the egg variables, as `var.<ENV>` fields.
@@ -85,11 +88,6 @@ pub struct UpdateServerVariables {
     pub id: String,
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
-}
-
-#[model]
-pub struct DeleteServer {
-    pub id: String,
 }
 
 #[action(guard = signed_in)]
@@ -112,6 +110,7 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
         idle_after: input.idle_after,
         idle_policy: String::new(),
         eula: input.eula,
+        auto_restart: input.auto_restart,
     };
     let draft = ServerDraft { general, fields: input.fields };
     let server = service.create(&owner, &egg, draft, machines).await?;
@@ -135,6 +134,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         idle_after: input.idle_after.unwrap_or_default(),
         idle_policy: input.idle_policy.unwrap_or_default(),
         eula: input.eula.unwrap_or_default(),
+        auto_restart: input.auto_restart.unwrap_or_default(),
     };
     if draft.idle_policy.trim() == IdlePolicy::Release.as_str() {
         if draft.machine.trim() != AUTO_MACHINE {
@@ -172,32 +172,6 @@ async fn update_server_variables(ctx: Ctx, input: UpdateServerVariables) -> Resu
     let server = ctx.state::<Servers>().service.update_variables(server, egg.as_ref(), &input.fields).await?;
     audit(&ctx, &server, ConsoleEvent::Settings, "variables");
     saved(&ctx, &server)
-}
-
-#[action(guard = signed_in)]
-async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
-    let service = &ctx.state::<Servers>().service;
-    let server = server_for(&ctx, &input.id, Capability::ServerCreateDelete).await?;
-    service.delete(&server, &ctx.state::<Machines>().service).await?;
-    // The server is gone either way; a bridge left behind only keeps its port until the next change.
-    if let Err(error) = ctx.state::<Bridges>().service.forget(&server.id, server.machine_id.as_deref()).await {
-        voltrs::log::warn(&format!("server {}: bridge kept: {}", server.id, error.message()));
-    }
-    if let Err(error) = ctx.state::<Art>().service.forget(ArtScope::Server, &server.id).await {
-        voltrs::log::warn(&format!("server {}: pictures kept: {}", server.id, error.message()));
-    }
-    if let Err(error) = ctx.state::<Libraries>().service.forget_server(&server.id).await {
-        voltrs::log::warn(&format!("server {}: library entry kept: {}", server.id, error.message()));
-    }
-    if let Some(storage) = &ctx.state::<Storage>().service {
-        // The server is already gone, so the delete stands; a row left behind is logged for the operator.
-        if let Err(error) = storage.forget_server(&server.id).await {
-            voltrs::log::warn(&format!("server {}: storage usage kept: {}", server.id, error.message()));
-        }
-    }
-    crate::domains::presentation::refresh_later(&ctx, &server.id);
-    ctx.revalidate_path("/servers");
-    Err(redirect("/servers"))
 }
 
 async fn has_backup_target(ctx: &Ctx, server_id: &str) -> Result<bool> {

@@ -52,12 +52,26 @@ pub struct BackupPolicy {
     pub updated_at: i64,
 }
 
-/// Whether a server whose phase went from `before` to `after` was stopped with its data intact and its
-/// settings ask for a snapshot then. A crash leaves `Failed`; its files may be half written.
-pub fn snapshot_after_stop(policy: Option<&BackupPolicy>, before: RunPhase, after: RunPhase) -> bool {
-    let stopped =
-        after == RunPhase::Offline && matches!(before, RunPhase::Starting | RunPhase::Online | RunPhase::Stopping);
-    stopped && policy.is_some_and(|policy| policy.after_stop && policy.target_id.is_some())
+/// How a server that is backed up after it ended did so.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AfterStop {
+    /// Its data is intact.
+    Stopped,
+    /// Its files may be half written, so the snapshot is marked and never replaces one of a clean stop.
+    Crashed,
+}
+
+/// Whether a server whose phase went from `before` to `after` ran, and its settings ask for a snapshot now
+/// that it ended. A failed install has nothing worth keeping.
+pub fn snapshot_after_stop(policy: Option<&BackupPolicy>, before: RunPhase, after: RunPhase) -> Option<AfterStop> {
+    let ran = matches!(before, RunPhase::Starting | RunPhase::Online | RunPhase::Stopping);
+    let ended = match after {
+        RunPhase::Offline => AfterStop::Stopped,
+        RunPhase::Failed => AfterStop::Crashed,
+        _ => return None,
+    };
+    let wanted = policy.is_some_and(|policy| policy.after_stop && policy.target_id.is_some());
+    (ran && wanted).then_some(ended)
 }
 
 #[async_trait]
@@ -79,6 +93,7 @@ pub trait PolicyRepository: Send + Sync {
     /// Whether the latest snapshot holds everything on the server's machine; false for a server never backed up.
     async fn saved(&self, server_id: &str) -> Result<bool>;
     async fn set_saved(&self, server_id: &str, saved: bool) -> Result<()>;
+    async fn delete(&self, server_id: &str) -> Result<()>;
     /// How many servers back up to the target.
     async fn count_using(&self, target_id: &str) -> Result<u64>;
     /// The settings of every server that backs up to the target.
@@ -101,14 +116,15 @@ mod tests {
     }
 
     #[test]
-    fn a_snapshot_follows_a_clean_stop_when_the_server_backs_up_after_stops() {
+    fn a_snapshot_follows_a_stop_or_a_crash_when_the_server_backs_up_after_stops() {
         let on = policy(Some("t"), true);
-        assert!(snapshot_after_stop(Some(&on), RunPhase::Stopping, RunPhase::Offline));
-        assert!(snapshot_after_stop(Some(&on), RunPhase::Online, RunPhase::Offline));
-        assert!(!snapshot_after_stop(Some(&on), RunPhase::Online, RunPhase::Failed));
-        assert!(!snapshot_after_stop(Some(&on), RunPhase::Installing, RunPhase::Offline));
-        assert!(!snapshot_after_stop(Some(&policy(Some("t"), false)), RunPhase::Stopping, RunPhase::Offline));
-        assert!(!snapshot_after_stop(Some(&policy(None, true)), RunPhase::Stopping, RunPhase::Offline));
-        assert!(!snapshot_after_stop(None, RunPhase::Stopping, RunPhase::Offline));
+        let stopped = Some(AfterStop::Stopped);
+        assert_eq!(snapshot_after_stop(Some(&on), RunPhase::Stopping, RunPhase::Offline), stopped);
+        assert_eq!(snapshot_after_stop(Some(&on), RunPhase::Online, RunPhase::Offline), stopped);
+        assert_eq!(snapshot_after_stop(Some(&on), RunPhase::Online, RunPhase::Failed), Some(AfterStop::Crashed));
+        assert_eq!(snapshot_after_stop(Some(&on), RunPhase::Installing, RunPhase::Failed), None);
+        for off in [Some(&policy(Some("t"), false)), Some(&policy(None, true)), None] {
+            assert_eq!(snapshot_after_stop(off, RunPhase::Stopping, RunPhase::Offline), None);
+        }
     }
 }

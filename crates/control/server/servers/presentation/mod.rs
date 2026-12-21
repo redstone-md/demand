@@ -3,6 +3,7 @@
 pub(crate) mod access;
 mod actions;
 mod console;
+mod deletion;
 mod files;
 mod forms;
 pub(crate) mod list;

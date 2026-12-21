@@ -206,13 +206,28 @@ minutes and dropped after each job:
 | Demand storage | the account's usage out of its quota |
 
 The control plane calls the drive APIs itself with an access token. Every
-target also shows what Demand's repositories take. Before a backup the
-control plane refuses when the known free space is lower than the largest
-amount any known snapshot of the server added; without such an estimate, or
-without a known free space, it does not check. For a local folder only the
-reading of the server's own machine counts, and only if it is under ten
-minutes old: space freed since an older reading would otherwise never be
-seen, because a refused backup never lists again.
+target also shows what Demand's repositories take. When over 90 % of a target
+is in use, its card and the Backups tab of the servers that use it warn.
+
+Before a backup writes anything, the agent compares the free space with what
+the snapshot may add, and refuses with both sizes when it would not fit. Free
+space is what the control plane sends (`TakeSnapshot.free_bytes`: the drive's
+or Demand storage's quota) or, for a local folder, what the filesystem under it
+says at that moment. The estimate is `expected` in
+`crates/agent/src/backup/room.rs`:
+
+| Repository | The snapshot may add |
+|---|---|
+| no snapshot yet | the size of the server's files |
+| one snapshot | the size of the files changed since |
+| more | the same, or the largest growth of the earlier snapshots after the first, whichever is smaller |
+
+It is an estimate: a server that suddenly adds much more than ever before can
+still fill the storage. S3 reports no free space, so nothing is checked there.
+An agent older than this does not check; for it the control plane refuses when
+the free space is lower than the largest amount any known snapshot added. For
+a local folder it then trusts only a reading of the server's own machine under
+ten minutes old, since a refused backup never reads the disk again.
 
 ### S3 settings
 
@@ -246,7 +261,7 @@ can show and copy it on the server's Backups tab.
 |---|---|---|
 | Target | none | where the server's snapshots go; none turns backups off |
 | `keep_snapshots` | 10 | newest snapshots kept by `forget` |
-| After stop | on | snapshot each time the server stops |
+| After stop | on | snapshot each time the server stops, and after a crash |
 
 ## Snapshot job
 
@@ -255,6 +270,14 @@ while one runs is refused, and so is starting the server. Jobs come from the
 Backups tab (**Back up now**, **Restore**) and from a stop: when a server
 with a target and "after stop" on goes from running to offline after a stop,
 a snapshot is queued.
+
+A crash queues one too. Its files may be damaged, so the snapshot has the
+tag `after-crash` and the list marks it. Retention counts these apart: the
+newest 3 are kept beside `keep_snapshots` of the others, so a server that
+keeps crashing never pushes out its last good snapshot. The release of a
+server that failed to stop cleanly is marked the same way. An agent older
+than this cannot mark snapshots, so the panel takes none after a crash there
+and the Backups tab says so.
 
 While a job runs the machine is held: a cloud machine does not sleep and
 cannot be deleted until the job ends.
@@ -275,10 +298,46 @@ On the machine:
 4. The new snapshot is verified: its tree is read back and the file count and
    size must match the backup summary, and every pack it added is read and
    its SHA-256 compared with the pack id.
-5. Retention runs `forget` with `keep_snapshots`, then `prune` when anything
+5. Retention runs `forget` with `keep_snapshots` (snapshots after a crash are
+   counted apart), then `prune` when anything
    was forgotten.
 6. Progress (stage, percent, bytes) streams to the control plane and the
    Backups tab polls it.
+
+## Deleting backups with a server
+
+Deleting a server leaves its repository in the storage unless the owner ticks
+**Also delete its backups**, which is off by default. The question shows the
+storage, the number of snapshots and their size when known. It needs the right
+to delete the server and the right to manage its backups.
+
+An agent does it (`DeleteRepository`), since only agents reach the storage:
+
+| Storage | Who deletes |
+|---|---|
+| Local folder | only the server's own machine: the folder is on its disk |
+| S3, drives, Demand storage | the server's machine, or any other online machine of the owner |
+
+1. The server must be stopped. When no machine can do it (none online, no
+   machine for a local folder, an agent too old), the checkbox is disabled
+   with the reason, and the action refuses. Nothing is deleted.
+2. The agent deletes `<target root>/<server id>/` and checks that nothing is
+   left. It refuses a location whose last folder is not the server's id, and
+   an id with anything but letters, digits and `-`. A repository known to
+   have data that is not found is an error, such as a NAS share that is not
+   mounted. A folder that is a link is refused.
+3. Only then the server is deleted, with its backup settings and password. If
+   step 2 fails, the server stays and can be deleted again; until then its
+   remaining snapshots may be incomplete.
+
+The page waits up to 50 seconds; a longer deletion goes on and the server
+leaves the list when it ends. A restart of the panel in between keeps the
+server. Limits:
+
+- Only the storage in use now is cleaned. Snapshots in a storage the server used
+  earlier stay there, and so does a local folder on an earlier machine.
+- Google Drive moves the folder to its trash and empties it after 30 days.
+- A bucket with versioning keeps the old versions by its own rules.
 
 ## Restore
 

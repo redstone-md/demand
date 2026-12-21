@@ -16,6 +16,7 @@ import { SnapshotTable } from "@/components/servers/backups/snapshot-table";
 import { useBackups } from "@/components/servers/backups/use-backups";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { RecoveryKitLink } from "@/components/storage/recovery-kit-link";
+import { SpaceBar } from "@/components/storage/space-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useServerText } from "@/lib/i18n/server-text";
@@ -25,10 +26,11 @@ interface BackupsPanelProps {
   settings: BackupSettingsView;
   targets: TargetView[];
   maxKeep: number;
+  crashOutdated: boolean;
 }
 
 /** The Backups tab: snapshots with back up and restore, the latest job's progress, and the settings. */
-export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPanelProps) {
+export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated }: BackupsPanelProps) {
   const t = useTranslations("storage.backups");
   const common = useTranslations("storage");
   const locale = useLocale();
@@ -42,6 +44,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPane
   const phase = runLabel(server);
   const stopped = phase === "offline" || phase === "failed";
   const idle = stopped && !backups.running;
+  const inUse = targets.find((target) => target.id === settings.targetId);
   const latestJob = backups.jobs.at(-1);
 
   const act = async (work: () => Promise<void>) => {
@@ -101,6 +104,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPane
                     </div>
                   )}
                 </div>
+                {inUse?.space?.nearlyFull && <SpaceBar space={inUse.space} kind={inUse.kind} />}
                 {configured && !stopped && <p className="text-xs text-muted-foreground">{t("needsStop")}</p>}
                 {latestJob && <JobStatus job={latestJob} />}
                 {(backups.error || (actionError && !restoring)) && (
@@ -122,7 +126,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPane
                     </Button>
                   </div>
                 ) : (
-                  <BackupSettings serverId={server.id} settings={settings} targets={targets} maxKeep={maxKeep} />
+                  <BackupSettings serverId={server.id} settings={settings} targets={targets} maxKeep={maxKeep} crashOutdated={crashOutdated} />
                 )}
               </div>
             </Pane>

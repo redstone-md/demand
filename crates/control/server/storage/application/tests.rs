@@ -71,6 +71,10 @@ impl PolicyRepository for Memory {
         };
         Ok(())
     }
+    async fn delete(&self, server_id: &str) -> Result<()> {
+        self.policies.lock().unwrap().remove(server_id);
+        Ok(())
+    }
     async fn count_using(&self, target_id: &str) -> Result<u64> {
         Ok(self.using(target_id).await?.len() as u64)
     }
@@ -88,6 +92,9 @@ impl UsageRepository for Memory {
     }
     async fn total(&self, target_id: &str) -> Result<u64> {
         Ok(self.usage.lock().unwrap().iter().filter(|((t, _), _)| t == target_id).map(|(_, b)| b).sum())
+    }
+    async fn of(&self, target_id: &str, server_id: &str) -> Result<Option<u64>> {
+        Ok(self.usage.lock().unwrap().get(&(target_id.into(), server_id.into())).copied())
     }
     async fn forget(&self, server_id: &str) -> Result<()> {
         self.usage.lock().unwrap().retain(|(_, s), _| s != server_id);
@@ -152,7 +159,8 @@ async fn demand_storage_is_offered_to_every_account_and_refuses_backups_once_ful
 async fn running_backups_hold_their_estimate_in_demand_storage_until_they_end() {
     let (storage, _) = service(Some(bucket()));
     let managed = storage.targets("account").await.unwrap().remove(0);
-    let snapshot = super::SnapshotView { id: "s".into(), time: 0, files: 1, bytes: 60, added_bytes: 60 };
+    let snapshot =
+        super::SnapshotView { id: "s".into(), time: 0, files: 1, bytes: 60, added_bytes: 60, after_crash: false };
     for id in ["a", "b"] {
         storage.snapshots.lists.insert(id.into(), vec![snapshot.clone()]);
     }
