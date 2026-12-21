@@ -18,10 +18,9 @@ export default function NewServerFormPage({ data }: PageProps<"/servers/new/[egg
   return (
     <Page>
       <BannerHeader
-        game={{ name: egg.name, seed: egg.id }}
+        game={{ name: egg.name, seed: egg.id, art: egg.art }}
         title={t("formTitle", { game: egg.name })}
         subtitle={t("formLead")}
-        size="sm"
         actions={
           <Button asChild variant="outline">
             <Link href="/servers/new">
@@ -37,7 +36,7 @@ export default function NewServerFormPage({ data }: PageProps<"/servers/new/[egg
         )}
       </BannerHeader>
       <OwnerSwitcher owners={data.owners} current={data.owner} path={`/servers/new/${encodeURIComponent(egg.id)}`} />
-      <div className="rounded-2xl border bg-card p-5 @xl:p-6">
+      <div data-reveal className="@container rounded-2xl border bg-card p-5 @xl:p-6">
         <NewServerForm
           key={data.owner}
           owner={data.owner}

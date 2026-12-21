@@ -1,3 +1,4 @@
+import { artRu } from "./art.ru";
 import { bridgeRu } from "./bridge.ru";
 import { consoleRu } from "./console.ru";
 import type { serversEn } from "./en";
@@ -59,6 +60,7 @@ export const serversRu: typeof serversEn = {
     save: "Сохранить",
   },
   detail: {
+    playersNow: "{max, plural, =0 {{online} в игре} other {{online} / {max} в игре}}",
     eggGone: "Этой игры больше нет в каталоге. Настройки доступны только для чтения, пока админ не импортирует её снова.",
     power: "Питание",
     start: "Запустить",
@@ -115,6 +117,7 @@ export const serversRu: typeof serversEn = {
       released: "Освобождён",
     },
   },
+  art: artRu,
   console: consoleRu,
   bridge: bridgeRu,
   players: playersRu,

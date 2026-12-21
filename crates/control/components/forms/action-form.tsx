@@ -17,6 +17,8 @@ export interface FieldGroup {
   fields: Omit<FieldProps, "error">[];
   /** Two columns where the section is wide enough; one column otherwise. */
   columns?: 1 | 2;
+  /** Starts closed: settings with defaults that suit most people. */
+  advanced?: boolean;
 }
 
 interface ActionFormProps<Input, Output> {
@@ -120,7 +122,7 @@ export function ActionForm<Input, Output>({
       {grouped && (
         <div>
           {groups.map((group) => (
-            <FormSection key={group.id} title={group.title} description={group.description} icon={group.icon}>
+            <FormSection key={group.id} title={group.title} description={group.description} icon={group.icon} advanced={group.advanced}>
               <div className={cn("grid items-start gap-4", group.columns === 2 && "@md:grid-cols-2")}>
                 {group.fields.map(field)}
               </div>
@@ -138,7 +140,7 @@ export function ActionForm<Input, Output>({
       )}
       {!grouped && children}
       {grouped ? (
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
+        <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-wrap items-center justify-end gap-3 rounded-b-2xl border-t bg-card/95 px-5 py-3 backdrop-blur @xl:-mx-6 @xl:-mb-6 @xl:px-6">
           {note && <p className="mr-auto text-sm text-muted-foreground">{note}</p>}
           {status}
           {button}

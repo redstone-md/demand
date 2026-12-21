@@ -20,6 +20,7 @@ import { FileTable } from "@/components/servers/files/file-table";
 import { actionMessage, joinPath } from "@/components/servers/files/paths";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 
 interface FileBrowserProps {
   serverId: string;
@@ -81,11 +82,12 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
 
   const unavailable = folder.error !== undefined && folder.error !== null;
   return (
-    <div className="flex flex-col gap-4">
-      {opened && (
-        <FileEditor key={opened.path} serverId={serverId} path={opened.path} content={opened.content} onClose={() => setOpened(null)} />
-      )}
-      <section aria-label={t("label")} className="overflow-hidden rounded-2xl border bg-card">
+    <div className={cn("grid min-h-0 flex-1 gap-3.5", opened && "@4xl:grid-cols-[20rem_minmax(0,1fr)]")}>
+      <section
+        aria-label={t("label")}
+        // An open file takes the list's place on a narrow page and stands beside it on a wide one.
+        className={cn("@container flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card", opened && "@max-4xl:hidden")}
+      >
         <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <FileBreadcrumbs serverId={serverId} path={folder.path} />
           <div className="flex flex-wrap gap-2">
@@ -132,6 +134,7 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
             </EmptyHeader>
           </Empty>
         ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <FileTable
             serverId={serverId}
             folder={folder.path}
@@ -140,12 +143,16 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
             onRename={setRenaming}
             onDelete={setDeleting}
           />
+          </div>
         )}
         {folder.truncated && <p className="border-t px-4 py-2 text-sm text-muted-foreground">{t("truncated")}</p>}
         <p className="border-t px-4 py-3 text-xs text-muted-foreground">
           {t("hint", { text: formatBytes(maxText, 0), upload: formatBytes(maxUpload, 0) })}
         </p>
       </section>
+      {opened && (
+        <FileEditor key={opened.path} serverId={serverId} path={opened.path} content={opened.content} onClose={() => setOpened(null)} />
+      )}
       <NameDialog
         open={creating}
         title={t("newFolder")}

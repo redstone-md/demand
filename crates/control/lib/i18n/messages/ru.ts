@@ -39,9 +39,6 @@ export const ru: Messages = {
     signOut: "Выйти",
     toggleSidebar: "Показать или скрыть меню",
     language: "Язык",
-    capacityTitle: "Машины",
-    capacityAction: "Добавить",
-    capacityEmpty: "Где работают ваши серверы",
   },
   crumbs: {
     new: "Новый",
@@ -155,7 +152,8 @@ export const ru: Messages = {
   errors: errorsRu,
   games: {
     title: "Игры",
-    lead: "Яйца Pterodactyl и Pelican. Каждый сервер создаётся из одного из них.",
+    genres: { label: "Жанр", all: "Все", minecraft: "Minecraft", survival: "Выживание", shooter: "Шутеры", building: "Стройка", voice: "Голос", other: "Другое" },
+    lead: "Выберите игру, чтобы посмотреть её настройки или создать сервер.",
     count: "{count, plural, one {# яйцо} few {# яйца} other {# яиц}}",
     search: "Поиск по названию или автору",
     searchButton: "Найти",

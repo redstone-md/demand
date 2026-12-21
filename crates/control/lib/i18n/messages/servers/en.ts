@@ -1,3 +1,4 @@
+import { artEn } from "./art.en";
 import { bridgeEn } from "./bridge.en";
 import { consoleEn } from "./console.en";
 import { playersEn } from "./players.en";
@@ -58,6 +59,7 @@ export const serversEn = {
     save: "Save",
   },
   detail: {
+    playersNow: "{max, plural, =0 {{online} playing} other {{online} / {max} playing}}",
     eggGone: "This game is no longer in the catalogue. The settings stay read-only until an admin imports it again.",
     power: "Power",
     start: "Start",
@@ -114,6 +116,7 @@ export const serversEn = {
       released: "Released",
     },
   },
+  art: artEn,
   console: consoleEn,
   bridge: bridgeEn,
   players: playersEn,

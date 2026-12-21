@@ -1,6 +1,6 @@
 import { saveFile } from "@volt/api";
 import { FileText, Save, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useTranslations } from "use-intl";
 import { useAction } from "volt-rs/actions";
 
@@ -23,12 +23,6 @@ export function FileEditor({ serverId, path, content, onClose }: FileEditorProps
   const save = useAction(saveFile, { refresh: true });
   const changed = text !== stored;
   const name = path.split("/").pop() ?? path;
-  const frame = useRef<HTMLElement>(null);
-
-  // The editor opens above the list, often out of view of the row that was clicked.
-  useEffect(() => {
-    frame.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, []);
 
   const write = async () => {
     if (save.pending) return;
@@ -50,7 +44,7 @@ export function FileEditor({ serverId, path, content, onClose }: FileEditorProps
 
   const status = save.pending ? t("saving") : changed ? t("unsaved") : save.data ? t("saved") : "";
   return (
-    <section ref={frame} aria-label={t("editor", { name })} className="scroll-mt-20 overflow-hidden rounded-2xl border bg-card">
+    <section aria-label={t("editor", { name })} className="flex min-h-96 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card tall:min-h-0">
       <header className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
         <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <h2 className="min-w-0 flex-1 truncate font-mono text-sm font-medium">{path}</h2>
@@ -75,7 +69,7 @@ export function FileEditor({ serverId, path, content, onClose }: FileEditorProps
         autoCapitalize="off"
         autoCorrect="off"
         wrap="off"
-        className="field-sizing-fixed h-[60vh] min-h-72 resize-y rounded-none border-0 bg-transparent p-4 font-mono text-xs leading-5 shadow-none focus-visible:ring-0 md:text-xs dark:bg-transparent"
+        className="field-sizing-fixed min-h-0 flex-1 resize-none rounded-none border-0 bg-transparent p-4 font-mono text-xs leading-5 shadow-none focus-visible:ring-0 md:text-xs dark:bg-transparent"
       />
       {save.error !== undefined && (
         <p className="border-t px-4 py-2 text-sm text-danger">{actionMessage(save.error, "content")}</p>

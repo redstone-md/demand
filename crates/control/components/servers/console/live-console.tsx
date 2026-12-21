@@ -84,10 +84,10 @@ export function LiveConsole({ server, egg, machines }: LiveConsoleProps) {
     );
 
   return (
-    <div className="grid items-start gap-3.5 @4xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid min-h-0 flex-1 gap-3.5 @max-4xl:grid-rows-[auto_minmax(0,1fr)] @4xl:grid-cols-[minmax(0,1fr)_17rem]">
       <section
         aria-label={t("label")}
-        className="flex h-[70vh] min-h-[28rem] flex-col overflow-hidden rounded-2xl border bg-console text-console-foreground"
+        className="flex min-h-80 min-w-0 flex-col overflow-hidden rounded-2xl border bg-console text-console-foreground @max-4xl:order-2 tall:min-h-0"
       >
         <ConsoleHeader
           count={buffer.entries.length}

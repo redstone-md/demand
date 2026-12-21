@@ -54,13 +54,13 @@ export default function GamePage({ data }: PageProps<"/games/[id]">) {
   return (
     <Page>
       <BannerHeader
-        game={{ name: summary.name, seed: summary.id }}
+        game={{ name: summary.name, seed: summary.id, art: summary.art }}
         title={summary.name}
         subtitle={summary.author}
         badges={<OriginBadge origin={summary.origin} />}
         actions={actions}
       >
-        <div className="flex flex-col gap-4 pb-5">
+        <div className="flex flex-col gap-4 pt-1 pb-5">
           {summary.description && (
             <p className="line-clamp-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">{summary.description}</p>
           )}

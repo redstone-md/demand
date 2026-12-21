@@ -190,6 +190,10 @@ function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {
 /** The image travels as a hidden field when the egg offers only one. */
 const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.images[0]?.reference ?? ""));
 
+/** Groups most people leave as they are; a new server's form keeps them closed. */
+const ADVANCED = new Set(["placement", "sleep", "game"]);
+const folded = (groups: FieldGroup[]) => groups.map((group) => ({ ...group, advanced: ADVANCED.has(group.id) }));
+
 /** Every setting of a new server, by category, in one form. `owner` is the account it goes to. */
 export function NewServerForm(props: Omit<FormProps, "server"> & { owner: string }) {
   const { egg } = props;
@@ -197,7 +201,7 @@ export function NewServerForm(props: Omit<FormProps, "server"> & { owner: string
   return (
     <ActionForm
       action={createServer}
-      groups={[...generalGroups(t, props), ...gameGroup(t, egg)]}
+      groups={folded([...generalGroups(t, props), ...gameGroup(t, egg)])}
       hidden={{ egg: egg.id, image: fixedImage(egg), owner: props.owner }}
       submit={t("form.create")}
     >
