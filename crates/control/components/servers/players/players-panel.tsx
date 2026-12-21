@@ -57,8 +57,7 @@ export function PlayersPanel({ server, source, gap, lists: hasLists }: PlayersPa
         pending={pending}
         onClose={() => setBanning(null)}
         onConfirm={async (name, reason) => {
-          await manage({ action: "add", list: "bans", name, reason });
-          setBanning(null);
+          if (await manage({ action: "add", list: "bans", name, reason })) setBanning(null);
         }}
       />
     </>

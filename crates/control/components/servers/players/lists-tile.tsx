@@ -84,24 +84,28 @@ function AddPlayer({ list, pending, manage, onBan }: ListsTileProps & { list: Pl
     }
   };
   return (
-    <form className="flex flex-wrap gap-2" onSubmit={(event) => void submit(event)}>
-      <Input
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        required
-        maxLength={16}
-        pattern="\.?[A-Za-z0-9_]+"
-        title={t("nameRule")}
-        autoComplete="off"
-        spellCheck={false}
-        placeholder={t("name")}
-        aria-label={t("name")}
-        className="min-w-0 flex-1 basis-40"
-      />
-      <Button type="submit" disabled={pending || !name.trim()}>
-        {pending ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Plus aria-hidden="true" />}
-        {t(`add.${list}`)}
-      </Button>
+    <form className="grid gap-1.5" onSubmit={(event) => void submit(event)}>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          required
+          maxLength={16}
+          pattern="\.?[A-Za-z0-9_]+"
+          title={t("nameRule")}
+          aria-describedby={`${list}-name-rule`}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={t("name")}
+          aria-label={t("name")}
+          className="min-w-0 flex-1 basis-40"
+        />
+        <Button type="submit" disabled={pending || !name.trim()}>
+          {pending ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Plus aria-hidden="true" />}
+          {t(`add.${list}`)}
+        </Button>
+      </div>
+      <p id={`${list}-name-rule`} className="text-xs text-muted-foreground">{t("nameRule")}</p>
     </form>
   );
 }

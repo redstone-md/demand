@@ -39,8 +39,9 @@ export function OnlineTile({ players, label, source, gap, lists, actions }: Onli
   const t = useTranslations("servers.players");
   const tIdle = useTranslations("servers.idle");
   if (!players) {
-    const reason =
-      label === "online" ? (gap ? t(`gap.${gap}`) : t("gap.no-answer")) : isTransitional(label) ? t("busy") : t(label === "machineOffline" ? "machineOffline" : "offline");
+    const stopped = label === "machineOffline" || label === "noMachine" ? label : "offline";
+    const waiting = isTransitional(label) ? t("busy") : t(stopped);
+    const reason = label === "online" ? t(`gap.${gap ?? "no-answer"}`) : waiting;
     return (
       <BentoTile title={t("online")} icon={Users}>
         <TileEmpty>{reason}</TileEmpty>
