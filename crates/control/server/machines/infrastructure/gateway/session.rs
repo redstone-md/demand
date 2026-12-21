@@ -69,11 +69,15 @@ impl gateway_server::Gateway for Gateway {
             _ => return Err(Status::invalid_argument("the first message must be Hello")),
         };
         let player_queries = hello.player_queries().collect();
-        let facts = facts(hello.facts.unwrap_or_default(), hello.agent_version);
+        let facts = facts(hello.facts.unwrap_or_default(), hello.agent_version, hello.watches_preemption);
         let (outbound, receiver) = mpsc::channel(16);
         let attached = self.service.connected(&machine.id, &facts, address, outbound.clone()).await.map_err(status)?;
         self.service.live().set_player_queries(&machine.id, attached.serial, player_queries);
-        let welcome = Welcome { machine_id: machine.id.clone(), heartbeat_seconds: HEARTBEAT_SECONDS };
+        let welcome = Welcome {
+            machine_id: machine.id.clone(),
+            heartbeat_seconds: HEARTBEAT_SECONDS,
+            preemption_watch: self.service.preemption_watch(&machine.id, &facts).await.into(),
+        };
         let _ = outbound.send(Ok(ControlMessage { body: Some(control_message::Body::Welcome(welcome)) })).await;
         self.service.deliver_queued(&machine.id).await;
         self.service.ready(&machine.id);
@@ -127,6 +131,11 @@ async fn session(
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::WakeRequest(wake)) })) => {
                     service.wake_requested(&id, &wake.server_id);
                 }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::Preempted(_)) })) => {
+                    if let Err(error) = service.preempted(&id).await {
+                        log::error(&format!("machine {id} interruption: {}", error.message()));
+                    }
+                }
                 Ok(Some(_)) => {}
                 _ => break,
             },
@@ -164,7 +173,7 @@ fn heartbeat(beat: demand_protocol::v1::Heartbeat) -> Heartbeat {
     }
 }
 
-fn facts(facts: Facts, agent_version: String) -> MachineFacts {
+fn facts(facts: Facts, agent_version: String, watches_preemption: bool) -> MachineFacts {
     let runtime = match facts.runtime() {
         Runtime::Docker => MachineRuntime::Docker,
         Runtime::Builtin => MachineRuntime::Builtin,
@@ -182,6 +191,7 @@ fn facts(facts: Facts, agent_version: String) -> MachineFacts {
         runtime,
         agent_version,
         boot_time: i64::try_from(facts.boot_time).unwrap_or_default(),
+        watches_preemption,
     }
 }
 

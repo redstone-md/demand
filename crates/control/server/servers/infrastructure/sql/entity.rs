@@ -20,6 +20,7 @@ pub struct Model {
     pub machine_id: Option<String>,
     pub port: i32,
     pub auto_placed: bool,
+    pub auto_spot: bool,
     pub idle_after: i32,
     /// `sleep`, `release`, or empty for the default.
     pub idle_policy: String,

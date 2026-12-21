@@ -185,3 +185,28 @@ impl MigrationTrait for AddEula {
         manager.alter_table(drop).await
     }
 }
+
+/// Adds whether an automatic server's machine is bought as spot.
+pub struct AddAutoSpot;
+
+impl MigrationName for AddAutoSpot {
+    fn name(&self) -> &str {
+        "m20270105_000002_add_server_auto_spot"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddAutoSpot {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column("servers", "auto_spot").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("auto_spot")).boolean().not_null().default(false).to_owned();
+        manager.alter_table(Table::alter().table(Alias::new("servers")).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new("servers")).drop_column(Alias::new("auto_spot")).to_owned();
+        manager.alter_table(drop).await
+    }
+}

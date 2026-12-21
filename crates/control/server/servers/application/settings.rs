@@ -20,6 +20,7 @@ pub const MAX_IDLE_AFTER: u32 = 1440;
 const MAX_NAME: usize = 48;
 /// The machine field's value for automatic placement in the cheapest cloud.
 pub const AUTO_MACHINE: &str = "auto";
+const SPOT_MARKET: &str = "spot";
 
 /// Form field that carries the value of egg variable `env`.
 pub fn variable_field(env: &str) -> String {
@@ -33,6 +34,8 @@ pub struct GeneralDraft {
     pub memory: String,
     /// A machine id, `auto` for the cheapest cloud machine, or empty for none.
     pub machine: String,
+    /// `spot` when an automatic server's machine is bought as spot; anything else is on-demand.
+    pub market: String,
     pub port: String,
     /// Minutes without players before the server stops; `0` never, empty for the default.
     pub idle_after: String,
@@ -57,6 +60,7 @@ pub struct General {
     pub machine_id: Option<String>,
     /// Placed in the owner's cheapest cloud instead of on a chosen machine.
     pub auto_placed: bool,
+    pub auto_spot: bool,
     pub port: u16,
     pub idle_after: u32,
     pub idle_policy: Option<IdlePolicy>,
@@ -131,9 +135,21 @@ impl GeneralDraft {
         };
         let machine = self.machine.trim();
         let auto_placed = machine == AUTO_MACHINE;
+        let auto_spot = auto_placed && self.market.trim() == SPOT_MARKET;
         let machine_id = (!machine.is_empty() && !auto_placed).then(|| machine.to_owned());
         let eula_accepted = self.eula.trim() == "on";
-        General { name, image, memory_mb, machine_id, auto_placed, port, idle_after, idle_policy, eula_accepted }
+        General {
+            name,
+            image,
+            memory_mb,
+            machine_id,
+            auto_placed,
+            auto_spot,
+            port,
+            idle_after,
+            idle_policy,
+            eula_accepted,
+        }
     }
 }
 
@@ -219,6 +235,7 @@ mod tests {
             image: String::new(),
             memory: "1024".into(),
             machine: String::new(),
+            market: String::new(),
             port: "25565".into(),
             idle_after: String::new(),
             idle_policy: String::new(),

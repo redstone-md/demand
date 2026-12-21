@@ -10,6 +10,7 @@ use super::release::ReleaseSteps;
 use super::wake::Placed;
 use crate::clouds::Clouds;
 use crate::clouds::application::{Placement, Quote, choose};
+use crate::clouds::domain::Market;
 use crate::lifecycle::domain::Stage;
 use crate::machines::domain::{OwnMachine, best};
 use crate::servers::application::Home;
@@ -23,6 +24,11 @@ pub const NO_CLOUD_RIGHT: &str =
 struct Options {
     own: Vec<OwnMachine>,
     quotes: Vec<Quote>,
+}
+
+/// How the server's owner wants its cloud machine bought.
+fn market(server: &Server) -> Market {
+    if server.auto_spot { Market::Spot } else { Market::OnDemand }
 }
 
 impl Live {
@@ -55,7 +61,7 @@ impl Live {
             ));
         }
         let options = self.options(server).await?;
-        let placed = match choose(&options.own, &options.quotes, server.memory_mb) {
+        let placed = match choose(&options.own, &options.quotes, server.memory_mb, market(server)) {
             Some(Placement::Own(machine)) => Placed {
                 machine_id: machine.machine_id.clone(),
                 created: false,
@@ -66,10 +72,15 @@ impl Live {
             Some(Placement::Cloud(_)) if !self.may_create => return Err(Error::forbidden(NO_CLOUD_RIGHT)),
             Some(Placement::Cloud(quote)) => {
                 log::info(&format!(
-                    "server {}: creating a {} machine in {} ({})",
-                    server.id, quote.machine_type, quote.account_name, quote.region
+                    "server {}: creating a {} {} machine in {} ({})",
+                    server.id,
+                    market(server).as_str(),
+                    quote.machine_type,
+                    quote.account_name,
+                    quote.region
                 ));
-                let machine_id = self.machines().provision(&self.owner.id, &server.name, server.memory_mb).await?;
+                let (owner, spot) = (&self.owner.id, server.auto_spot);
+                let machine_id = self.machines().provision(owner, &server.name, server.memory_mb, spot).await?;
                 Placed { machine_id, created: true, reused: false, restore: true, from: None }
             }
             None => return Err(self.no_room(server, &home).await?),
@@ -91,7 +102,7 @@ impl Live {
     /// Makes sure the latest backup holds everything before the server leaves `home`, or says why it cannot.
     async fn pack(&self, server: &Server, home: &Home, enter: &(dyn Fn(Stage) + Send + Sync)) -> Result<()> {
         let options = self.options(server).await?;
-        if choose(&options.own, &options.quotes, server.memory_mb).is_none() {
+        if choose(&options.own, &options.quotes, server.memory_mb, market(server)).is_none() {
             return Err(self.no_room(server, home).await?);
         }
         let storage = self.app.state::<Storage>().service.clone();
@@ -142,7 +153,9 @@ impl Live {
         // Within budget: accounts whose entered credits are used up offer nothing, or refuse outright.
         let quotes = match &self.app.state::<Clouds>().service {
             // With room on an own machine no cloud is asked, so one that fails cannot stop the start.
-            Some(clouds) if choose(&own, &[], server.memory_mb).is_none() => clouds.affordable(&self.owner.id).await?,
+            Some(clouds) if choose(&own, &[], server.memory_mb, market(server)).is_none() => {
+                clouds.affordable(&self.owner.id).await?
+            }
             _ => Vec::new(),
         };
         Ok(Options { own, quotes })

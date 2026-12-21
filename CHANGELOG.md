@@ -15,6 +15,17 @@ and [Semantic Versioning](https://semver.org/).
   `list_pages` and `read_page` return the data of any page, with the rights of
   the account whose token or session signs the request. `docs/api.md` covers
   it, the HTTP API behind it and client setup.
+- Spot machines on AWS, for cloud machines and for automatic placement. Forms and
+  quotes show the current spot price beside the on-demand one, and the meter
+  counts it. When AWS takes the machine back, the agent sees the notice, the
+  servers are stopped and backed up, and the pages say so. On-demand stays the
+  default. Not yet tried on real AWS. See
+  [compute.md](docs/domains/compute.md#spot-machines).
+- Google Cloud accounts, connected by a service account key: Demand creates,
+  sleeps, wakes and deletes Compute Engine machines, on demand or spot, by hand
+  or for automatic placement. Prices come from a dated table and are estimates.
+  Not yet tried on the real Google Cloud. See
+  [compute.md](docs/domains/compute.md#google-compute-engine).
 - Libraries: a group of servers of which only a set number runs at a time.
   Starting a server in a full library stops an empty one first, then starts;
   with players on every running server the start is refused and names them. It
@@ -88,6 +99,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Server settings can be saved again for games other than Minecraft Java; the
+  form was refused with "missing field `idleAfter`".
+- A refused start, stop or delete, such as a cloud with no free machine, is
+  shown beside the button instead of replacing the page.
 - A player who joined while the server was stopping, backed up or restored, or
   within a minute of its last start was told "Starting" and nothing happened.
   The join is now remembered and the server starts as soon as it can.

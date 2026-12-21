@@ -43,6 +43,7 @@ export const consoleEn = {
     wake: "Waking",
     swap: "{actor} stopped the server to make room for {server}",
     release: "Releasing",
+    reclaimed: "The cloud takes the spot machine back, so Demand stops the server",
   },
   eventBy: "By {actor}",
   eventAt: "At {time}",

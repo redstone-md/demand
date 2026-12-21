@@ -1,12 +1,12 @@
 import { powerServer, type Power, type ServerView } from "@volt/api";
 import { Play, Skull, Square } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 
+import { useFormError } from "@/components/forms/use-form-error";
 import { isTransitional, runLabel } from "@/components/servers/run-badge";
 import { Button } from "@/components/ui/button";
-import { useServerText } from "@/lib/i18n/server-text";
 
 interface PowerButtonsProps {
   server: Pick<ServerView, "id" | "machineId" | "run" | "capabilities">;
@@ -18,19 +18,12 @@ interface PowerButtonsProps {
  * A refused action says why under the buttons. Kill's warning is its tooltip. */
 export function PowerButtons({ server, blocked = false }: PowerButtonsProps) {
   const t = useTranslations("servers.detail");
-  const serverText = useServerText();
-  const [error, setError] = useState<string>();
+  const { handlers, alert } = useFormError();
   const label = runLabel(server);
   if (label === "noMachine" || label === "machineOffline" || !server.capabilities.includes("server.power")) return null;
   const running = label === "online" || isTransitional(label);
   const button = (action: Power, icon: ReactNode, text: string, variant: "default" | "outline", className = "") => (
-    <Form
-      key={action}
-      action={powerServer}
-      onSubmit={() => setError(undefined)}
-      onError={(failure) => setError(serverText(failure instanceof Error ? failure.message : String(failure)))}
-      className="@max-xl:flex-1"
-    >
+    <Form key={action} action={powerServer} {...handlers} className="@max-xl:flex-1">
       <input type="hidden" name="id" value={server.id} />
       <input type="hidden" name="action" value={action} />
       <Button type="submit" variant={variant} disabled={action === "start" && blocked} title={action === "kill" ? t("killHint") : undefined} className={`@max-xl:w-full ${className}`}>
@@ -39,7 +32,7 @@ export function PowerButtons({ server, blocked = false }: PowerButtonsProps) {
     </Form>
   );
   return (
-    <div className="flex max-w-md flex-wrap gap-2 @max-xl:w-full">
+    <div className="flex max-w-md flex-wrap gap-2 @max-xl:w-full @xl:justify-end @xl:text-right">
       {running
         ? [
             label !== "stopping" && button("stop", <Square />, t("stop"), "default"),
@@ -47,11 +40,7 @@ export function PowerButtons({ server, blocked = false }: PowerButtonsProps) {
               button("kill", <Skull />, t("kill"), "outline", "text-danger hover:bg-destructive/15 hover:text-foreground"),
           ]
         : button("start", <Play />, t("start"), "default")}
-      {error && (
-        <p role="alert" className="w-full text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {alert}
     </div>
   );
 }

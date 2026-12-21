@@ -137,6 +137,11 @@ impl ServerService {
         Ok(placed)
     }
 
+    /// The servers placed on the machine, whoever owns them.
+    pub async fn placed_on(&self, machine_id: &str) -> Result<Vec<Server>> {
+        self.servers.on_machine(machine_id).await
+    }
+
     /// Servers whose wake ended before their backup was restored, as after a restart of the control plane.
     pub async fn restore_pending(&self) -> Result<Vec<Server>> {
         self.servers.restore_pending().await
@@ -176,11 +181,6 @@ impl ServerService {
         }
         let released = Server { machine_id: None, restore_pending: false, updated_at: now(), ..current };
         self.servers.update(&released, SettingsPart::General).await
-    }
-
-    /// Every server placed on the machine.
-    pub async fn placed_on(&self, machine_id: &str) -> Result<Vec<Server>> {
-        self.servers.on_machine(machine_id).await
     }
 
     /// The owner's own machines offered to automatic placement that are online and have the server's port

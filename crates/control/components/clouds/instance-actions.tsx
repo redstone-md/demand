@@ -3,13 +3,15 @@ import { Moon, Sun, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 
+import { useFormError } from "@/components/forms/use-form-error";
 import { Button } from "@/components/ui/button";
 
 /** Wake or put to sleep a cloud instance, and delete it with its disk. */
 export function InstanceActions({ machine }: { machine: Pick<CloudMachineView, "machineId" | "name" | "state"> }) {
   const t = useTranslations("clouds.machine");
+  const { handlers, alert } = useFormError();
   const power = (action: CloudPower) => (
-    <Form action={powerCloudMachine}>
+    <Form action={powerCloudMachine} {...handlers}>
       <input type="hidden" name="id" value={machine.machineId} />
       <input type="hidden" name="action" value={action} />
       <Button type="submit" size="sm" variant={action === "start" ? "default" : "outline"}>
@@ -21,7 +23,7 @@ export function InstanceActions({ machine }: { machine: Pick<CloudMachineView, "
     <div className="flex flex-wrap items-center gap-2">
       {machine.state === "stopped" && power("start")}
       {(machine.state === "running" || machine.state === "pending") && power("stop")}
-      <Form action={deleteCloudMachine}>
+      <Form action={deleteCloudMachine} {...handlers}>
         <input type="hidden" name="id" value={machine.machineId} />
         <Button
           type="submit"
@@ -34,6 +36,7 @@ export function InstanceActions({ machine }: { machine: Pick<CloudMachineView, "
           <Trash2 /> {t("delete")}
         </Button>
       </Form>
+      {alert}
     </div>
   );
 }

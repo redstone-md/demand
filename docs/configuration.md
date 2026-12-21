@@ -26,6 +26,7 @@ The control plane reads environment variables. In development, copy
 | `ART_CACHE_DIR` | `data/art-cache` | Where fetched artwork is kept, about 20 MB with every known game. Safe to delete |
 | `AGENT_DOWNLOAD_URL` | `$APP_URL/downloads/demand-agent-linux-{arch}` | Where cloud machines download the agent; `{arch}` becomes `amd64` or `arm64`. Put the binaries in `crates/control/public/downloads/` to serve them from the console |
 | `AWS_ENDPOINT_URL_EC2` | unset | EC2 endpoint for testing, such as LocalStack's `http://localhost:4566` |
+| `GCP_ENDPOINT_URL` | unset | A fake of Google's token and Compute Engine endpoints, for testing |
 | `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` | unset | Your own Google "Web application" client, redirect `$APP_URL/storage/oauth/gdrive/callback`. Unset: Demand's built-in desktop client, and the owner pastes the redirected address back. See [storage](domains/storage.md#google-drive-without-setup) |
 | `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET` | unset | Dropbox backups; redirect `$APP_URL/storage/oauth/dropbox/callback` |
 | `ONEDRIVE_CLIENT_ID`, `ONEDRIVE_CLIENT_SECRET` | unset | OneDrive backups; redirect `$APP_URL/storage/oauth/onedrive/callback` |

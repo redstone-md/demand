@@ -4,7 +4,7 @@
 
 - Control plane on volt.rs with SQLite, English and Russian UI.
 - Agent with the built-in runtime and the Docker runtime.
-- Own machines and one cloud: AWS EC2 (done: create, sleep and wake on start); spot instances next.
+- Own machines and one cloud: AWS EC2 (done: create, sleep and wake on start; spot machines, not yet tried on real AWS).
 - Eggs: Minecraft Java (vanilla, Paper, Fabric), TeamSpeak 3.
 - Snapshots to S3-compatible storage and local disk (done: after stop and on demand, verified, with retention and restore).
 - Sleep on idle (done for Minecraft and Steam games that answer A2S: the agent
@@ -18,7 +18,7 @@
 
 - Edge with `minecraft`, `bedrock` and `first-contact` wake handlers.
 - SFTP storage; Box and Mega once OpenDAL supports them.
-- More clouds: GCP, Hetzner, Yandex Cloud; then Azure and Oracle.
+- More clouds: Google Compute Engine (done, not yet tried on the real one), Hetzner, Yandex Cloud; then Azure and Oracle.
 - Full egg catalog import with overlays for the most played games.
 - Budgets with credit projection.
 - TrueNAS, CasaOS, Umbrel, Proxmox templates.

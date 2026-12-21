@@ -57,6 +57,8 @@ pub struct Server {
     /// Demand creates the server's machine in the owner's cheapest cloud at the first start, and deletes
     /// it with the server.
     pub auto_placed: bool,
+    /// Demand buys that machine as a spot machine: cheaper, and the cloud may take it back.
+    pub auto_spot: bool,
     /// Published on the machine for TCP and UDP, and given to the game as `SERVER_PORT`.
     pub port: u16,
     /// Minutes without players before the server stops by itself; 0 never stops it.

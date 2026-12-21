@@ -175,6 +175,7 @@ mod tests {
             memory_mb: 2048,
             machine_id: None,
             auto_placed: false,
+            auto_spot: false,
             port,
             idle_after: 10,
             idle_policy: None,

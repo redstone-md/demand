@@ -1,22 +1,22 @@
 //! The meter: estimated billing spans of each machine, opened and closed as Demand powers it and as the
-//! cloud reports its state. Spans use the price when they open; price changes apply to the next span.
+//! cloud reports its state. A span keeps the price it opened with; when a spot price moves, the next look at
+//! the machine ends the span and opens one at the new price.
 
-use demand_providers::aws::{OFFERS, price};
 use demand_providers::{Price, VmState};
 use voltrs::{Result, log};
 
 use super::CloudService;
 use crate::app::now;
-use crate::clouds::domain::{CloudAccount, CloudMachine, CloudProvider, Usage, UsageKind};
+use crate::clouds::domain::{CloudAccount, CloudMachine, Usage, UsageKind};
+
+/// Smaller moves of a spot price are not worth a new span.
+const NOTABLE_CHANGE: f64 = 0.01;
 
 impl CloudService {
     /// The estimated price of a machine type in the account's region.
     pub(super) fn price(&self, account: &CloudAccount, machine_type: &str) -> Option<Price> {
-        match account.provider {
-            CloudProvider::Aws => {
-                OFFERS.iter().find(|offer| offer.name == machine_type).map(|offer| price(&account.region, offer))
-            }
-        }
+        let catalog = account.provider.catalog();
+        (catalog.price)(&account.region, catalog.offer(machine_type)?)
     }
 
     /// Starts billing `kind` for the machine, unless it is billed already. The meter only estimates, so a
@@ -28,13 +28,24 @@ impl CloudService {
     }
 
     async fn open_span(&self, machine: &CloudMachine, account: &CloudAccount, kind: UsageKind) -> Result<()> {
+        // Asked before the lock: the cloud may take seconds to answer.
+        let spot = match kind {
+            UsageKind::Running if machine.market.is_spot() => {
+                self.spot_price(account, &machine.machine_type, &machine.zone).await
+            }
+            _ => None,
+        };
         let _turn = self.metering.lock().await;
-        if self.usage.is_open(&machine.machine_id, kind).await? {
-            return Ok(());
+        if let Some(rate) = self.usage.open_rate(&machine.machine_id, kind).await? {
+            if spot.is_none_or(|spot| (spot - rate).abs() < rate * NOTABLE_CHANGE) {
+                return Ok(());
+            }
+            self.usage.close(&machine.machine_id, Some(kind), now()).await?;
         }
         let Some(price) = self.price(account, &machine.machine_type) else { return Ok(()) };
         let usd_per_hour = match kind {
-            UsageKind::Running => price.running_per_hour,
+            // An unknown spot price is metered as on-demand: too much rather than too little.
+            UsageKind::Running => spot.unwrap_or(price.running_per_hour),
             UsageKind::Disk => price.disk_per_hour(machine.disk_gb),
         };
         let usage = Usage {

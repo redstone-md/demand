@@ -165,17 +165,31 @@ idle policy is `release` goes further: see [On demand](#on-demand).
 
 ## Spot and preemptible VMs
 
-Spot VMs cost less and may be reclaimed by the cloud. The agent watches the
-provider's preemption notice (GCP metadata, AWS instance metadata, Azure
-scheduled events) and runs the save sequence. When the notice comes too late
-for a full snapshot, the previous snapshot stays the restore point and the UI
-says how old it is.
+Spot VMs cost less, and the cloud may take them back at about two minutes'
+notice. How Demand buys them is in [compute.md](compute.md#spot-machines).
 
-A server's first session on a spot VM has no previous snapshot. For it the
-agent snapshots right after install finishes, and `snapshot_every` defaults to
-30 minutes on spot VMs for eggs with `online_snapshot`. For other eggs a
-preemption before the first stop loses the progress of that session; the UI
-says so before the owner picks a spot VM.
+1. `Welcome` tells the agent of a spot machine which metadata service to
+   watch; on every other machine nothing is polled. The agent asks AWS's IMDSv2
+   for `spot/instance-action`, or Google's metadata server for
+   `instance/preempted`, every 5 seconds and sends `Preempted`, again after a
+   reconnect.
+2. The control plane records the time, writes a line in the console of every
+   running server and stops them all at once with their stop command. A
+   server with a storage target is backed up; one with the policy `release` is
+   released.
+3. When the last backup ends, the machine is put to sleep, unless the cloud
+   stopped it first. The page of the server and of the machine say that the
+   cloud took the machine back, until its next start.
+
+Two minutes are enough for a clean stop, not always for a backup. The disk
+stays with the stopped machine, so a backup cut off by the cloud loses
+nothing: the next start continues from the disk, and a release that did not
+finish keeps the machine.
+
+An agent from before this feature does not watch: its servers are cut off as
+in a power loss. The machine's page says so; update the agent.
+
+Snapshots during play (`snapshot_every`) are not implemented.
 
 ## On demand
 
@@ -258,7 +272,7 @@ machine that was already the server's sleeps), a server that was moving is back
 on the machine it was leaving, and the error is shown.
 
 The planner is provider-agnostic: it compares quotes from every connected
-cloud adapter, so GCP or another provider joins without changes here.
+cloud adapter, so another provider joins without changes here.
 
 ### Where a server starts
 
@@ -341,7 +355,7 @@ more than a minute is left; the client retries.
    ([compute.md](compute.md#own-machines-for-automatic-placement)).
 3. **Drive.** Storage → Connect Google Drive. 15 GB holds several small
    worlds with a few snapshots each.
-4. **Cloud.** Clouds → Connect AWS, enter the credits and their expiry.
+4. **Cloud.** Clouds → Connect account, choose AWS, enter the credits and their expiry.
 5. **Server.** Create a server with machine *Automatic* and the drive as its
    backup target. Its idle policy defaults to `release`. Under Bridge choose
    the VPS, a public port, and turn on **Create a machine when a player

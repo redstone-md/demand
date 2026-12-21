@@ -14,6 +14,7 @@ import { Gamepad2, IdCard, MemoryStick, Moon, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
+import { useMarketOptions } from "@/components/clouds/market";
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
 import type { Field } from "@/components/forms/use-action-form";
 import { joinField, joinShown } from "@/components/servers/join-start";
@@ -38,10 +39,14 @@ export function placement({ server }: Pick<ServerFormProps, "server">): string {
   return server.machineId ?? "";
 }
 
+export const market = (server?: ServerView) => (server?.autoSpot ? "spot" : "ondemand");
+
+type MarketChoice = ReturnType<ReturnType<typeof useMarketOptions>>[number];
+
 type Translate = ReturnType<typeof useTranslations<"servers">>;
 
-export function generalGroups(t: Translate, props: ServerFormProps): FieldGroup[] {
-  const { egg, memory, ports, idle, machines, server, bridge } = props;
+export function generalGroups(t: Translate, markets: MarketChoice[], props: ServerFormProps): FieldGroup[] {
+  const { egg, memory, ports, idle, machines, cloud, server, bridge } = props;
   const choose = egg.images.length > 1;
   const groups: FieldGroup[] = [
     {
@@ -129,6 +134,18 @@ export function generalGroups(t: Translate, props: ServerFormProps): FieldGroup[
               : t("form.portHint", { min: ports.min }),
           defaultValue: String(server?.port ?? ports.default),
         },
+        ...(cloud?.quotes.length || server?.autoSpot
+          ? [
+              {
+                name: "market",
+                label: t("form.market"),
+                required: false,
+                hint: t(server?.autoPlaced && server.machineId ? "form.marketNext" : "form.marketHint"),
+                options: markets,
+                defaultValue: market(server),
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -208,10 +225,11 @@ export const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined :
 export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: string; onGroup: (id: string) => void }) {
   const { egg, server } = props;
   const t = useTranslations("servers");
+  const markets = useMarketOptions()();
   return (
     <ActionForm
       action={updateServer}
-      groups={generalGroups(t, props)}
+      groups={generalGroups(t, markets, props)}
       only={props.only}
       onGroup={props.onGroup}
       hidden={{ id: server.id, image: fixedImage(egg), wakeShown: egg.properties ? joinShown(props.bridge) : undefined }}
@@ -220,7 +238,7 @@ export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: s
     >
       {/* An automatic server starts where it last ran, so a new quote would not apply. */}
       {props.cloud && props.only === "placement" && !(server.autoPlaced && server.machineId) && (
-        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} />
+        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} />
       )}
     </ActionForm>
   );

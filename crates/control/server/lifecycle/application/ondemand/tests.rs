@@ -7,6 +7,7 @@ use async_trait::async_trait;
 use tokio::sync::Notify;
 use voltrs::{Error, Result};
 
+use super::interruption::save;
 use super::journal::Journal;
 use super::release::{ReleaseSteps, release};
 use super::wake::{Follow, Placed, WakeSteps, wake};
@@ -155,6 +156,7 @@ fn server(machine_id: Option<&str>) -> Server {
         memory_mb: 2048,
         machine_id: machine_id.map(str::to_owned),
         auto_placed: true,
+        auto_spot: false,
         port: 25565,
         idle_after: 10,
         idle_policy: None,
@@ -185,6 +187,14 @@ async fn a_verified_backup_lets_the_cloud_machine_go_with_its_disk() {
     assert_eq!(fake.calls(), ["stop", "backup", "delete_machine", "unassign"]);
     let stages: Vec<Stage> = journal.get("s1").unwrap().stages.iter().map(|time| time.stage).collect();
     assert_eq!(stages, [Stage::Stopping, Stage::BackingUp, Stage::DeletingMachine, Stage::Released]);
+}
+
+#[tokio::test]
+async fn a_server_on_a_machine_taken_back_is_stopped_before_its_backup_and_nothing_is_deleted() {
+    let fake = Fake { cloud: true, ..Fake::default() };
+    save(&fake, &server(Some("vm")), "vm", true).await.unwrap();
+    save(&fake, &server(Some("vm")), "vm", false).await.unwrap();
+    assert_eq!(fake.calls(), ["stop", "backup", "stop"], "without a target there is only the clean stop");
 }
 
 #[tokio::test]

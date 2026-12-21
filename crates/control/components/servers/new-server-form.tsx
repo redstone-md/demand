@@ -3,10 +3,11 @@ import { Flag, Gamepad2, MemoryStick, PenLine, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
+import { useMarketOptions } from "@/components/clouds/market";
 import { FIELDS_PER_STEP, StepForm, type FormStep } from "@/components/forms/step-form";
 import type { Field } from "@/components/forms/use-action-form";
 import { suggestedMemory } from "@/components/servers/memory";
-import { fixedImage, gameFields, generalGroups, placement, type ServerFormProps } from "@/components/servers/server-form";
+import { fixedImage, gameFields, generalGroups, market, placement, type ServerFormProps } from "@/components/servers/server-form";
 import { ServerPreview } from "@/components/servers/server-preview";
 
 /** More machines than this are a select. */
@@ -29,8 +30,9 @@ function machineCards(field: Field): Field {
 export function NewServerForm(props: Omit<ServerFormProps, "server"> & { owner: string }) {
   const { egg, owner, cloud, machines, idle } = props;
   const t = useTranslations("servers");
+  const markets = useMarketOptions()();
   const memory = String(suggestedMemory(egg.name, props.memory));
-  const general = new Map(generalGroups(t, props).flatMap((group) => group.fields.map((field): [string, Field] => [field.name, field])));
+  const general = new Map(generalGroups(t, markets, props).flatMap((group) => group.fields.map((field): [string, Field] => [field.name, field])));
   const take = (name: string): Field[] => {
     const field = general.get(name);
     general.delete(name);
@@ -57,7 +59,7 @@ export function NewServerForm(props: Omit<ServerFormProps, "server"> & { owner: 
       icon: Flag,
       fields: eula,
       columns: 1,
-      content: cloud && <CloudQuote plan={cloud} memory={memory} machine={start} />,
+      content: cloud && <CloudQuote plan={cloud} memory={memory} machine={start} market={market()} />,
     },
   ];
   const marks = [
@@ -74,7 +76,7 @@ export function NewServerForm(props: Omit<ServerFormProps, "server"> & { owner: 
       hidden={{ egg: egg.id, image: fixedImage(egg), owner }}
       submit={t("form.create")}
       skip={t("new.skip")}
-      aside={<ServerPreview egg={egg} machines={machines} cloud={cloud} initial={{ name: egg.name, memory, machine: start, idleAfter: String(idle.default) }} />}
+      aside={<ServerPreview egg={egg} machines={machines} cloud={cloud} initial={{ name: egg.name, memory, machine: start, idleAfter: String(idle.default), market: market() }} />}
     />
   );
 }

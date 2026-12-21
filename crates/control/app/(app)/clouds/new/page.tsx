@@ -1,25 +1,17 @@
-import { addCloudAccount, type PageProps } from "@volt/api";
-import { ArrowLeft, KeyRound, ShieldCheck, UserPlus } from "lucide-react";
+import type { PageProps } from "@volt/api";
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { Page } from "@/components/app/page";
-import { StepList } from "@/components/app/step-list";
-import { ActionForm } from "@/components/forms/action-form";
-import { useOwnerFields } from "@/components/team/owners";
+import { ConnectForm } from "@/components/clouds/connect-form";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Connect a cloud account" };
 
-/** Connects an AWS account by an access key, with the steps to create one. */
+/** Connects an account of a cloud by its key, with the steps to create one. */
 export default function AddCloudAccountPage({ data }: PageProps<"/clouds/new">) {
   const t = useTranslations("clouds.add");
-  const owner = useOwnerFields(data.owners);
-  const steps = [
-    { id: "user", icon: UserPlus, title: t("steps.user.title"), text: t("steps.user.text") },
-    { id: "policy", icon: ShieldCheck, title: t("steps.policy.title"), text: t("steps.policy.text") },
-    { id: "key", icon: KeyRound, title: t("steps.key.title"), text: t("steps.key.text") },
-  ];
   return (
     <Page
       title={t("title")}
@@ -32,28 +24,7 @@ export default function AddCloudAccountPage({ data }: PageProps<"/clouds/new">) 
         </Button>
       }
     >
-      <div className="grid items-start gap-3.5 @4xl:grid-cols-5">
-        <section className="rounded-2xl border bg-card p-5 @xl:p-6 @4xl:col-span-3">
-          <ActionForm
-            action={addCloudAccount}
-            submit={t("submit")}
-            hidden={{ provider: "aws" }}
-            fields={[
-              ...owner,
-              { name: "name", label: t("name"), hint: t("nameHint") },
-              {
-                name: "region",
-                label: t("region"),
-                hint: t("regionHint"),
-                options: data.regions.map((region) => ({ value: region, label: region })),
-              },
-              { name: "keyId", label: t("keyId"), autoComplete: "off" },
-              { name: "secret", label: t("secret"), type: "password", autoComplete: "off" },
-            ]}
-          />
-        </section>
-        <StepList title={t("guideTitle")} steps={steps} className="@4xl:col-span-2" />
-      </div>
+      <ConnectForm clouds={data.clouds} owners={data.owners} />
     </Page>
   );
 }

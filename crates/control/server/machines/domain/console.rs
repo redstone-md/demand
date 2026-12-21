@@ -50,6 +50,8 @@ pub enum ConsoleEvent {
     Wake,
     /// A step of an on-demand release; the text names it, such as "backing up".
     Release,
+    /// The cloud takes back the spot machine the server runs on, so Demand stops the server.
+    Reclaimed,
 }
 
 impl ConsoleEvent {

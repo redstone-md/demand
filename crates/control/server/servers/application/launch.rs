@@ -138,6 +138,7 @@ mod tests {
             memory_mb: 2048,
             machine_id: Some("m1".into()),
             auto_placed: false,
+            auto_spot: false,
             port: 25570,
             idle_after: 10,
             idle_policy: None,

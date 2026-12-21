@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
+import { ReclaimedNotice } from "@/components/clouds/reclaimed-notice";
 import { useStartHint } from "@/components/libraries/use-start-hint";
 import { useNow } from "@/components/servers/console/use-now";
 import { useJoinNotice } from "@/components/servers/join-start";
@@ -73,6 +74,10 @@ export function OverviewNotice({ server, panel, bridge, machine, library }: Noti
   const join = useJoinNotice(server, bridge);
   const urgent = useSentence(server, label, machine) ?? hint?.text ?? (panel.activity?.error ? serverText(panel.activity.error) : null);
   const sentence = urgent ?? join?.text ?? null;
+  // Until its next start, unless something newer needs saying.
+  if (!running && !up && panel.reclaimedAt && label !== "failed" && !panel.activity?.error) {
+    return <ReclaimedNotice at={panel.reclaimedAt} place="server" />;
+  }
   if (!running && !sentence) return null;
   let action: ReactNode = urgent || running ? null : join?.action;
   if (label === "noMachine" && server.capabilities.includes("server.settings")) {

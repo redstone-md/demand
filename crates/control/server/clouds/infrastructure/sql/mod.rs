@@ -5,6 +5,7 @@ mod migration;
 mod spend;
 
 use async_trait::async_trait;
+use sea_orm::sea_query::Expr;
 use sea_orm::{
     ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
 };
@@ -14,11 +15,13 @@ use entity::{account, machine};
 pub use spend::{SqlBudgets, SqlUsage};
 
 use crate::app::ResultExt;
-use crate::clouds::domain::{AccountRepository, CloudAccount, CloudMachine, CloudMachineRepository, CloudProvider};
+use crate::clouds::domain::{
+    AccountRepository, CloudAccount, CloudMachine, CloudMachineRepository, CloudProvider, Market,
+};
 
 /// The clouds module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateClouds), Box::new(migration::CreateSpend)]
+    vec![Box::new(migration::CreateClouds), Box::new(migration::CreateSpend), Box::new(migration::AddMarket)]
 }
 
 pub struct SqlAccounts {
@@ -106,6 +109,9 @@ impl From<machine::Model> for CloudMachine {
             instance_id: row.instance_id,
             machine_type: row.machine_type,
             disk_gb: u32::try_from(row.disk_gb).unwrap_or_default(),
+            market: Market::parse(&row.market),
+            zone: row.zone,
+            interrupted_at: row.interrupted_at,
             created_at: row.created_at,
         }
     }
@@ -122,6 +128,9 @@ impl CloudMachineRepository for SqlCloudMachines {
             instance_id: Set(value.instance_id.clone()),
             machine_type: Set(value.machine_type.clone()),
             disk_gb: Set(i32::try_from(value.disk_gb).unwrap_or(i32::MAX)),
+            market: Set(value.market.as_str().to_owned()),
+            zone: Set(value.zone.clone()),
+            interrupted_at: Set(value.interrupted_at),
             created_at: Set(value.created_at),
         };
         machine::Entity::insert(row).exec(&self.db).await.or_internal("cannot save the cloud machine")?;
@@ -150,6 +159,16 @@ impl CloudMachineRepository for SqlCloudMachines {
             .count(&self.db)
             .await
             .or_internal("cannot count cloud machines")
+    }
+
+    async fn set_interrupted(&self, machine_id: &str, at: Option<i64>) -> Result<()> {
+        machine::Entity::update_many()
+            .filter(machine::Column::MachineId.eq(machine_id))
+            .col_expr(machine::Column::InterruptedAt, Expr::value(at))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot save the cloud machine")?;
+        Ok(())
     }
 
     async fn delete(&self, machine_id: &str) -> Result<()> {

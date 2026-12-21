@@ -25,6 +25,8 @@ pub struct ServerView {
     pub machine_id: Option<String>,
     /// Placed in the owner's cheapest cloud; the machine is created at the first start.
     pub auto_placed: bool,
+    /// That machine is bought as spot.
+    pub auto_spot: bool,
     pub port: u16,
     /// What players type to join: the server's name, else its bridge or machine with the port. `None` while
     /// that is unknown, and in lists, which do not look it up.
@@ -60,6 +62,8 @@ pub struct OnDemandPanel {
     /// What the server runs on now, since release frees an own machine and deletes only a cloud one.
     pub machine: MachineKind,
     pub activity: Option<Activity>,
+    /// When the cloud took the server's spot machine back, Unix seconds; `None` since its next start.
+    pub reclaimed_at: Option<i64>,
 }
 
 #[model]
@@ -139,6 +143,7 @@ impl ServerView {
             memory_mb: server.memory_mb,
             machine_id: server.machine_id,
             auto_placed: server.auto_placed,
+            auto_spot: server.auto_spot,
             port: server.port,
             address: None,
             idle_after: server.idle_after,

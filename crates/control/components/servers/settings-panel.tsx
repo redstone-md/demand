@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 
 import { TileEmpty } from "@/components/app/bento-tile";
 import { Pane, SettingsPanes, type PaneMark } from "@/components/app/settings-panes";
+import { useMarketOptions } from "@/components/clouds/market";
 import { ServerDomainField } from "@/components/domains/server-domain-field";
 import { FormSection } from "@/components/forms/form-section";
 import { BridgeSettingsForm } from "@/components/servers/bridge-form";
@@ -16,9 +17,10 @@ const ICONS = { general: IdCard, resources: MemoryStick, placement: Server, slee
 /** The settings of a server by section: its own form split over the first ones, then its domain, bridge and deletion. */
 export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
   const t = useTranslations("servers");
+  const markets = useMarketOptions()();
   const { server, egg } = data;
   const form = egg && { egg, memory: data.memory, ports: data.ports, idle: data.idle, machines: data.machines, cloud: data.cloud ?? null, server, bridge: data.bridge };
-  const groups = form ? generalGroups(t, form).map((group) => group.id) : ["general"];
+  const groups = form ? generalGroups(t, markets, form).map((group) => group.id) : ["general"];
   const removable = server.capabilities.includes("server.create_delete");
   const panes: PaneMark[] = [
     ...groups.map((id) => ({

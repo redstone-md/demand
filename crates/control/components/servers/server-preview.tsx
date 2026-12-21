@@ -12,7 +12,7 @@ interface ServerPreviewProps {
   machines: MachineChoice[];
   cloud?: CloudPlan | null;
   /** The values the form starts with. */
-  initial: { name: string; memory: string; machine: string; idleAfter: string };
+  initial: { name: string; memory: string; machine: string; idleAfter: string; market: string };
 }
 
 /** Inside the new-server form: the server as it will look, following what is typed. */
@@ -21,7 +21,7 @@ export function ServerPreview({ egg, machines, cloud, initial }: ServerPreviewPr
   const [anchor, values] = useFormValues(initial);
   const game = { name: egg.name, seed: egg.id, art: egg.art };
   const memory = Number(values.memory) || 0;
-  const picked = cloud ? (bestOwn(cloud.own, memory)?.name ?? cheapest(cloud.quotes, memory, cloud.overheadMb)?.accountName) : undefined;
+  const picked = cloud ? (bestOwn(cloud.own, memory)?.name ?? cheapest(cloud.quotes, memory, cloud.overheadMb, values.market === "spot" ? "spot" : "ondemand")?.accountName) : undefined;
   const machine = values.machine === "auto" ? picked : machines.find((choice) => choice.id === values.machine)?.name;
   const idle = Number(values.idleAfter) || 0;
   const facts = [
