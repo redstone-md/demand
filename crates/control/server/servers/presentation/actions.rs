@@ -116,7 +116,10 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
     let owner = owner_for(&ctx, &actor, Some(&input.owner), Capability::ServerCreateDelete).await?;
     let egg = ctx.state::<Games>().catalog.egg(&input.egg).await?.ok_or_else(Error::not_found)?;
     let waits = input.wake_on_join == "on" && input.idle_after.trim() != "0";
-    let front = if waits { join::Front::of(&ctx, &owner.id, &egg, &input.machine, &input.port).await? } else { None };
+    let service = &ctx.state::<Servers>().service;
+    let machines = &ctx.state::<Machines>().service;
+    let place = join::Place { machine: &input.machine, memory: &input.memory, port: &input.port };
+    let front = if waits { join::Front::of(&ctx, &owner.id, &egg, place).await? } else { None };
     let general = GeneralDraft {
         name: input.name,
         image: input.image,
@@ -128,8 +131,7 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
         eula: input.eula,
     };
     let draft = ServerDraft { general, fields: input.fields };
-    let machines = &ctx.state::<Machines>().service;
-    let server = ctx.state::<Servers>().service.create(&owner, &egg, draft, machines).await?;
+    let server = service.create(&owner, &egg, draft, machines).await?;
     if let Some(front) = front {
         front.open(&ctx, &server).await;
     }
@@ -224,16 +226,8 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     let viewer = actor.user.clone();
     let (message, event) = match input.action {
         Power::Start => {
-            // The machine is billed to the owner's clouds, so only they, or someone managing those clouds,
-            // create it from here.
-            if service.needs_placement(&server, machines).await?
-                && !actor.can(&server.owner_id, Capability::CloudsManage, None)
-            {
-                return Err(Error::forbidden(
-                    "Only the owner, or someone managing their clouds, can create the machine of this server.",
-                ));
-            }
-            let started = libraries.start(&server, Starter { name: viewer.name, actor: Some(actor) }).await?;
+            let by = Starter { name: viewer.name, actor: Some(actor), create_machine: false };
+            let started = libraries.start(&server, by).await?;
             ctx.state::<Bridges>().service.owner_decided(&server.id);
             ctx.revalidate_path(&format!("/servers/{}", server.id));
             return Ok(Notice { message: started_message(&ctx, &server, started).await? });
@@ -263,7 +257,7 @@ async fn started_message(ctx: &Ctx, server: &Server, started: Started) -> Result
     let leaving = match started {
         Started::Now(Launch::Started) => return Ok("Starting.".into()),
         Started::Now(Launch::Waking) => {
-            return Ok("Creating the machine; the server starts once its backup is restored.".into());
+            return Ok("Preparing a machine; the server starts as soon as it is ready.".into());
         }
         Started::AfterStopping(leaving) => leaving,
     };

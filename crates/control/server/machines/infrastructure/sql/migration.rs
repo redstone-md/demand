@@ -69,3 +69,26 @@ impl MigrationTrait for AddAutoPlacement {
         manager.alter_table(drop).await
     }
 }
+
+/// Offers every machine enrolled so far to automatic placement, which new ones are from the start. Cloud
+/// machines are left out where machines are picked.
+pub struct OfferMachines;
+
+impl MigrationName for OfferMachines {
+    fn name(&self) -> &str {
+        "m20270106_000001_offer_machines"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for OfferMachines {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let offer = Query::update().table(Alias::new("machines")).value(Alias::new("auto_placement"), true).to_owned();
+        manager.exec_stmt(offer).await
+    }
+
+    /// Which machines were offered before is not known any more, so all stay offered.
+    async fn down(&self, _manager: &SchemaManager) -> Result<(), DbErr> {
+        Ok(())
+    }
+}

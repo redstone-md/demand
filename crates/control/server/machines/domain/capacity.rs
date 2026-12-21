@@ -19,6 +19,8 @@ pub struct OwnMachine {
     pub overhead_mb: u32,
     /// The memory of every server placed on the machine, running or not: each may start at any time.
     pub reserved_mb: u32,
+    /// The part of `reserved_mb` in use now: servers that run or are being started.
+    pub active_mb: u32,
 }
 
 impl OwnMachine {
@@ -29,32 +31,63 @@ impl OwnMachine {
         name: String,
         total_bytes: u64,
         available_bytes: Option<u64>,
-        reserved_mb: u32,
-        running_mb: u32,
+        load: Load,
     ) -> Self {
         let overhead_mb = match available_bytes {
             Some(available) => {
                 let used_mb = u32::try_from(total_bytes.saturating_sub(available) / MIB).unwrap_or(u32::MAX);
-                used_mb.saturating_sub(running_mb).max(MIN_OVERHEAD_MB)
+                used_mb.saturating_sub(load.running_mb).max(MIN_OVERHEAD_MB)
             }
             None => DEFAULT_OVERHEAD_MB,
         };
         let total_mb = u32::try_from(total_bytes / MIB).unwrap_or(u32::MAX);
-        Self { machine_id, name, total_mb, overhead_mb, reserved_mb }
+        Self { machine_id, name, total_mb, overhead_mb, reserved_mb: load.reserved_mb, active_mb: load.active_mb }
     }
 
+    /// What is left with every server placed there running.
     pub fn free_mb(&self) -> u32 {
         self.total_mb.saturating_sub(self.overhead_mb).saturating_sub(self.reserved_mb)
     }
+
+    /// What is left beside the servers that run now.
+    pub fn free_now_mb(&self) -> u32 {
+        self.total_mb.saturating_sub(self.overhead_mb).saturating_sub(self.active_mb)
+    }
+}
+
+/// What the servers placed on a machine take, in MiB; container limits except for `running_mb`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Load {
+    /// Every server.
+    pub reserved_mb: u32,
+    /// Those that run or are being started.
+    pub active_mb: u32,
+    /// The memory setting of those that run. What a game uses of its headroom counts as overhead, which errs
+    /// on the safe side.
+    pub running_mb: u32,
+}
+
+/// Whether a server can start where it already is, beside others whose limits take `active_mb`. Alone it
+/// always can. The last heartbeat is left out: right after a stop it still counts the game that stopped.
+pub fn stays(total_mb: u32, active_mb: u32, memory_mb: u32) -> bool {
+    active_mb == 0
+        || total_mb.saturating_sub(DEFAULT_OVERHEAD_MB).saturating_sub(active_mb) >= container_memory_mb(memory_mb)
+}
+
+/// The machine for a server of `memory_mb`: one with room beside every server placed there, else one with
+/// room beside those that run now.
+pub fn best(machines: &[OwnMachine], memory_mb: u32) -> Option<&OwnMachine> {
+    most_free(machines, memory_mb, OwnMachine::free_mb)
+        .or_else(|| most_free(machines, memory_mb, OwnMachine::free_now_mb))
 }
 
 /// The machine with the most free memory that fits `memory_mb`; ties go to the lowest id, so the same
 /// fleet always gives the same answer.
-pub fn least_loaded(machines: &[OwnMachine], memory_mb: u32) -> Option<&OwnMachine> {
+fn most_free(machines: &[OwnMachine], memory_mb: u32, free: fn(&OwnMachine) -> u32) -> Option<&OwnMachine> {
     machines
         .iter()
-        .filter(|machine| machine.free_mb() >= container_memory_mb(memory_mb))
-        .min_by(|a, b| b.free_mb().cmp(&a.free_mb()).then_with(|| a.machine_id.cmp(&b.machine_id)))
+        .filter(|machine| free(machine) >= container_memory_mb(memory_mb))
+        .min_by(|a, b| free(b).cmp(&free(a)).then_with(|| a.machine_id.cmp(&b.machine_id)))
 }
 
 #[cfg(test)]
@@ -64,12 +97,20 @@ mod tests {
     #[test]
     fn a_one_gigabyte_box_takes_a_small_game_and_the_overhead_comes_from_the_heartbeat() {
         // 1 GiB, 300 MiB in use with nothing running.
-        let small = OwnMachine::measure("a".into(), "a".into(), 1024 * MIB, Some(724 * MIB), 0, 0);
+        let small = OwnMachine::measure("a".into(), "a".into(), 1024 * MIB, Some(724 * MIB), Load::default());
         assert_eq!((small.overhead_mb, small.free_mb()), (300, 724));
-        let unknown = OwnMachine::measure("b".into(), "b".into(), 1024 * MIB, None, 0, 0);
+        let unknown = OwnMachine::measure("b".into(), "b".into(), 1024 * MIB, None, Load::default());
         assert_eq!(unknown.overhead_mb, DEFAULT_OVERHEAD_MB);
         // An idle game using less than it reserves cannot push the overhead below the floor.
-        let idle = OwnMachine::measure("c".into(), "c".into(), 1024 * MIB, Some(824 * MIB), 512, 512);
+        let load = Load { reserved_mb: 512, active_mb: 512, running_mb: 512 };
+        let idle = OwnMachine::measure("c".into(), "c".into(), 1024 * MIB, Some(824 * MIB), load);
         assert_eq!(idle.overhead_mb, MIN_OVERHEAD_MB);
+    }
+
+    #[test]
+    fn a_server_stays_where_it_is_unless_others_running_there_leave_no_room() {
+        assert!(stays(8192, 0, 8192), "alone it always starts, even with a tight limit");
+        assert!(stays(8192, 2048, 4096));
+        assert!(!stays(8192, 4096, 4096));
     }
 }

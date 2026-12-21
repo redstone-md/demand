@@ -9,7 +9,7 @@ use voltrs::{Error, Result};
 
 use super::{CloudService, MachineDraft};
 use crate::clouds::domain::CloudProvider;
-use crate::machines::domain::{OwnMachine, Provisioner, least_loaded};
+use crate::machines::domain::{OwnMachine, Provisioner, best};
 
 /// Memory the system, Docker and the agent need beside the game.
 pub const OVERHEAD_MB: u32 = 512;
@@ -32,16 +32,16 @@ pub struct Quote {
     pub disk_per_month: f64,
 }
 
-/// Where a server goes: an own machine costs nothing and wins whenever one has room.
+/// Where a server goes: an own machine costs nothing and wins whenever one has room now.
 #[derive(Debug)]
 pub enum Placement<'a> {
     Own(&'a OwnMachine),
     Cloud(&'a Quote),
 }
 
-/// The least loaded own machine with room for `memory_mb`, else the cheapest cloud quote.
+/// The own machine that suits `memory_mb` best, else the cheapest cloud quote.
 pub fn choose<'a>(own: &'a [OwnMachine], quotes: &'a [Quote], memory_mb: u32) -> Option<Placement<'a>> {
-    least_loaded(own, memory_mb).map(Placement::Own).or_else(|| cheapest(quotes, memory_mb).map(Placement::Cloud))
+    best(own, memory_mb).map(Placement::Own).or_else(|| cheapest(quotes, memory_mb).map(Placement::Cloud))
 }
 
 /// The cheapest quote with room for a server of `memory_mb`.
@@ -110,8 +110,8 @@ impl Provisioner for CloudService {
 mod tests {
     use super::*;
 
-    fn own(id: &str, total_mb: u32, reserved_mb: u32) -> OwnMachine {
-        OwnMachine { machine_id: id.into(), name: id.into(), total_mb, overhead_mb: 300, reserved_mb }
+    fn own(id: &str, total_mb: u32, reserved_mb: u32, active_mb: u32) -> OwnMachine {
+        OwnMachine { machine_id: id.into(), name: id.into(), total_mb, overhead_mb: 300, reserved_mb, active_mb }
     }
 
     fn quote(machine_type: &'static str, memory_mb: u32, running_per_hour: f64) -> Quote {
@@ -142,7 +142,7 @@ mod tests {
     #[test]
     fn an_own_machine_with_room_wins_over_any_quote_and_the_cloud_takes_the_rest() {
         let quotes = [quote("micro", 1024, 0.01), quote("large", 8192, 0.08)];
-        let fleet = [own("busy", 2048, 1024), own("idle", 2048, 0)];
+        let fleet = [own("busy", 2048, 1024, 1024), own("idle", 2048, 0, 0), own("full", 4096, 4096, 0)];
         let pick = |memory| match choose(&fleet, &quotes, memory) {
             Some(Placement::Own(machine)) => machine.machine_id.clone(),
             Some(Placement::Cloud(quote)) => quote.machine_type.to_owned(),
@@ -150,7 +150,8 @@ mod tests {
         };
         assert_eq!(pick(512), "idle", "the least loaded own machine first");
         assert_eq!(pick(1280), "idle");
-        assert_eq!(pick(2048), "large", "no own machine fits: the cheapest quote that does");
+        assert_eq!(pick(2560), "full", "its servers are stopped, so there is room now");
+        assert_eq!(pick(4096), "large", "no own machine fits: the cheapest quote that does");
         assert_eq!(pick(16_384), "");
     }
 }

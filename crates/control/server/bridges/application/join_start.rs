@@ -117,10 +117,10 @@ impl BridgeService {
         self.configure(server, BridgeDraft::on(machine_id, public, language)).await.map(|_| ())
     }
 
-    /// The server's machine if it stays on between sessions: an own one the server is fixed to. An automatic
-    /// server may move at any start, and a cloud machine sleeps with its server.
+    /// The server's machine if it stays on between sessions: an own one. A cloud machine sleeps with its server.
+    /// When an automatic server moves to another own machine, its bridge follows.
     async fn waiting_machine<'a>(&self, server: &'a Server) -> Result<Option<&'a str>> {
-        let Some(machine_id) = server.machine_id.as_deref().filter(|_| !server.auto_placed) else { return Ok(None) };
+        let Some(machine_id) = server.machine_id.as_deref() else { return Ok(None) };
         Ok((!self.machines()?.is_cloud(machine_id).await?).then_some(machine_id))
     }
 

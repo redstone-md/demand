@@ -12,6 +12,10 @@ use super::runner::JobRequest;
 use super::{BackupServer, StorageService};
 
 impl StopObserver for StorageService {
+    fn touched(&self, server_id: &str) {
+        self.changed(server_id);
+    }
+
     fn stopped(&self, machine_id: &str, server_id: &str, before: RunPhase, after: RunPhase, hold: Hold) {
         let Some(me) = self.me.upgrade() else { return };
         let (machine_id, server_id) = (machine_id.to_owned(), server_id.to_owned());

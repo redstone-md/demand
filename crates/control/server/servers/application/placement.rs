@@ -1,14 +1,41 @@
 //! Where an automatic server's machine comes from: the wake in flight, the machine it is assigned, and the
 //! owner's own machines with room for it.
 
+use std::collections::HashSet;
+
 use demand_protocol::container_memory_mb;
 use voltrs::{Error, Result};
 
 use super::{ServerService, WakeClaim};
 use crate::app::now;
 use crate::machines::application::MachineService;
-use crate::machines::domain::{OwnMachine, RunPhase};
+use crate::machines::domain::{Load, OwnMachine, RunPhase, best, stays};
 use crate::servers::domain::{Server, SettingsPart};
+
+const MIB: u64 = 1024 * 1024;
+
+/// The machine an automatic server was last on, and whether it can start there now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Home {
+    /// No machine yet, or a deleted one.
+    None,
+    /// It starts where it is. A cloud machine is the server's own and only sleeps.
+    Stays,
+    /// Servers running there leave no room.
+    Full { machine_id: String, name: String },
+    /// An own machine that is not connected.
+    Offline { machine_id: String, name: String },
+}
+
+impl Home {
+    /// The own machine the server has to leave to start.
+    pub fn left(&self) -> Option<(&str, &str)> {
+        match self {
+            Self::Full { machine_id, name } | Self::Offline { machine_id, name } => Some((machine_id, name)),
+            Self::None | Self::Stays => None,
+        }
+    }
+}
 
 impl ServerService {
     /// Claims the one wake a server may have in flight; `None` while another runs.
@@ -22,7 +49,7 @@ impl ServerService {
     }
 
     /// Whether a start must go through a wake: a machine the server's backup was never restored onto, or an
-    /// automatic server with no machine or a deleted one.
+    /// automatic server that cannot start where it last was.
     pub async fn needs_placement(&self, server: &Server, machines: &MachineService) -> Result<bool> {
         if server.restore_pending && server.machine_id.is_some() {
             return Ok(true);
@@ -30,10 +57,68 @@ impl ServerService {
         if !server.auto_placed {
             return Ok(false);
         }
-        match server.machine_id.as_deref() {
-            None => Ok(true),
-            Some(machine_id) => Ok(!machines.exists(machine_id).await?),
+        Ok(self.home(server, machines).await? != Home::Stays)
+    }
+
+    /// Where an automatic server was last, so it starts there again whenever it can.
+    pub async fn home(&self, server: &Server, machines: &MachineService) -> Result<Home> {
+        let Some(machine_id) = server.machine_id.as_deref() else { return Ok(Home::None) };
+        if machines.is_cloud(machine_id).await? {
+            return Ok(Home::Stays);
         }
+        let Some(machine) = machines.get(machine_id).await? else { return Ok(Home::None) };
+        if machines.live().outbound(machine_id).is_none() {
+            return Ok(Home::Offline { machine_id: machine.id, name: machine.name });
+        }
+        let placed = self.servers.on_machine(machine_id).await?;
+        if self.active(server, machine_id, machines) {
+            return Ok(Home::Stays);
+        }
+        let others: Vec<&Server> = placed.iter().filter(|other| other.id != server.id).collect();
+        let load = self.load(&others, machine_id, machines);
+        let total = u32::try_from(machine.facts.memory_bytes / MIB).unwrap_or(u32::MAX);
+        if total == 0 || stays(total, load.active_mb, server.memory_mb) {
+            return Ok(Home::Stays);
+        }
+        Ok(Home::Full { machine_id: machine.id, name: machine.name })
+    }
+
+    /// Whether starting the server now would create a cloud machine, which its owner pays for.
+    pub async fn needs_cloud(&self, server: &Server, machines: &MachineService) -> Result<bool> {
+        if !self.needs_placement(server, machines).await? {
+            return Ok(false);
+        }
+        if server.restore_pending
+            && let Some(machine_id) = server.machine_id.as_deref()
+            && machines.exists(machine_id).await?
+        {
+            return Ok(false);
+        }
+        let own = self.own_candidates(server, machines).await?;
+        let home = server.machine_id.as_deref();
+        let others: Vec<OwnMachine> = own.into_iter().filter(|own| home != Some(own.machine_id.as_str())).collect();
+        Ok(best(&others, server.memory_mb).is_none())
+    }
+
+    fn active(&self, server: &Server, machine_id: &str, machines: &MachineService) -> bool {
+        let run = machines.live().server_run(machine_id, &server.id).flatten();
+        run.is_some_and(|run| !matches!(run.phase, RunPhase::Offline | RunPhase::Failed))
+    }
+
+    fn load(&self, servers: &[&Server], machine_id: &str, machines: &MachineService) -> Load {
+        let mut load = Load::default();
+        for server in servers {
+            let limit = container_memory_mb(server.memory_mb);
+            load.reserved_mb = load.reserved_mb.saturating_add(limit);
+            let running = self.active(server, machine_id, machines);
+            if running {
+                load.running_mb = load.running_mb.saturating_add(server.memory_mb);
+            }
+            if running || self.waking(&server.id) {
+                load.active_mb = load.active_mb.saturating_add(limit);
+            }
+        }
+        load
     }
 
     /// Whether giving the server's machine back may delete it: a cloud machine made for this automatic
@@ -55,6 +140,23 @@ impl ServerService {
     /// Servers whose wake ended before their backup was restored, as after a restart of the control plane.
     pub async fn restore_pending(&self) -> Result<Vec<Server>> {
         self.servers.restore_pending().await
+    }
+
+    /// Puts a server on `machine_id` without a restore: back on the machine it was leaving, whose files were never
+    /// touched, or, for a new one, on its first.
+    pub async fn return_home(&self, server_id: &str, machine_id: &str) -> Result<Server> {
+        let current = self.servers.get(server_id).await?.ok_or_else(Error::not_found)?;
+        let home =
+            Server { machine_id: Some(machine_id.to_owned()), restore_pending: false, updated_at: now(), ..current };
+        self.servers.update(&home, SettingsPart::General).await?;
+        Ok(home)
+    }
+
+    /// The own machine a new automatic server of `memory` MiB would start on now.
+    pub async fn first_home(&self, owner_id: &str, memory: &str, machines: &MachineService) -> Result<Option<String>> {
+        let Ok(memory_mb) = memory.trim().parse::<u32>() else { return Ok(None) };
+        let own = self.own_capacity(owner_id, None, machines).await?;
+        Ok(best(&own, memory_mb).map(|machine| machine.machine_id.clone()))
     }
 
     /// Clears the restore mark once the backup is on the new machine, or there was none to restore.
@@ -87,6 +189,23 @@ impl ServerService {
         self.own_capacity(&server.owner_id, Some(server), machines).await
     }
 
+    /// The port a new server of the owner starts with: `first`, or the next one that no server of theirs and no
+    /// bridge on their machines uses, so it fits wherever it is placed.
+    pub async fn free_port(&self, owner_id: &str, first: u16, machines: &MachineService) -> Result<u16> {
+        let used: HashSet<u16> = self.owned_by(owner_id).await?.iter().map(|server| server.port).collect();
+        let fleet = machines.owned_by(owner_id).await?;
+        for port in (first..=u16::MAX).filter(|port| !used.contains(port)) {
+            let mut bridged = false;
+            for state in &fleet {
+                bridged = bridged || self.bridge_port_user(&state.machine.id, port).await?.is_some();
+            }
+            if !bridged {
+                return Ok(port);
+            }
+        }
+        Ok(first)
+    }
+
     /// As `own_candidates`; without a server, as the forms show it before one exists, no port is checked.
     pub async fn own_capacity(
         &self,
@@ -105,18 +224,11 @@ impl ServerService {
             {
                 continue;
             }
-            let active = |other: &&&Server| {
-                let run = machines.live().server_run(&machine.id, &other.id).flatten();
-                run.is_some_and(|run| !matches!(run.phase, RunPhase::Offline | RunPhase::Failed))
-            };
-            let reserved = others.iter().map(|other| container_memory_mb(other.memory_mb)).sum();
-            // Their raw memory, not their limit: what a game uses of its headroom counts as overhead, which errs on
-            // the safe side.
-            let running = others.iter().filter(active).map(|other| other.memory_mb).sum();
+            let load = self.load(&others, &machine.id, machines);
             let live = state.live.as_ref();
             let total = live.map_or(machine.facts.memory_bytes, |live| live.memory_total());
             let available = live.and_then(|live| live.last.as_ref()).map(|beat| beat.memory_available_bytes);
-            candidates.push(OwnMachine::measure(machine.id, machine.name, total, available, reserved, running));
+            candidates.push(OwnMachine::measure(machine.id, machine.name, total, available, load));
         }
         Ok(candidates)
     }

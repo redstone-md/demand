@@ -29,6 +29,8 @@ impl Drop for Hold {
 
 /// Told when a server stops, while `hold` keeps its machine awake; dropping the hold lets it sleep.
 pub trait StopObserver: Send + Sync {
+    /// The server's files are being changed: it runs, or someone edits them.
+    fn touched(&self, server_id: &str);
     fn stopped(&self, machine_id: &str, server_id: &str, before: RunPhase, after: RunPhase, hold: Hold);
 }
 
@@ -47,6 +49,12 @@ impl MachineService {
     /// Refuses to delete a machine something holds.
     pub(super) fn not_held(&self, id: &str) -> Result<()> {
         if self.lock_holds().contains_key(id) { Err(Error::conflict(HELD)) } else { Ok(()) }
+    }
+
+    pub(super) fn touched(&self, server_id: &str) {
+        if let Some(observer) = self.stop_observer.get() {
+            observer.touched(server_id);
+        }
     }
 
     fn unhold(&self, id: &str) {
@@ -89,6 +97,9 @@ impl MachineService {
         // After the stop observer, so whoever follows phases already sees that a backup is coming.
         if before != Some(phase) {
             self.phase_changed(id, &status.id);
+            if matches!(phase, RunPhase::Installing | RunPhase::Starting | RunPhase::Online) {
+                self.touched(&status.id);
+            }
         }
         drop(hold);
     }

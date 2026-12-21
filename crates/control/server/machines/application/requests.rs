@@ -89,6 +89,23 @@ impl MachineService {
         op: file_request::Op,
         timeout: Duration,
     ) -> Result<file_reply::Result> {
+        if matches!(op, file_request::Op::List(_) | file_request::Op::Read(_) | file_request::Op::Hash(_)) {
+            return self.ask(machine_id, server_id, op, timeout).await;
+        }
+        // Told on both sides of the change: a snapshot that began in between may have missed it.
+        self.touched(server_id);
+        let answer = self.ask(machine_id, server_id, op, timeout).await;
+        self.touched(server_id);
+        answer
+    }
+
+    async fn ask(
+        &self,
+        machine_id: &str,
+        server_id: &str,
+        op: file_request::Op,
+        timeout: Duration,
+    ) -> Result<file_reply::Result> {
         let outbound = self.live.outbound(machine_id).ok_or_else(|| Error::bad_request(OFFLINE))?;
         let (ticket, answer) = self.requests.open(machine_id);
         let request = FileRequest { request_id: ticket.id, server_id: server_id.to_owned(), op: Some(op) };

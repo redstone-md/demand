@@ -1,7 +1,7 @@
 //! A player knocked on a bridge while its server slept: start the server through the usual start path, or,
-//! when it has no machine and the bridge allows it, wake it through the on-demand cycle, which places it,
-//! creates its machine and restores its backup. A knock during a stop, backup or restore waits for its end, and one
-//! within a minute of the last start for that minute.
+//! when it cannot start where it is, wake it through the on-demand cycle, which places it and restores its backup;
+//! a cloud machine is created only when the bridge allows it. A knock during a stop, backup or restore waits for
+//! its end, and one within a minute of the last start for that minute.
 
 use std::time::Duration;
 
@@ -42,7 +42,7 @@ impl KnockSteps for Live<'_> {
     async fn start(&self) -> Result<()> {
         let (service, server) = (self.service, self.server);
         // The owner set the bridge up, so a knock makes room in the server's library as they would.
-        let by = Starter { name: ACTOR.into(), actor: None };
+        let by = Starter { name: ACTOR.into(), actor: None, create_machine: self.bridge.create_machine };
         let id = &server.id;
         match service.app()?.state::<Libraries>().service.start(server, by).await? {
             Started::Now(Launch::Started) => log::info(&format!("server {id} woken by a player on its bridge")),
@@ -67,9 +67,8 @@ impl BridgeService {
             return Ok(Standing::Up);
         }
         if self.app()?.state::<Lifecycle>().ondemand.not_releasing(&server.id).is_err() {
-            // Its machine goes with the release, so afterwards only a bridge that may create one starts it.
-            let refused = Standing::Refused("it is being released and its bridge may not create a machine");
-            return Ok(if bridge.create_machine { Standing::Saving } else { refused });
+            // Where it may start is decided once it is released.
+            return Ok(Standing::Saving);
         }
         let storage = &self.app()?.state::<Storage>().service;
         if run.is_some_and(|run| run.phase == RunPhase::Stopping)
@@ -77,8 +76,10 @@ impl BridgeService {
         {
             return Ok(Standing::Saving);
         }
-        Ok(match knock(servers.needs_placement(server, &machines).await?, bridge.create_machine) {
-            Knock::Refuse => Standing::Refused("it has no machine and its bridge may not create one"),
+        // One that has a machine may still get room there, once others in its library stop.
+        let spends = server.machine_id.is_none() && servers.needs_cloud(server, &machines).await?;
+        Ok(match knock(spends, bridge.create_machine) {
+            Knock::Refuse => Standing::Refused("it needs a cloud machine and its bridge may not create one"),
             Knock::Start | Knock::CreateMachine => Standing::Down,
         })
     }

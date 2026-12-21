@@ -9,7 +9,7 @@ export const joinEn = {
   onHint: "Players connect to port {port}. While the server sleeps they see that it does, and joining starts it.",
   bridgedHint: "The bridge on another machine starts it; see Bridge.",
   offlineHint: "The machine is offline: start its agent to turn this on.",
-  needsHint: "This server has no machine that stays on. Choose an always-on machine under Bridge, and it will start the server.",
+  needsHint: "This server has no machine that stays on yet. Start it once on a machine of yours, or choose an always-on machine under Bridge, and it will start the server.",
   gamePortHint: "The game's own port. Players connect to {port}, where Demand waits for them.",
   asleep: "A player's join does not wake this server.",
   asleepPort: "A player's join does not wake this server. Turned on, players use port {port}: open it in the firewall and router.",

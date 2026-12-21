@@ -54,8 +54,19 @@ and [Semantic Versioning](https://semver.org/).
   settings of a server, a machine, a library and the account are a list of
   sections with one open.
 - A new server or library is set up step by step, with a preview of the server
-  beside it. The machine is chosen automatically by default when a cloud account
-  is connected.
+  beside it.
+- Servers find their machine by themselves: a new one is placed automatically
+  unless you pick a machine. It remembers where it last ran and starts there
+  again; when servers running there leave no room, or that machine is offline, it
+  moves with its backup to another own machine, else to a cloud. A start that
+  would lose changes newer than the last backup is refused and says which machine
+  to connect. See [lifecycle.md](docs/domains/lifecycle.md#where-a-server-starts).
+- **Your machines are now offered to automatic placement by default**, the ones
+  already enrolled included; turn it off on a machine's page. Servers on a chosen
+  machine stay pinned to it until you switch them to *Pick automatically*.
+- A new server is offered a port that none of your servers uses.
+- An automatic server on your own machine sleeps there when nobody plays instead
+  of being removed after a backup; *Release* can still be chosen.
 - The server's overview shows its address, the end of the console, players and
   facts on one screen. The game library has covers, genres and search.
 - Pages, tabs, steps and numbers are animated; with *reduce motion* set in the

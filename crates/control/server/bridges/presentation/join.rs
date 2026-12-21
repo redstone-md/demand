@@ -9,9 +9,11 @@ use crate::auth::presentation::guards::signed_in;
 use crate::bridges::Bridges;
 use crate::bridges::application::JoinStart;
 use crate::games::Games;
+use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::mail::Lang;
-use crate::servers::application::java_properties;
+use crate::servers::Servers;
+use crate::servers::application::{AUTO_MACHINE, java_properties};
 use crate::servers::domain::Server;
 use crate::servers::presentation::access::{audit, server_for};
 
@@ -53,27 +55,48 @@ pub async fn java(ctx: &Ctx, server: &Server) -> Result<bool> {
     Ok(egg.is_some_and(|egg| java_properties(&egg).is_some()))
 }
 
+/// Where the form puts a new server.
+pub struct Place<'a> {
+    pub machine: &'a str,
+    pub memory: &'a str,
+    pub port: &'a str,
+}
+
 /// The port players get at a new server, and the one its game takes behind it.
 pub struct Front {
+    machine_id: String,
     public: u16,
     pub behind: u16,
 }
 
 impl Front {
-    /// For a new server of `egg` on `machine`; `None` where that machine cannot wait for players.
-    pub async fn of(ctx: &Ctx, owner_id: &str, egg: &Egg, machine: &str, port: &str) -> Result<Option<Self>> {
-        let Ok(public) = port.trim().parse::<u16>() else { return Ok(None) };
+    /// For a new server of `egg` at `place`; `None` where its machine cannot wait for players. Only a machine
+    /// can, so an automatic server gets its first one right away.
+    pub async fn of(ctx: &Ctx, owner_id: &str, egg: &Egg, place: Place<'_>) -> Result<Option<Self>> {
+        let Ok(public) = place.port.trim().parse::<u16>() else { return Ok(None) };
         if java_properties(egg).is_none() {
             return Ok(None);
         }
-        let behind = ctx.state::<Bridges>().service.port_behind(owner_id, machine.trim(), public).await?;
-        Ok(behind.map(|behind| Self { public, behind }))
+        let machine_id = match place.machine.trim() {
+            AUTO_MACHINE => {
+                let machines = &ctx.state::<Machines>().service;
+                ctx.state::<Servers>().service.first_home(owner_id, place.memory, machines).await?
+            }
+            chosen => Some(chosen.to_owned()),
+        };
+        let Some(machine_id) = machine_id else { return Ok(None) };
+        let behind = ctx.state::<Bridges>().service.port_behind(owner_id, &machine_id, public).await?;
+        Ok(behind.map(|behind| Self { machine_id, public, behind }))
     }
 
     /// Lets `server` wait for players. The server is there either way: its owner can turn the switch on again.
     pub async fn open(self, ctx: &Ctx, server: &Server) {
         let language = Lang::from_locale(ctx.locale());
-        if let Err(error) = ctx.state::<Bridges>().service.wait_on(server, self.public, language).await {
+        let opened = async {
+            let server = ctx.state::<Servers>().service.return_home(&server.id, &self.machine_id).await?;
+            ctx.state::<Bridges>().service.wait_on(&server, self.public, language).await
+        };
+        if let Err(error) = opened.await {
             voltrs::log::warn(&format!("server {}: does not wait for players: {}", server.id, error.message()));
         }
     }

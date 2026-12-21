@@ -41,16 +41,19 @@ public port and starts the game, which listens on another port.
   25565, players get 25566, unless the owner first saves another port for the
   game. The shown address and the DNS records follow the bridge.
 - **New servers.** The box is ticked in the form for a new Minecraft Java
-  server. If its machine is an own one that is online and it may sleep, the
+  server. If its machine is an own one that is online and it may sleep (an
+  automatic server gets its first machine right away for this), the
   port in the form becomes the players' port and the game gets a free one from
   35565 up. API clients that leave out `wakeOnJoin` get no bridge.
 - **Existing servers** stay as they are until the owner turns the switch on.
   The overview says so when a server goes to sleep and nothing can wake it.
-- **Moving.** When the server moves to another own machine, the bridge goes
-  with it, on the same port if it is free there.
+- **Moving.** When the server moves to another own machine, by hand or by
+  itself at a start, the bridge goes with it, on the same port if it is free
+  there. Players need the new address unless the server has a domain, whose
+  records follow. When it moves to a cloud, the bridge stays and relays.
 - **Off** removes the bridge; players then use the game's own port again.
-- Automatic servers and servers on cloud machines have no machine that stays
-  on; for them the switch points to the Bridge form. A bridge set on another
+- Servers on cloud machines, and automatic ones before their first start, have
+  no machine that stays on; for them the switch points to the Bridge form. A bridge set on another
   machine is never changed by the switch.
 
 A bridge machine can serve several servers on different ports, and still run
@@ -210,9 +213,10 @@ the Start button ([servers.md](servers.md#library)).
 
 ### Create a machine when a player connects
 
-An automatic server that has no machine (its idle policy is `release`, or it
-never started) can only start by creating one, which costs money. The bridge
-does that only when **Create a machine when a player connects** is on in the
+A knock starts an automatic server on the owner's own machines whenever one has
+room ([lifecycle.md](lifecycle.md#where-a-server-starts)). When none has, the
+server needs a new cloud machine, which costs money. The bridge creates one only
+when **Create a machine when a player connects** is on in the
 server's Bridge settings. It is off by default, and it is the single opt-in
 that lets anyone who knows the address spend the owner's cloud credits.
 

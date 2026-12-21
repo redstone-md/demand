@@ -12,13 +12,24 @@ use crate::access::domain::Actor;
 const POLL: Duration = Duration::from_secs(2);
 
 impl MachineService {
-    /// Whether automatic placement has somewhere to put a server of the owner: a cloud account, or one of
-    /// their machines offered to it.
+    /// Whether automatic placement may have somewhere to put a server of the owner: a cloud account, or one
+    /// of their own machines offered to it, online or not.
     pub async fn can_place(&self, owner_id: &str) -> Result<bool> {
         if self.can_provision(owner_id).await? {
             return Ok(true);
         }
-        Ok(self.machines.list(owner_id).await?.iter().any(|machine| machine.auto_placement))
+        for machine in self.machines.list(owner_id).await? {
+            if machine.auto_placement && !self.is_cloud(&machine.id).await? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Whether a server of the owner could start somewhere else than on machine `from`.
+    pub async fn can_move(&self, owner_id: &str, from: &str) -> Result<bool> {
+        Ok(self.can_provision(owner_id).await?
+            || self.placeable(owner_id).await?.iter().any(|state| state.machine.id != from))
     }
 
     /// The owner's own machines that may take an automatic server now: offered, online, and not a cloud

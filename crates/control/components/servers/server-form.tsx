@@ -25,24 +25,23 @@ export interface ServerFormProps {
   ports: PortLimits;
   idle: IdleLimits;
   machines: MachineChoice[];
-  /** Automatic placement in the owner's clouds; `null` without cloud accounts. */
+  /** Where automatic placement can go now; `null` while no machine is online and no cloud is connected. */
   cloud?: CloudPlan | null;
   server?: ServerView;
   bridge?: BridgePanel;
 }
 
-/** The machine field's value: a machine id, `auto`, or empty. A new server is placed automatically where that is
- * set up, else on the first machine that is online. */
-export function placement({ machines, cloud, server }: ServerFormProps): string {
-  if (server) return server.autoPlaced ? "auto" : (server.machineId ?? "");
-  if (cloud) return "auto";
-  return (machines.find((machine) => machine.online) ?? machines[0])?.id ?? "";
+/** The machine field's value: `auto`, a machine id, or empty for an older server never placed. A new server is
+ * always placed automatically unless the owner picks a machine. */
+export function placement({ server }: Pick<ServerFormProps, "server">): string {
+  if (!server || server.autoPlaced) return "auto";
+  return server.machineId ?? "";
 }
 
 type Translate = ReturnType<typeof useTranslations<"servers">>;
 
 export function generalGroups(t: Translate, props: ServerFormProps): FieldGroup[] {
-  const { egg, memory, ports, idle, machines, cloud, server, bridge } = props;
+  const { egg, memory, ports, idle, machines, server, bridge } = props;
   const choose = egg.images.length > 1;
   const groups: FieldGroup[] = [
     {
@@ -109,12 +108,12 @@ export function generalGroups(t: Translate, props: ServerFormProps): FieldGroup[
           label: t("form.machine"),
           required: false,
           options: [
-            ...(cloud || server?.autoPlaced ? [{ value: "auto", label: t("form.autoCloud"), hint: t("form.autoHint") }] : []),
+            { value: "auto", label: t("form.auto"), hint: t("form.autoHint") },
             ...machines.map((machine) => ({
               value: machine.id,
               label: machine.online ? machine.name : t("form.offline", { name: machine.name }),
             })),
-            { value: "", label: t("form.noMachine") },
+            ...(placement(props) ? [] : [{ value: "", label: t("form.noMachine") }]),
           ],
           defaultValue: placement(props),
         },
@@ -219,7 +218,7 @@ export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: s
       submit={t("form.save")}
       note={t("detail.settingsNote")}
     >
-      {/* A placed automatic server keeps its machine, so a new quote would not apply. */}
+      {/* An automatic server starts where it last ran, so a new quote would not apply. */}
       {props.cloud && props.only === "placement" && !(server.autoPlaced && server.machineId) && (
         <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} />
       )}

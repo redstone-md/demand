@@ -9,6 +9,7 @@ import { useNow } from "@/components/servers/console/use-now";
 import { useJoinNotice } from "@/components/servers/join-start";
 import { isTransitional, runLabel, type RunLabel } from "@/components/servers/run-badge";
 import { Button } from "@/components/ui/button";
+import { useServerText } from "@/lib/i18n/server-text";
 import { cn } from "@/lib/utils";
 
 /** Seconds as `2:05`. */
@@ -44,7 +45,7 @@ function Stages({ activity }: { activity: Activity }) {
 /** What the state of the server needs said: why it cannot start, what failed, or how far a start is. */
 function useSentence(server: ServerView, label: RunLabel, machine: string): string | null {
   const t = useTranslations("servers.detail");
-  if (label === "noMachine") return t("noMachineText");
+  if (label === "noMachine") return t(server.autoPlaced ? "noPlaceText" : "noMachineText");
   if (label === "machineOffline") return t("machineOfflineText", { machine });
   if (label === "failed") return server.run?.detail ? t("failedText", { detail: server.run.detail }) : null;
   if (label === "installing") return t("firstStart");
@@ -67,16 +68,21 @@ export function OverviewNotice({ server, panel, bridge, machine, library }: Noti
   const running = panel.activity && !panel.activity.finishedAt && !panel.activity.error ? panel.activity : null;
   const up = label === "online" || isTransitional(label);
   const hintOf = useStartHint();
+  const serverText = useServerText();
   const hint = library ? hintOf(server.name, library.start, library.swap, up) : null;
   const join = useJoinNotice(server, bridge);
-  const urgent = useSentence(server, label, machine) ?? hint?.text ?? panel.activity?.error;
+  const urgent = useSentence(server, label, machine) ?? hint?.text ?? (panel.activity?.error ? serverText(panel.activity.error) : null);
   const sentence = urgent ?? join?.text ?? null;
   if (!running && !sentence) return null;
   let action: ReactNode = urgent || running ? null : join?.action;
   if (label === "noMachine" && server.capabilities.includes("server.settings")) {
     action = (
       <Button asChild size="sm">
-        <Link href={`/servers/${server.id}/settings`}>{t("placeIt")}</Link>
+        {server.autoPlaced ? (
+          <Link href="/machines/new">{t("addMachine")}</Link>
+        ) : (
+          <Link href={`/servers/${server.id}/settings#placement`}>{t("placeIt")}</Link>
+        )}
       </Button>
     );
   }
