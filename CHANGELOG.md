@@ -5,6 +5,13 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- An MCP endpoint at `/mcp` for AI agents: every panel action is a tool, and
+  `list_pages` and `read_page` return the data of any page, with the rights of
+  the account whose token or session signs the request. `docs/api.md` covers
+  it, the HTTP API behind it and client setup.
+
 ## [0.1.0-rc.4] - 2026-12-21
 
 ### Fixed

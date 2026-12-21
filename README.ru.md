@@ -116,6 +116,7 @@ crates/
 - [Архитектура](docs/architecture.md)
 - [Редакции](docs/editions.md)
 - [Развёртывание](docs/deployment.md)
+- [API и MCP](docs/api.md)
 - [План](docs/roadmap.md)
 - [Домены](docs/README.ru.md)
 - [Решения (ADR)](docs/adr/)
