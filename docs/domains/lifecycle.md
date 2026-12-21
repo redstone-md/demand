@@ -272,7 +272,9 @@ There is room when the memory limits of the servers that run there now, plus
 512 MiB for the system, leave the server's own limit free. A server alone on
 its machine always starts. A move goes to an own machine with room, else to a
 cloud; with neither, or without a backup target, the start is refused with what
-to stop or add. The server's port has to be free on the new machine.
+to stop or add. The server's port has to be free on the new machine; when only
+the port stands in the way, the refusal says so. A new server is offered a port
+that none of the owner's servers or bridges uses, so this is rare.
 
 "Holds everything" is the `saved` mark of `server_backups`. A verified snapshot
 of a stopped server sets it, unless something changed meanwhile. A start, a

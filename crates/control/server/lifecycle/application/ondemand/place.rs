@@ -11,7 +11,7 @@ use super::wake::Placed;
 use crate::clouds::Clouds;
 use crate::clouds::application::{Placement, Quote, choose};
 use crate::lifecycle::domain::Stage;
-use crate::machines::domain::OwnMachine;
+use crate::machines::domain::{OwnMachine, best};
 use crate::servers::application::Home;
 use crate::servers::domain::Server;
 use crate::storage::Storage;
@@ -66,7 +66,7 @@ impl Live {
                 let machine_id = self.machines().provision(&self.owner.id, &server.name, server.memory_mb).await?;
                 Placed { machine_id, created: true, reused: false, restore: true, from: None }
             }
-            None => return Err(no_room(server, &home)),
+            None => return Err(self.no_room(server, &home).await?),
         };
         let placed = Placed { from: home.left().map(|(id, _)| id.to_owned()), ..placed };
         if let Err(error) = self.servers().assign(&server.id, &placed.machine_id).await {
@@ -86,7 +86,7 @@ impl Live {
     async fn pack(&self, server: &Server, home: &Home, enter: &(dyn Fn(Stage) + Send + Sync)) -> Result<()> {
         let options = self.options(server).await?;
         if choose(&options.own, &options.quotes, server.memory_mb).is_none() {
-            return Err(no_room(server, home));
+            return Err(self.no_room(server, home).await?);
         }
         let storage = self.app.state::<Storage>().service.clone();
         let has_target = match &storage {
@@ -134,21 +134,28 @@ impl Live {
         };
         Ok(Options { own, quotes })
     }
-}
 
-fn no_room(server: &Server, home: &Home) -> Error {
-    let needed = container_memory_mb(server.memory_mb);
-    let message = match home {
-        Home::Full { name, .. } => format!(
-            "{name} is busy with other servers, and no other machine or cloud has the {needed} MiB this server needs. \
-             Stop one of them or add a machine."
-        ),
-        Home::Offline { name, .. } => {
-            format!("{name} is offline, and no other machine or cloud has the {needed} MiB this server needs.")
-        }
-        Home::None | Home::Stays => {
-            format!("None of your machines that are online, nor your clouds, has the {needed} MiB this server needs.")
-        }
-    };
-    Error::new(StatusCode::CONFLICT, message)
+    /// Why no place was found for a server that has to leave `home`, or has none.
+    async fn no_room(&self, server: &Server, home: &Home) -> Result<Error> {
+        let needed = container_memory_mb(server.memory_mb);
+        let mut any_port = self.servers().own_capacity(&server.owner_id, None, self.machines()).await?;
+        any_port.retain(|machine| server.machine_id.as_deref() != Some(machine.machine_id.as_str()));
+        let message = match home {
+            _ if best(&any_port, server.memory_mb).is_some() => format!(
+                "Port {} is taken on every machine that has room for this server. Choose another port in its settings.",
+                server.port
+            ),
+            Home::Full { name, .. } => format!(
+                "{name} is busy with other servers, and no other machine or cloud has the {needed} MiB this server \
+                 needs. Stop one of them or add a machine."
+            ),
+            Home::Offline { name, .. } => {
+                format!("{name} is offline, and no other machine or cloud has the {needed} MiB this server needs.")
+            }
+            Home::None | Home::Stays => format!(
+                "None of your machines that are online, nor your clouds, has the {needed} MiB this server needs."
+            ),
+        };
+        Ok(Error::new(StatusCode::CONFLICT, message))
+    }
 }

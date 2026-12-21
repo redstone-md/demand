@@ -1,6 +1,8 @@
 //! Where an automatic server's machine comes from: the wake in flight, the machine it is assigned, and the
 //! owner's own machines with room for it.
 
+use std::collections::HashSet;
+
 use demand_protocol::container_memory_mb;
 use voltrs::{Error, Result};
 
@@ -176,6 +178,23 @@ impl ServerService {
     /// free, with how much memory each has left.
     pub async fn own_candidates(&self, server: &Server, machines: &MachineService) -> Result<Vec<OwnMachine>> {
         self.own_capacity(&server.owner_id, Some(server), machines).await
+    }
+
+    /// The port a new server of the owner starts with: `first`, or the next one that no server of theirs and no
+    /// bridge on their machines uses, so it fits wherever it is placed.
+    pub async fn free_port(&self, owner_id: &str, first: u16, machines: &MachineService) -> Result<u16> {
+        let used: HashSet<u16> = self.owned_by(owner_id).await?.iter().map(|server| server.port).collect();
+        let fleet = machines.owned_by(owner_id).await?;
+        for port in (first..=u16::MAX).filter(|port| !used.contains(port)) {
+            let mut bridged = false;
+            for state in &fleet {
+                bridged = bridged || self.bridge_port_user(&state.machine.id, port).await?.is_some();
+            }
+            if !bridged {
+                return Ok(port);
+            }
+        }
+        Ok(first)
     }
 
     /// As `own_candidates`; without a server, as the forms show it before one exists, no port is checked.

@@ -180,6 +180,8 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let actor = current_actor(&ctx)?;
     let owner = owner_for(&ctx, &actor, page_query(&ctx, "owner").as_deref(), Capability::ServerCreateDelete).await?;
     let machines = machine_choices(&ctx, &owner.id).await?;
+    let fleet = &ctx.state::<Machines>().service;
+    let port = ctx.state::<Servers>().service.free_port(&owner.id, DEFAULT_PORT, fleet).await?;
     let cloud = plan(&ctx, &owner.id).await?;
     let subject = Subject { server_id: None, egg_id: &id, egg_name: &egg.name };
     let art = ctx.state::<Art>().service.view(subject).await?;
@@ -192,7 +194,7 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
         owners,
         egg,
         memory: LIMITS,
-        ports: PORTS,
+        ports: PortLimits { default: port, ..PORTS },
         idle: IDLE,
         machines,
         cloud,
