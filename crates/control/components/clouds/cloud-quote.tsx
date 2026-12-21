@@ -2,7 +2,7 @@ import type { CloudPlan, Market } from "@volt/api";
 import { Cloud, Server, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
-import { cheapest, formatCount, formatUsd, leastLoaded, perHour } from "@/components/clouds/money";
+import { bestOwn, cheapest, formatCount, formatUsd, perHour } from "@/components/clouds/money";
 import { useFormValues } from "@/components/forms/use-form-values";
 import { formatBytes } from "@/components/machines/format";
 
@@ -18,7 +18,7 @@ export function CloudQuote({ plan, memory, machine, market }: { plan: CloudPlan;
   const [anchor, values] = useFormValues({ memory, machine, market });
   const spot = values.market === "spot";
   const memoryMb = Number(values.memory) || 0;
-  const own = leastLoaded(plan.own, memoryMb);
+  const own = bestOwn(plan.own, memoryMb);
   const quote = cheapest(plan.quotes, memoryMb, plan.overheadMb, spot ? "spot" : "ondemand");
   // Spot may turn out unpriced; the estimate then stays on the safe, on-demand side.
   const spotPrice = quote && perHour(quote, "spot");
@@ -35,7 +35,7 @@ export function CloudQuote({ plan, memory, machine, market }: { plan: CloudPlan;
             <Server className="size-4" aria-hidden="true" /> {t("own", { name: own.name })}
           </h3>
           <p className="text-sm text-muted-foreground">
-            {t("ownFree", { free: formatBytes(own.freeMb * MIB), total: formatBytes(own.totalMb * MIB) })}
+            {t("ownFree", { free: formatBytes(own.freeNowMb * MIB), total: formatBytes(own.totalMb * MIB) })}
           </p>
         </section>
       )}

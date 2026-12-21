@@ -17,6 +17,8 @@ pub struct OwnMachineView {
     pub total_mb: u32,
     /// What is left for a new server after the system and the servers already placed there.
     pub free_mb: u32,
+    /// What is left beside the servers that run there now.
+    pub free_now_mb: u32,
 }
 
 /// A machine type in one of the owner's accounts, with its estimated price in US dollars.
@@ -75,6 +77,7 @@ pub async fn plan(ctx: &Ctx, owner_id: &str) -> Result<Option<CloudPlan>> {
         .into_iter()
         .map(|machine| OwnMachineView {
             free_mb: machine.free_mb(),
+            free_now_mb: machine.free_now_mb(),
             machine_id: machine.machine_id,
             name: machine.name,
             total_mb: machine.total_mb,

@@ -15,6 +15,7 @@ mod wake;
 
 use std::collections::{HashMap, HashSet};
 use std::io;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -26,20 +27,21 @@ use tokio_rustls::TlsAcceptor;
 
 use crate::log;
 use link::LinkHub;
-use minecraft::Versions;
+use minecraft::LearnedStatuses;
 use proxy::ProxiedPorts;
 pub use route::{Route, Upstream};
 pub use wake::Wake;
 
-/// A running server is pinged this long after it comes online, to learn its version for the sleeping status.
+/// A running server is pinged this long after it comes online, to learn what its sleeping status shows.
 const LEARN_AFTER: Duration = Duration::from_secs(5);
-const LEARN_TRIES: u32 = 3;
+/// A large modpack can stay too busy to answer for a while after it says it is done.
+const LEARN_TRIES: u32 = 12;
 
 /// What every connection handler shares.
 #[derive(Clone)]
 pub struct Context {
     pub hub: LinkHub,
-    pub versions: Versions,
+    pub statuses: LearnedStatuses,
     pub wake: Wake,
 }
 
@@ -87,10 +89,15 @@ pub struct Bridges {
 }
 
 impl Bridges {
-    /// Returns the bridges and the ids of servers players knocked on, for the gateway session to send.
-    pub fn new(ca_pem: String, proxied: ProxiedPorts) -> (Self, mpsc::UnboundedReceiver<String>) {
+    /// Returns the bridges and the ids of servers players knocked on, for the gateway session to send. What
+    /// they learn of servers is kept in the file `statuses`, if any.
+    pub fn new(
+        ca_pem: String,
+        proxied: ProxiedPorts,
+        statuses: Option<PathBuf>,
+    ) -> (Self, mpsc::UnboundedReceiver<String>) {
         let (wake, wakes) = Wake::new();
-        let context = Context { hub: LinkHub::default(), versions: Versions::default(), wake };
+        let context = Context { hub: LinkHub::default(), statuses: LearnedStatuses::open(statuses), wake };
         let bridges = Self {
             context,
             ca_pem,
@@ -148,7 +155,7 @@ impl Bridges {
                 tokio::spawn(learn(route, self.context.clone()));
             }
         }
-        self.context.versions.retain(|id| listeners.contains_key(id));
+        self.context.statuses.retain(|id| set.bridges.iter().any(|spec| spec.server_id == id));
     }
 
     /// The link endpoint, for tests that connect a game machine to this bridge.
@@ -207,12 +214,12 @@ impl Bridges {
     }
 }
 
-/// Pings a Minecraft server that just came online and keeps its version for the sleeping status.
+/// Pings a Minecraft server that just came online and keeps its status for when it sleeps.
 async fn learn(route: Route, context: Context) {
     for _ in 0..LEARN_TRIES {
         tokio::time::sleep(LEARN_AFTER).await;
-        if let Ok(mut stream) = route.dial(&context.hub, None).await
-            && context.versions.learn(&route.server_id, &mut stream).await.is_ok()
+        if let Ok(stream) = route.dial(&context.hub, None).await
+            && context.statuses.learn(&route.server_id, stream).await.is_ok()
         {
             return;
         }

@@ -323,18 +323,20 @@ computing `SERVER_MEMORY`.
 ### Own machines for automatic placement
 
 An enrolled machine that is not a cloud machine can be offered to automatic
-placement: machine page → Automatic placement, off by default. Automatic
+placement: machine page → Automatic placement, on by default. Automatic
 servers then use it before any cloud, at price 0, when it is online, the
 server's port and the bridge ports on it are free, and it has room:
 
 ```
-free = total memory − overhead − container limits of the other servers placed there
+free     = total memory − overhead − container limits of the other servers placed there
+free now = total memory − overhead − container limits of the servers running there
 overhead = memory used − memory of the servers running there (at least 192 MiB)
 ```
 
 `total` and `used` come from the latest heartbeat; without one the overhead is
-taken as 512 MiB. Several machines with room are ordered by most free memory,
-then by id, so the choice is the same every time. The quote under the server
+taken as 512 MiB. A machine with room beside every server placed on it (`free`)
+wins; without one, a machine with room beside those running now (`free now`).
+Several are ordered by most free memory, then by id, so the choice is the same every time. The quote under the server
 forms shows "Your machine X, free" when one fits, and no cloud machine is
 created while one fits. Own machines are never deleted by Demand: a released
 server's files are removed after its verified backup and the machine stays.

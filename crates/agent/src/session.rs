@@ -37,7 +37,7 @@ struct Relays {
 }
 
 impl Relays {
-    fn new(trust: &Trust, identity: &tls::ClientIdentity, proxied: &ProxiedPorts) -> Self {
+    fn new(state: &StateDir, trust: &Trust, identity: &tls::ClientIdentity, proxied: &ProxiedPorts) -> Self {
         let ca_pem = match trust {
             Trust::Authority(pem) => pem.clone(),
             Trust::Fingerprint(_) => String::new(),
@@ -47,7 +47,7 @@ impl Relays {
             certificate_pem: identity.certificate_pem.clone(),
             key_pem: identity.key_pem.clone(),
         };
-        let (bridges, wakes) = Bridges::new(ca_pem, proxied.clone());
+        let (bridges, wakes) = Bridges::new(ca_pem, proxied.clone(), Some(state.path().join("bridge-statuses.json")));
         Self { bridges, links: Links::new(credentials, proxied.clone()), wakes, preemption: Preemption::default() }
     }
 }
@@ -65,7 +65,7 @@ pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
     let mut probe = Probe::new(data_dir)?;
     let proxied = ProxiedPorts::default();
     let (supervisor, mut feeds) = Supervisor::new(data_dir, proxied.clone()).await;
-    let mut relays = Relays::new(&trust, &identity, &proxied);
+    let mut relays = Relays::new(state, &trust, &identity, &proxied);
     let mut retry = FIRST_RETRY;
     log(&format!("machine {} ({}), gateway {}", enrolment.machine_name, enrolment.machine_id, enrolment.gateway));
     loop {

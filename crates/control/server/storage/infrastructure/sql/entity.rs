@@ -42,6 +42,9 @@ pub mod policy {
         #[sea_orm(column_type = "Text")]
         pub sealed_password: String,
         pub updated_at: i64,
+        /// The latest snapshot holds everything on the server's machine.
+        #[sea_orm(default_value = false)]
+        pub saved: bool,
     }
 
     #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

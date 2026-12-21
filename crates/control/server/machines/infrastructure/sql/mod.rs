@@ -23,6 +23,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(migration::CreateMachines),
         Box::new(migration::CreateMachineSamples),
         Box::new(migration::AddAutoPlacement),
+        Box::new(migration::OfferMachines),
     ]
 }
 

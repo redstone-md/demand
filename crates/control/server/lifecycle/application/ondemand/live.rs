@@ -12,9 +12,7 @@ use super::wake::{Follow, Placed, WakeSteps};
 use crate::app::now_ms;
 use crate::auth::domain::User;
 use crate::bridges::Bridges;
-use crate::clouds::Clouds;
-use crate::clouds::application::{Placement, choose};
-use crate::clouds::domain::Market;
+use crate::domains::Domains;
 use crate::games::Games;
 use crate::lifecycle::domain::Stage;
 use crate::machines::Machines;
@@ -43,20 +41,24 @@ pub struct Live {
     pub app: AppHandle,
     pub owner: User,
     pub actor: String,
+    /// What the console calls that start.
+    pub event: ConsoleEvent,
+    /// Whether this start may create a cloud machine, which the owner pays for.
+    pub may_create: bool,
     /// The owner's placement lock: two wakes must not both count the same free memory on an own machine.
     pub placing: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Live {
-    fn servers(&self) -> &ServerService {
+    pub(super) fn servers(&self) -> &ServerService {
         &self.app.state::<Servers>().service
     }
 
-    fn machines(&self) -> &MachineService {
+    pub(super) fn machines(&self) -> &MachineService {
         &self.app.state::<Machines>().service
     }
 
-    fn backup_server(server: &Server) -> BackupServer {
+    pub(super) fn backup_server(server: &Server) -> BackupServer {
         BackupServer { id: server.id.clone(), owner_id: server.owner_id.clone(), machine_id: server.machine_id.clone() }
     }
 
@@ -65,6 +67,18 @@ impl Live {
         if let Err(error) = self.app.state::<Bridges>().service.server_changed(server_id, previous).await {
             log::error(&format!("server {server_id}: bridges not told of its machine: {}", error.message()));
         }
+        self.point_names(server_id);
+    }
+
+    /// Points the server's DNS name at where players reach it now, in the background.
+    fn point_names(&self, server_id: &str) {
+        let Ok(names) = self.app.state::<Domains>().service().cloned() else { return };
+        let server_id = server_id.to_owned();
+        tokio::spawn(async move {
+            if let Err(error) = names.refresh(&server_id).await {
+                log::warn(&format!("server {server_id}: DNS records not updated: {}", error.message()));
+            }
+        });
     }
 
     fn console(&self, machine_id: &str, server_id: &str, event: ConsoleEvent, stage: Stage, detail: &str) {
@@ -74,7 +88,7 @@ impl Live {
     }
 
     /// Deletes a cloud machine, waiting out the hold its last backup keeps for a moment after it ends.
-    async fn delete(&self, machine_id: &str) -> Result<()> {
+    pub(super) async fn delete(&self, machine_id: &str) -> Result<()> {
         for _ in 0..DELETE_TRIES {
             match self.machines().release(machine_id).await {
                 Err(error) if error.status() == StatusCode::CONFLICT => tokio::time::sleep(POLL).await,
@@ -150,59 +164,8 @@ impl WakeSteps for Live {
         self.machines().hold(machine_id)
     }
 
-    async fn place(&self, server: &Server) -> Result<Placed> {
-        // A wake cut short by a restart, or a released server moved to a chosen machine: restore there.
-        if let Some(machine_id) = server.machine_id.as_deref().filter(|_| server.restore_pending)
-            && self.machines().exists(machine_id).await?
-        {
-            let created = self.servers().owns_machine(server, machine_id, self.machines()).await?;
-            self.machines().rouse(machine_id).await?;
-            return Ok(Placed { machine_id: machine_id.to_owned(), created, reused: true });
-        }
-        // From reading the free memory until the assignment is stored, so it counts for the next wake.
-        let _placing = self.placing.lock().await;
-        let own = self.servers().own_candidates(server, self.machines()).await?;
-        // Within budget: accounts whose entered credits are used up offer nothing, or refuse outright.
-        let quotes = match &self.app.state::<Clouds>().service {
-            Some(clouds) => clouds.affordable(&self.owner.id).await?,
-            None => Vec::new(),
-        };
-        let market = if server.auto_spot { Market::Spot } else { Market::OnDemand };
-        let placed = match choose(&own, &quotes, server.memory_mb, market) {
-            Some(Placement::Own(machine)) => {
-                Placed { machine_id: machine.machine_id.clone(), created: false, reused: false }
-            }
-            Some(Placement::Cloud(quote)) => {
-                log::info(&format!(
-                    "server {}: creating a {} {} machine in {} ({})",
-                    server.id,
-                    market.as_str(),
-                    quote.machine_type,
-                    quote.account_name,
-                    quote.region
-                ));
-                let (owner, spot) = (&self.owner.id, server.auto_spot);
-                let machine_id = self.machines().provision(owner, &server.name, server.memory_mb, spot).await?;
-                Placed { machine_id, created: true, reused: false }
-            }
-            None => {
-                return Err(Error::bad_request(format!(
-                    "Neither your machines offered to automatic placement nor your clouds have room for {} MiB.",
-                    server.memory_mb
-                )));
-            }
-        };
-        if let Err(error) = self.servers().assign(&server.id, &placed.machine_id).await {
-            // Unrecorded, a new machine would bill with nothing pointing at it.
-            if placed.created
-                && let Err(cleanup) = self.delete(&placed.machine_id).await
-            {
-                log::error(&format!("machine {} left running: {}", placed.machine_id, cleanup.message()));
-            }
-            return Err(error);
-        }
-        self.moved(&server.id, None).await;
-        Ok(placed)
+    async fn place(&self, server: &Server, enter: &(dyn Fn(Stage) + Send + Sync)) -> Result<Placed> {
+        self.find_place(server, enter).await
     }
 
     async fn wait_ready(&self, machine_id: &str) -> Result<()> {
@@ -225,6 +188,21 @@ impl WakeSteps for Live {
         self.servers().restored(&server.id).await
     }
 
+    async fn leave(&self, server: &Server, machine_id: &str) {
+        // An offline machine keeps them; they are replaced should the server ever come back to it.
+        if let Err(error) = self.free_slot(server, machine_id).await {
+            log::info(&format!("server {}: files left on machine {machine_id}: {}", server.id, error.message()));
+        }
+        match self.servers().find(&server.id).await {
+            Ok(Some(now)) => {
+                self.app.state::<Bridges>().service.follow_server(&now, Some(machine_id)).await;
+                self.point_names(&server.id);
+            }
+            Ok(None) => {}
+            Err(error) => log::warn(&format!("server {}: bridge not moved: {}", server.id, error.message())),
+        }
+    }
+
     async fn undo(&self, server: &Server, placed: &Placed) -> Result<()> {
         if placed.created {
             self.delete(&placed.machine_id).await?;
@@ -233,7 +211,10 @@ impl WakeSteps for Live {
             self.rest(&placed.machine_id);
             return Ok(());
         }
-        self.servers().unassign(&server.id, &placed.machine_id).await?;
+        match &placed.from {
+            Some(home) => self.servers().return_home(&server.id, home).await.map(|_| ())?,
+            None => self.servers().unassign(&server.id, &placed.machine_id).await?,
+        }
         self.moved(&server.id, Some(&placed.machine_id)).await;
         Ok(())
     }
@@ -245,7 +226,7 @@ impl WakeSteps for Live {
     async fn start(&self, server: &Server) -> Result<()> {
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;
         self.servers().start(server, egg.as_ref(), self.machines()).await?;
-        self.servers().note(server, self.machines(), ConsoleEvent::Start, &self.actor);
+        self.servers().note(server, self.machines(), self.event, &self.actor);
         Ok(())
     }
 

@@ -29,6 +29,8 @@ impl Drop for Hold {
 
 /// Told when a server stops, while `hold` keeps its machine awake; dropping the hold lets it sleep.
 pub trait StopObserver: Send + Sync {
+    /// The server's files are being changed: it runs, or someone edits them.
+    fn touched(&self, server_id: &str);
     fn stopped(&self, machine_id: &str, server_id: &str, before: RunPhase, after: RunPhase, hold: Hold);
 }
 
@@ -47,6 +49,12 @@ impl MachineService {
     /// Refuses to delete a machine something holds.
     pub(super) fn not_held(&self, id: &str) -> Result<()> {
         if self.lock_holds().contains_key(id) { Err(Error::conflict(HELD)) } else { Ok(()) }
+    }
+
+    pub(super) fn touched(&self, server_id: &str) {
+        if let Some(observer) = self.stop_observer.get() {
+            observer.touched(server_id);
+        }
     }
 
     fn unhold(&self, id: &str) {
@@ -77,20 +85,23 @@ impl MachineService {
         };
         let detail = status.detail.chars().take(MAX_DETAIL).collect();
         let before = self.live.server(id, serial, &status.id, Some(ServerRun { phase, detail }));
-        if before.as_ref().is_none_or(|run| run.phase != phase) {
+        let before = before.map(|run| run.phase);
+        let down = |phase: RunPhase| matches!(phase, RunPhase::Offline | RunPhase::Failed);
+        // Dropped at the end when nobody took one of their own, which puts an idle machine to sleep.
+        let hold = before.filter(|before| down(phase) && !down(*before)).map(|before| {
+            if let Some(observer) = self.stop_observer.get() {
+                observer.stopped(id, &status.id, before, phase, self.hold(id));
+            }
+            self.hold(id)
+        });
+        // After the stop observer, so whoever follows phases already sees that a backup is coming.
+        if before != Some(phase) {
             self.phase_changed(id, &status.id);
+            if matches!(phase, RunPhase::Installing | RunPhase::Starting | RunPhase::Online) {
+                self.touched(&status.id);
+            }
         }
-        let Some(before) = before.map(|run| run.phase) else { return };
-        let stopped = matches!(phase, RunPhase::Offline | RunPhase::Failed)
-            && !matches!(before, RunPhase::Offline | RunPhase::Failed);
-        if !stopped {
-            return;
-        }
-        // Dropped here when nobody observes, which puts an idle machine to sleep.
-        let hold = self.hold(id);
-        if let Some(observer) = self.stop_observer.get() {
-            observer.stopped(id, &status.id, before, phase, hold);
-        }
+        drop(hold);
     }
 
     /// Puts a machine that sleeps between sessions to sleep, unless a server runs or something holds it.

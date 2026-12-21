@@ -77,6 +77,8 @@ impl MachineService {
             .take(&digest(&secret.to_ascii_lowercase()), now())
             .await?
             .ok_or_else(|| Error::unauthorized("the token is unknown, used or expired"))?;
+        // Demand creates and deletes cloud machines itself, so only own ones are offered to automatic placement.
+        let auto_placement = !self.is_cloud(&token.id).await?;
         let stored = match self.authority().await.and_then(|authority| authority.sign_machine(csr_pem, &token.id)) {
             Ok((certificate_pem, certificate_sha256)) => {
                 let machine = Machine {
@@ -87,7 +89,7 @@ impl MachineService {
                     facts: MachineFacts::default(),
                     enrolled_at: now(),
                     last_seen_at: None,
-                    auto_placement: false,
+                    auto_placement,
                 };
                 self.machines.insert(&machine).await.map(|()| (machine, certificate_pem))
             }

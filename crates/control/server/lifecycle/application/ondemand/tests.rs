@@ -27,6 +27,9 @@ struct Fake {
     /// The agent never reports the start.
     silent: bool,
     backup_fails: bool,
+    /// The server leaves the machine `home`.
+    moves: bool,
+    no_backup: bool,
     /// Holds `place` until notified, so a second wake can try meanwhile.
     gate: Option<Arc<Notify>>,
 }
@@ -94,19 +97,20 @@ impl WakeSteps for Fake {
     fn hold(&self, _: &str) -> Guard {
         self.guard()
     }
-    async fn place(&self, _: &Server) -> Result<Placed> {
+    async fn place(&self, _: &Server, _: &(dyn Fn(Stage) + Send + Sync)) -> Result<Placed> {
         self.call("place");
         if let Some(gate) = &self.gate {
             gate.notified().await;
         }
-        Ok(Placed { machine_id: "new-vm".into(), created: true, reused: false })
+        let from = self.moves.then(|| "home".to_owned());
+        Ok(Placed { machine_id: "new-vm".into(), created: true, reused: false, restore: true, from })
     }
     async fn wait_ready(&self, _: &str) -> Result<()> {
         self.call("wait_ready");
         Ok(())
     }
     async fn has_backup(&self, _: &Server) -> Result<bool> {
-        Ok(true)
+        Ok(!self.no_backup)
     }
     async fn restore(&self, server: &Server, _: Guard) -> Result<()> {
         assert_eq!(server.machine_id.as_deref(), Some("new-vm"), "the restore goes to the new machine");
@@ -117,8 +121,12 @@ impl WakeSteps for Fake {
         self.call("restored");
         Ok(())
     }
-    async fn undo(&self, _: &Server, _: &Placed) -> Result<()> {
-        self.call("undo");
+    async fn leave(&self, _: &Server, machine_id: &str) {
+        assert_eq!(machine_id, "home");
+        self.call("leave");
+    }
+    async fn undo(&self, _: &Server, placed: &Placed) -> Result<()> {
+        self.call(if placed.from.is_some() { "return_home" } else { "undo" });
         Ok(())
     }
     fn rest(&self, _: &str) {
@@ -238,4 +246,22 @@ async fn a_start_the_agent_never_reports_gives_the_new_machine_back() {
     assert_eq!(fake.calls().last(), Some(&"undo"), "the created machine goes, after its hold ended");
     let calls = fake.calls();
     assert_eq!(calls[calls.len() - 2], "unhold");
+}
+
+#[tokio::test]
+async fn a_moving_server_leaves_its_files_only_after_they_are_restored() {
+    let fake = Fake { moves: true, ..Fake::default() };
+    let claim = WakeClaims::default().take("s1").unwrap();
+    wake(&fake, &Journal::default(), claim, &server(Some("home"))).await.unwrap();
+    let order: Vec<_> = fake.calls().into_iter().filter(|call| !call.contains("hold")).collect();
+    assert_eq!(order, ["place", "wait_ready", "restore", "restored", "leave", "start"]);
+}
+
+#[tokio::test]
+async fn a_move_without_a_backup_goes_back_home_instead_of_starting_empty() {
+    let fake = Fake { moves: true, no_backup: true, ..Fake::default() };
+    let claim = WakeClaims::default().take("s1").unwrap();
+    wake(&fake, &Journal::default(), claim, &server(Some("home"))).await.unwrap_err();
+    assert_eq!(fake.calls().last(), Some(&"return_home"));
+    assert!(!fake.calls().contains(&"start"));
 }

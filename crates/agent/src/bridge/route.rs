@@ -2,7 +2,7 @@
 
 use std::io;
 use std::net::SocketAddr;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use demand_protocol::v1::{BridgeGame, BridgeSpec, BridgeState, bridge_spec};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
@@ -10,10 +10,13 @@ use tokio::net::TcpStream;
 
 use super::link::LinkHub;
 use super::link::wire::Opening;
+use super::minecraft::{Language, Moment, Notice};
 use super::proxy::{self, Transport};
 
 /// A dial that takes longer than this is a game that is not there.
 const DIAL_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a generic client is held open while its server starts; most clients give up sooner.
+pub const START_WAIT: Duration = Duration::from_secs(120);
 
 /// A byte stream to the game: a loopback connection or a stream on a link.
 pub trait Io: AsyncRead + AsyncWrite + Unpin + Send {}
@@ -41,6 +44,16 @@ pub struct Route {
     /// About how long a start takes now; above 1, such as while a machine is created, generic games are
     /// dropped instead of held.
     pub starting_minutes: u32,
+    /// How long a start usually takes; 0 until control measured one.
+    pub start_seconds: u32,
+    /// When the start in flight began, on this machine's clock.
+    pub start_began: Instant,
+    /// The server's name, for players who have not seen its MOTD.
+    pub name: String,
+    pub language: Language,
+    /// The server stops, or a backup or restore runs: a join starts it afterwards.
+    pub saving: bool,
+    pub start_queued: bool,
 }
 
 /// The real player behind a connection: their address and the bridge address they reached.
@@ -79,7 +92,44 @@ impl Route {
             game: spec.game(),
             upstream,
             starting_minutes: spec.starting_minutes,
+            start_seconds: spec.start_seconds,
+            start_began: Instant::now()
+                .checked_sub(Duration::from_secs(spec.start_elapsed_seconds.into()))
+                .unwrap_or_else(Instant::now),
+            name: spec.name.clone(),
+            language: Language::of(&spec.language),
+            saving: spec.saving,
+            start_queued: spec.start_queued,
         }
+    }
+
+    /// What Minecraft players read while the server does not run.
+    pub fn notice(&self) -> Notice {
+        let elapsed = self.elapsed();
+        // An older control plane sends only the minutes left.
+        let expected = match self.start_seconds {
+            0 if self.starting_minutes > 1 => self.starting_minutes.saturating_mul(60),
+            seconds => seconds,
+        };
+        let moment = match self.state {
+            BridgeState::Starting => Moment::Starting { elapsed, expected },
+            _ if self.saving => Moment::Saving { queued: self.start_queued },
+            _ => Moment::Sleeping { expected },
+        };
+        Notice { language: self.language, moment }
+    }
+
+    /// Whether a start now outlasts the patience of a client held open, such as while a machine is created.
+    pub fn starts_slowly(&self) -> bool {
+        if self.start_seconds == 0 {
+            return self.starting_minutes > 1;
+        }
+        let elapsed = if self.state == BridgeState::Starting { self.elapsed() } else { 0 };
+        u64::from(self.start_seconds.saturating_sub(elapsed)) > START_WAIT.as_secs()
+    }
+
+    fn elapsed(&self) -> u32 {
+        u32::try_from(self.start_began.elapsed().as_secs()).unwrap_or(u32::MAX)
     }
 
     /// Opens a TCP stream to the game for a player, or for the agent itself when `peers` is `None`.

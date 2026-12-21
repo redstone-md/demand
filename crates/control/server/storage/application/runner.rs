@@ -40,6 +40,7 @@ impl StorageService {
         let job = self.jobs.open(&server.id, kind).ok_or_else(|| Error::conflict(BUSY))?;
         let me = self.me.upgrade().ok_or_else(|| Error::internal("backups are shutting down"))?;
         let (id, server_id) = (job.id, server.id.clone());
+        self.job_changed(&machine_id, &server_id);
         tokio::spawn(async move {
             let queue = me.queue(&server_id);
             let _turn = queue.lock().await;
@@ -48,6 +49,7 @@ impl StorageService {
                 log::info(&format!("backup job of server {server_id} failed: {}", error.message()));
             }
             me.jobs.finish(id, &outcome);
+            me.job_changed(&machine_id, &server_id);
             drop(reservation);
             drop(hold);
         });
@@ -56,7 +58,7 @@ impl StorageService {
 
     /// Whether a snapshot or restore of the server waits or runs, so it must not start.
     pub fn busy(&self, server_id: &str) -> bool {
-        self.jobs.busy(server_id)
+        self.jobs.busy(server_id) || self.deciding.held(server_id)
     }
 
     pub fn jobs(&self, server_id: &str) -> Vec<BackupJob> {
@@ -94,6 +96,8 @@ impl StorageService {
             }
         };
         let repository = self.repository(&target, server_id, password).await?;
+        // A running server writes on, so only a snapshot of a stopped one can hold everything.
+        let settled = self.stopped(machine_id, server_id)?.then(|| self.changes.count(server_id));
         let renews = matches!(repository.location, Some(backup_repository::Location::Oauth(_)));
         let message = BackupRequest {
             request_id: 0,
@@ -117,6 +121,15 @@ impl StorageService {
                 backup_update::Body::Progress(progress) => self.jobs.progress(job, progress),
                 backup_update::Body::Error(error) => return Err(Error::bad_request(error)),
                 _ => {
+                    match &request {
+                        // Either way the files now are what the latest snapshot holds.
+                        JobRequest::Snapshot | JobRequest::Restore(None) => {
+                            if let Some(changes) = settled {
+                                self.matches_latest(server_id, changes).await?;
+                            }
+                        }
+                        JobRequest::Restore(Some(_)) => self.changed(server_id),
+                    }
                     // The list changed; read it now, while the machine is still held awake.
                     let _ = self.refresh(server_id, machine_id).await;
                     return Ok(());

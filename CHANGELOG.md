@@ -47,6 +47,17 @@ and [Semantic Versioning](https://semver.org/).
 - A server's banner and icon can be changed to a design or an uploaded PNG, JPEG
   or WebP, and an admin can do the same for an imported or copied egg.
 
+- "Start when a player joins", one switch for a Minecraft Java server on your own
+  machine (Settings → Sleep and the overview): the machine answers players on a
+  free port, 25565 first, and starts the server when one joins. On by default for
+  new servers; existing ones stay as they are. See
+  [bridges.md](docs/domains/bridges.md#start-when-a-player-joins).
+- While a server behind a bridge sleeps, starts or saves its world, the
+  multiplayer list shows its own icon, MOTD, version and player limit, and below
+  them its state with a progress bar timed by its last start. Joining tells the
+  same. In English or Russian, set in the Bridge form.
+- The console and the server's overview say when a player's join started the server.
+
 ### Changed
 
 - The panel no longer needs scrolling to reach a setting; only tables, catalogues
@@ -54,8 +65,19 @@ and [Semantic Versioning](https://semver.org/).
   settings of a server, a machine, a library and the account are a list of
   sections with one open.
 - A new server or library is set up step by step, with a preview of the server
-  beside it. The machine is chosen automatically by default when a cloud account
-  is connected.
+  beside it.
+- Servers find their machine by themselves: a new one is placed automatically
+  unless you pick a machine. It remembers where it last ran and starts there
+  again; when servers running there leave no room, or that machine is offline, it
+  moves with its backup to another own machine, else to a cloud. A start that
+  would lose changes newer than the last backup is refused and says which machine
+  to connect. See [lifecycle.md](docs/domains/lifecycle.md#where-a-server-starts).
+- **Your machines are now offered to automatic placement by default**, the ones
+  already enrolled included; turn it off on a machine's page. Servers on a chosen
+  machine stay pinned to it until you switch them to *Pick automatically*.
+- A new server is offered a port that none of your servers uses.
+- An automatic server on your own machine sleeps there when nobody plays instead
+  of being removed after a backup; *Release* can still be chosen.
 - The server's overview shows its address, the end of the console, players and
   facts on one screen. The game library has covers, genres and search.
 - Pages, tabs, steps and numbers are animated; with *reduce motion* set in the
@@ -81,6 +103,9 @@ and [Semantic Versioning](https://semver.org/).
   form was refused with "missing field `idleAfter`".
 - A refused start, stop or delete, such as a cloud with no free machine, is
   shown beside the button instead of replacing the page.
+- A player who joined while the server was stopping, backed up or restored, or
+  within a minute of its last start was told "Starting" and nothing happened.
+  The join is now remembered and the server starts as soon as it can.
 - A library no longer gives away the place of a server that is still stopping when
   the database cannot be read for a moment.
 - Backups of servers with a symbolic link in their folder, such as every NeoForge

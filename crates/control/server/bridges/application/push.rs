@@ -65,12 +65,13 @@ impl BridgeService {
         Ok(())
     }
 
-    /// A server's phase changed: its bridge forwards, turns players away or wakes it accordingly.
-    pub(super) async fn phase_changed(&self, server_id: &str) -> Result<()> {
+    /// A server's phase changed, or a job on its world began or ended: its bridge forwards, turns players away
+    /// or wakes it accordingly, and a knock that waited for this starts it.
+    pub(super) async fn server_moved_on(&self, server_id: &str) -> Result<()> {
         if let Some(bridge) = self.bridges.get(server_id).await? {
             self.push_bridges(&bridge.machine_id).await;
         }
-        Ok(())
+        self.settle(server_id).await
     }
 
     /// Bridges whose server runs on `machine_id`.

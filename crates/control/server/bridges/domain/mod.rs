@@ -2,12 +2,20 @@
 //! players to it, and wakes it when they knock. Optional: a server without a bridge is reached at its
 //! own machine's address.
 
+mod clock;
+mod pending;
+mod ports;
 mod state;
 mod wake;
 
 use async_trait::async_trait;
 use voltrs::prelude::*;
 
+use crate::mail::Lang;
+
+pub use clock::{StartClock, StartTimes};
+pub use pending::PendingWakes;
+pub use ports::{GAMES_FROM, PLAYERS_FROM, first_free};
 pub use state::bridge_state;
 pub use wake::{Knock, WakeLimiter, knock};
 
@@ -64,6 +72,10 @@ pub struct Bridge {
     pub create_machine: bool,
     /// The host name or IP players use; `None` takes the address the bridge connects to the gateway from.
     pub public_host: Option<String>,
+    /// The language of what players read while the server does not run.
+    pub language: Lang,
+    /// Seconds the last start took, from the process starting to the server being online; 0 before the first.
+    pub start_seconds: u32,
     /// Unix seconds.
     pub updated_at: i64,
 }
@@ -71,8 +83,10 @@ pub struct Bridge {
 #[async_trait]
 pub trait BridgeRepository: Send + Sync {
     async fn get(&self, server_id: &str) -> Result<Option<Bridge>>;
-    /// Creates or replaces the bridge of `bridge.server_id`.
+    /// Creates or replaces the bridge of `bridge.server_id`; a replaced one keeps its measured start.
     async fn save(&self, bridge: &Bridge) -> Result<()>;
+    /// Records how many seconds the server's last start took; nothing without a bridge.
+    async fn start_took(&self, server_id: &str, seconds: u32) -> Result<()>;
     async fn delete(&self, server_id: &str) -> Result<()>;
     /// Bridges that listen on `machine_id`.
     async fn on_machine(&self, machine_id: &str) -> Result<Vec<Bridge>>;

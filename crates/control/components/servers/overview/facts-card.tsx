@@ -1,11 +1,12 @@
-import type { EggForm, LibraryPanel, MachineChoice, OnDemandPanel, ServerView } from "@volt/api";
-import { Archive, Cpu, Library, MemoryStick, Moon, Tag, type LucideIcon } from "lucide-react";
+import type { BridgePanel, EggForm, LibraryPanel, MachineChoice, OnDemandPanel, ServerView } from "@volt/api";
+import { Archive, Cpu, DoorOpen, Library, MemoryStick, Moon, Tag, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { LastBackup } from "@/components/servers/overview/last-backup";
 import { formatMemory } from "@/components/servers/memory";
+import { isTransitional, runLabel } from "@/components/servers/run-badge";
 import { highlights } from "@/components/servers/variables";
 
 interface FactsCardProps {
@@ -13,6 +14,7 @@ interface FactsCardProps {
   egg?: EggForm | null;
   machines: MachineChoice[];
   panel: OnDemandPanel;
+  bridge: BridgePanel;
   library?: LibraryPanel | null;
 }
 
@@ -38,9 +40,13 @@ function Fact({ icon: Icon, label, href, children }: { icon: LucideIcon; label: 
   );
 }
 
-/** The server in short: version, memory, machine, sleep and the last backup; each row opens where it is set. */
-export function FactsCard({ server, egg, machines, panel, library }: FactsCardProps) {
+/** The server in short: version, memory, machine, sleep, what starts it and the last backup; each row opens where it is set. */
+export function FactsCard({ server, egg, machines, panel, bridge, library }: FactsCardProps) {
   const t = useTranslations("servers.overview");
+  const tJoin = useTranslations("servers.join");
+  const label = runLabel(server);
+  const woken = bridge.startedByJoin && (label === "online" || isTransitional(label));
+  const wakes = bridge.joinStart === "on" || bridge.joinStart === "bridged";
   const can = (capability: ServerView["capabilities"][number]) => server.capabilities.includes(capability);
   const page = (tab: string) => (can("server.settings") ? `/servers/${server.id}/${tab}` : undefined);
   const machine = machines.find((choice) => choice.id === server.machineId)?.name;
@@ -62,6 +68,11 @@ export function FactsCard({ server, egg, machines, panel, library }: FactsCardPr
         <Fact icon={Moon} label={t("sleep")} href={page("settings")}>
           {server.idleAfter ? t(panel.policy === "release" ? "releasesAfter" : "sleepsAfter", { minutes: server.idleAfter }) : t("neverSleeps")}
         </Fact>
+        {bridge.joinStart !== "unsupported" && (
+          <Fact icon={DoorOpen} label={tJoin("fact")} href={page("settings")}>
+            {tJoin(woken ? "factWoken" : wakes ? "factOn" : "factOff")}
+          </Fact>
+        )}
         {library && (
           <Fact icon={Library} label={t("library")} href={`/libraries/${library.id}`}>
             {t("libraryPlaces", { name: library.name, running: library.running, max: library.maxRunning })}

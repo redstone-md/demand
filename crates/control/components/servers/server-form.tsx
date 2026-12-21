@@ -1,6 +1,7 @@
 import {
   updateServer,
   updateServerVariables,
+  type BridgePanel,
   type EggForm,
   type CloudPlan,
   type IdleLimits,
@@ -16,6 +17,7 @@ import { CloudQuote } from "@/components/clouds/cloud-quote";
 import { useMarketOptions } from "@/components/clouds/market";
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
 import type { Field } from "@/components/forms/use-action-form";
+import { joinField, joinShown } from "@/components/servers/join-start";
 import { LockedVariables } from "@/components/servers/locked-variables";
 
 export interface ServerFormProps {
@@ -24,17 +26,17 @@ export interface ServerFormProps {
   ports: PortLimits;
   idle: IdleLimits;
   machines: MachineChoice[];
-  /** Automatic placement in the owner's clouds; `null` without cloud accounts. */
+  /** Where automatic placement can go now; `null` while no machine is online and no cloud is connected. */
   cloud?: CloudPlan | null;
   server?: ServerView;
+  bridge?: BridgePanel;
 }
 
-/** The machine field's value: a machine id, `auto`, or empty. A new server is placed automatically where that is
- * set up, else on the first machine that is online. */
-export function placement({ machines, cloud, server }: ServerFormProps): string {
-  if (server) return server.autoPlaced ? "auto" : (server.machineId ?? "");
-  if (cloud) return "auto";
-  return (machines.find((machine) => machine.online) ?? machines[0])?.id ?? "";
+/** The machine field's value: `auto`, a machine id, or empty for an older server never placed. A new server is
+ * always placed automatically unless the owner picks a machine. */
+export function placement({ server }: Pick<ServerFormProps, "server">): string {
+  if (!server || server.autoPlaced) return "auto";
+  return server.machineId ?? "";
 }
 
 export const market = (server?: ServerView) => (server?.autoSpot ? "spot" : "ondemand");
@@ -44,7 +46,7 @@ type MarketChoice = ReturnType<ReturnType<typeof useMarketOptions>>[number];
 type Translate = ReturnType<typeof useTranslations<"servers">>;
 
 export function generalGroups(t: Translate, markets: MarketChoice[], props: ServerFormProps): FieldGroup[] {
-  const { egg, memory, ports, idle, machines, cloud, server } = props;
+  const { egg, memory, ports, idle, machines, cloud, server, bridge } = props;
   const choose = egg.images.length > 1;
   const groups: FieldGroup[] = [
     {
@@ -111,12 +113,12 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
           label: t("form.machine"),
           required: false,
           options: [
-            ...(cloud || server?.autoPlaced ? [{ value: "auto", label: t("form.autoCloud"), hint: t("form.autoHint") }] : []),
+            { value: "auto", label: t("form.auto"), hint: t("form.autoHint") },
             ...machines.map((machine) => ({
               value: machine.id,
               label: machine.online ? machine.name : t("form.offline", { name: machine.name }),
             })),
-            { value: "", label: t("form.noMachine") },
+            ...(placement(props) ? [] : [{ value: "", label: t("form.noMachine") }]),
           ],
           defaultValue: placement(props),
         },
@@ -126,7 +128,10 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
           type: "number",
           min: ports.min,
           max: 65535,
-          hint: t("form.portHint", { min: ports.min }),
+          hint:
+            bridge?.joinStart === "on"
+              ? t("join.gamePortHint", { port: String(bridge.bridge?.port ?? "") })
+              : t("form.portHint", { min: ports.min }),
           defaultValue: String(server?.port ?? ports.default),
         },
         ...(cloud?.quotes.length || server?.autoPlaced
@@ -159,6 +164,8 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
           hint: t("form.idleAfterHint", { max: idle.max }),
           defaultValue: String(server?.idleAfter ?? idle.default),
         },
+        // Only Minecraft Java players can be told to wait; `properties` marks those servers.
+        ...(egg.properties ? [joinField(t, server, bridge)] : []),
         // Release needs a backup target, set on the Backups tab once the server exists.
         ...(server
           ? [
@@ -225,11 +232,11 @@ export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: s
       groups={generalGroups(t, markets, props)}
       only={props.only}
       onGroup={props.onGroup}
-      hidden={{ id: server.id, image: fixedImage(egg) }}
+      hidden={{ id: server.id, image: fixedImage(egg), wakeShown: egg.properties ? joinShown(props.bridge) : undefined }}
       submit={t("form.save")}
       note={t("detail.settingsNote")}
     >
-      {/* A placed automatic server keeps its machine, so a new quote would not apply. */}
+      {/* An automatic server starts where it last ran, so a new quote would not apply. */}
       {props.cloud && props.only === "placement" && !(server.autoPlaced && server.machineId) && (
         <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} />
       )}

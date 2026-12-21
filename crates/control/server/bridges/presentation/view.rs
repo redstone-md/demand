@@ -2,7 +2,9 @@
 
 use voltrs::prelude::*;
 
+use super::join::java;
 use crate::bridges::Bridges;
+use crate::bridges::application::JoinStart;
 use crate::bridges::domain::{Bridge, BridgeTransport, MAX_LINKS};
 use crate::machines::Machines;
 use crate::servers::Servers;
@@ -18,6 +20,8 @@ pub struct BridgeView {
     pub proxy_protocol: bool,
     pub create_machine: bool,
     pub public_host: Option<String>,
+    /// The language players read while the server does not run: `en` or `ru`.
+    pub language: String,
 }
 
 impl From<Bridge> for BridgeView {
@@ -30,6 +34,7 @@ impl From<Bridge> for BridgeView {
             proxy_protocol: bridge.proxy_protocol,
             create_machine: bridge.create_machine,
             public_host: bridge.public_host,
+            language: bridge.language.code().into(),
         }
     }
 }
@@ -45,6 +50,12 @@ pub struct BridgePanel {
     pub tunnel_port: u16,
     /// The most links the form offers.
     pub max_links: u8,
+    /// Whether a player's join starts the server.
+    pub join_start: JoinStart,
+    /// The port turning that on would open; `None` where it cannot be.
+    pub join_port: Option<u16>,
+    /// The server runs because a player joined.
+    pub started_by_join: bool,
 }
 
 impl BridgePanel {
@@ -53,6 +64,19 @@ impl BridgePanel {
         let bridge = service.get(&server.id).await?.map(BridgeView::from);
         let machines = &ctx.state::<Machines>().service;
         let address = ctx.state::<Servers>().service.public_address(server, machines).await?;
-        Ok(Self { bridge, address, tunnel_port: service.tunnel_port(), max_links: MAX_LINKS })
+        let join_start = service.join_start(server, java(ctx, server).await?).await?;
+        let join_port = match join_start {
+            JoinStart::Off => service.join_port(server).await?,
+            _ => None,
+        };
+        Ok(Self {
+            bridge,
+            address,
+            tunnel_port: service.tunnel_port(),
+            max_links: MAX_LINKS,
+            join_start,
+            join_port,
+            started_by_join: service.started_by_join(&server.id),
+        })
     }
 }

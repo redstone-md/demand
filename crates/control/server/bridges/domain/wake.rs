@@ -10,18 +10,18 @@ const SPACING_MS: i64 = 60_000;
 /// What a knock on a sleeping server does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Knock {
-    /// Start it on the machine it has.
+    /// Start it on the owner's machines, or on the cloud machine it has.
     Start,
     /// Place it and create its machine first: the owner turned that on for the bridge.
     CreateMachine,
-    /// It has no machine and the bridge may not create one.
+    /// It needs a new cloud machine and the bridge may not create one.
     Refuse,
 }
 
-/// The knock's outcome for a server that `needs_placement`, behind a bridge whose owner did or did not
+/// The knock's outcome for a server that `needs_cloud`, behind a bridge whose owner did or did not
 /// allow it to create machines. Creating one spends money, so it is never the default.
-pub fn knock(needs_placement: bool, create_machine: bool) -> Knock {
-    match (needs_placement, create_machine) {
+pub fn knock(needs_cloud: bool, create_machine: bool) -> Knock {
+    match (needs_cloud, create_machine) {
         (false, _) => Knock::Start,
         (true, true) => Knock::CreateMachine,
         (true, false) => Knock::Refuse,
@@ -44,6 +44,12 @@ impl WakeLimiter {
         last.insert(server_id.to_owned(), now);
         true
     }
+
+    /// Milliseconds until the server may start again.
+    pub fn wait(&self, server_id: &str, now: i64) -> i64 {
+        let last = self.last.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        last.get(server_id).map_or(0, |at| (at + SPACING_MS - now).max(0))
+    }
 }
 
 #[cfg(test)]
@@ -63,6 +69,7 @@ mod tests {
         let limiter = WakeLimiter::default();
         assert!(limiter.allow("a", 1_000));
         assert!(!limiter.allow("a", 1_000 + SPACING_MS - 1));
+        assert_eq!(limiter.wait("a", 11_000), SPACING_MS - 10_000);
         assert!(limiter.allow("b", 1_000), "other servers are limited on their own");
         assert!(limiter.allow("a", 1_000 + SPACING_MS));
     }

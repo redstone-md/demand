@@ -28,6 +28,7 @@ export const consoleRu: typeof consoleEn = {
   panel: "ПАНЕЛЬ",
   event: {
     start: "{actor} запустил сервер",
+    join: "Зашёл игрок и запустил сервер",
     stop: "{actor} остановил сервер",
     kill: "{actor} принудительно остановил сервер",
     installing: "Сервер устанавливается",

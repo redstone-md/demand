@@ -11,6 +11,7 @@ mod ondemand;
 mod policy;
 mod reserve;
 pub mod runner;
+mod saved;
 mod snapshots;
 mod space;
 mod targets;
@@ -26,6 +27,7 @@ use voltrs::{Error, Result};
 pub use connect::DriveOption;
 pub use jobs::{BackupJob, BackupJobKind};
 pub use kit::{KitServer, RecoveryKit};
+pub use observer::JobObserver;
 pub use policy::{MAX_KEEP, PolicyDraft};
 pub use runner::JobRequest;
 pub use snapshots::SnapshotView;
@@ -35,6 +37,7 @@ pub use targets::TargetDraft;
 use crate::access::domain::{Actor, Capability};
 use crate::clouds::application::Sealer;
 use crate::machines::application::MachineService;
+use crate::servers::application::WakeClaims;
 use crate::storage::config::{ManagedBucket, StorageConfig};
 use crate::storage::domain::{PolicyRepository, StorageKind, StorageTarget, TargetRepository, UsageRepository};
 use crate::storage::oauth::DriveApps;
@@ -69,9 +72,13 @@ pub struct StorageService {
     /// Set at start, once the machines module exists.
     fleet: OnceLock<Arc<MachineService>>,
     jobs: jobs::Jobs,
+    /// Servers that just stopped, until it is known whether a snapshot follows.
+    deciding: WakeClaims,
+    job_observer: OnceLock<Arc<dyn JobObserver>>,
     /// One job runs per server at a time.
     queues: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     snapshots: snapshots::Known,
+    changes: saved::Changes,
     reservations: reserve::Reservations,
     me: Weak<StorageService>,
 }
@@ -95,8 +102,11 @@ impl StorageService {
             spaces: space::Known::default(),
             fleet: OnceLock::new(),
             jobs: jobs::Jobs::default(),
+            deciding: WakeClaims::default(),
+            job_observer: OnceLock::new(),
             queues: Mutex::default(),
             snapshots: snapshots::Known::default(),
+            changes: saved::Changes::default(),
             reservations: reserve::Reservations::default(),
             me: me.clone(),
         })

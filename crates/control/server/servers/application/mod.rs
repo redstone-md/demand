@@ -28,6 +28,7 @@ pub use settings::{
 
 pub use claim::{WakeClaim, WakeClaims};
 pub use launch::{check_eula, needs_eula};
+pub use placement::Home;
 use settings::{General, Settings};
 
 use crate::access::domain::{Actor, Capability, Scope};
@@ -97,8 +98,9 @@ impl ServerService {
     ) -> Result<Server> {
         let egg = present(egg)?;
         let mut general = draft.settle(egg)?;
-        // An automatic server keeps the machine made for it; switching to it starts without one. The
-        // stored record is read again so a machine placed meanwhile is not dropped.
+        // An automatic server keeps the machine it is on, and so does one that becomes automatic on an own
+        // machine; on a cloud machine the owner made, it starts without one, since an automatic server's cloud
+        // machine is deleted with it. The stored record is read again so a machine placed meanwhile is not dropped.
         let stored = self.servers.get(&server.id).await?.ok_or_else(Error::not_found)?;
         // A released automatic server's data is only in its backup: moved to a chosen machine, its next start
         // restores there first. A wake in flight keeps its own mark.
@@ -106,7 +108,10 @@ impl ServerService {
         let restore_pending =
             stored.restore_pending || (released && !general.auto_placed && general.machine_id.is_some());
         if general.auto_placed {
-            general.machine_id = stored.machine_id.filter(|_| stored.auto_placed);
+            general.machine_id = match stored.machine_id {
+                Some(id) if !stored.auto_placed && machines.is_cloud(&id).await? => None,
+                kept => kept,
+            };
         }
         self.check_placement(&server.owner_id, &server.id, &general, machines).await?;
         let machine_id = general.machine_id;
@@ -239,7 +244,9 @@ impl ServerService {
         if let Some(run) = machines.live().server_run(machine_id, &server.id) {
             return Ok(Some(run.unwrap_or_else(ServerRun::offline)));
         }
-        Ok(machines.can_wake(machine_id).await?.then(ServerRun::offline))
+        // With its own machine offline, an automatic server may still start on another one.
+        let movable = server.auto_placed && machines.can_move(&server.owner_id, machine_id).await?;
+        Ok((movable || machines.can_wake(machine_id).await?).then(ServerRun::offline))
     }
 
     /// The machine must be the owner's, and the port free on it.
@@ -250,12 +257,6 @@ impl ServerService {
         general: &General,
         machines: &MachineService,
     ) -> Result<()> {
-        if general.auto_placed && general.machine_id.is_none() && !machines.can_place(owner_id).await? {
-            return Err(Error::validation([(
-                "machine",
-                "Connect a cloud account or offer one of your machines first",
-            )]));
-        }
         let Some(machine_id) = &general.machine_id else { return Ok(()) };
         if !machines.get(machine_id).await?.is_some_and(|machine| machine.owner_id == owner_id) {
             return Err(Error::validation([("machine", "Choose one of your machines")]));

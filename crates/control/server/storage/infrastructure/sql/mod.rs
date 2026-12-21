@@ -5,7 +5,7 @@ mod migration;
 mod usage;
 
 use async_trait::async_trait;
-use sea_orm::sea_query::OnConflict;
+use sea_orm::sea_query::{Expr, OnConflict};
 use sea_orm::{
     ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
 };
@@ -22,7 +22,7 @@ use crate::storage::domain::{
 
 /// The storage module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateStorage), Box::new(migration::CreateUsage)]
+    vec![Box::new(migration::CreateStorage), Box::new(migration::CreateUsage), Box::new(migration::AddSaved)]
 }
 
 pub struct SqlTargets {
@@ -123,7 +123,9 @@ impl PolicyRepository for SqlPolicies {
             after_stop: Set(value.after_stop),
             sealed_password: Set(value.sealed_password.clone()),
             updated_at: Set(value.updated_at),
+            saved: Set(false),
         };
+        // `saved` belongs to `set_saved` alone.
         let columns = [
             policy::Column::TargetId,
             policy::Column::KeepSnapshots,
@@ -133,6 +135,22 @@ impl PolicyRepository for SqlPolicies {
         ];
         policy::Entity::insert(row)
             .on_conflict(OnConflict::column(policy::Column::ServerId).update_columns(columns).to_owned())
+            .exec(&self.db)
+            .await
+            .or_internal("cannot save backups")?;
+        Ok(())
+    }
+
+    async fn saved(&self, server_id: &str) -> Result<bool> {
+        let row = policy::Entity::find_by_id(server_id).one(&self.db).await.or_internal("cannot load backups")?;
+        Ok(row.is_some_and(|row| row.saved))
+    }
+
+    async fn set_saved(&self, server_id: &str, saved: bool) -> Result<()> {
+        policy::Entity::update_many()
+            .col_expr(policy::Column::Saved, Expr::value(saved))
+            .filter(policy::Column::ServerId.eq(server_id))
+            .filter(policy::Column::Saved.ne(saved))
             .exec(&self.db)
             .await
             .or_internal("cannot save backups")?;

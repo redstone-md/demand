@@ -54,7 +54,7 @@ impl OnDemandService {
                 Some(storage) => storage.has_target(&server.id).await?,
                 None => false,
             };
-            let live = self.live(app.clone(), &server, "Demand").await?;
+            let live = self.live(app.clone(), &server, ("Demand", ConsoleEvent::Start), false).await?;
             let machine_id = machine_id.to_owned();
             stops.spawn(async move {
                 if let Err(error) = save(&live, &server, &machine_id, backs_up).await {

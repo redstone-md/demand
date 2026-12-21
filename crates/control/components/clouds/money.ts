@@ -17,11 +17,14 @@ export function containerMemoryMb(memoryMb: number): number {
   return memoryMb + headroom;
 }
 
-/** The own machine with the most free memory that fits, ties to the lowest id; the server picks the same. */
-export function leastLoaded(own: OwnMachineView[], memoryMb: number): OwnMachineView | undefined {
-  return own
-    .filter((machine) => machine.freeMb >= containerMemoryMb(memoryMb))
-    .sort((a, b) => b.freeMb - a.freeMb || a.machineId.localeCompare(b.machineId))[0];
+/** The own machine that suits a server best: with room beside every server placed there, else beside those that
+ * run now; the server picks the same. */
+export function bestOwn(own: OwnMachineView[], memoryMb: number): OwnMachineView | undefined {
+  const mostFree = (free: (machine: OwnMachineView) => number) =>
+    own
+      .filter((machine) => free(machine) >= containerMemoryMb(memoryMb))
+      .sort((a, b) => free(b) - free(a) || a.machineId.localeCompare(b.machineId))[0];
+  return mostFree((machine) => machine.freeMb) ?? mostFree((machine) => machine.freeNowMb);
 }
 
 /** What a machine type costs per hour bought this way; nothing while its spot price is not known. */

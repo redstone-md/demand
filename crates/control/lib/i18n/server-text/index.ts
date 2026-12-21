@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useTranslations } from "use-intl";
 
 import { errorsEn } from "@/lib/i18n/messages/errors/en";
@@ -11,8 +12,11 @@ type Key = keyof typeof errorsEn.server;
  */
 export function useServerText(): (message: string) => string {
   const t = useTranslations("errors.server");
-  return (message) => {
-    const found = matchMessage(message, errorsEn.server);
-    return found ? t(found.key as Key, found.values as never) : message;
-  };
+  return useCallback(
+    (message) => {
+      const found = matchMessage(message, errorsEn.server);
+      return found ? t(found.key as Key, found.values as never) : message;
+    },
+    [t],
+  );
 }

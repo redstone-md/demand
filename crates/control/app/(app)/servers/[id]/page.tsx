@@ -17,12 +17,12 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
   return (
     <ServerShell server={server} egg={egg} tab="overview">
       <div className="flex min-h-0 flex-1 flex-col gap-3.5">
-        <OverviewNotice server={server} panel={onDemand} machine={machine} library={library} />
+        <OverviewNotice server={server} panel={onDemand} bridge={data.bridge} machine={machine} library={library} />
         <div className={cn("grid min-h-0 flex-1 gap-3.5", console && "@4xl:grid-cols-[minmax(0,1fr)_20rem]")}>
           {console && <ConsolePeek server={server} />}
           <div className={cn("flex min-h-0 min-w-0 flex-col gap-3.5", console && "@max-4xl:order-first", !console && "@2xl:flex-row")}>
             <PlayersCard server={server} />
-            <FactsCard server={server} egg={egg} machines={machines} panel={onDemand} library={library} />
+            <FactsCard server={server} egg={egg} machines={machines} panel={onDemand} bridge={data.bridge} library={library} />
           </div>
         </div>
       </div>

@@ -9,7 +9,7 @@ use async_trait::async_trait;
 use voltrs::prelude::*;
 
 pub use backing::{InterruptionNotice, Provisioner, SpotMachine, Waker};
-pub use capacity::{DEFAULT_OVERHEAD_MB, OwnMachine, least_loaded};
+pub use capacity::{DEFAULT_OVERHEAD_MB, Load, OwnMachine, best, stays};
 pub use console::{ConsoleEvent, ConsoleLine};
 pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
 
