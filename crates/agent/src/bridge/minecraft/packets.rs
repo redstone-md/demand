@@ -4,7 +4,7 @@
 
 use std::io;
 
-use tokio::io::{AsyncRead, AsyncReadExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 /// Packets of the handshake and status states are small; a larger length is not a Minecraft client.
 pub const MAX_PACKET: usize = 1024;
@@ -56,6 +56,32 @@ pub async fn read_packet<R: AsyncRead + Unpin>(reader: &mut R) -> io::Result<(i3
     let mut cursor = Cursor { bytes: &body, at: 0 };
     let id = cursor.varint()?;
     Ok((id, body[cursor.at..].to_vec()))
+}
+
+/// Asks the server behind `stream` for its status and returns the JSON as sent, if it fits in `limit` bytes.
+/// Read raw: a mod loader's additions must not make the whole answer unreadable.
+pub async fn ask_status<S>(stream: &mut S, limit: usize) -> io::Result<Vec<u8>>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let mut hello = Vec::new();
+    // -1: the client's version is not known.
+    write_varint(-1, &mut hello);
+    hello.extend(string("localhost"));
+    hello.extend(25565u16.to_be_bytes());
+    write_varint(1, &mut hello);
+    let mut request = packet(0, &hello);
+    request.extend(packet(0, &[]));
+    stream.write_all(&request).await?;
+    stream.flush().await?;
+    let (_length, id) = (read_varint(stream).await?, read_varint(stream).await?);
+    let length = usize::try_from(read_varint(stream).await?).map_err(|_| invalid("negative length"))?;
+    if id != 0 || length > limit {
+        return Err(invalid("not a status answer"));
+    }
+    let mut json = vec![0; length];
+    stream.read_exact(&mut json).await?;
+    Ok(json)
 }
 
 /// Reads the handshake packet.
