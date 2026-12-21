@@ -165,6 +165,11 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
                     <InstanceBadge state={data.cloud.state} />
                     <InstanceActions machine={data.cloud} />
                   </div>
+                  <ReclaimedNotice at={data.cloud.interruptedAt} place="machine" />
+                  {/* An older agent cannot save the servers in time; the machine works otherwise. */}
+                  {data.cloud.market === "spot" && connected && !facts.watchesPreemption && (
+                    <p className="text-sm text-danger">{clouds("reclaimed.oldAgent")}</p>
+                  )}
                   <InstanceDetails machine={data.cloud} withAccount />
                 </BentoTile>
               </Pane>
