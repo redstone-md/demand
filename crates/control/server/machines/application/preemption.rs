@@ -50,6 +50,7 @@ impl MachineService {
         }
         match spot.notice {
             InterruptionNotice::Aws => PreemptionWatch::Aws,
+            InterruptionNotice::Gcp => PreemptionWatch::Gcp,
         }
     }
 

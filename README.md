@@ -44,7 +44,7 @@ or use the hosted version.
 
 Early development. The control plane runs accounts, the game catalogue and
 server settings; machines enrol with `demand-agent` and run games in Docker,
-and AWS machines are created from the console, sleep or are deleted after a
+and AWS and Google Cloud machines are created from the console, sleep or are deleted after a
 backup when idle, and are created again when a player connects. Snapshots go to S3-compatible storage or a local disk and restore
 from the server's page. The edge comes next, following the
 [roadmap](docs/roadmap.md). The architecture is in [docs/](docs/).
@@ -102,7 +102,7 @@ crates/
 ├── oauth-clients/ # OAuth clients built into Demand, shared by control and demand-restore
 ├── edge/       # (planned) stable address, wake on join, TCP/UDP relay
 ├── protocol/   # gRPC schema between the agent and the gateway
-├── providers/  # cloud adapters: AWS EC2; storage adapters next
+├── providers/  # cloud adapters: AWS EC2, Google Compute Engine; storage adapters next
 ├── restore/    # demand-restore: restores backups without Demand
 └── saas/       # (planned) billing and marketplace, hosted edition only
 ```

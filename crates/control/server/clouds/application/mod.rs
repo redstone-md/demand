@@ -8,13 +8,13 @@ mod instances;
 mod interruption;
 mod meter;
 mod planner;
+mod providers;
 mod rates;
 mod sealing;
 mod waker;
 
 use std::sync::Arc;
 
-use demand_providers::aws::{Aws, AwsKeys};
 use demand_providers::{ComputeProvider, ProviderError, VmHandle, VmState, VmStatus};
 use voltrs::{Error, Result};
 
@@ -22,13 +22,14 @@ pub use accounts::AccountDraft;
 pub use budget::{BudgetDraft, Spending};
 pub use instances::MachineDraft;
 pub use planner::{OVERHEAD_MB, Placement, Quote, choose};
+use providers::Connected;
+pub use providers::Endpoints;
 use rates::RateCache;
 pub use sealing::Sealer;
 
 use crate::access::domain::{Actor, Capability};
 use crate::clouds::domain::{
-    AccountRepository, BudgetRepository, CloudAccount, CloudMachine, CloudMachineRepository, CloudProvider,
-    UsageRepository,
+    AccountRepository, BudgetRepository, CloudAccount, CloudMachine, CloudMachineRepository, UsageRepository,
 };
 use crate::machines::application::MachineService;
 
@@ -53,8 +54,8 @@ pub struct CloudService {
     fleet: Arc<MachineService>,
     /// Where new machines download the agent, with `{arch}`.
     download_url: String,
-    /// An emulator, such as LocalStack, in place of the real EC2 endpoint.
-    endpoint: Option<String>,
+    endpoints: Endpoints,
+    connected: Connected,
     /// Serialises the check and insert of a usage span, so two observations cannot open it twice.
     metering: tokio::sync::Mutex<()>,
     rates: RateCache,
@@ -66,7 +67,7 @@ impl CloudService {
         sealer: Sealer,
         fleet: Arc<MachineService>,
         download_url: String,
-        endpoint: Option<String>,
+        endpoints: Endpoints,
     ) -> Self {
         let Stores { accounts, machines, usage, budgets } = stores;
         Self {
@@ -77,7 +78,8 @@ impl CloudService {
             sealer,
             fleet,
             download_url,
-            endpoint,
+            endpoints,
+            connected: Connected::default(),
             metering: Default::default(),
             rates: RateCache::default(),
         }
@@ -124,20 +126,6 @@ impl CloudService {
         let account = self.accounts.get(id).await?.ok_or_else(Error::not_found)?;
         actor.require(&account.owner_id, Capability::CloudsManage, None)?;
         Ok(account)
-    }
-
-    fn provider(&self, account: &CloudAccount) -> Result<Box<dyn ComputeProvider>> {
-        let secret = self.sealer.open(&account.sealed_secret)?;
-        Ok(match account.provider {
-            CloudProvider::Aws => {
-                let keys = AwsKeys {
-                    access_key_id: account.key_id.clone(),
-                    secret_access_key: secret,
-                    region: account.region.clone(),
-                };
-                Box::new(Aws::new(keys, self.endpoint.as_deref()))
-            }
-        })
     }
 }
 

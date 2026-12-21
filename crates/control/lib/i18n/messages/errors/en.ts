@@ -81,6 +81,8 @@ export const errorsEn = {
     chooseRegion: "Choose a region.",
     pasteKeyId: "Paste the access key ID.",
     pasteSecretKey: "Paste the secret access key.",
+    notServiceAccountKey: "This is not a service account key. Paste the whole JSON file.",
+    noDefaultNetwork: "The project has no network named default. Create it in VPC networks.",
     chooseAccount: "Choose an account.",
     chooseMachineType: "Choose a machine type.",
     diskRange: "Use {min} to {max} GB.",

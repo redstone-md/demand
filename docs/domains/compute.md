@@ -26,6 +26,7 @@ pub trait ComputeProvider: Send + Sync {
     async fn stop(&self, vm: &VmHandle) -> Result<()>;
     async fn delete(&self, vm: &VmHandle) -> Result<()>;     // a VM already gone is not an error
     async fn status(&self, vm: &VmHandle) -> Result<VmStatus>;
+    async fn forget(&self) -> Result<()>;                    // deletes what the machines of the account shared
 }
 ```
 
@@ -35,6 +36,12 @@ cloud's id, the Demand machine id and the market. Errors are `Denied` (the key
 or region is refused), `Quota`, `Capacity` (the cloud has no free machine),
 `Reclaimed` (a spot machine only the cloud can start), `Gone`, `Unsupported`
 and `Api`. A failed `create` leaves nothing behind that could bill.
+
+A new cloud needs an adapter with a `Catalog`, a variant of `CloudProvider` in
+`server/clouds/domain` and of `InterruptionNotice` in `server/machines/domain`,
+its key in `clouds/application/{accounts,providers}.rs`, and in the UI a guide
+(`components/clouds/guides.ts`), its key fields (`connect-form.tsx`) and texts;
+the compiler points at each place.
 
 Order of adapters: see [roadmap.md](../roadmap.md).
 
@@ -62,6 +69,55 @@ and deletes a `t3.micro`:
 DEMAND_TEST_AWS_KEY_ID=… DEMAND_TEST_AWS_SECRET=… DEMAND_TEST_AWS_REGION=eu-north-1 \
   cargo test -p demand-providers --test ec2 -- --ignored
 ```
+
+### Google Compute Engine
+
+`provider::gcp::Gcp` talks to the Compute Engine REST API v1 with a service
+account's JSON key. The whole file is the account's sealed secret; its
+address is shown to tell accounts apart. Demand signs a JWT with the key and
+trades it for an access token at `oauth2.googleapis.com`; the token address in
+the pasted file is ignored, so the file cannot send Demand elsewhere.
+
+The project needs billing, the Compute Engine API enabled, the network named
+`default`, and a service account with two roles:
+
+| Role | For |
+|---|---|
+| Compute Instance Admin (v1), `roles/compute.instanceAdmin.v1` | machines and their disks |
+| Compute Security Admin, `roles/compute.securityAdmin` | the firewall rule |
+
+An organisation may forbid service account keys
+(`iam.disableServiceAccountKeyCreation`); its administrator has to allow them
+for the project.
+
+- `verify` lists instances and reads the firewall rule, one call per role.
+- An account has a region. A machine goes to the region's first zone with
+  room: a zone that is out of machines, or does not have the type, is
+  skipped. The zone is stored with the machine, whose id is `<zone>/<name>`.
+- The image is the current one of the family `ubuntu-2404-lts-amd64` or
+  `ubuntu-2404-lts-arm64`, on a `pd-balanced` disk deleted with the instance.
+- The name is `demand-<machine id>`. The instance and its disk carry the labels
+  `managed-by=demand` and `demand-machine=<machine id>`; instances get no
+  service account.
+- The firewall rule `demand-game-servers` opens TCP and UDP 1024–65535 to
+  machines with the network tag of the same name. Demand creates it once and
+  does not change it later, so a narrowed rule stays. Rules have no labels;
+  the description names Demand. Removing the account deletes the rule when no
+  machine of Demand's is left in the project. If Google refuses, the account
+  is removed anyway and the log says that the rule may be left.
+- Google runs a startup script at every boot, so the first-boot script is
+  wrapped to run until it has succeeded once.
+- When a creation fails or its answer is lost, Demand deletes the instance by
+  its name in that zone, so nothing bills unseen.
+- Offers: `e2-micro`–`e2-standard-4`, and the Arm types `t2a-standard-1` and
+  `t2a-standard-2` where the region has them.
+
+`GCP_ENDPOINT_URL` points the adapter at a fake, tokens included
+(`<url>/token` and `<url>/compute/v1`).
+
+**Not run against real Google Cloud yet.** The adapter was built from Google's
+documentation and tested against a fake server
+(`crates/providers/tests/gcp.rs`) only.
 
 ### Spot machines
 
@@ -97,6 +153,11 @@ bills unseen:
   unless a server started. Until AWS has done so, Demand cannot start the
   machine and says why.
 
+On Google Cloud a spot machine is an instance with the provisioning model
+`SPOT`, the termination action `STOP` and a notice of 120 seconds. It is
+stopped, started and deleted like any other, nothing relaunches it, and Demand
+can start it again after an interruption when Google has room.
+
 A narrow IAM policy needs `ec2:DescribeSpotPriceHistory`,
 `ec2:DescribeSpotInstanceRequests`, `ec2:CancelSpotInstanceRequests` and
 `ec2:CreateTags` for spot, and the first spot launch of an AWS account
@@ -117,7 +178,7 @@ another code, the start fails with AWS's own message.
 The `clouds` module of the control plane (`server/clouds/`) stores accounts
 and the machines it created:
 
-- An account is a provider, a region, an access key id and the secret, sealed
+- An account is a provider, a region, the public half of its key and the secret, sealed
   with AES-256-GCM under the master key (`MASTER_KEY`, or a key file created
   with mode 0600 at `MASTER_KEY_FILE`). Without a master key clouds are off.
   Changing the master key makes stored secrets unreadable.
@@ -151,9 +212,12 @@ The providers crate estimates prices: a cloud's `Catalog` gives the hourly
 on-demand rate with the public address and the disk price per GB and month.
 For AWS they come from a table of us-east-1 rates scaled by a regional factor.
 A key for EC2 cannot read the Pricing API or the billing console, so these are
-estimates, not the bill.
+estimates, not the bill. Google's price API wants an API key of another kind
+than a service account's, so its prices are a table too, per region and with
+spot (`crates/providers/src/gcp/prices.rs`). `PRICED_ON` dates each table and
+the forms show it.
 
-Spot prices are asked from the cloud (`DescribeSpotPriceHistory` on AWS) and
+AWS spot prices are asked from the cloud (`DescribeSpotPriceHistory`) and
 kept for 10 minutes per account. Forms and quotes show the dearest zone of the
 region, because AWS picks the zone at launch; the meter uses the zone the
 machine landed in. When the price cannot be read, forms say so and the meter
@@ -180,7 +244,7 @@ account it picks and counts the disk, which bills while the machine sleeps.
 
 ### Credentials
 
-Owners create a narrow IAM user in their cloud and paste its key, following
+Owners create a narrow IAM user or service account in their cloud and paste its key, following
 the guide on the Connect page. Self-hosted keeps the master key in a file or an
 environment variable; SaaS will keep a per-organisation data key sealed by a
 KMS key (envelope encryption).

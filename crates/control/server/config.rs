@@ -34,6 +34,8 @@ pub struct Config {
     pub agent_download_url: String,
     /// An EC2 emulator such as LocalStack, for tests.
     pub ec2_endpoint: Option<String>,
+    /// A fake of Compute Engine and its token endpoint, for tests.
+    pub gcp_endpoint: Option<String>,
     /// OAuth apps of cloud drives and the managed "Demand storage" bucket.
     pub storage: crate::storage::config::StorageConfig,
 }
@@ -71,6 +73,7 @@ impl Config {
             agent_download_url: var("AGENT_DOWNLOAD_URL")
                 .unwrap_or_else(|| format!("{}/downloads/demand-agent-linux-{{arch}}", app_url.trim_end_matches('/'))),
             ec2_endpoint: var("AWS_ENDPOINT_URL_EC2"),
+            gcp_endpoint: var("GCP_ENDPOINT_URL"),
             storage: crate::storage::config::StorageConfig::from_env()?,
         })
     }

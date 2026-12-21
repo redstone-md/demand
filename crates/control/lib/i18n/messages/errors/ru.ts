@@ -79,6 +79,8 @@ export const errorsRu: typeof errorsEn = {
     chooseRegion: "Выберите регион.",
     pasteKeyId: "Вставьте Access key ID.",
     pasteSecretKey: "Вставьте Secret access key.",
+    notServiceAccountKey: "Это не ключ сервисного аккаунта. Вставьте JSON-файл целиком.",
+    noDefaultNetwork: "В проекте нет сети default. Создайте её в разделе VPC networks.",
     chooseAccount: "Выберите аккаунт.",
     chooseMachineType: "Выберите тип машины.",
     diskRange: "От {min} до {max} ГБ.",

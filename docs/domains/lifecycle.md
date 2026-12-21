@@ -147,8 +147,9 @@ notice. How Demand buys them is in [compute.md](compute.md#spot-machines).
 
 1. `Welcome` tells the agent of a spot machine which metadata service to
    watch; on every other machine nothing is polled. The agent asks AWS's IMDSv2
-   for `spot/instance-action` every 5 seconds and sends `Preempted`, again
-   after a reconnect.
+   for `spot/instance-action`, or Google's metadata server for
+   `instance/preempted`, every 5 seconds and sends `Preempted`, again after a
+   reconnect.
 2. The control plane records the time, writes a line in the console of every
    running server and stops them all at once with their stop command. A
    server with a storage target is backed up; one with the policy `release` is
@@ -245,7 +246,7 @@ the machine just created is deleted (an own machine is only unassigned, a
 machine that was already the server's sleeps) and the error is shown.
 
 The planner is provider-agnostic: it compares quotes from every connected
-cloud adapter, so GCP or another provider joins without changes here.
+cloud adapter, so another provider joins without changes here.
 
 ### Wake time and cost
 
@@ -298,7 +299,7 @@ more than a minute is left; the client retries.
    ([compute.md](compute.md#own-machines-for-automatic-placement)).
 3. **Drive.** Storage → Connect Google Drive. 15 GB holds several small
    worlds with a few snapshots each.
-4. **Cloud.** Clouds → Connect AWS, enter the credits and their expiry.
+4. **Cloud.** Clouds → Connect account, choose AWS, enter the credits and their expiry.
 5. **Server.** Create a server with machine *Automatic* and the drive as its
    backup target. Its idle policy defaults to `release`. Under Bridge choose
    the VPS, a public port, and turn on **Create a machine when a player

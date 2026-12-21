@@ -21,6 +21,11 @@ and [Semantic Versioning](https://semver.org/).
   servers are stopped and backed up, and the pages say so. On-demand stays the
   default. Not yet tried on real AWS. See
   [compute.md](docs/domains/compute.md#spot-machines).
+- Google Cloud accounts, connected by a service account key: Demand creates,
+  sleeps, wakes and deletes Compute Engine machines, on demand or spot, by hand
+  or for automatic placement. Prices come from a dated table and are estimates.
+  Not yet tried on the real Google Cloud. See
+  [compute.md](docs/domains/compute.md#google-compute-engine).
 
 ### Changed
 

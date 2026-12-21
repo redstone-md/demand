@@ -16,6 +16,7 @@ impl CloudService {
         let Some((machine, account)) = self.backing(machine_id).await? else { return Ok(None) };
         let notice = match account.provider {
             CloudProvider::Aws => InterruptionNotice::Aws,
+            CloudProvider::Gcp => InterruptionNotice::Gcp,
         };
         Ok(machine.market.is_spot().then_some(SpotMachine { notice, interrupted_at: machine.interrupted_at }))
     }

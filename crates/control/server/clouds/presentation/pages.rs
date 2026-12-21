@@ -23,12 +23,19 @@ struct CloudsPage {
     spending: SpendingView,
 }
 
+/// A cloud an account can be connected in, with its regions.
+#[model]
+pub struct CloudChoice {
+    pub provider: CloudProvider,
+    pub regions: Vec<String>,
+}
+
 #[model]
 struct AddAccountPage {
     viewer: User,
     /// Accounts the cloud keys can be added to, the viewer's first.
     owners: Vec<OwnerChoice>,
-    regions: Vec<String>,
+    clouds: Vec<CloudChoice>,
 }
 
 #[model]
@@ -87,8 +94,14 @@ async fn list(ctx: Ctx) -> Result<CloudsPage> {
 async fn add(ctx: Ctx) -> Result<AddAccountPage> {
     let actor = current_actor(&ctx)?;
     let owners = owner_choices(&ctx, &actor, Capability::CloudsManage).await?;
-    let regions = CloudProvider::Aws.catalog().regions.iter().map(|region| (*region).into()).collect();
-    Ok(AddAccountPage { viewer: actor.user, owners, regions })
+    let clouds = CloudProvider::ALL
+        .into_iter()
+        .map(|provider| CloudChoice {
+            provider,
+            regions: provider.catalog().regions.iter().map(|region| (*region).into()).collect(),
+        })
+        .collect();
+    Ok(AddAccountPage { viewer: actor.user, owners, clouds })
 }
 
 #[loader("/machines/new/cloud", guard = signed_in)]

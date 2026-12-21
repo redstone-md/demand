@@ -4,7 +4,7 @@ mod market;
 mod spend;
 
 use async_trait::async_trait;
-use demand_providers::{Catalog, VmHandle, aws};
+use demand_providers::{Catalog, VmHandle, aws, gcp};
 
 pub use market::Market;
 pub use spend::{Budget, BudgetRepository, Usage, UsageKind, UsageRepository};
@@ -16,23 +16,29 @@ use voltrs::prelude::*;
 #[serde(rename_all = "lowercase")]
 pub enum CloudProvider {
     Aws,
+    Gcp,
 }
 
 impl CloudProvider {
+    /// Every cloud, in the order the connect form shows them.
+    pub const ALL: [Self; 2] = [Self::Aws, Self::Gcp];
+
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Aws => "aws",
+            Self::Gcp => "gcp",
         }
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        (value == "aws").then_some(Self::Aws)
+        Self::ALL.into_iter().find(|provider| provider.as_str() == value)
     }
 
     /// What this cloud offers and costs, known without an account.
     pub fn catalog(self) -> &'static Catalog {
         match self {
             Self::Aws => &aws::CATALOG,
+            Self::Gcp => &gcp::CATALOG,
         }
     }
 }
@@ -45,7 +51,8 @@ pub struct CloudAccount {
     pub provider: CloudProvider,
     pub name: String,
     pub region: String,
-    /// The public half of the key, such as an AWS access key id; shown to tell keys apart.
+    /// The public half of the key, such as an AWS access key id or a service account's address; shown to tell
+    /// keys apart.
     pub key_id: String,
     pub sealed_secret: String,
     pub created_at: i64,

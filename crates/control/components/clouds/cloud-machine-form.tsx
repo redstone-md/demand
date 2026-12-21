@@ -60,7 +60,7 @@ export function CloudMachineForm({ accounts }: { accounts: AccountOffers[] }) {
       <div ref={anchor} className="grid gap-1 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
         <p className="font-medium">{price == null ? t("priceUnknown") : t("price", { price: formatUsd(price, locale) })}</p>
         <p>{t("diskPrice", { price: formatUsd(diskPrice, locale) })}</p>
-        <p className="text-xs text-muted-foreground">{t(spot ? "spotNote" : "priceNote", { date: pricedOn })}</p>
+        <p className="text-xs text-muted-foreground">{t(spot ? `spotNote.${account.provider}` : "priceNote", { date: pricedOn })}</p>
       </div>
     </ActionForm>
   );

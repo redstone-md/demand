@@ -11,7 +11,7 @@ pub struct AccountView {
     pub provider: CloudProvider,
     pub name: String,
     pub region: String,
-    /// The last characters of the access key id, to tell keys apart.
+    /// The last characters of the access key id, or the service account's name, to tell keys apart.
     pub key_hint: String,
     pub created_at: i64,
     /// The owner's name when the account is shared with the viewer; `None` on their own.
@@ -20,13 +20,20 @@ pub struct AccountView {
 
 impl From<CloudAccount> for AccountView {
     fn from(account: CloudAccount) -> Self {
-        let tail: String = account.key_id.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
+        let key_hint = match account.provider {
+            CloudProvider::Aws => {
+                let skip = account.key_id.chars().count().saturating_sub(4);
+                format!("…{}", account.key_id.chars().skip(skip).collect::<String>())
+            }
+            // An address, not a key: `demand@my-project`, without the domain all of them share.
+            CloudProvider::Gcp => account.key_id.trim_end_matches(".iam.gserviceaccount.com").to_owned(),
+        };
         Self {
             id: account.id,
             provider: account.provider,
             name: account.name,
             region: account.region,
-            key_hint: format!("…{tail}"),
+            key_hint,
             created_at: account.created_at,
             owner: None,
         }

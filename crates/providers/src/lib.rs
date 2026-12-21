@@ -4,6 +4,7 @@
 pub mod aws;
 mod catalog;
 mod error;
+pub mod gcp;
 
 use async_trait::async_trait;
 
@@ -85,4 +86,8 @@ pub trait ComputeProvider: Send + Sync {
     /// Deletes the machine, its disk and whatever could launch it again; one already gone is not an error.
     async fn delete(&self, vm: &VmHandle) -> Result<()>;
     async fn status(&self, vm: &VmHandle) -> Result<VmStatus>;
+    /// Deletes what the adapter made for all machines of the account, once the owner removes it.
+    async fn forget(&self) -> Result<()> {
+        Ok(())
+    }
 }

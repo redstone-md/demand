@@ -17,7 +17,8 @@ pub struct AddCloudAccount {
     pub provider: String,
     pub name: String,
     pub region: String,
-    pub key_id: String,
+    /// The public half of an AWS key; Google's key file holds its own.
+    pub key_id: Option<String>,
     pub secret: String,
 }
 
@@ -32,8 +33,8 @@ pub struct CreateCloudMachine {
     pub name: String,
     pub machine_type: String,
     pub disk_gb: String,
-    #[serde(default)]
-    pub market: Market,
+    /// On-demand when not given.
+    pub market: Option<Market>,
 }
 
 #[model]
@@ -75,7 +76,7 @@ async fn add_cloud_account(ctx: Ctx, input: AddCloudAccount) -> Result<()> {
         provider: input.provider,
         name: input.name,
         region: input.region,
-        key_id: input.key_id,
+        key_id: input.key_id.unwrap_or_default(),
         secret: input.secret,
     };
     service(&ctx)?.add_account(&owner, draft).await?;
@@ -103,7 +104,7 @@ async fn create_cloud_machine(ctx: Ctx, input: CreateCloudMachine) -> Result<()>
         name: input.name,
         machine_type: input.machine_type,
         disk_gb,
-        market: input.market,
+        market: input.market.unwrap_or_default(),
     };
     service(&ctx)?.create_machine(&actor, draft).await?;
     ctx.revalidate_path("/clouds");

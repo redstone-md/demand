@@ -7,6 +7,7 @@ use voltrs::Result;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InterruptionNotice {
     Aws,
+    Gcp,
 }
 
 /// A machine its cloud may take back.
