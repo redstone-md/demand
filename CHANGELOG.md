@@ -25,6 +25,12 @@ and [Semantic Versioning](https://semver.org/).
   Source games, 7 Days to Die, V Rising, Enshrouded, Unturned, Project Zomboid
   and ARK: Survival Evolved. It needs the new agent and a restart of the server.
 
+- Games have icons, covers and banners. The panel fetches them from Steam for 35
+  known games, keeps them on disk and serves them itself; `GAME_ART=off` turns it
+  off. See [games.md](docs/domains/games.md#artwork).
+- A server's banner and icon can be changed to a design or an uploaded PNG, JPEG
+  or WebP, and an admin can do the same for an imported or copied egg.
+
 ### Changed
 
 - Sleep on idle now works for those games too, and their settings show it.
