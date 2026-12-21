@@ -16,6 +16,7 @@ mod machines;
 mod mail;
 mod mcp;
 mod modules;
+mod overview;
 mod plugins;
 mod servers;
 mod storage;

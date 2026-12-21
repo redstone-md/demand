@@ -32,7 +32,7 @@ export function SelectionBar({ selected, onClear, onInstall }: SelectionBarProps
         <span className="text-sm font-medium" role="status">
           {t("selected", { count: selected.length })}
         </span>
-        <span className="flex gap-2">
+        <span className="flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" onClick={onClear}>
             {t("clear")}
           </Button>

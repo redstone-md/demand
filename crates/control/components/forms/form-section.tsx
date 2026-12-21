@@ -16,22 +16,22 @@ export function FormSection({ title, description, icon: Icon, className, childre
   return (
     <section
       className={cn(
-        "grid gap-x-10 gap-y-5 border-b py-6 first:pt-0 last:border-b-0 last:pb-0 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]",
+        "grid gap-x-10 gap-y-5 border-b py-6 first:pt-0 last:border-b-0 last:pb-0 @3xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]",
         className,
       )}
     >
-      <header className="flex items-start gap-3">
-        {Icon && (
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-muted/60" aria-hidden="true">
-            <Icon className="size-4" />
-          </span>
-        )}
-        <div className="min-w-0 space-y-1">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {description && <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>}
+      <header className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          {Icon && (
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-muted/60" aria-hidden="true">
+              <Icon className="size-4" />
+            </span>
+          )}
+          <h2 className="min-w-0 text-sm font-semibold">{title}</h2>
         </div>
+        {description && <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>}
       </header>
-      <div className="min-w-0">{children}</div>
+      <div className="@container min-w-0">{children}</div>
     </section>
   );
 }

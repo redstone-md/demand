@@ -22,7 +22,7 @@ export function PowerTile(props: { server: ServerView; machines: MachineChoice[]
   const known = !server.autoPlaced || (machine ? machine.online : label !== "waking");
   const address = connect ?? (known ? t("addressValue", { machine: name, port: server.port }) : t("addressPending"));
   return (
-    <BentoTile title={t("power")} icon={Power} tone="hero" className="lg:col-span-2">
+    <BentoTile title={t("power")} icon={Power} tone="hero" className="@4xl:col-span-2">
       <div>
         <RunBadge server={server} />
       </div>

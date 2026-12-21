@@ -81,13 +81,13 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
   );
 
   return (
-    <section className="rounded-2xl border bg-card p-5 sm:p-6" aria-labelledby="other-title">
+    <section className="rounded-2xl border bg-card p-5 @xl:p-6" aria-labelledby="other-title">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <h2 id="other-title" className="text-sm font-semibold">{t("title")}</h2>
           <p className="text-sm text-muted-foreground">{t("text")}</p>
         </div>
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-full @xl:w-64">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")} aria-label={t("search")} className="pl-8" />
         </div>
@@ -95,9 +95,9 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="md:w-[42%]">{t("key")}</TableHead>
-            <TableHead className="hidden md:table-cell">{t("value")}</TableHead>
-            <TableHead className="w-12 text-right md:w-24"><span className="sr-only">{t("actions")}</span></TableHead>
+            <TableHead className="@3xl:w-[42%]">{t("key")}</TableHead>
+            <TableHead className="hidden @3xl:table-cell">{t("value")}</TableHead>
+            <TableHead className="w-12 text-right @3xl:w-32"><span className="sr-only">{t("actions")}</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -107,10 +107,10 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
               {keyError && <p id="other-key-error" className="mt-1 text-xs whitespace-normal text-danger">{keyError}</p>}
               {mobile && <div className="mt-1.5">{newValueInput}</div>}
             </TableCell>
-            <TableCell className="hidden align-top md:table-cell">{!mobile && newValueInput}</TableCell>
+            <TableCell className="hidden align-top @3xl:table-cell">{!mobile && newValueInput}</TableCell>
             <TableCell className="text-right align-top">
               <Button type="button" size="sm" onClick={add} disabled={!candidate || keyError !== null} aria-label={t("add")}>
-                <Plus /> <span className="max-sm:sr-only">{t("add")}</span>
+                <Plus /> <span className="@max-xl:sr-only">{t("add")}</span>
               </Button>
             </TableCell>
           </TableRow>
@@ -135,7 +135,7 @@ export function OtherTable({ saved, draft, managed, onSet, onRemove, onRestore }
                   </span>
                   {mobile && <div className="mt-1.5">{input}</div>}
                 </TableCell>
-                <TableCell className="hidden md:table-cell">{!mobile && input}</TableCell>
+                <TableCell className="hidden @3xl:table-cell">{!mobile && input}</TableCell>
                 <TableCell className="text-right">
                   {removed ? (
                     <Button type="button" variant="ghost" size="sm" onClick={() => onRestore(key)}>

@@ -125,7 +125,7 @@ export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
     <div className="flex flex-col gap-4">
       {!saved.exists && <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">{t("missing")}</p>}
       <Tabs value={tab} onValueChange={(next) => setTab(next as TabId)} className="gap-4">
-        <TabsList className="h-auto w-full justify-start overflow-x-auto sm:w-fit">
+        <TabsList className="h-auto w-full justify-start overflow-x-auto @xl:w-fit">
           {TAB_IDS.map((id) => (
             <TabsTrigger key={id} value={id} className="flex-none gap-2 px-3 py-1.5">
               {t(`tabs.${id}`)}

@@ -54,7 +54,7 @@ function Panel({ serverId, serverName, platform, maxUpload }: PluginsPanelProps)
           <h2 className="text-lg font-semibold">{t("title", { kind: platform.kind })}</h2>
           <p className="max-w-2xl text-sm text-muted-foreground">{t("lead", { kind: platform.kind, folder: platform.folder })}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => void installed.refresh()} disabled={installed.loading}>
             <RefreshCw className={installed.loading ? "animate-spin motion-reduce:animate-none" : undefined} /> {t("refresh")}
           </Button>

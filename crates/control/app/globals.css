@@ -84,6 +84,7 @@
 
 /* Light tokens, for apps that drop the `dark` class on <html>. */
 :root {
+  color-scheme: light;
   --radius: 0.5rem;
   --background: oklch(0.9911 0 0);
   --foreground: oklch(0.2046 0 0);
@@ -101,7 +102,7 @@
   --accent-foreground: oklch(0.2435 0 0);
   --destructive: oklch(0.5523 0.1927 32.7272);
   --border: oklch(0.9037 0 0);
-  --input: oklch(0.9731 0 0);
+  --input: oklch(0.86 0 0);
   --ring: oklch(0.8348 0.1302 160.9080);
   --brand: var(--primary);
   --link: oklch(0.5 0.12 160);
@@ -148,8 +149,10 @@
   --tracking-normal: 0.025em;
 }
 
-/* The default look: near-black with an electric violet accent. */
+/* The default look: near-black with a green accent. */
 .dark {
+  /* Native parts, such as the calendar icon of a date field, follow the theme. */
+  color-scheme: dark;
   --background: oklch(0.1822 0 0);
   --foreground: oklch(0.9288 0.0126 255.5078);
   --card: oklch(0.2046 0 0);
@@ -166,7 +169,7 @@
   --accent-foreground: oklch(0.9851 0 0);
   --destructive: oklch(0.3123 0.0852 29.7877);
   --border: oklch(0.2809 0 0);
-  --input: oklch(0.2603 0 0);
+  --input: oklch(0.34 0 0);
   --ring: oklch(0.8003 0.1821 151.7110);
   --brand: var(--primary);
   --link: oklch(0.8 0.15 158);
@@ -208,8 +211,21 @@
 }
 
 @layer base {
+  /* A grid without column classes has one implicit column, and an `auto` one grows to its longest word or URL.
+     This caps it at the container, so long names truncate or wrap instead of pushing the page wide. */
+  .grid {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
   * {
     @apply border-border outline-ring/50;
+  }
+  /* Names, hosts and paths come from people and clouds: any of them may be one long word. */
+  body {
+    overflow-wrap: break-word;
+  }
+  :is(h1, h2, h3, p, dd, code, label) {
+    overflow-wrap: anywhere;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;

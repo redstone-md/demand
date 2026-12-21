@@ -11,7 +11,7 @@ export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
       <div aria-hidden="true">
-        <FuzzyText fontSize="clamp(4rem, 14vw, 10rem)" baseIntensity={0.15} hoverIntensity={0.4} color="#c4b5fd">
+        <FuzzyText fontSize="clamp(4rem, 14vw, 10rem)" baseIntensity={0.15} hoverIntensity={0.4} color="#4ade80">
           404
         </FuzzyText>
       </div>

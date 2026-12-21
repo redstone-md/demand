@@ -88,7 +88,7 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
       <section aria-label={t("label")} className="overflow-hidden rounded-2xl border bg-card">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <FileBreadcrumbs serverId={serverId} path={folder.path} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" disabled={unavailable} onClick={() => setCreating(true)}>
               <FolderPlus /> {t("newFolder")}
             </Button>

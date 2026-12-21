@@ -57,7 +57,7 @@ export function FileEditor({ serverId, path, content, onClose }: FileEditorProps
         <span role="status" className="text-xs text-muted-foreground">
           {status}
         </span>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={write} disabled={save.pending || !changed}>
             <Save /> {t("save")}
           </Button>

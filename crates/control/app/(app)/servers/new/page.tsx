@@ -5,7 +5,7 @@ import Link from "volt-rs/link";
 
 import { GameIcon } from "@/components/games/game-art";
 import { Pager } from "@/components/app/pager";
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
@@ -16,8 +16,7 @@ export const metadata = { title: "New server" };
 export default function NewServerPage({ data }: PageProps<"/servers/new">) {
   const t = useTranslations("servers.new");
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("lead")} />
+    <Page title={t("title")} description={t("lead")}>
       <form method="get" role="search" className="flex max-w-md gap-2">
         <Input name="q" defaultValue={data.query} placeholder={t("search")} aria-label={t("search")} />
         <Button type="submit" variant="outline">
@@ -25,7 +24,7 @@ export default function NewServerPage({ data }: PageProps<"/servers/new">) {
         </Button>
       </form>
       {data.eggs.length > 0 ? (
-        <ul className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3">
           {data.eggs.map((egg) => (
             <li key={egg.id} className="min-w-0">
               <Link
@@ -73,6 +72,6 @@ export default function NewServerPage({ data }: PageProps<"/servers/new">) {
         pages={data.pages}
         href={(page) => `/servers/new?${new URLSearchParams({ ...(data.query ? { q: data.query } : {}), page: String(page) })}`}
       />
-    </div>
+    </Page>
   );
 }

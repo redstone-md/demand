@@ -16,8 +16,24 @@ and [Semantic Versioning](https://semver.org/).
   the account whose token or session signs the request. `docs/api.md` covers
   it, the HTTP API behind it and client setup.
 
+### Changed
+
+- The overview shows the real state of the account: running servers, players,
+  machines online, 30-day cloud spend, the server list and which servers have no
+  backups. A new account sees its set-up steps instead.
+- Every page shares one grid: the same edges, gaps and card style. Blocks size
+  themselves by the space beside the sidebar, not by the window.
+- Storage lists targets across the full width with the add forms below; on
+  Clouds the credits of an account open on click. Form fields have a visible border.
+- On phones the open server tab scrolls into view, the console bar and the user
+  list fit the screen, and buttons with long labels wrap.
+
 ### Fixed
 
+- Long names, hosts and labels no longer push pages wider than the window, on any
+  page from 320 px up, in English and Russian.
+- More server messages (offline machine, unreachable domain address, protected
+  member, unreadable secret) are shown in the page's language.
 - Team page: a new invite link no longer stretches the invite tile past the page edge.
 - `panel.sh --with-agent` tells you to enrol the local agent through the
   panel's public name instead of `127.0.0.1`. Through the loopback the gateway

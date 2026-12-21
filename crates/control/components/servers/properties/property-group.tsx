@@ -36,7 +36,7 @@ export function PropertyGroup({ group, context }: { group: GroupDef; context: Gr
   const moved = group.fields.filter((field) => movedToGamerule(field, saved));
   const Icon = group.icon;
   return (
-    <section className="relative overflow-hidden rounded-2xl border bg-card p-5 sm:p-6" aria-labelledby={`group-${group.id}`}>
+    <section className="relative overflow-hidden rounded-2xl border bg-card p-5 @xl:p-6" aria-labelledby={`group-${group.id}`}>
       <span className={cn("absolute inset-x-0 top-0 h-0.5 opacity-70", ACCENT[group.accent].rule)} aria-hidden="true" />
       <header className="mb-5 flex items-start gap-3">
         <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", ACCENT[group.accent].text)} aria-hidden="true">
@@ -69,7 +69,7 @@ export function PropertyGroup({ group, context }: { group: GroupDef; context: Gr
           </div>
         </div>
       )}
-      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-5 @xl:grid-cols-2">
         {shown.map((field) => (
           <PropertyField
             key={field.key}

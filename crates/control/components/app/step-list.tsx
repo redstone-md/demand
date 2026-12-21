@@ -17,30 +17,28 @@ interface StepListProps {
   className?: string;
 }
 
-/** Cards that explain what to do next or what to expect, beside a form. */
+/** A card beside a form that explains what to do next or what to expect. */
 export function StepList({ steps, title, numbered = true, className }: StepListProps) {
   const Heading = title ? "h3" : "h2";
   return (
-    <div className={cn("grid gap-3.5", className)}>
+    <aside className={cn("grid gap-5 rounded-2xl border bg-card p-5 @xl:p-6", className)}>
       {title && <h2 className="font-semibold">{title}</h2>}
-      <ol className="grid gap-3.5">
+      <ol className="grid gap-5">
         {steps.map((step, index) => (
-          <li key={step.id} className="flex gap-3 rounded-2xl border bg-card p-5">
+          <li key={step.id} className="flex gap-3">
             <span
-              className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/40 text-sm font-semibold tabular-nums"
+              className="grid size-8 shrink-0 place-items-center rounded-full border bg-muted/40 text-sm font-semibold tabular-nums"
               aria-hidden="true"
             >
               {numbered ? index + 1 : <step.icon className="size-4 text-muted-foreground" />}
             </span>
-            <div className="min-w-0 space-y-1">
-              <Heading className="flex items-center gap-2 font-semibold">
-                {numbered && <step.icon className="size-4 text-muted-foreground" aria-hidden="true" />} {step.title}
-              </Heading>
+            <div className="min-w-0 space-y-1 pt-1">
+              <Heading className="text-sm font-semibold">{step.title}</Heading>
               <p className="text-sm leading-relaxed text-muted-foreground">{step.text}</p>
             </div>
           </li>
         ))}
       </ol>
-    </div>
+    </aside>
   );
 }

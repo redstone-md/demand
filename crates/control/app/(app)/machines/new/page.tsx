@@ -3,7 +3,7 @@ import { ArrowLeft, Cloud, Download, KeyRound, Play, Terminal } from "lucide-rea
 import { useLocale, useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { StepList } from "@/components/app/step-list";
 import { ActionForm } from "@/components/forms/action-form";
 import { CommandBlock } from "@/components/machines/command-block";
@@ -47,27 +47,26 @@ export default function AddMachinePage({ data }: PageProps<"/machines/new">) {
     </div>
   );
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={t("title")}
-        description={t("lead")}
-        actions={
-          <>
-            <Button asChild variant="outline">
-              <Link href="/machines">
-                <ArrowLeft /> {t("back")}
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/machines/new/cloud">
-                <Cloud /> {t("inCloud")}
-              </Link>
-            </Button>
-          </>
-        }
-      />
-      <div className="grid items-start gap-3.5 lg:grid-cols-5">
-        <section className="rounded-2xl border bg-card p-5 sm:p-6 lg:col-span-3">
+    <Page
+      title={t("title")}
+      description={t("lead")}
+      actions={
+        <>
+          <Button asChild variant="outline">
+            <Link href="/machines">
+              <ArrowLeft /> {t("back")}
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/machines/new/cloud">
+              <Cloud /> {t("inCloud")}
+            </Link>
+          </Button>
+        </>
+      }
+    >
+      <div className="grid items-start gap-3.5 @4xl:grid-cols-5">
+        <section className="rounded-2xl border bg-card p-5 @xl:p-6 @4xl:col-span-3">
           <ActionForm
             action={addMachine}
             submit={t("submit")}
@@ -75,8 +74,8 @@ export default function AddMachinePage({ data }: PageProps<"/machines/new">) {
             result={issued}
           />
         </section>
-        <StepList steps={steps} className="lg:col-span-2" />
+        <StepList steps={steps} className="@4xl:col-span-2" />
       </div>
-    </div>
+    </Page>
   );
 }

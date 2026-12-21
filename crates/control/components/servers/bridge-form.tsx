@@ -112,7 +112,7 @@ export function BridgeSettingsForm({ server, panel, machines, ports }: BridgeFor
       ]}
     >
       {address && (
-        <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 px-4 py-3">
           <dl className="min-w-0 flex-1 space-y-0.5">
             <dt className="text-xs text-muted-foreground">
               {t("address")} · {address.bridged ? t("viaBridge") : t("viaMachine")}

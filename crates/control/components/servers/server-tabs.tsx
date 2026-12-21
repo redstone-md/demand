@@ -1,5 +1,6 @@
 import type { Capability, ContentKind } from "@volt/api";
 import { DatabaseBackup, FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, SlidersHorizontal, SquareTerminal } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
@@ -33,8 +34,15 @@ export function ServerTabs(props: {
 }) {
   const { id, active, properties, content, capabilities } = props;
   const t = useTranslations("servers.tabs");
+  const row = useRef<HTMLElement>(null);
+  // On a phone the row scrolls sideways: bring the open tab into view without moving the page.
+  useEffect(() => {
+    const nav = row.current;
+    const open = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (nav && open) nav.scrollLeft = open.offsetLeft - nav.offsetLeft - (nav.clientWidth - open.offsetWidth) / 2;
+  }, [active]);
   return (
-    <nav aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto">
+    <nav ref={row} aria-label={t("label")} className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]">
       {TABS.filter((tab) => (properties || tab.id !== "properties") && capabilities.includes(tab.needs)).map(({ id: tab, path, icon: Icon }) => (
         <Link
           key={tab}

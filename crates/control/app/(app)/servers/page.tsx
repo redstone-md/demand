@@ -3,7 +3,7 @@ import { Boxes, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { Pager } from "@/components/app/pager";
 import { ServerCard } from "@/components/servers/server-card";
 import { Button } from "@/components/ui/button";
@@ -22,10 +22,9 @@ export default function ServersPage({ data }: PageProps<"/servers">) {
     </Button>
   );
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("lead")} actions={data.servers.length > 0 ? newServer : undefined} />
+    <Page title={t("title")} description={t("lead")} actions={data.servers.length > 0 ? newServer : undefined}>
       {data.servers.length > 0 ? (
-        <ul className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3">
           {data.servers.map((server) => (
             <ServerCard key={server.id} server={server} />
           ))}
@@ -43,6 +42,6 @@ export default function ServersPage({ data }: PageProps<"/servers">) {
         </Empty>
       )}
       <Pager page={data.page} pages={data.pages} href={(page) => `/servers?page=${page}`} />
-    </div>
+    </Page>
   );
 }

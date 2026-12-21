@@ -34,7 +34,10 @@ export function AppShell({ groups, viewer, children }: AppShellProps) {
             <LocaleSwitcher />
           </div>
         </header>
-        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">{children}</div>
+        {/* A container: the sidebar takes 256 px, so blocks inside size themselves by this width (`@4xl:`), not the viewport. */}
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+          <div className="@container">{children}</div>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

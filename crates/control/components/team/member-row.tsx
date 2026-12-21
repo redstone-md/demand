@@ -53,7 +53,7 @@ export function MemberRow({ member, servers, canGrantOwnership }: MemberRowProps
   };
 
   return (
-    <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 @xl:flex-row @xl:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <UserAvatar user={member} />
         <div className="min-w-0 flex-1 space-y-1">
@@ -65,13 +65,13 @@ export function MemberRow({ member, servers, canGrantOwnership }: MemberRowProps
           {member.protected && (
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Lock className="size-3.5 shrink-0" aria-hidden="true" />
-              {member.protected}
+              {text(member.protected)}
             </p>
           )}
         </div>
       </div>
       {!member.protected && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
             <Pencil aria-hidden="true" />
             {t("members.edit")}

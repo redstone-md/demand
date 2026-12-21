@@ -3,7 +3,7 @@ import { ArrowLeft, Cloud, Globe, Moon, Sun } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { StepList } from "@/components/app/step-list";
 import { ActionForm } from "@/components/forms/action-form";
 import { formatBytes } from "@/components/machines/format";
@@ -32,8 +32,7 @@ export default function NewCloudMachinePage({ data }: PageProps<"/machines/new/c
   );
   if (data.accounts.length === 0) {
     return (
-      <div className="flex w-full max-w-6xl flex-col gap-6">
-        <PageHeader title={t("title")} description={t("lead")} actions={back} />
+      <Page title={t("title")} description={t("lead")} actions={back}>
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -48,15 +47,14 @@ export default function NewCloudMachinePage({ data }: PageProps<"/machines/new/c
             </Button>
           </EmptyContent>
         </Empty>
-      </div>
+      </Page>
     );
   }
   const { disk } = data;
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader title={t("title")} description={t("lead")} actions={back} />
-      <div className="grid items-start gap-3.5 lg:grid-cols-5">
-        <section className="rounded-2xl border bg-card p-5 sm:p-6 lg:col-span-3">
+    <Page title={t("title")} description={t("lead")} actions={back}>
+      <div className="grid items-start gap-3.5 @4xl:grid-cols-5">
+        <section className="rounded-2xl border bg-card p-5 @xl:p-6 @4xl:col-span-3">
           <ActionForm
             action={createCloudMachine}
             submit={t("submit")}
@@ -91,8 +89,8 @@ export default function NewCloudMachinePage({ data }: PageProps<"/machines/new/c
             ]}
           />
         </section>
-        <StepList steps={notes} numbered={false} className="lg:col-span-2" />
+        <StepList steps={notes} numbered={false} className="@4xl:col-span-2" />
       </div>
-    </div>
+    </Page>
   );
 }

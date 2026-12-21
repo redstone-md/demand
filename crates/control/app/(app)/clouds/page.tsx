@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { BentoTile } from "@/components/app/bento-tile";
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { AccountList } from "@/components/clouds/account-list";
 import { CloudMachineCard } from "@/components/clouds/cloud-machine-card";
 import { CreditsList } from "@/components/clouds/credits-list";
@@ -32,8 +32,7 @@ export default function CloudsPage({ data }: PageProps<"/clouds">) {
   );
   if (data.accounts.length === 0) {
     return (
-      <div className="flex flex-col gap-6">
-        <PageHeader title={t("title")} description={t("lead")} />
+      <Page title={t("title")} description={t("lead")}>
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -44,32 +43,32 @@ export default function CloudsPage({ data }: PageProps<"/clouds">) {
           </EmptyHeader>
           <EmptyContent>{connect("default")}</EmptyContent>
         </Empty>
-      </div>
+      </Page>
     );
   }
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t("title")}
-        description={t("lead")}
-        actions={
-          <Button asChild>
-            <Link href="/machines/new/cloud">
-              <Server /> {t("createMachine")}
-            </Link>
-          </Button>
-        }
-      />
+    <Page
+      title={t("title")}
+      description={t("lead")}
+      actions={
+        <Button asChild>
+          <Link href="/machines/new/cloud">
+            <Server /> {t("createMachine")}
+          </Link>
+        </Button>
+      }
+    >
       <SpendingTiles spending={data.spending} />
-      <div className="grid items-start gap-3.5 lg:grid-cols-3">
-        <section className="grid gap-3.5 lg:col-span-2" aria-labelledby="cloud-machines">
-          <h2 id="cloud-machines" className="font-semibold">
-            {t("machines")}
-          </h2>
+      <div className="grid items-start gap-3.5 @4xl:grid-cols-3">
+        {/* Above both columns, so the first cards of each start on one line. */}
+        <h2 id="cloud-machines" className="font-semibold @4xl:col-span-3">
+          {t("machines")}
+        </h2>
+        <section className="grid gap-3.5 @4xl:col-span-2" aria-labelledby="cloud-machines">
           {data.machines.length === 0 ? (
             <p className="rounded-2xl border border-dashed px-5 py-4 text-sm text-muted-foreground">{t("noMachines")}</p>
           ) : (
-            <ul className="grid gap-3.5 xl:grid-cols-2">
+            <ul className="grid gap-3.5 *:only:col-span-full @5xl:grid-cols-2">
               {data.machines.map((machine) => (
                 <CloudMachineCard key={machine.machineId} machine={machine} />
               ))}
@@ -84,6 +83,6 @@ export default function CloudsPage({ data }: PageProps<"/clouds">) {
           <CreditsList accounts={data.accounts} spending={data.spending.accounts} />
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

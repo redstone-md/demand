@@ -23,13 +23,13 @@ export function BannerHeader({ game, title, subtitle, badges, actions, size = "l
   const large = size === "lg";
   return (
     <header className="overflow-hidden rounded-2xl border bg-card">
-      <GameBanner name={game.name} seed={game.seed} className={large ? "h-24 sm:h-32" : "h-20 sm:h-24"} />
-      <div className={cn("flex flex-col gap-4 px-5 sm:px-6", !children && "pb-5")}>
-        <div className="flex flex-wrap items-end gap-4">
+      <GameBanner name={game.name} seed={game.seed} className={large ? "h-24 @xl:h-32" : "h-20 @xl:h-24"} />
+      <div className={cn("flex flex-col gap-4 px-5 @xl:px-6", !children && "pb-5")}>
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
           <GameIcon
             name={game.name}
             seed={game.seed}
-            className={cn("rounded-2xl ring-4 ring-card", large ? "-mt-10 size-20 sm:-mt-12 sm:size-24" : "-mt-8 size-16")}
+            className={cn("rounded-2xl ring-4 ring-card", large ? "-mt-10 size-20 @xl:-mt-12 @xl:size-24" : "-mt-8 size-16")}
           />
           <div className="min-w-0 flex-1 space-y-1 pt-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -40,7 +40,7 @@ export function BannerHeader({ game, title, subtitle, badges, actions, size = "l
             </div>
             {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
           </div>
-          {actions && <div className="flex flex-wrap gap-2 max-sm:w-full">{actions}</div>}
+          {actions && <div className="flex flex-wrap gap-2 @max-xl:w-full @xl:pt-4">{actions}</div>}
         </div>
         {children}
       </div>

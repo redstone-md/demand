@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 import Link from "volt-rs/link";
 
+import { Page } from "@/components/app/page";
 import { ActionForm } from "@/components/forms/action-form";
 import { FormSection } from "@/components/forms/form-section";
 import { BannerHeader } from "@/components/games/banner-header";
@@ -17,7 +18,7 @@ export default function EditGamePage({ data }: PageProps<"/games/[id]/edit">) {
   const t = useTranslations("games.edit");
   const { egg } = data;
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-6">
+    <Page>
       <BannerHeader
         game={{ name: egg.name, seed: egg.id }}
         title={t("title", { name: egg.name })}
@@ -32,7 +33,7 @@ export default function EditGamePage({ data }: PageProps<"/games/[id]/edit">) {
           </Button>
         }
       />
-      <div className="rounded-2xl border bg-card p-5 sm:p-6">
+      <div className="rounded-2xl border bg-card p-5 @xl:p-6">
         <ActionForm
           action={editEgg}
           hidden={{ id: egg.id }}
@@ -48,7 +49,7 @@ export default function EditGamePage({ data }: PageProps<"/games/[id]/edit">) {
           ]}
         />
       </div>
-      <div className="rounded-2xl border border-destructive/40 bg-card p-5 sm:p-6">
+      <div className="rounded-2xl border border-destructive/40 bg-card p-5 @xl:p-6">
         <FormSection title={t("dangerTitle")} description={t("dangerText")} icon={TriangleAlert}>
           <Form action={deleteEgg} className="flex flex-wrap items-center justify-between gap-4">
             <input type="hidden" name="id" value={egg.id} />
@@ -59,6 +60,6 @@ export default function EditGamePage({ data }: PageProps<"/games/[id]/edit">) {
           </Form>
         </FormSection>
       </div>
-    </div>
+    </Page>
   );
 }

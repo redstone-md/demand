@@ -178,7 +178,7 @@ export function InstallDialog({ serverId, platform, target, onClose, onSubmit }:
           ) : (
             <span />
           )}
-          <span className="flex gap-2">
+          <span className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={onClose}>
               {t("cancel")}
             </Button>

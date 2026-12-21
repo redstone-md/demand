@@ -2,10 +2,10 @@ import { setRegistration, type PageProps } from "@volt/api";
 import { Database, HardDrive, Mail, UserPlus, Users } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { PageHeader } from "@/components/app/page-header";
-import { StatCard } from "@/components/app/stat-card";
+import { Page } from "@/components/app/page";
 import { ActionForm } from "@/components/forms/action-form";
-import { Card, CardContent } from "@/components/ui/card";
+import { FormSection } from "@/components/forms/form-section";
+import { MetricTile } from "@/components/machines/metric-tile";
 
 export const metadata = { title: "Admin" };
 
@@ -17,29 +17,15 @@ export default function AdminPage({ data }: PageProps<"/admin">) {
     { label: t("mail"), value: data.mail === "log" ? t("mailLog") : data.mail, icon: Mail },
   ];
   return (
-    <>
-      <PageHeader title={t("title")} description={t("lead")} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label={t("users")} value={data.users} icon={Users} />
-        {services.map(({ label, value, icon: Icon }) => (
-          <Card key={label}>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                {label}
-                <Icon className="size-4" />
-              </div>
-              <p className="text-lg font-medium first-letter:uppercase">{value}</p>
-            </CardContent>
-          </Card>
+    <Page title={t("title")} description={t("lead")}>
+      <div className="grid grid-cols-2 gap-3.5 @4xl:grid-cols-4">
+        <MetricTile label={t("users")} value={String(data.users)} icon={Users} />
+        {services.map(({ label, value, icon }) => (
+          <MetricTile key={label} label={label} value={value} icon={icon} />
         ))}
       </div>
-      <Card className="mt-4 max-w-xl">
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            {t("registration.title")}
-            <UserPlus className="size-4" />
-          </div>
-          <p className="text-sm text-muted-foreground">{t("registration.text")}</p>
+      <div className="rounded-2xl border bg-card p-5 @xl:p-6">
+        <FormSection title={t("registration.title")} description={t("registration.text")} icon={UserPlus}>
           <ActionForm
             key={data.registration}
             action={setRegistration}
@@ -56,8 +42,8 @@ export default function AdminPage({ data }: PageProps<"/admin">) {
             ]}
             submit={t("registration.submit")}
           />
-        </CardContent>
-      </Card>
-    </>
+        </FormSection>
+      </div>
+    </Page>
   );
 }

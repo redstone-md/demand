@@ -3,6 +3,7 @@ import { Container, MemoryStick } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import { Page } from "@/components/app/page";
 import { FactList, type Fact } from "@/components/app/fact-list";
 import { BannerHeader } from "@/components/games/banner-header";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
@@ -37,7 +38,7 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
     })),
   ];
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-6">
+    <Page>
       <BannerHeader
         game={{ name: server.eggName, seed: server.eggId }}
         title={server.name}
@@ -65,6 +66,6 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
         </div>
       </BannerHeader>
       {children}
-    </div>
+    </Page>
   );
 }

@@ -153,7 +153,7 @@ export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, on
           </EmptyHeader>
         </Empty>
       ) : layout === "cards" ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
           {search.hits.map((hit) => (
             <CatalogCard key={hit.projectId} hit={hit} state={stateOf(hit)} {...handlers} />
           ))}
@@ -165,9 +165,9 @@ export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, on
               <TableRow>
                 <TableHead className="w-10 pl-4" />
                 <TableHead>{t("project")}</TableHead>
-                <TableHead className="hidden w-28 sm:table-cell">{t("downloads")}</TableHead>
-                <TableHead className="hidden w-40 lg:table-cell">{t("versions")}</TableHead>
-                <TableHead className="hidden w-32 md:table-cell">{t("updated")}</TableHead>
+                <TableHead className="hidden w-28 @xl:table-cell">{t("downloads")}</TableHead>
+                <TableHead className="hidden w-40 @4xl:table-cell">{t("versions")}</TableHead>
+                <TableHead className="hidden w-32 @3xl:table-cell">{t("updated")}</TableHead>
                 <TableHead className="pr-4" />
               </TableRow>
             </TableHeader>

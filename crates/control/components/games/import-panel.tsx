@@ -10,7 +10,7 @@ export function ImportPanel() {
   return (
     <BentoTile title={t("importTitle")} tone="hero">
       <p className="-mt-2 text-sm text-muted-foreground">{t("importLead")}</p>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 @xl:grid-cols-2">
         <ActionForm
           action={importEggUrl}
           fields={[{ name: "url", label: t("url"), type: "url" }]}

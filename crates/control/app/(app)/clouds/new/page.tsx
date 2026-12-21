@@ -3,7 +3,7 @@ import { ArrowLeft, KeyRound, ShieldCheck, UserPlus } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
-import { PageHeader } from "@/components/app/page-header";
+import { Page } from "@/components/app/page";
 import { StepList } from "@/components/app/step-list";
 import { ActionForm } from "@/components/forms/action-form";
 import { useOwnerFields } from "@/components/team/owners";
@@ -21,20 +21,19 @@ export default function AddCloudAccountPage({ data }: PageProps<"/clouds/new">) 
     { id: "key", icon: KeyRound, title: t("steps.key.title"), text: t("steps.key.text") },
   ];
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={t("title")}
-        description={t("lead")}
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/clouds">
-              <ArrowLeft /> {t("back")}
-            </Link>
-          </Button>
-        }
-      />
-      <div className="grid items-start gap-3.5 lg:grid-cols-5">
-        <section className="rounded-2xl border bg-card p-5 sm:p-6 lg:col-span-3">
+    <Page
+      title={t("title")}
+      description={t("lead")}
+      actions={
+        <Button asChild variant="outline">
+          <Link href="/clouds">
+            <ArrowLeft /> {t("back")}
+          </Link>
+        </Button>
+      }
+    >
+      <div className="grid items-start gap-3.5 @4xl:grid-cols-5">
+        <section className="rounded-2xl border bg-card p-5 @xl:p-6 @4xl:col-span-3">
           <ActionForm
             action={addCloudAccount}
             submit={t("submit")}
@@ -53,8 +52,8 @@ export default function AddCloudAccountPage({ data }: PageProps<"/clouds/new">) 
             ]}
           />
         </section>
-        <StepList title={t("guideTitle")} steps={steps} className="lg:col-span-2" />
+        <StepList title={t("guideTitle")} steps={steps} className="@4xl:col-span-2" />
       </div>
-    </div>
+    </Page>
   );
 }

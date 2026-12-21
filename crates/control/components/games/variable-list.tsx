@@ -8,7 +8,7 @@ export function VariableList({ variables }: { variables: EggVariable[] }) {
   return (
     <ul className="divide-y">
       {variables.map((variable) => (
-        <li key={variable.env} className="grid gap-2 py-3.5 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
+        <li key={variable.env} className="grid gap-2 py-3.5 first:pt-0 last:pb-0 @xl:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{variable.name}</span>
@@ -37,7 +37,7 @@ export function VariableList({ variables }: { variables: EggVariable[] }) {
               </p>
             )}
           </div>
-          <div className="min-w-0 sm:text-right">
+          <div className="min-w-0 @xl:text-right">
             <span className="text-xs text-muted-foreground">{t("default")}</span>
             <p className="truncate font-mono text-sm" title={variable.default}>
               {variable.default || "—"}

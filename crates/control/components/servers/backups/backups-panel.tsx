@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { RecoveryKitLink } from "@/components/storage/recovery-kit-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useServerText } from "@/lib/i18n/server-text";
 
 interface BackupsPanelProps {
   server: ServerView;
@@ -35,6 +36,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPane
   const backups = useBackups(server.id, configured, () => router.refresh());
   const [restoring, setRestoring] = useState<SnapshotView | null>(null);
   const [pending, setPending] = useState(false);
+  const serverText = useServerText();
   const [actionError, setActionError] = useState<string>();
   const phase = runLabel(server);
   const stopped = phase === "offline" || phase === "failed";
@@ -71,14 +73,14 @@ export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPane
   };
 
   return (
-    <div className="grid items-start gap-3.5 lg:grid-cols-3">
-      <BentoTile title={t("snapshots")} icon={DatabaseBackup} className="lg:col-span-2">
+    <div className="grid items-start gap-3.5 @4xl:grid-cols-3">
+      <BentoTile title={t("snapshots")} icon={DatabaseBackup} className="@4xl:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
             {backups.snapshots ? t("count", { count: backups.snapshots.length }) : t("lead")}
           </p>
           {configured && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => void backups.refresh()} disabled={backups.loading}>
                 <RefreshCw className={backups.loading ? "animate-spin motion-reduce:animate-none" : undefined} />
                 {t("refresh")}
@@ -92,7 +94,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPane
         {configured && !stopped && <p className="text-xs text-muted-foreground">{t("needsStop")}</p>}
         {latestJob && <JobStatus job={latestJob} />}
         {(backups.error || (actionError && !restoring)) && (
-          <p className="text-sm text-danger">{actionError ?? backups.error}</p>
+          <p className="text-sm text-danger">{serverText(actionError ?? backups.error ?? "")}</p>
         )}
         {list()}
       </BentoTile>
@@ -126,7 +128,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPane
         confirm={pending ? t("restoring") : t("restoreConfirm")}
         cancel={common("cancel")}
         pending={pending}
-        error={actionError}
+        error={actionError && serverText(actionError)}
         destructive
         onClose={() => setRestoring(null)}
         onConfirm={() => restoring && void act(() => backups.restore(restoring.id))}

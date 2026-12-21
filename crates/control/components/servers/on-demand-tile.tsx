@@ -28,7 +28,7 @@ export function OnDemandTile({ panel }: { panel: OnDemandPanel }) {
   const now = useNow(1_000);
   const activity = panel.activity;
   return (
-    <BentoTile title={t("title")} icon={CloudOff} className="lg:col-span-3">
+    <BentoTile title={t("title")} icon={CloudOff} className="@4xl:col-span-3">
       <p className="text-sm text-muted-foreground">
         {t(summary(panel))}
       </p>

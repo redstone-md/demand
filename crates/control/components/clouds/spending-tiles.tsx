@@ -23,7 +23,7 @@ export function SpendingTiles({ spending }: { spending: SpendingView }) {
         </h2>
         <p className="text-sm text-muted-foreground">{t("text")}</p>
       </div>
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 @4xl:grid-cols-4">
         <MetricTile label={t("week")} icon={CalendarDays} value={usd(spending.lastWeek)} detail={t("perDay", { price: usd(spending.perDay) })} />
         <MetricTile label={t("month")} icon={CalendarRange} value={usd(spending.lastMonth)} />
         <MetricTile

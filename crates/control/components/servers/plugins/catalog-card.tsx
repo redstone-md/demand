@@ -38,7 +38,7 @@ export function CatalogCard({ hit, state, ...handlers }: HitProps) {
   const locale = useLocale();
   const { badges, more } = versionBadges(hit.gameVersions);
   return (
-    <article className="flex flex-col gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40">
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40">
       <header className="flex items-start gap-3">
         <ProjectIcon title={hit.title} iconUrl={hit.iconUrl} color={hit.color} />
         <div className="min-w-0 flex-1">
@@ -63,7 +63,7 @@ export function CatalogCard({ hit, state, ...handlers }: HitProps) {
         ))}
         {more > 0 && <span className="text-xs text-muted-foreground">+{more}</span>}
       </div>
-      <footer className="mt-auto flex items-center justify-between gap-2 border-t pt-3">
+      <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
           <Download className="size-3.5" aria-hidden="true" />
           <span className="sr-only">{t("downloads")}</span>
@@ -100,8 +100,8 @@ export function CatalogRow({ hit, state, ...handlers }: HitProps) {
           </div>
         </div>
       </TableCell>
-      <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">{compactNumber(hit.downloads, locale)}</TableCell>
-      <TableCell className="hidden lg:table-cell">
+      <TableCell className="hidden text-muted-foreground tabular-nums @xl:table-cell">{compactNumber(hit.downloads, locale)}</TableCell>
+      <TableCell className="hidden @4xl:table-cell">
         <span className="flex flex-wrap gap-1">
           {badges.map((version) => (
             <Badge key={version} variant="outline" className="font-mono font-normal">
@@ -111,7 +111,7 @@ export function CatalogRow({ hit, state, ...handlers }: HitProps) {
           {more > 0 && <span className="text-xs text-muted-foreground">+{more}</span>}
         </span>
       </TableCell>
-      <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">
+      <TableCell className="hidden text-muted-foreground tabular-nums @3xl:table-cell">
         {hit.updated ? shortDate(hit.updated, locale) : "—"}
       </TableCell>
       <TableCell className="pr-4 text-right">
@@ -159,7 +159,7 @@ function HitAction({ hit, state, onInstall, onDetails }: HitProps) {
   );
   if (!hit.compatible && state.gameVersion) {
     return (
-      <span className="flex items-center gap-2">
+      <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
         <ToneBadge tone="warn">
           <TriangleAlert /> {t("notFor", { version: state.gameVersion })}
         </ToneBadge>
@@ -168,7 +168,7 @@ function HitAction({ hit, state, onInstall, onDetails }: HitProps) {
     );
   }
   return (
-    <span className="flex items-center gap-2">
+    <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
       {details}
       <Button size="sm" onClick={() => onInstall(hit)}>
         {t("install")}
