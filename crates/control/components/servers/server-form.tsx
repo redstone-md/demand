@@ -1,5 +1,4 @@
 import {
-  createServer,
   updateServer,
   updateServerVariables,
   type EggForm,
@@ -15,9 +14,10 @@ import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
+import type { Field } from "@/components/forms/use-action-form";
 import { LockedVariables } from "@/components/servers/locked-variables";
 
-interface FormProps {
+export interface ServerFormProps {
   egg: EggForm;
   memory: MemoryLimits;
   ports: PortLimits;
@@ -28,17 +28,17 @@ interface FormProps {
   server?: ServerView;
 }
 
-/** The machine field's value: a machine id, `auto` for the cheapest cloud, or empty. A new server goes to
- * the only machine there is, the common self-hosted case, or to the cloud when there is no machine. */
-function placement({ machines, cloud, server }: FormProps): string {
+/** The machine field's value: a machine id, `auto`, or empty. A new server is placed automatically where that is
+ * set up, else on the first machine that is online. */
+export function placement({ machines, cloud, server }: ServerFormProps): string {
   if (server) return server.autoPlaced ? "auto" : (server.machineId ?? "");
-  if (machines.length === 1) return machines[0].id;
-  return machines.length === 0 && cloud ? "auto" : "";
+  if (cloud) return "auto";
+  return (machines.find((machine) => machine.online) ?? machines[0])?.id ?? "";
 }
 
 type Translate = ReturnType<typeof useTranslations<"servers">>;
 
-function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
+export function generalGroups(t: Translate, props: ServerFormProps): FieldGroup[] {
   const { egg, memory, ports, idle, machines, cloud, server } = props;
   const choose = egg.images.length > 1;
   const groups: FieldGroup[] = [
@@ -86,7 +86,7 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
         {
           name: "memory",
           label: t("form.memory"),
-          type: "number",
+          type: "memory",
           min: memory.min,
           max: memory.max,
           hint: t("form.memoryHint", { min: memory.min, max: memory.max }),
@@ -106,12 +106,12 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
           label: t("form.machine"),
           required: false,
           options: [
-            { value: "", label: t("form.noMachine") },
-            ...(cloud || server?.autoPlaced ? [{ value: "auto", label: t("form.autoCloud") }] : []),
+            ...(cloud || server?.autoPlaced ? [{ value: "auto", label: t("form.autoCloud"), hint: t("form.autoHint") }] : []),
             ...machines.map((machine) => ({
               value: machine.id,
               label: machine.online ? machine.name : t("form.offline", { name: machine.name }),
             })),
+            { value: "", label: t("form.noMachine") },
           ],
           defaultValue: placement(props),
         },
@@ -166,9 +166,22 @@ function generalGroups(t: Translate, props: FormProps): FieldGroup[] {
   return egg.countsPlayers ? groups : groups.filter((group) => group.id !== "sleep");
 }
 
+/** The variables of the game its owner may change. */
+export function gameFields(egg: EggForm): Field[] {
+  return egg.variables
+    .filter((variable) => variable.editable)
+    .map((variable) => ({
+      name: variable.field,
+      label: variable.name,
+      hint: variable.description || undefined,
+      defaultValue: variable.value,
+      required: variable.required,
+    }));
+}
+
 function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {
-  const editable = egg.variables.filter((variable) => variable.editable);
-  if (editable.length === 0) return [];
+  const fields = gameFields(egg);
+  if (fields.length === 0) return [];
   return [
     {
       id: "game",
@@ -176,43 +189,16 @@ function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {
       description: t("sections.game.text"),
       icon: Gamepad2,
       columns: 2,
-      fields: editable.map((variable) => ({
-        name: variable.field,
-        label: variable.name,
-        hint: variable.description || undefined,
-        defaultValue: variable.value,
-        required: variable.required,
-      })),
+      fields,
     },
   ];
 }
 
 /** The image travels as a hidden field when the egg offers only one. */
-const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.images[0]?.reference ?? ""));
-
-/** Groups most people leave as they are; a new server's form keeps them closed. */
-const ADVANCED = new Set(["placement", "sleep", "game"]);
-const folded = (groups: FieldGroup[]) => groups.map((group) => ({ ...group, advanced: ADVANCED.has(group.id) }));
-
-/** Every setting of a new server, by category, in one form. `owner` is the account it goes to. */
-export function NewServerForm(props: Omit<FormProps, "server"> & { owner: string }) {
-  const { egg } = props;
-  const t = useTranslations("servers");
-  return (
-    <ActionForm
-      action={createServer}
-      groups={folded([...generalGroups(t, props), ...gameGroup(t, egg)])}
-      hidden={{ egg: egg.id, image: fixedImage(egg), owner: props.owner }}
-      submit={t("form.create")}
-    >
-      {props.cloud && <CloudQuote plan={props.cloud} memory={String(props.memory.default)} machine={placement(props)} />}
-      <LockedVariables variables={egg.variables.filter((variable) => !variable.editable)} />
-    </ActionForm>
-  );
-}
+export const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.images[0]?.reference ?? ""));
 
 /** Name, image, memory and placement of an existing server. */
-export function GeneralSettingsForm(props: Required<FormProps>) {
+export function GeneralSettingsForm(props: Required<ServerFormProps>) {
   const { egg, server } = props;
   const t = useTranslations("servers");
   return (

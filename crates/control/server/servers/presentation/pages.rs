@@ -22,9 +22,12 @@ use crate::servers::Servers;
 use crate::servers::application::{
     DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT,
 };
+use crate::servers::domain::PublicAddress;
 use crate::storage::Storage;
 
 const PER_PAGE: u64 = 24;
+/// The picker is a shelf filtered by genre in the browser, so one page holds a whole usual catalogue.
+const EGGS_PER_PAGE: u64 = 60;
 const MAX_PAGE: u64 = 1_000_000;
 
 /// Memory bounds the forms show; the server checks them again.
@@ -177,11 +180,11 @@ async fn pick(ctx: Ctx) -> Result<EggPickerPage> {
     let query = filter.q.unwrap_or_default();
     let catalog = &ctx.state::<Games>().catalog;
     let mut page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
-    let mut result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
-    let pages = result.total.div_ceil(PER_PAGE).max(1);
+    let mut result = catalog.list(&query, (page - 1) * EGGS_PER_PAGE, EGGS_PER_PAGE).await?;
+    let pages = result.total.div_ceil(EGGS_PER_PAGE).max(1);
     if page > pages {
         page = pages;
-        result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
+        result = catalog.list(&query, (page - 1) * EGGS_PER_PAGE, EGGS_PER_PAGE).await?;
     }
     Ok(EggPickerPage { viewer: current_user(&ctx)?, eggs: result.eggs, query, page, pages })
 }
@@ -248,8 +251,11 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         machine,
         activity: ondemand.activity(&server.id),
     };
-    let domain = if settings { domain_panel(ctx, &server).await } else { None };
-    let server = ServerView::new(server, run, players, art).for_viewer(owner, capabilities);
+    let domain = domain_panel(ctx, &server).await;
+    let named = domain.as_ref().and_then(|panel| panel.connect.clone());
+    let address = named.or_else(|| bridge.address.as_ref().and_then(PublicAddress::joined));
+    let domain = domain.filter(|_| settings);
+    let server = ServerView::new(server, run, players, art).for_viewer(owner, capabilities).at(address);
     let viewer = actor.user;
     Ok(ServerDetailPage {
         viewer,

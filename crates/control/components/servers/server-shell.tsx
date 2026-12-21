@@ -7,6 +7,7 @@ import { BannerHeader } from "@/components/games/banner-header";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
 import { ArtButton } from "@/components/servers/art/art-button";
 import { formatMemory } from "@/components/servers/memory";
+import { ConnectBar } from "@/components/servers/overview/connect-bar";
 import { PowerButtons } from "@/components/servers/power-buttons";
 import { isTransitional, RunBadge, runLabel } from "@/components/servers/run-badge";
 import { ServerTabs, type ServerTab } from "@/components/servers/server-tabs";
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 const BUSY_REFRESH_SECONDS = 3;
 
 /** Tabs whose content sizes itself to the space left and scrolls inside, instead of scrolling as a whole. */
-const FIXED: ReadonlySet<ServerTab> = new Set(["console", "files"]);
+const FIXED: ReadonlySet<ServerTab> = new Set(["overview", "console", "files"]);
 
 interface ServerShellProps {
   server: ServerView;
@@ -52,6 +53,7 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
         }
         actions={<PowerButtons server={server} />}
         corner={overview && editable ? <ArtButton server={server} /> : undefined}
+        below={overview ? <ConnectBar server={server} /> : undefined}
       >
         <ServerTabs
           id={server.id}

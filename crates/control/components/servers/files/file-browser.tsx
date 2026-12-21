@@ -20,6 +20,7 @@ import { FileTable } from "@/components/servers/files/file-table";
 import { actionMessage, joinPath } from "@/components/servers/files/paths";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { useServerText } from "@/lib/i18n/server-text";
 import { cn } from "@/lib/utils";
 
 interface FileBrowserProps {
@@ -32,6 +33,7 @@ interface FileBrowserProps {
 /** The server's files: one folder at a time, with upload, new folder, rename, delete and a text editor. */
 export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowserProps) {
   const t = useTranslations("servers.files");
+  const serverText = useServerText();
   const [opened, setOpened] = useState<{ path: string; content: string } | null>(null);
   const [notice, setNotice] = useState<string>();
   const [creating, setCreating] = useState(false);
@@ -120,7 +122,7 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
                 <FolderX />
               </EmptyMedia>
               <EmptyTitle>{t("unavailable")}</EmptyTitle>
-              <EmptyDescription>{folder.error}</EmptyDescription>
+              <EmptyDescription>{serverText(folder.error ?? "")}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : folder.entries.length === 0 ? (

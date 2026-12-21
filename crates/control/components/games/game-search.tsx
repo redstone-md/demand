@@ -20,7 +20,7 @@ export function GameSearch({ query, path, label }: { query: string; path: string
     }, PAUSE_MS);
   };
   return (
-    <form method="get" role="search" className="relative w-full @xl:w-64">
+    <form method="get" role="search" className="relative w-full @xl:w-80">
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       <Input
         type="search"

@@ -16,13 +16,15 @@ interface BannerHeaderProps {
   size?: "bar" | "hero";
   /** A control in the corner of the artwork, such as the button that changes it. */
   corner?: ReactNode;
+  /** One more line under the subtitle, such as the address of a server. */
+  below?: ReactNode;
   /** Summary, facts or tabs under the title row. */
   children?: ReactNode;
 }
 
 /** A page header in a game's colours: the artwork behind the icon, title and buttons, and whatever follows below. */
 export function BannerHeader(props: BannerHeaderProps) {
-  const { game, title, subtitle, badges, actions, size = "hero", corner, children } = props;
+  const { game, title, subtitle, badges, actions, size = "hero", corner, below, children } = props;
   const hero = size === "hero";
   return (
     <header data-reveal="frame" className="shrink-0 overflow-hidden rounded-2xl border bg-card">
@@ -48,6 +50,7 @@ export function BannerHeader(props: BannerHeaderProps) {
               {badges}
             </div>
             {subtitle && <div className="truncate text-sm text-foreground/75">{subtitle}</div>}
+            {below && <div className="pt-2">{below}</div>}
           </div>
           {actions && <div className="flex flex-wrap gap-2 @max-xl:w-full">{actions}</div>}
         </div>

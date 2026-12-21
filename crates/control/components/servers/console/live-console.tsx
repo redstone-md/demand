@@ -1,4 +1,4 @@
-import { sendConsole, type EggForm, type MachineChoice, type ServerView } from "@volt/api";
+import { sendConsole, type EggForm, type ServerView } from "@volt/api";
 import { useCallback, useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "use-intl";
 import { useAction } from "volt-rs/actions";
@@ -20,11 +20,10 @@ const VERSION_VARIABLE = /VERSION|BUILD/i;
 interface LiveConsoleProps {
   server: ServerView;
   egg: EggForm | null | undefined;
-  machines: MachineChoice[];
 }
 
 /** A server's console: the polled log with filter and download, the command field, and a rail of facts. */
-export function LiveConsole({ server, egg, machines }: LiveConsoleProps) {
+export function LiveConsole({ server, egg }: LiveConsoleProps) {
   const t = useTranslations("servers.console");
   const feed = useConsoleFeed(server.id, server.run);
   const { buffer } = feed;
@@ -62,8 +61,6 @@ export function LiveConsole({ server, egg, machines }: LiveConsoleProps) {
     saveText(`${server.name.replace(/[\\/:*?"<>|]+/g, "_")}-console.log`, `${text}\n`);
   }, [buffer, describe, server.name]);
 
-  const machine = machines.find((choice) => choice.id === server.machineId);
-  const address = server.machineId ? `${machine?.name ?? server.machineId}:${server.port}` : null;
   const gameVersion = egg?.variables.find((v) => VERSION_VARIABLE.test(v.field) && v.value)?.value ?? null;
 
   const empty =
@@ -123,7 +120,7 @@ export function LiveConsole({ server, egg, machines }: LiveConsoleProps) {
         />
       </section>
       <ConsoleRail
-        address={address}
+        address={server.address ?? null}
         version={gameVersion}
         status={label}
         roster={roster}

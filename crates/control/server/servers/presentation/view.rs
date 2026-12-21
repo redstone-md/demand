@@ -26,6 +26,9 @@ pub struct ServerView {
     /// Placed in the owner's cheapest cloud; the machine is created at the first start.
     pub auto_placed: bool,
     pub port: u16,
+    /// What players type to join: the server's name, else its bridge or machine with the port. `None` while
+    /// that is unknown, and in lists, which do not look it up.
+    pub address: Option<String>,
     /// Minutes without players before the server stops by itself; 0 never.
     pub idle_after: u32,
     /// The owner's choice for an idle stop; `None` takes the default.
@@ -119,6 +122,11 @@ impl ServerView {
         Self { owner, capabilities, ..self }
     }
 
+    /// Adds what players type to join.
+    pub fn at(self, address: Option<String>) -> Self {
+        Self { address, ..self }
+    }
+
     pub fn new(server: Server, run: Option<ServerRun>, players: Option<PlayersView>, art: ArtView) -> Self {
         let content = Software::detect(&server.egg_name).map(Software::kind);
         Self {
@@ -132,6 +140,7 @@ impl ServerView {
             machine_id: server.machine_id,
             auto_placed: server.auto_placed,
             port: server.port,
+            address: None,
             idle_after: server.idle_after,
             idle_policy: server.idle_policy,
             eula_accepted: server.eula_accepted,

@@ -204,6 +204,7 @@ export const en = {
     },
   },
   common: {
+    steps: { label: "Steps", back: "Back", next: "Next" },
     page: "Page {page} of {pages}",
     previous: "Previous",
     next: "Next",

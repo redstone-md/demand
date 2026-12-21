@@ -16,6 +16,15 @@ pub struct PublicAddress {
     pub bridged: bool,
 }
 
+impl PublicAddress {
+    /// `host:port`, with brackets around an IPv6 address; `None` while the host is not known.
+    pub fn joined(&self) -> Option<String> {
+        let host = self.host.as_deref()?;
+        let port = self.port;
+        Some(if host.contains(':') && !host.starts_with('[') { format!("[{host}]:{port}") } else { format!("{host}:{port}") })
+    }
+}
+
 /// What the servers module needs to know about bridges, implemented by the bridges module.
 #[async_trait]
 pub trait BridgeDirectory: Send + Sync {

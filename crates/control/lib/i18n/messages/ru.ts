@@ -206,6 +206,7 @@ export const ru: Messages = {
     },
   },
   common: {
+    steps: { label: "Шаги", back: "Назад", next: "Дальше" },
     page: "Страница {page} из {pages}",
     previous: "Назад",
     next: "Вперёд",

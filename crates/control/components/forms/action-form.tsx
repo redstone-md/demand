@@ -1,11 +1,11 @@
 import type { LucideIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { useActionState, type Action } from "volt-rs/actions";
+import type { ReactNode } from "react";
+import type { Action } from "volt-rs/actions";
 
-import { FormField, type FieldProps } from "@/components/forms/form-field";
 import { FormSection } from "@/components/forms/form-section";
+import { HiddenInputs } from "@/components/forms/hidden-inputs";
+import { useActionForm, type Field } from "@/components/forms/use-action-form";
 import { Button } from "@/components/ui/button";
-import { useServerText } from "@/lib/i18n/server-text";
 import { cn } from "@/lib/utils";
 
 /** A category of fields, shown as a titled section with its fields in a grid. */
@@ -14,17 +14,15 @@ export interface FieldGroup {
   title: string;
   description?: string;
   icon?: LucideIcon;
-  fields: Omit<FieldProps, "error">[];
+  fields: Field[];
   /** Two columns where the section is wide enough; one column otherwise. */
   columns?: 1 | 2;
-  /** Starts closed: settings with defaults that suit most people. */
-  advanced?: boolean;
 }
 
 interface ActionFormProps<Input, Output> {
   /** A Rust action; it may redirect on success or return a `{ message }` notice. */
   action: Action<Input, Output>;
-  fields?: Omit<FieldProps, "error">[];
+  fields?: Field[];
   /** Sections of fields, for longer forms; rendered before `fields` and `children`. */
   groups?: FieldGroup[];
   submit: string;
@@ -61,71 +59,22 @@ export function ActionForm<Input, Output>({
   children,
   result,
 }: ActionFormProps<Input, Output>) {
-  const [state, dispatch, pending, error] = useActionState(action, null);
-  const text = useServerText();
-  // React resets a form after its action; keeping what was typed lets a failed submit be corrected in place.
-  const [typed, setTyped] = useState<Record<string, string>>({});
-  const formAction = (formData: FormData) => {
-    const values: Record<string, string> = {};
-    formData.forEach((value, name) => {
-      if (typeof value === "string") values[name] = value;
-    });
-    setTyped(values);
-    // Every volt action also takes FormData, which is what a form submits.
-    (dispatch as (formData: FormData) => void)(formData);
-  };
-  const notice = (state as { message?: string } | null)?.message;
-  // A select keeps its first default after React resets the form, so it is remounted with the typed value.
-  const field = (props: Omit<FieldProps, "error">) => (
-    <FormField
-      key={props.options ? `${props.name}:${typed[props.name] ?? ""}` : props.name}
-      {...props}
-      defaultValue={props.type === "password" || props.type === "file" ? undefined : (typed[props.name] ?? props.defaultValue)}
-      error={error}
-    />
-  );
+  const shown = [...fields, ...groups.flatMap((group) => group.fields)].map((props) => props.name);
+  const { state, error, pending, formAction, field, status } = useActionForm(action, shown);
   const grouped = groups.length > 0;
-  const shown = new Set([...fields, ...groups.flatMap((group) => group.fields)].map((props) => props.name));
-  // Errors of fields this form does not render, such as an image the egg no longer offers, go above the button.
-  const unplaced = Object.entries(error?.fieldErrors ?? {})
-    .filter(([name]) => !shown.has(name))
-    .flatMap(([, messages]) => messages);
   const button = (
     <Button type="submit" variant={variant} disabled={pending} className={block ? "w-full" : "justify-self-start"}>
       {submit}
     </Button>
   );
-  const status = (
-    <>
-      {error && !error.fieldErrors && (
-        <p role="alert" className="text-sm text-danger">
-          {text(error.message)}
-        </p>
-      )}
-      {unplaced.map((message) => (
-        <p key={message} role="alert" className="text-sm text-danger">
-          {text(message)}
-        </p>
-      ))}
-      {notice && !error && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {text(notice)}
-        </p>
-      )}
-    </>
-  );
   return (
     <form action={formAction} className={cn("grid gap-4", className)}>
-      {Object.entries(hidden).map(([name, value]) =>
-        value === undefined ? null : <input key={name} type="hidden" name={name} value={value} />,
-      )}
+      <HiddenInputs values={hidden} />
       {grouped && (
         <div>
-          {groups.map((group) => (
-            <FormSection key={group.id} title={group.title} description={group.description} icon={group.icon} advanced={group.advanced}>
-              <div className={cn("grid items-start gap-4", group.columns === 2 && "@md:grid-cols-2")}>
-                {group.fields.map(field)}
-              </div>
+          {groups.map(({ id, columns: count, fields: own, ...section }) => (
+            <FormSection key={id} {...section}>
+              <div className={cn("grid items-start gap-x-4 gap-y-5", count === 2 && "@md:grid-cols-2")}>{own.map(field)}</div>
             </FormSection>
           ))}
         </div>
