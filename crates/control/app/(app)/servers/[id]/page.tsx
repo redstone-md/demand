@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
 import { ValueGrid } from "@/components/app/value-grid";
+import { LibraryTile } from "@/components/libraries/library-tile";
 import { OnDemandTile } from "@/components/servers/on-demand-tile";
 import { joined } from "@/components/servers/bridge-form";
 import { PowerTile } from "@/components/servers/power-tile";
@@ -29,7 +30,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
   return (
     <ServerShell server={server} egg={egg} tab="overview">
       <div className="grid items-start gap-3.5 @4xl:grid-cols-3">
-        <PowerTile server={server} machines={data.machines} connect={data.domain?.connect ?? (data.bridge.address ? joined(data.bridge.address) : null)} />
+        <PowerTile server={server} machines={data.machines} connect={data.domain?.connect ?? (data.bridge.address ? joined(data.bridge.address) : null)} swapping={data.library?.swap != null} />
         <BentoTile title={t("details")} icon={Info}>
           <dl className="grid gap-2.5 text-sm">
             {details.map(([label, value]) => (
@@ -48,6 +49,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
             </div>
           </dl>
         </BentoTile>
+        {data.library && <LibraryTile server={server} library={data.library} />}
         <OnDemandTile panel={data.onDemand} />
         <BentoTile
           title={t("gameTitle")}

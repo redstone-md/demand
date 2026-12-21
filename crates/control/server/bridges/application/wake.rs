@@ -8,8 +8,9 @@ use voltrs::{Result, log};
 use super::BridgeService;
 use crate::app::now_ms;
 use crate::bridges::domain::{Knock, bridge_state, knock};
+use crate::libraries::Libraries;
+use crate::libraries::application::{Launch, Started, Starter};
 use crate::lifecycle::Lifecycle;
-use crate::machines::domain::ConsoleEvent;
 use crate::storage::Storage;
 
 /// Who the console names for a start a bridge asked for.
@@ -53,14 +54,17 @@ impl BridgeService {
         if !self.limiter.allow(server_id, now_ms()) {
             return Ok(());
         }
-        if action == Knock::CreateMachine {
-            self.app()?.state::<Lifecycle>().ondemand.wake(&server, ACTOR).await?;
-            log::info(&format!("server {server_id}: a player on its bridge started its machine's creation"));
-        } else {
-            let egg = self.games()?.catalog.egg(&server.egg_id).await?;
-            servers.start(&server, egg.as_ref(), &machines).await?;
-            servers.note(&server, &machines, ConsoleEvent::Start, ACTOR);
-            log::info(&format!("server {server_id} woken by a player on its bridge"));
+        // The owner set the bridge up, so a knock makes room in the server's library as they would.
+        let by = Starter { name: ACTOR.into(), actor: None };
+        match self.app()?.state::<Libraries>().service.start(&server, by).await? {
+            Started::Now(Launch::Started) => log::info(&format!("server {server_id} woken by a player on its bridge")),
+            Started::Now(Launch::Waking) => {
+                log::info(&format!("server {server_id}: a player on its bridge started its machine's creation"));
+            }
+            Started::AfterStopping(others) => log::info(&format!(
+                "server {server_id} woken by a player on its bridge, once {} stopped",
+                others.join(", ")
+            )),
         }
         self.push_bridges(machine_id).await;
         Ok(())

@@ -11,6 +11,7 @@ the scheduler and the job queue.
 | Waking and sleeping cloud machines | `clouds/application/waker.rs` | done: a start wakes the VM, the last stop puts it to sleep (`warm`) |
 | Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for eggs with a player query, see below |
 | On demand: release on idle, wake on connect or Start | `lifecycle/application/ondemand` | done, see [On demand](#on-demand) |
+| Swap in a library | `libraries` | done, see [servers.md](servers.md#admission-on-start) |
 | Durable reconciler, job queue, scheduler | — | planned; the on-demand steps run as in-memory tasks |
 
 The phases the UI shows today are the agent's: `Offline`, `Installing`,
@@ -91,7 +92,7 @@ The scheduler decides where and whether a server starts:
 | `max_session`, schedule window end | no | yes |
 | Budget limit reached | no | yes, all servers of the budget |
 | Spot preemption notice | no | yes, save and snapshot first |
-| Swap in a library | yes | yes, the idle server |
+| Swap in a library | yes | yes, the idle server (done) |
 
 ## Sleep on idle
 

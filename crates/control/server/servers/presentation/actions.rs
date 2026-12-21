@@ -11,10 +11,12 @@ use super::access::{audit, server_for};
 use crate::access::domain::Capability;
 use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
+use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::games::Games;
-use crate::lifecycle::Lifecycle;
+use crate::libraries::Libraries;
+use crate::libraries::application::{Launch, Started, Starter};
+use crate::libraries::presentation::view::visible_names;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
@@ -146,6 +148,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
             )]));
         }
     }
+    ctx.state::<Libraries>().service.check_move(&server, &draft.machine).await?;
     let machines = &ctx.state::<Machines>().service;
     let previous_host = server.machine_id.clone();
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
@@ -172,6 +175,9 @@ async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
     if let Err(error) = ctx.state::<Bridges>().service.forget(&server.id, server.machine_id.as_deref()).await {
         voltrs::log::warn(&format!("server {}: bridge kept: {}", server.id, error.message()));
     }
+    if let Err(error) = ctx.state::<Libraries>().service.forget_server(&server.id).await {
+        voltrs::log::warn(&format!("server {}: library entry kept: {}", server.id, error.message()));
+    }
     if let Some(storage) = &ctx.state::<Storage>().service {
         // The server is already gone, so the delete stands; a row left behind is logged for the operator.
         if let Err(error) = storage.forget_server(&server.id).await {
@@ -185,32 +191,30 @@ async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
 
 #[action(guard = signed_in)]
 async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
-    let (server, egg) = editable(&ctx, &input.id, Capability::ServerPower).await?;
+    let server = server_for(&ctx, &input.id, Capability::ServerPower).await?;
     let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
-    let viewer = current_user(&ctx)?;
+    let libraries = &ctx.state::<Libraries>().service;
+    let actor = current_actor(&ctx)?;
+    let viewer = actor.user.clone();
     let (message, event) = match input.action {
         Power::Start => {
-            if ctx.state::<Storage>().service.as_ref().is_some_and(|storage| storage.busy(&server.id)) {
-                return Err(Error::conflict("A backup or restore of this server is running; start it when it ends."));
-            }
-            ctx.state::<Lifecycle>().ondemand.not_releasing(&server.id)?;
             if service.needs_placement(&server, machines).await? {
                 // The machine is billed to the owner's clouds, so only they, or someone managing those clouds,
                 // create it from here.
-                if !current_actor(&ctx)?.can(&server.owner_id, Capability::CloudsManage, None) {
+                if !actor.can(&server.owner_id, Capability::CloudsManage, None) {
                     return Err(Error::forbidden(
                         "Only the owner, or someone managing their clouds, can create the machine of this server.",
                     ));
                 }
-                ctx.state::<Lifecycle>().ondemand.wake(&server, &viewer.name).await?;
-                ctx.revalidate_path(&format!("/servers/{}", server.id));
-                return Ok(Notice {
-                    message: "Creating the machine; the server starts once its backup is restored.".into(),
-                });
             }
-            service.start(&server, egg.as_ref(), machines).await?;
-            ("Starting.", ConsoleEvent::Start)
+            let started = libraries.start(&server, Starter { name: viewer.name, actor: Some(actor) }).await?;
+            ctx.revalidate_path(&format!("/servers/{}", server.id));
+            return Ok(Notice { message: started_message(&ctx, &server, started).await? });
+        }
+        Power::Stop | Power::Kill if libraries.cancel(&server.id) => {
+            ctx.revalidate_path(&format!("/servers/{}", server.id));
+            return Ok(Notice { message: "The start was called off.".into() });
         }
         Power::Stop => {
             service.stop(&server, false, machines).await?;
@@ -224,6 +228,22 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     service.note(&server, machines, event, &viewer.name);
     ctx.revalidate_path(&format!("/servers/{}", server.id));
     Ok(Notice { message: message.into() })
+}
+
+/// What the person who pressed Start reads: at once, on a new machine, or after others stop.
+async fn started_message(ctx: &Ctx, server: &Server, started: Started) -> Result<String> {
+    let leaving = match started {
+        Started::Now(Launch::Started) => return Ok("Starting.".into()),
+        Started::Now(Launch::Waking) => {
+            return Ok("Creating the machine; the server starts once its backup is restored.".into());
+        }
+        Started::AfterStopping(leaving) => leaving,
+    };
+    let names = visible_names(ctx, &leaving).await?;
+    Ok(match names.is_empty() {
+        true => format!("Stopping another server, then starting {}.", server.name),
+        false => format!("Stopping {}, then starting {}.", names.join(", "), server.name),
+    })
 }
 
 async fn has_backup_target(ctx: &Ctx, server_id: &str) -> Result<bool> {

@@ -103,7 +103,7 @@ export function FormField({
             required={required}
             disabled={disabled}
             aria-describedby={describedBy}
-            className="size-4 accent-primary"
+            className="size-4 shrink-0 accent-primary"
           />
           <Label htmlFor={id}>{label}</Label>
         </div>

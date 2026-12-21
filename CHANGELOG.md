@@ -15,6 +15,11 @@ and [Semantic Versioning](https://semver.org/).
   `list_pages` and `read_page` return the data of any page, with the rights of
   the account whose token or session signs the request. `docs/api.md` covers
   it, the HTTP API behind it and client setup.
+- Libraries: a group of servers of which only a set number runs at a time.
+  Starting a server in a full library stops an empty one first, then starts;
+  with players on every running server the start is refused and names them. It
+  applies to the Start button, the API and players waking a server through a
+  bridge. See [servers.md](docs/domains/servers.md#library).
 
 ### Changed
 
@@ -25,6 +30,7 @@ and [Semantic Versioning](https://semver.org/).
   themselves by the space beside the sidebar, not by the window.
 - Storage lists targets across the full width with the add forms below; on
   Clouds the credits of an account open on click. Form fields have a visible border.
+- A refused start, stop or kill says why beside the buttons.
 - On phones the open server tab scrolls into view, the console bar and the user
   list fit the screen, and buttons with long labels wrap.
 

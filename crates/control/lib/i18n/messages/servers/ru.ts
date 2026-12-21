@@ -13,7 +13,7 @@ export const serversRu: typeof serversEn = {
     noMachine: "Нет машины",
     machineOffline: "Машина не в сети",
     offline: "Остановлен",
-    waking: "Будим машину",
+    waking: "Просыпается",
     installing: "Установка",
     starting: "Запускается",
     online: "Работает",

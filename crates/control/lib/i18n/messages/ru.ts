@@ -4,6 +4,7 @@ import { errorsRu } from "./errors/ru";
 import { settingsRu } from "./settings/ru";
 import { cloudsRu } from "./clouds/ru";
 import { domainsRu } from "./domains/ru";
+import { librariesRu } from "./libraries/ru";
 import { machinesRu } from "./machines/ru";
 import { propertiesRu } from "./properties/ru";
 import { pluginsRu } from "./plugins/ru";
@@ -57,6 +58,7 @@ export const ru: Messages = {
     server: "Сервер",
     machine: "Машина",
     gameItem: "Игра",
+    library: "Библиотека",
   },
   landing: {
     badge: "Open source · у себя или в облаке",
@@ -137,12 +139,7 @@ export const ru: Messages = {
   servers: serversRu,
   properties: propertiesRu,
   plugins: pluginsRu,
-  libraries: {
-    title: "Библиотеки",
-    lead: "Группы серверов на одной машине, из которых одновременно работает не больше заданного числа.",
-    emptyTitle: "Библиотек пока нет",
-    emptyText: "Держите несколько игр на машине, рассчитанной на одну; запуск другой игры меняет их местами.",
-  },
+  libraries: librariesRu,
   machines: machinesRu,
   clouds: cloudsRu,
   storage: storageRu,

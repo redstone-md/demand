@@ -76,6 +76,11 @@ impl ServerService {
         self.servers.update(&released, SettingsPart::General).await
     }
 
+    /// Every server placed on the machine.
+    pub async fn placed_on(&self, machine_id: &str) -> Result<Vec<Server>> {
+        self.servers.on_machine(machine_id).await
+    }
+
     /// The owner's own machines offered to automatic placement that are online and have the server's port
     /// free, with how much memory each has left.
     pub async fn own_candidates(&self, server: &Server, machines: &MachineService) -> Result<Vec<OwnMachine>> {
