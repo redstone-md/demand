@@ -18,6 +18,7 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Team page: a new invite link no longer stretches the invite tile past the page edge.
 - `panel.sh --with-agent` tells you to enrol the local agent through the
   panel's public name instead of `127.0.0.1`. Through the loopback the gateway
   saw the agent at Docker's bridge address and showed players `172.18.0.1` as

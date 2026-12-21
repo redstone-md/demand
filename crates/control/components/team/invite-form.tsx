@@ -46,7 +46,7 @@ export function InviteForm({ owner, servers, canGrantOwnership }: InviteFormProp
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-5">
+    <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <div className="grid gap-2">
         <Label htmlFor="invite-email">{t("invite.email")}</Label>
         <Input
