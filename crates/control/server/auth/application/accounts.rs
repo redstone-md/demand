@@ -150,6 +150,7 @@ impl AccountService {
         self.repos.sessions.revoke_all(user_id, None).await?;
         self.repos.accounts.delete_for_user(user_id).await?;
         self.repos.tokens.delete_for_user(user_id).await?;
+        self.repos.api_tokens.delete_for_user(user_id).await?;
         self.repos.users.delete(user_id).await
     }
 

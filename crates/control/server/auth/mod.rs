@@ -11,7 +11,7 @@ use std::sync::Arc;
 use voltrs::App;
 
 use crate::app::{Module, Services};
-use application::{AccountService, OAuthLinker, RecoveryService, SessionService};
+use application::{AccountService, ApiTokenService, OAuthLinker, RecoveryService, SessionService};
 use infrastructure::Repositories;
 use oauth::OAuthProviders;
 
@@ -19,6 +19,7 @@ use oauth::OAuthProviders;
 pub struct Auth {
     pub accounts: Arc<AccountService>,
     pub sessions: SessionService,
+    pub api_tokens: ApiTokenService,
     pub recovery: Arc<RecoveryService>,
     pub linker: OAuthLinker,
     pub providers: OAuthProviders,
@@ -52,6 +53,7 @@ impl Module for AuthModule {
         let accounts = Arc::new(AccountService::new(repos.clone(), recovery.clone()));
         app.state(Auth {
             sessions: SessionService::new(repos.clone()),
+            api_tokens: ApiTokenService::new(repos.clone()),
             linker: OAuthLinker::new(repos, accounts.clone()),
             accounts,
             recovery,

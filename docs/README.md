@@ -10,6 +10,7 @@
 | [architecture.md](architecture.md) | components, repository layout, communication, resource budget |
 | [editions.md](editions.md) | self-hosted and SaaS: what each includes |
 | [deployment.md](deployment.md) | one-line panel and agent installs, Docker Compose, Unraid, upgrades, backups, releasing |
+| [api.md](api.md) | API tokens, the HTTP API and the MCP endpoint for AI agents |
 | [roadmap.md](roadmap.md) | delivery phases |
 | [domains/games.md](domains/games.md) | eggs, overlays, player queries, voice servers |
 | [domains/servers.md](domains/servers.md) | servers, libraries, sizing, swap |

@@ -14,6 +14,7 @@ mod games;
 mod lifecycle;
 mod machines;
 mod mail;
+mod mcp;
 mod modules;
 mod plugins;
 mod servers;

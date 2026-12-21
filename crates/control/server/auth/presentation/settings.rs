@@ -1,12 +1,13 @@
-//! The account settings page: profile, password, linked providers, devices and account removal.
+//! The account settings page: profile, password, linked providers, devices, API tokens and account removal.
+//! Everything but the profile needs a browser session: an API token cannot change how its owner signs in.
 
 use voltrs::prelude::*;
 
 use super::SessionCookie;
-use super::guards::{current_session, current_user, signed_in};
+use super::guards::{browser_session, current_session, current_user, signed_in};
 use crate::access::Access;
 use crate::auth::Auth;
-use crate::auth::domain::{LinkedAccount, Session, User};
+use crate::auth::domain::{ApiToken, LinkedAccount, Session, User};
 use crate::auth::oauth::ProviderInfo;
 
 #[model]
@@ -17,6 +18,7 @@ struct SettingsPage {
     linked: Vec<LinkedAccount>,
     sessions: Vec<Session>,
     current_session: String,
+    tokens: Vec<ApiToken>,
 }
 
 #[model]
@@ -47,7 +49,7 @@ pub struct DeleteAccount {
     pub confirm: String,
 }
 
-#[loader("/settings", guard = signed_in)]
+#[loader("/settings", guard = browser_session)]
 async fn settings(ctx: Ctx) -> Result<SettingsPage> {
     let (viewer, session) = (current_user(&ctx)?, current_session(&ctx)?);
     let auth = ctx.state::<Auth>();
@@ -57,6 +59,7 @@ async fn settings(ctx: Ctx) -> Result<SettingsPage> {
         linked: auth.linker.linked(&viewer).await?,
         sessions: auth.sessions.list(&viewer).await?,
         current_session: session.id,
+        tokens: auth.api_tokens.list(&viewer).await?,
         viewer,
     })
 }
@@ -69,7 +72,7 @@ async fn update_profile(ctx: Ctx, input: UpdateProfile) -> Result<()> {
     Ok(())
 }
 
-#[action(guard = signed_in)]
+#[action(guard = browser_session)]
 async fn change_password(ctx: Ctx, input: ChangePassword) -> Result<()> {
     let (user, session) = (current_user(&ctx)?, current_session(&ctx)?);
     let auth = ctx.state::<Auth>();
@@ -80,7 +83,7 @@ async fn change_password(ctx: Ctx, input: ChangePassword) -> Result<()> {
     Ok(())
 }
 
-#[action(guard = signed_in)]
+#[action(guard = browser_session)]
 async fn unlink_account(ctx: Ctx, input: Unlink) -> Result<()> {
     let user = current_user(&ctx)?;
     ctx.state::<Auth>().linker.unlink(&user, &input.provider).await?;
@@ -88,7 +91,7 @@ async fn unlink_account(ctx: Ctx, input: Unlink) -> Result<()> {
     Ok(())
 }
 
-#[action(guard = signed_in)]
+#[action(guard = browser_session)]
 async fn revoke_session(ctx: Ctx, input: RevokeSession) -> Result<()> {
     let user = current_user(&ctx)?;
     ctx.state::<Auth>().sessions.revoke(&user, &input.id).await?;
@@ -96,7 +99,7 @@ async fn revoke_session(ctx: Ctx, input: RevokeSession) -> Result<()> {
     Ok(())
 }
 
-#[action(guard = signed_in)]
+#[action(guard = browser_session)]
 async fn revoke_other_sessions(ctx: Ctx) -> Result<()> {
     let (user, session) = (current_user(&ctx)?, current_session(&ctx)?);
     ctx.state::<Auth>().sessions.revoke_others(&user, &session).await?;
@@ -104,7 +107,7 @@ async fn revoke_other_sessions(ctx: Ctx) -> Result<()> {
     Ok(())
 }
 
-#[action(guard = signed_in)]
+#[action(guard = browser_session)]
 async fn delete_account(ctx: Ctx, input: DeleteAccount) -> Result<()> {
     let user = current_user(&ctx)?;
     if !input.confirm.trim().eq_ignore_ascii_case(&user.email) {

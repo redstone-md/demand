@@ -11,6 +11,7 @@
 | [frontend.md](frontend.md) | тема, языки, оболочка приложения, источники UI |
 | [architecture.md](architecture.md) | компоненты, структура репозитория, связь между частями, бюджет ресурсов |
 | [editions.md](editions.md) | self-hosted и SaaS: что входит в каждую редакцию |
+| [api.md](api.md) | токены API, HTTP API и MCP для ИИ-агентов |
 | [deployment.md](deployment.md) | установка панели и агента одной командой, Docker Compose, Unraid, обновление, бэкапы, выпуск релиза |
 | [roadmap.md](roadmap.md) | этапы разработки |
 | [domains/games.md](domains/games.md) | eggs, overlay, подсчёт игроков, голосовые серверы |
