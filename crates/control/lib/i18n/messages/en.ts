@@ -49,6 +49,7 @@ export const en = {
     settings: "Settings",
     game: "Game",
     console: "Console",
+    players: "Players",
     files: "Files",
     properties: "Properties",
     plugins: "Extensions",

@@ -7,6 +7,7 @@ mod console;
 mod files;
 mod launch;
 mod placement;
+mod players;
 mod properties;
 mod settings;
 
@@ -18,6 +19,7 @@ use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer,
 use voltrs::{Error, Result};
 
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
+pub use players::{CountGap, ListEntry, PlayerChange, PlayerList, PlayerSource, count_gap, player_source};
 pub use properties::{PropertiesChanges, java_properties};
 pub use settings::{
     AUTO_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB,

@@ -17,7 +17,7 @@ type Shown = Notice & { key: string; open: boolean };
 
 const NoticeContext = createContext<(notice: Notice) => void>(() => {});
 
-/** Shows toasts for the plugins tab. */
+/** Shows a toast in the tab wrapped in `Toasts`. */
 export function useNotify() {
   return useContext(NoticeContext);
 }

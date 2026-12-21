@@ -20,9 +20,22 @@ and [Semantic Versioning](https://semver.org/).
   with players on every running server the start is refused and names them. It
   applies to the Start button, the API and players waking a server through a
   bridge. See [servers.md](docs/domains/servers.md#library).
+- A Players tab on every server: who plays now, with names where the game gives
+  them, and why there is no count when there is none. Minecraft Java servers
+  also show the whitelist, operators and bans there; on a running server players
+  can be added, removed, kicked and banned, on a stopped one removed. See
+  [servers.md](docs/domains/servers.md#players).
+- Players are counted on Minecraft Bedrock and on Steam games that answer A2S:
+  Rust, Valheim without crossplay, Counter-Strike 2, Garry's Mod and other
+  Source games, 7 Days to Die, V Rising, Enshrouded, Unturned, Project Zomboid
+  and ARK: Survival Evolved. It needs the new agent and a restart of the server.
 
 ### Changed
 
+- Sleep on idle now works for those games too, and their settings show it.
+  **Existing servers of these games had the default of 10 minutes stored without
+  effect**: after the agent is updated and the server restarted, an empty one
+  stops. Set *Sleep after* to 0 to keep it running.
 - The overview shows the real state of the account: running servers, players,
   machines online, 30-day cloud spend, the server list and which servers have no
   backups. A new account sees its set-up steps instead.
@@ -36,6 +49,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Backups of servers with a symbolic link in their folder, such as every NeoForge
+  server, no longer fail their check.
+- `demand-restore` on Windows keeps a restore whose symbolic links could not be
+  created, and says so, instead of refusing it.
 - Long names, hosts and labels no longer push pages wider than the window, on any
   page from 320 px up, in English and Russian.
 - More server messages (offline machine, unreachable domain address, protected

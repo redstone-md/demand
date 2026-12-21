@@ -1,6 +1,7 @@
 import { bridgeRu } from "./bridge.ru";
 import { consoleRu } from "./console.ru";
 import type { serversEn } from "./en";
+import { playersRu } from "./players.ru";
 
 /** Russian texts of the server pages; the same shape as the English ones. */
 export const serversRu: typeof serversEn = {
@@ -88,7 +89,7 @@ export const serversRu: typeof serversEn = {
     noVariables: "У этой игры нет настроек для показа.",
     delete: "Удалить сервер",
   },
-  tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды", backups: "Бэкапы" },
+  tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", players: "Игроки", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды", backups: "Бэкапы" },
   onDemand: {
     title: "По запросу",
     releaseCloud: "Когда никто не играет, сервер сохраняется в бэкап, а облачная машина удаляется вместе с диском; до следующего запуска ничего не оплачивается, а запуск восстановит бэкап на новой машине.",
@@ -116,6 +117,7 @@ export const serversRu: typeof serversEn = {
   },
   console: consoleRu,
   bridge: bridgeRu,
+  players: playersRu,
   idle: {
     players: "Игроки",
     online: "В сети: {online}",
@@ -167,7 +169,7 @@ export const serversRu: typeof serversEn = {
     placement: { title: "Размещение", text: "Машина, на которой работает сервер, и порт, к которому подключаются игроки." },
     sleep: {
       title: "Сон",
-      text: "Пустой сервер останавливается сам. Игроков считаем на серверах Minecraft Java; другие игры останавливаются только вручную.",
+      text: "Пустой сервер останавливается сам. Если игра не отвечает, сколько в ней игроков, сервер продолжает работать.",
     },
     game: {
       title: "Настройки игры",

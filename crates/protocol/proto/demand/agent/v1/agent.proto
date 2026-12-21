@@ -47,6 +47,9 @@ message AgentMessage {
 message Hello {
   string agent_version = 1;
   Facts facts = 2;
+  // The player queries this agent can run. An agent from before this field sends none and knows only
+  // PLAYER_QUERY_MINECRAFT_SLP.
+  repeated PlayerQuery player_queries = 10;
 }
 
 // What does not change while the agent runs.
@@ -144,12 +147,19 @@ message ServerSpec {
   repeated FilePatch files = 10;
   // How the agent counts players; unspecified means it does not, and the server never sleeps when empty.
   PlayerQuery players = 11;
+  // UDP ports the game may answer player queries on, tried in order inside the server's container; empty
+  // means `port`. Only PLAYER_QUERY_A2S uses them.
+  repeated uint32 query_ports = 20;
 }
 
 enum PlayerQuery {
   PLAYER_QUERY_UNSPECIFIED = 0;
   // Minecraft Java Server List Ping on the server's port.
   PLAYER_QUERY_MINECRAFT_SLP = 1;
+  // Minecraft Bedrock's RakNet unconnected ping on the server's port.
+  PLAYER_QUERY_BEDROCK_PING = 2;
+  // Valve's A2S_INFO and A2S_PLAYER, which Source and most SteamCMD games answer.
+  PLAYER_QUERY_A2S = 3;
 }
 
 message Installer {
@@ -205,7 +215,7 @@ message PlayerCount {
   uint32 online = 2;
   // The game's player limit, when it reports one.
   optional uint32 max = 3;
-  // Names the game lists, which can be fewer than `online`: Minecraft sends at most 12.
+  // Names the game lists, which can be fewer than `online`: Minecraft Java sends at most 12, Bedrock none.
   repeated string names = 4;
 }
 

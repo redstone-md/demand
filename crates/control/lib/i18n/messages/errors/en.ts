@@ -89,5 +89,12 @@ export const errorsEn = {
     libraryAccount: "Choose servers of this account",
     libraryMove: "This server's library runs on another machine; take the server out of the library first",
     saved: "Saved.",
+    playerName: "Use a player name: up to 16 letters, digits or _",
+    banReason: "Use one line of up to 200 characters",
+    listBroken: "{file} is not a list the game would read; fix it in Files.",
+    listUnchanged: "The command was sent, but {file} did not change. The console shows what the game answered.",
+    listGone: "This player is no longer in {file}.",
+    busyServer: "The server is starting or stopping. Try again when that ends.",
+    notOnline: "The server is not online: commands work once it has started.",
   },
 };

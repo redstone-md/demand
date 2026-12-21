@@ -24,6 +24,7 @@ there through the agent.
 | `/servers/new` | pick a game from the catalogue, searchable |
 | `/servers/new/[egg]` | every setting of the new server, by category |
 | `/servers/[id]` | overview: phase, address, details, game settings at a glance |
+| `/servers/[id]/players` | who plays now; whitelist, operators and bans of Minecraft Java |
 | `/servers/[id]/files` | the server's files: browse, edit, upload, rename, delete |
 | `/servers/[id]/properties` | `server.properties` of a Minecraft Java server as typed settings |
 | `/servers/[id]/plugins` | plugins or mods: installed jars, Modrinth catalog, installs and updates |
@@ -74,12 +75,36 @@ goes to sleep with its last server (see [Lifecycle](lifecycle.md#sleep-on-idle))
 
 | Part | Behaviour |
 |---|---|
-| Counting | the agent asks the game every 30 s while it is online; today Minecraft Java eggs (`server.properties` patched, a Java image), through the Server List Ping on `127.0.0.1` and the server's port |
-| Other games | no count is sent; the count is unknown and the server never stops for being empty |
+| Counting | the agent asks the game every 30 s while it is online: Minecraft Java and Bedrock, and Steam games that answer A2S ([games.md](games.md#player-query-protocols)) |
+| Other games, or a failed query | no count is sent; the count is unknown and the server never stops for being empty. The forms show the sleep settings only for games with a query |
 | Timer | `lifecycle` checks every 15 s; the clock starts at the first count of 0 after the server is online and resets on any player, on an unknown or stale (over 90 s) count, and on a restart of the control plane |
 | Stop | written into the console as a `system` line by *Demand*: "stopped the server after 10 min without players" |
 | Overview | players as "3 / 20 online", "—" while unknown, and "Sleeps in 7 min" while empty |
 | Console rail | the agent's count and names first; the console's joins and leaves fill in for other games and for names past Minecraft's 12-name sample |
+
+### Players
+
+The **Players** tab (`/servers/[id]/players`, `server.view`) shows the agent's
+last count, the limit and the names the game gives, with initials instead of
+skins so nothing is loaded from other sites. Without names or a count it says
+why: the game reports none, crossplay is on, the query port is not set, the
+agent is too old, or the game has not answered.
+
+Minecraft Java servers also show the whitelist, operators and bans, read from
+`whitelist.json`, `ops.json` and `banned-players.json` through the agent's file
+requests (`read_player_lists`; needs `server.console` or `server.settings`).
+`manage_player` changes them:
+
+| Server | How | Needs |
+|---|---|---|
+| Online | the game's own console commands: `whitelist add`, `op`, `ban`, `kick` and their opposites. The panel then reads the file for up to 6 s and reports an error if it did not change, for example because Mojang knows no such player | `server.console` |
+| Stopped | removing only, in the file. Adding needs the player's UUID, which the running game looks up; Demand does not ask Mojang | `server.settings` |
+| Starting or stopping | nothing: the game is reading or writing the files | |
+
+A name is 1 to 16 letters, digits or `_`, with an optional leading dot for
+Bedrock players behind Geyser; a ban's reason is one line without control
+characters. Both are checked by the control plane, so neither can carry a
+second command or a selector such as `@a`.
 
 ### Console
 
