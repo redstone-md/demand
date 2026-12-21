@@ -43,3 +43,28 @@ impl MigrationTrait for CreateUsage {
         drop_tables(manager, &["storage_usage"]).await
     }
 }
+
+/// Adds whether the latest snapshot of a server holds everything on its machine.
+pub struct AddSaved;
+
+impl MigrationName for AddSaved {
+    fn name(&self) -> &str {
+        "m20270106_000002_add_server_backup_saved"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddSaved {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column("server_backups", "saved").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("saved")).boolean().not_null().default(false).to_owned();
+        manager.alter_table(Table::alter().table(Alias::new("server_backups")).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new("server_backups")).drop_column(Alias::new("saved")).to_owned();
+        manager.alter_table(drop).await
+    }
+}

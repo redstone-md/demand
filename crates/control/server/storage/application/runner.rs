@@ -94,6 +94,8 @@ impl StorageService {
             }
         };
         let repository = self.repository(&target, server_id, password).await?;
+        // A running server writes on, so only a snapshot of a stopped one can hold everything.
+        let settled = self.stopped(machine_id, server_id)?.then(|| self.changes.count(server_id));
         let renews = matches!(repository.location, Some(backup_repository::Location::Oauth(_)));
         let message = BackupRequest {
             request_id: 0,
@@ -117,6 +119,15 @@ impl StorageService {
                 backup_update::Body::Progress(progress) => self.jobs.progress(job, progress),
                 backup_update::Body::Error(error) => return Err(Error::bad_request(error)),
                 _ => {
+                    match &request {
+                        // Either way the files now are what the latest snapshot holds.
+                        JobRequest::Snapshot | JobRequest::Restore(None) => {
+                            if let Some(changes) = settled {
+                                self.matches_latest(server_id, changes).await?;
+                            }
+                        }
+                        JobRequest::Restore(Some(_)) => self.changed(server_id),
+                    }
                     // The list changed; read it now, while the machine is still held awake.
                     let _ = self.refresh(server_id, machine_id).await;
                     return Ok(());

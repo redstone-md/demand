@@ -38,7 +38,7 @@ impl Stage {
     /// The stage in the console's own words.
     pub fn label(self) -> &'static str {
         match self {
-            Self::CreatingMachine => "creating the machine",
+            Self::CreatingMachine => "preparing the machine",
             Self::RestoringBackup => "restoring the backup",
             Self::Installing => "installing",
             Self::Starting => "starting",

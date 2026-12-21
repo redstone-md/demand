@@ -153,9 +153,10 @@ machine first. The console shows the start as made by "Bridge".
 
 ### Create a machine when a player connects
 
-An automatic server that has no machine (its idle policy is `release`, or it
-never started) can only start by creating one, which costs money. The bridge
-does that only when **Create a machine when a player connects** is on in the
+A knock starts an automatic server on the owner's own machines whenever one has
+room ([lifecycle.md](lifecycle.md#where-a-server-starts)). When none has, the
+server needs a new cloud machine, which costs money. The bridge creates one only
+when **Create a machine when a player connects** is on in the
 server's Bridge settings. It is off by default, and it is the single opt-in
 that lets anyone who knows the address spend the owner's cloud credits.
 

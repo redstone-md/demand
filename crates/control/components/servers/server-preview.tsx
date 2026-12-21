@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 
 import { useFormValues } from "@/components/forms/use-form-values";
 import { GameBanner, GameIcon } from "@/components/games/game-art";
-import { cheapest, leastLoaded } from "@/components/clouds/money";
+import { bestOwn, cheapest } from "@/components/clouds/money";
 import { formatMemory } from "@/components/servers/memory";
 
 interface ServerPreviewProps {
@@ -21,7 +21,7 @@ export function ServerPreview({ egg, machines, cloud, initial }: ServerPreviewPr
   const [anchor, values] = useFormValues(initial);
   const game = { name: egg.name, seed: egg.id, art: egg.art };
   const memory = Number(values.memory) || 0;
-  const picked = cloud ? (leastLoaded(cloud.own, memory)?.name ?? cheapest(cloud.quotes, memory, cloud.overheadMb)?.accountName) : undefined;
+  const picked = cloud ? (bestOwn(cloud.own, memory)?.name ?? cheapest(cloud.quotes, memory, cloud.overheadMb)?.accountName) : undefined;
   const machine = values.machine === "auto" ? picked : machines.find((choice) => choice.id === values.machine)?.name;
   const idle = Number(values.idleAfter) || 0;
   const facts = [

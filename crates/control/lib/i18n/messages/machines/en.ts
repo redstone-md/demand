@@ -47,7 +47,7 @@ export const machinesEn = {
   },
   placement: {
     title: "Automatic placement",
-    text: "Servers placed automatically try your machines first, for free, before any cloud machine is created. The least loaded machine with enough free memory wins: its memory minus what its servers reserve and what the system uses, as the agent reports it.",
+    text: "A server starts where it last ran. When there is no room, it moves to your machine with the most free memory, and only then to a cloud. Turn this off to keep other servers from moving here.",
     label: "Offer this machine",
     off: "Off: only servers you place here by hand",
     on: "On: automatic servers may run here",

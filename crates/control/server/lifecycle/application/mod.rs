@@ -5,4 +5,4 @@ mod idle;
 mod ondemand;
 
 pub use idle::IdleService;
-pub use ondemand::OnDemandService;
+pub use ondemand::{NO_CLOUD_RIGHT, OnDemandService};

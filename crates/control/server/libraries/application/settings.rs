@@ -38,7 +38,7 @@ impl LibraryDraft {
 }
 
 fn on_machine(server: &Server, machine_id: &str) -> bool {
-    !server.auto_placed && server.machine_id.as_deref() == Some(machine_id)
+    server.machine_id.as_deref() == Some(machine_id)
 }
 
 impl LibraryService {

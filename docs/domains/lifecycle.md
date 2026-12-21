@@ -184,8 +184,8 @@ Each server has an idle policy, set in its settings under Sleep:
 
 | Policy | After `idle_after` without players | Default for |
 |---|---|---|
-| `sleep` | stop; a cloud machine sleeps (`warm`), its disk is billed | servers on a chosen machine, or without a backup target |
-| `release` | stop, back up, verify, then delete the cloud machine and its disk (`cold`) | automatic servers with a backup target |
+| `sleep` | stop; a cloud machine sleeps (`warm`), its disk is billed | servers on an own or a chosen machine, or without a backup target |
+| `release` | stop, back up, verify, then delete the cloud machine and its disk (`cold`) | automatic servers with a backup target that run in a cloud |
 
 `release` is refused without a backup target and for a server on a chosen
 machine, whose start does not place it again; a server whose target is
@@ -218,22 +218,24 @@ the machine is kept.
 
 ### Wake
 
-A server without a machine wakes from the Start button (owner only, since the
-machine is billed to their clouds) or from a knock on its bridge when the
-bridge's **Create a machine when a player connects** is on. That toggle is the
-only opt-in that lets a stranger's connection spend money; it is off by
-default ([bridges.md](bridges.md#wake-on-connect)).
+An automatic server that cannot start where it last ran is placed first; one
+that can simply starts ([Where a server starts](#where-a-server-starts)).
+Anyone who may start the server, and a knock on its bridge, may use the owner's
+own machines. Creating a cloud machine is billed to the owner, so only the
+owner, someone managing their clouds, or a bridge with **Create a machine when
+a player connects** on does that; the toggle is off by default
+([bridges.md](bridges.md#wake-on-connect)).
 
-1. **Creating the machine.** Place the server: one of the owner's own machines
-   offered for automatic placement with enough free memory, least loaded
-   first, at price 0; otherwise the cheapest machine type across the owner's
+1. **Preparing the machine.** Place the server: one of the owner's own machines
+   offered for automatic placement with room for it, at price 0; otherwise the cheapest machine type across the owner's
    cloud accounts that the budget allows. Clouds whose entered credits are used
    up or expired are skipped; with none left the wake is refused. A cloud
    machine is never created while an own machine fits. Then wait for the
    agent to connect (up to 15 minutes).
 2. **Restoring the backup.** If the target holds a snapshot, restore the
    latest one and wait for it (the drive token is fresh, see below). A server
-   that never had a snapshot skips this and installs on first start.
+   that never had a snapshot skips this and installs on first start. A server
+   that moved from another own machine has its files there removed only now.
 3. **Installing**, **Starting**, **Online**: the usual start, followed until
    the agent reports `Online` (up to 20 minutes).
 
@@ -246,16 +248,46 @@ connected, and the wake holds the machine awake from boot until the agent
 reports the start, so the end of the restore job does not put it to sleep.
 If placement, boot or restore fails, or the agent never reports the start,
 the machine just created is deleted (an own machine is only unassigned, a
-machine that was already the server's sleeps) and the error is shown.
+machine that was already the server's sleeps), a server that was moving is back
+on the machine it was leaving, and the error is shown.
 
 The planner is provider-agnostic: it compares quotes from every connected
 cloud adapter, so GCP or another provider joins without changes here.
+
+### Where a server starts
+
+An automatic server remembers the machine it last ran on and starts there again
+whenever it can:
+
+| Its last machine | What Start does |
+|---|---|
+| a cloud machine | wakes it |
+| own, online, with room | starts there, without a restore |
+| own, online, but servers running there leave no room | backs the server up, then moves it |
+| own, offline, and the last backup holds everything | moves it |
+| own, offline, with changes newer than the last backup, or without backups | refuses and names the machine to connect |
+| none yet, or deleted | places it and restores the latest backup, if any |
+
+There is room when the memory limits of the servers that run there now, plus
+512 MiB for the system, leave the server's own limit free. A server alone on
+its machine always starts. A move goes to an own machine with room, else to a
+cloud; with neither, or without a backup target, the start is refused with what
+to stop or add. The server's port has to be free on the new machine; when only
+the port stands in the way, the refusal says so. A new server is offered a port
+that none of the owner's servers or bridges uses, so this is rare.
+
+"Holds everything" is the `saved` mark of `server_backups`. A verified snapshot
+of a stopped server, or restoring the latest one, sets it, unless something
+changed meanwhile. A start, a
+change in Files, a restore of an older snapshot and a new backup target clear
+it. So an older world never silently replaces a newer one that is only on the
+offline machine.
 
 ### Wake time and cost
 
 | Stage | Typical | Dominated by |
 |---|---|---|
-| Creating the machine | 1–3 min | the cloud's VM boot and the agent download |
+| Preparing the machine | 1–3 min in a cloud, none on an own machine | the cloud's VM boot and the agent download |
 | Restoring the backup | seconds to many minutes | the download from the drive: about 1 min per GB at 150 Mbit/s |
 | Installing, Starting | 0.5–2 min | the game; a restored server skips its installer |
 
@@ -279,7 +311,8 @@ more than a minute is left; the client retries.
 | Backup during release (quota, token, network, verify) | machine kept and sleeps, error in console and tile; next idle stop retries |
 | Cloud delete during release | retried up to 10 times while the hold drains; then the error is shown and the machine stays in Clouds |
 | No own machine fits and no cloud quote is affordable | wake refused with the reason; the bridge keeps answering "sleeping" |
-| VM never connects, restore fails | the new machine is deleted, the server stays without a machine, error shown |
+| VM never connects, restore fails | the new machine is deleted, the server stays without a machine or goes back to the own machine it was leaving, error shown |
+| The machine a server moved away from was offline | its old files stay there until the machine is cleaned by hand; they are replaced should the server come back |
 | The agent reports nothing within 2 minutes of the start | the wake fails with "did not report the server starting" instead of waiting 20 minutes; the machine stays assigned |
 | Minecraft EULA not accepted | the wake is refused before any machine is created |
 | Control plane stops between creating a cloud machine and storing it on the server | the VM is left with no server pointing at it and is billed; it shows on the Clouds page, delete it there |
