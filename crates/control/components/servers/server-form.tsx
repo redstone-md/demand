@@ -188,7 +188,7 @@ function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {
       title: t("sections.game.title"),
       description: t("sections.game.text"),
       icon: Gamepad2,
-      columns: 2,
+      columns: 3,
       fields,
     },
   ];
@@ -198,19 +198,21 @@ function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {
 export const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.images[0]?.reference ?? ""));
 
 /** Name, image, memory and placement of an existing server. */
-export function GeneralSettingsForm(props: Required<ServerFormProps>) {
+export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: string; onGroup: (id: string) => void }) {
   const { egg, server } = props;
   const t = useTranslations("servers");
   return (
     <ActionForm
       action={updateServer}
       groups={generalGroups(t, props)}
+      only={props.only}
+      onGroup={props.onGroup}
       hidden={{ id: server.id, image: fixedImage(egg) }}
       submit={t("form.save")}
       note={t("detail.settingsNote")}
     >
       {/* A placed automatic server keeps its machine, so a new quote would not apply. */}
-      {props.cloud && !(server.autoPlaced && server.machineId) && (
+      {props.cloud && props.only === "placement" && !(server.autoPlaced && server.machineId) && (
         <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} />
       )}
     </ActionForm>
@@ -221,7 +223,7 @@ export function GeneralSettingsForm(props: Required<ServerFormProps>) {
 export function GameSettingsForm({ egg, server }: { egg: EggForm; server: ServerView }) {
   const t = useTranslations("servers");
   return (
-    <ActionForm action={updateServerVariables} groups={gameGroup(t, egg)} hidden={{ id: server.id }} submit={t("form.save")}>
+    <ActionForm action={updateServerVariables} groups={gameGroup(t, egg)} only="game" hidden={{ id: server.id }} submit={t("form.save")}>
       <LockedVariables variables={egg.variables.filter((variable) => !variable.editable)} />
     </ActionForm>
   );

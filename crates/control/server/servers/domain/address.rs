@@ -21,7 +21,11 @@ impl PublicAddress {
     pub fn joined(&self) -> Option<String> {
         let host = self.host.as_deref()?;
         let port = self.port;
-        Some(if host.contains(':') && !host.starts_with('[') { format!("[{host}]:{port}") } else { format!("{host}:{port}") })
+        Some(if host.contains(':') && !host.starts_with('[') {
+            format!("[{host}]:{port}")
+        } else {
+            format!("{host}:{port}")
+        })
     }
 }
 

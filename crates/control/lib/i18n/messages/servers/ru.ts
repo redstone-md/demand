@@ -15,7 +15,7 @@ export const serversRu: typeof serversEn = {
     noMachine: "Нет машины",
     machineOffline: "Машина не в сети",
     offline: "Остановлен",
-    waking: "Будим машину",
+    waking: "Просыпается",
     installing: "Установка",
     starting: "Запускается",
     online: "Работает",
@@ -106,6 +106,8 @@ export const serversRu: typeof serversEn = {
   },
   tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", players: "Игроки", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды", backups: "Бэкапы" },
   overview: {
+    library: "Библиотека",
+    libraryPlaces: "{name}, работают {running} из {max}",
     players: "Игроки",
     nobody: "Никто не играет",
     asleep: "Сервер остановлен",
@@ -187,6 +189,8 @@ export const serversRu: typeof serversEn = {
     hint: "Текстовые файлы до {text} открываются в редакторе. Загрузка до {upload}; файл с тем же именем заменяется. Изменения вступят в силу при следующем запуске.",
   },
   sections: {
+    domain: "Домен",
+    bridge: "Мост",
     general: { title: "Основное", text: "Как называется сервер и в каком образе среды он работает." },
     resources: { title: "Ресурсы", text: "Память, которую сервер занимает на машине." },
     placement: { title: "Размещение", text: "Машина, на которой работает сервер, и порт, к которому подключаются игроки." },

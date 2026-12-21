@@ -14,7 +14,7 @@ export const serversEn = {
     noMachine: "No machine",
     machineOffline: "Machine offline",
     offline: "Stopped",
-    waking: "Waking machine",
+    waking: "Waking up",
     installing: "Installing",
     starting: "Starting",
     online: "Online",
@@ -105,6 +105,8 @@ export const serversEn = {
   },
   tabs: { label: "Server sections", overview: "Overview", console: "Console", players: "Players", settings: "Settings", game: "Game", files: "Files", properties: "Properties", plugins: "Plugins", mods: "Mods", backups: "Backups" },
   overview: {
+    library: "Library",
+    libraryPlaces: "{name}, {running} of {max} running",
     players: "Players",
     nobody: "Nobody is playing",
     asleep: "The server is stopped",
@@ -186,6 +188,8 @@ export const serversEn = {
     hint: "Text files up to {text} open in the editor. Uploads up to {upload}; a file with the same name is replaced. Changes apply at the next start.",
   },
   sections: {
+    domain: "Domain",
+    bridge: "Bridge",
     general: { title: "General", text: "How the server is called and which runtime image runs it." },
     resources: { title: "Resources", text: "Memory reserved for the server on its machine." },
     placement: { title: "Placement", text: "The machine the server runs on and the port players connect to." },

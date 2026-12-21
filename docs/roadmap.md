@@ -9,7 +9,7 @@
 - Snapshots to S3-compatible storage and local disk (done: after stop and on demand, verified, with retention and restore).
 - Sleep on idle (done for Minecraft and Steam games that answer A2S: the agent
   counts players, an empty server stops after `idle_after` minutes and its cloud machine sleeps),
-  start from the UI (done), libraries with swap.
+  start from the UI (done), libraries with swap (done).
 - Web console and file manager (done).
 - Docker Compose and the Unraid templates (done: `deploy/`; images not published yet).
 - The resource-budget test on a 1 vCPU / 1 GB VM.

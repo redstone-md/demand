@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { Action } from "volt-rs/actions";
 
 import { FormSection } from "@/components/forms/form-section";
@@ -15,8 +15,8 @@ export interface FieldGroup {
   description?: string;
   icon?: LucideIcon;
   fields: Field[];
-  /** Two columns where the section is wide enough; one column otherwise. */
-  columns?: 1 | 2;
+  /** Columns where the section is wide enough; one column otherwise. */
+  columns?: 1 | 2 | 3;
 }
 
 interface ActionFormProps<Input, Output> {
@@ -25,6 +25,10 @@ interface ActionFormProps<Input, Output> {
   fields?: Field[];
   /** Sections of fields, for longer forms; rendered before `fields` and `children`. */
   groups?: FieldGroup[];
+  /** Shows only this group; the others stay in the form and are sent with it. */
+  only?: string;
+  /** Asks for the group of a field that is wrong, when `only` hides it. */
+  onGroup?: (id: string) => void;
   submit: string;
   /** Two columns for `fields` where the form is wide enough. */
   columns?: 1 | 2;
@@ -49,6 +53,8 @@ export function ActionForm<Input, Output>({
   action,
   fields = [],
   groups = [],
+  only,
+  onGroup,
   submit,
   columns = 1,
   note,
@@ -62,24 +68,29 @@ export function ActionForm<Input, Output>({
   const shown = [...fields, ...groups.flatMap((group) => group.fields)].map((props) => props.name);
   const { state, error, pending, formAction, field, status } = useActionForm(action, shown);
   const grouped = groups.length > 0;
+  const refused = groups.find((group) => group.fields.some((own) => error?.fieldErrors?.[own.name]))?.id;
+  useEffect(() => {
+    if (refused) onGroup?.(refused);
+    // Only a new answer moves the reader.
+  }, [error]);
   const button = (
     <Button type="submit" variant={variant} disabled={pending} className={block ? "w-full" : "justify-self-start"}>
       {submit}
     </Button>
   );
   return (
-    <form action={formAction} className={cn("grid gap-4", className)}>
+    <form action={formAction} className={cn(only ? "flex min-h-0 flex-1 flex-col" : "grid gap-4", className)}>
       <HiddenInputs values={hidden} />
       {grouped && (
-        <div>
+        <div className={cn(only && "min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 @xl:p-6")}>
           {groups.map(({ id, columns: count, fields: own, ...section }) => (
-            <FormSection key={id} {...section}>
-              <div className={cn("grid items-start gap-x-4 gap-y-5", count === 2 && "@md:grid-cols-2")}>{own.map(field)}</div>
+            <FormSection key={id} {...section} hidden={only !== undefined && id !== only} stacked={only !== undefined} onInvalid={() => onGroup?.(id)}>
+              <div className={cn("grid items-start gap-x-4 gap-y-5", count !== undefined && count > 1 && "@md:grid-cols-2", count === 3 && "@4xl:grid-cols-3")}>{own.map(field)}</div>
             </FormSection>
           ))}
         </div>
       )}
-      {grouped && children && <div className="grid gap-4 empty:hidden">{children}</div>}
+      {grouped && children && <div className={cn("grid gap-4 empty:hidden", only && "shrink-0 px-5 pb-5 @xl:px-6")}>{children}</div>}
       {columns === 2 ? (
         <div className="@container">
           <div className="grid items-start gap-4 @md:grid-cols-2">{fields.map(field)}</div>
@@ -89,7 +100,10 @@ export function ActionForm<Input, Output>({
       )}
       {!grouped && children}
       {grouped ? (
-        <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-wrap items-center justify-end gap-3 rounded-b-2xl border-t bg-card/95 px-5 py-3 backdrop-blur @xl:-mx-6 @xl:-mb-6 @xl:px-6">
+        <div className={cn(
+            "flex shrink-0 flex-wrap items-center justify-end gap-3 border-t px-5 py-3 @xl:px-6",
+            !only && "sticky bottom-0 z-10 -mx-5 -mb-5 rounded-b-2xl bg-card/95 backdrop-blur @xl:-mx-6 @xl:-mb-6",
+          )}>
           {note && <p className="mr-auto text-sm text-muted-foreground">{note}</p>}
           {status}
           {button}

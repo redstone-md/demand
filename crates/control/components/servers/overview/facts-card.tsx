@@ -1,5 +1,5 @@
-import type { EggForm, MachineChoice, OnDemandPanel, ServerView } from "@volt/api";
-import { Archive, Cpu, MemoryStick, Moon, Tag, type LucideIcon } from "lucide-react";
+import type { EggForm, LibraryPanel, MachineChoice, OnDemandPanel, ServerView } from "@volt/api";
+import { Archive, Cpu, Library, MemoryStick, Moon, Tag, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
@@ -13,6 +13,7 @@ interface FactsCardProps {
   egg?: EggForm | null;
   machines: MachineChoice[];
   panel: OnDemandPanel;
+  library?: LibraryPanel | null;
 }
 
 function Fact({ icon: Icon, label, href, children }: { icon: LucideIcon; label: string; href?: string; children: ReactNode }) {
@@ -38,7 +39,7 @@ function Fact({ icon: Icon, label, href, children }: { icon: LucideIcon; label: 
 }
 
 /** The server in short: version, memory, machine, sleep and the last backup; each row opens where it is set. */
-export function FactsCard({ server, egg, machines, panel }: FactsCardProps) {
+export function FactsCard({ server, egg, machines, panel, library }: FactsCardProps) {
   const t = useTranslations("servers.overview");
   const can = (capability: ServerView["capabilities"][number]) => server.capabilities.includes(capability);
   const page = (tab: string) => (can("server.settings") ? `/servers/${server.id}/${tab}` : undefined);
@@ -61,6 +62,11 @@ export function FactsCard({ server, egg, machines, panel }: FactsCardProps) {
         <Fact icon={Moon} label={t("sleep")} href={page("settings")}>
           {server.idleAfter ? t(panel.policy === "release" ? "releasesAfter" : "sleepsAfter", { minutes: server.idleAfter }) : t("neverSleeps")}
         </Fact>
+        {library && (
+          <Fact icon={Library} label={t("library")} href={`/libraries/${library.id}`}>
+            {t("libraryPlaces", { name: library.name, running: library.running, max: library.maxRunning })}
+          </Fact>
+        )}
         {can("server.backups") && (
           <Fact icon={Archive} label={t("backup")} href={`/servers/${server.id}/backups`}>
             {panel.hasBackupTarget ? <LastBackup serverId={server.id} /> : t("noBackups")}

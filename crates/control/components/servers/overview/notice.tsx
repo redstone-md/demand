@@ -1,11 +1,12 @@
-import type { Activity, OnDemandPanel, ServerView } from "@volt/api";
+import type { Activity, LibraryPanel, OnDemandPanel, ServerView } from "@volt/api";
 import { Check, CircleAlert, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
+import { useStartHint } from "@/components/libraries/use-start-hint";
 import { useNow } from "@/components/servers/console/use-now";
-import { runLabel, type RunLabel } from "@/components/servers/run-badge";
+import { isTransitional, runLabel, type RunLabel } from "@/components/servers/run-badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -49,12 +50,23 @@ function useSentence(server: ServerView, label: RunLabel, machine: string): stri
   return null;
 }
 
+interface NoticeProps {
+  server: ServerView;
+  panel: OnDemandPanel;
+  /** The name of the server's machine. */
+  machine: string;
+  library?: LibraryPanel | null;
+}
+
 /** One line above the overview for what needs attention; nothing while all is well. */
-export function OverviewNotice({ server, panel, machine }: { server: ServerView; panel: OnDemandPanel; machine: string }) {
+export function OverviewNotice({ server, panel, machine, library }: NoticeProps) {
   const t = useTranslations("servers.detail");
   const label = runLabel(server);
   const running = panel.activity && !panel.activity.finishedAt && !panel.activity.error ? panel.activity : null;
-  const sentence = useSentence(server, label, machine) ?? panel.activity?.error ?? null;
+  const up = label === "online" || isTransitional(label);
+  const hintOf = useStartHint();
+  const hint = library ? hintOf(server.name, library.start, library.swap, up) : null;
+  const sentence = useSentence(server, label, machine) ?? hint?.text ?? panel.activity?.error ?? null;
   if (!running && !sentence) return null;
   let action: ReactNode = null;
   if (label === "noMachine" && server.capabilities.includes("server.settings")) {
@@ -64,7 +76,7 @@ export function OverviewNotice({ server, panel, machine }: { server: ServerView;
       </Button>
     );
   }
-  const bad = !running && (label === "failed" || Boolean(panel.activity?.error));
+  const bad = !running && (label === "failed" || hint?.tone === "danger" || Boolean(panel.activity?.error));
   return (
     <div
       role="status"
