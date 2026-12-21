@@ -19,6 +19,8 @@ pub struct Totals {
     /// Counted apart from files: a restore can drop links (rustic does not create them on Windows) while
     /// every file arrives.
     pub links: u64,
+    /// The sizes recorded for the links; not part of `bytes`.
+    pub link_bytes: u64,
 }
 
 /// An opened repository with its full index loaded, ready to restore from.
@@ -77,7 +79,10 @@ pub fn totals<S: IndexedTree>(repository: &Repository<S>, snapshot: &SnapshotFil
                 totals.files += 1;
                 totals.bytes += node.meta.size;
             }
-            NodeType::Symlink { .. } => totals.links += 1,
+            NodeType::Symlink { .. } => {
+                totals.links += 1;
+                totals.link_bytes += node.meta.size;
+            }
             _ => {}
         }
     }

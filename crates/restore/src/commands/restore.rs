@@ -40,8 +40,10 @@ pub fn restore(args: &RestoreArgs) -> Result<()> {
         .restore(&snapshot, staging.path(), || {})
         .with_context(|| format!("the restore failed; what was restored so far is in {}", staging.path().display()))?;
     let restored = folder_totals(staging.path())?;
+    // Windows gets no symbolic links from a restore; every file is there, so the result is still worth keeping.
+    let links_complete = restored.links == expected.links || cfg!(windows);
     ensure!(
-        restored == expected,
+        restored.files == expected.files && restored.bytes == expected.bytes && links_complete,
         "{} holds {} files, {} bytes and {} links; the snapshot {} files, {} bytes and {} links",
         staging.path().display(),
         restored.files,
@@ -52,6 +54,12 @@ pub fn restore(args: &RestoreArgs) -> Result<()> {
         expected.links
     );
     staging.publish(&out)?;
+    if restored.links != expected.links {
+        eprintln!(
+            "{} symbolic links were not restored: Windows does not get them. Reinstall the server software if it needs them.",
+            expected.links - restored.links
+        );
+    }
     println!("Restored {} files ({}) into {}.", HumanCount(restored.files), HumanBytes(restored.bytes), out.display());
     Ok(())
 }

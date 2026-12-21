@@ -1,0 +1,93 @@
+import type { LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+
+import { gsap, motionAllowed, useGSAP } from "@/lib/motion/gsap";
+import { useGlide } from "@/lib/motion/use-glide";
+import { cn } from "@/lib/utils";
+
+export interface PaneMark {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  /** Marks a section that deletes things. */
+  danger?: boolean;
+}
+
+interface SettingsPanesProps {
+  label: string;
+  /** Names the list for its gliding mark; unique on the page. */
+  name: string;
+  panes: PaneMark[];
+  /** No frame around the open section, for sections made of cards of their own. */
+  bare?: boolean;
+  /** The content for the open section. All sections must stay mounted, so nothing typed is lost. */
+  children: (open: string, onOpen: (id: string) => void) => ReactNode;
+}
+
+/** Settings as a list of sections with one of them open beside it, instead of one long page. `#id` opens a section. */
+export function SettingsPanes({ label, name, panes, bare, children }: SettingsPanesProps) {
+  const [open, setOpen] = useState(panes[0].id);
+  const list = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const before = useRef(0);
+  const marker = useGlide(list, name, open);
+  const index = panes.findIndex((pane) => pane.id === open);
+
+  const show = useCallback((id: string) => {
+    setOpen(id);
+    window.history.replaceState(window.history.state, "", `#${id}`);
+  }, []);
+  const known = panes.map((pane) => pane.id).join(" ");
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (known.split(" ").includes(id)) setOpen(id);
+  }, [known]);
+
+  useGSAP(
+    () => {
+      const way = index >= before.current ? 1 : -1;
+      if (before.current === index) return;
+      before.current = index;
+      if (motionAllowed()) gsap.fromTo(body.current, { y: 28 * way, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.4, ease: "expo.out", clearProps: "all" });
+    },
+    { dependencies: [index] },
+  );
+
+  return (
+    <div className="grid min-h-0 flex-1 gap-3.5 @max-4xl:grid-rows-[auto_minmax(0,1fr)] @4xl:grid-cols-[14rem_minmax(0,1fr)]">
+      <nav ref={list} aria-label={label} className="relative flex min-w-0 gap-1 self-start overflow-x-auto rounded-2xl border bg-card p-2 [scrollbar-width:none] @4xl:flex-col">
+        <span ref={marker} aria-hidden="true" className="invisible absolute top-0 left-0 rounded-lg bg-accent" />
+        {panes.map(({ id, label: text, icon: Icon, danger }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={id === open ? "page" : undefined}
+            onClick={() => show(id)}
+            className={cn(
+              "relative flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              id === open ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+              danger && "text-danger hover:text-danger",
+            )}
+          >
+            <Icon className={cn("size-4 shrink-0", id === open && !danger && "text-link")} aria-hidden="true" />
+            {text}
+          </button>
+        ))}
+      </nav>
+      <div className={cn("flex min-h-0 min-w-0 flex-col", !bare && "overflow-hidden rounded-2xl border bg-card")}>
+        <div ref={body} className="@container flex min-h-0 flex-1 flex-col">
+          {children(open, show)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** One section's body: hidden, not removed, while another one is open. Scrolls only if it cannot fit. */
+export function Pane({ open, bare, children }: { open: boolean; bare?: boolean; children: ReactNode }) {
+  return (
+    <div hidden={!open} className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", bare ? "-mr-2 pr-2" : "p-5 @xl:p-6")}>
+      {children}
+    </div>
+  );
+}

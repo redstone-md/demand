@@ -4,6 +4,7 @@ import { errorsRu } from "./errors/ru";
 import { settingsRu } from "./settings/ru";
 import { cloudsRu } from "./clouds/ru";
 import { domainsRu } from "./domains/ru";
+import { librariesRu } from "./libraries/ru";
 import { machinesRu } from "./machines/ru";
 import { propertiesRu } from "./properties/ru";
 import { pluginsRu } from "./plugins/ru";
@@ -39,9 +40,6 @@ export const ru: Messages = {
     signOut: "Выйти",
     toggleSidebar: "Показать или скрыть меню",
     language: "Язык",
-    capacityTitle: "Машины",
-    capacityAction: "Добавить",
-    capacityEmpty: "Где работают ваши серверы",
   },
   crumbs: {
     new: "Новый",
@@ -50,6 +48,7 @@ export const ru: Messages = {
     settings: "Настройки",
     game: "Игра",
     console: "Консоль",
+    players: "Игроки",
     files: "Файлы",
     properties: "Свойства",
     plugins: "Дополнения",
@@ -57,6 +56,7 @@ export const ru: Messages = {
     server: "Сервер",
     machine: "Машина",
     gameItem: "Игра",
+    library: "Библиотека",
   },
   landing: {
     badge: "Open source · у себя или в облаке",
@@ -137,12 +137,7 @@ export const ru: Messages = {
   servers: serversRu,
   properties: propertiesRu,
   plugins: pluginsRu,
-  libraries: {
-    title: "Библиотеки",
-    lead: "Группы серверов на одной машине, из которых одновременно работает не больше заданного числа.",
-    emptyTitle: "Библиотек пока нет",
-    emptyText: "Держите несколько игр на машине, рассчитанной на одну; запуск другой игры меняет их местами.",
-  },
+  libraries: librariesRu,
   machines: machinesRu,
   clouds: cloudsRu,
   storage: storageRu,
@@ -154,7 +149,8 @@ export const ru: Messages = {
   errors: errorsRu,
   games: {
     title: "Игры",
-    lead: "Яйца Pterodactyl и Pelican. Каждый сервер создаётся из одного из них.",
+    genres: { label: "Жанр", all: "Все", minecraft: "Minecraft", survival: "Выживание", shooter: "Шутеры", building: "Стройка", voice: "Голос", other: "Другое" },
+    lead: "Выберите игру, чтобы посмотреть её настройки или создать сервер.",
     count: "{count, plural, one {# яйцо} few {# яйца} other {# яиц}}",
     search: "Поиск по названию или автору",
     searchButton: "Найти",
@@ -207,6 +203,7 @@ export const ru: Messages = {
     },
   },
   common: {
+    steps: { label: "Шаги", back: "Назад", next: "Дальше" },
     page: "Страница {page} из {pages}",
     previous: "Назад",
     next: "Вперёд",

@@ -54,6 +54,7 @@ export const machinesEn = {
     save: "Save",
   },
   detail: {
+    load: "Load",
     history: "Usage history",
     historyEmpty: "Charts fill in as the agent reports, once a minute.",
     ranges: { "1h": "1h", "6h": "6h", "24h": "24h", "7d": "7d", "30d": "30d" },

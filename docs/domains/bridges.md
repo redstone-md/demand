@@ -31,7 +31,7 @@ What a bridge gives:
 
 A Minecraft Java server on one of the owner's own machines needs no second
 machine to wake on join. The switch **Start when a player joins** (Settings →
-Sleep, and the On demand tile of the server's overview) sets up a bridge on the
+Sleep, and a notice on the server's overview while it is off) sets up a bridge on the
 server's own machine: the agent, which always runs there, answers players on a
 public port and starts the game, which listens on another port.
 
@@ -204,8 +204,9 @@ only if the requesting machine is that server's bridge:
   such knock, in memory, for 15 minutes; it is dropped when the owner starts or
   stops the server by hand or removes the bridge.
 
-The console shows "A player joined and started the server", and the Power tile
-says so while it runs.
+The console shows "A player joined and started the server", and the overview's
+facts say so while it runs. A server of a full library makes room first, as with
+the Start button ([servers.md](servers.md#library)).
 
 ### Create a machine when a player connects
 

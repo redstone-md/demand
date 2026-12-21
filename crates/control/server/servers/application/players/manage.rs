@@ -1,0 +1,121 @@
+//! Reads the player lists of a Minecraft Java server and changes them: through its console while it runs,
+//! since the game keeps them in memory and overwrites the files, and in the files while it is stopped.
+
+use std::time::Duration;
+
+use demand_protocol::v1::FileKind;
+use voltrs::{Error, Result};
+
+use super::lists::{ListDocument, ListEntry, PlayerList, ban_reason, player_name};
+use crate::machines::application::MachineService;
+use crate::machines::domain::RunPhase;
+use crate::servers::application::properties::{PROPERTIES_FILE, PropertiesDocument};
+use crate::servers::application::{MAX_TEXT, ServerService};
+use crate::servers::domain::Server;
+
+/// How often, and how many times, a list is read again to see a command's effect. The game asks Mojang for
+/// the id of a player it has not met, which takes a moment.
+const CHECK_EVERY: Duration = Duration::from_millis(400);
+const CHECKS: usize = 15;
+
+/// The lists as the machine has them now.
+pub struct PlayerLists {
+    pub whitelist: Vec<ListEntry>,
+    pub operators: Vec<ListEntry>,
+    pub bans: Vec<ListEntry>,
+    /// Whether the server lets in only whitelisted players; `None` before it wrote `server.properties`.
+    pub whitelist_on: Option<bool>,
+}
+
+/// What to do with a player.
+pub enum PlayerChange {
+    Add { list: PlayerList, reason: String },
+    Remove { list: PlayerList },
+    Kick,
+}
+
+impl ServerService {
+    pub async fn player_lists(&self, server: &Server, machines: &MachineService) -> Result<PlayerLists> {
+        let root = self.list_files(server, machines, "").await?;
+        let there = |file: &str| root.entries.iter().any(|entry| entry.name == file && entry.kind() == FileKind::File);
+        let read = async |list: PlayerList| match there(list.file()) {
+            true => Ok(self.player_list(server, machines, list).await?.entries()),
+            false => Ok::<_, Error>(Vec::new()),
+        };
+        let whitelist_on = match there(PROPERTIES_FILE) {
+            true => {
+                let bytes = self.read_bytes(server, machines, PROPERTIES_FILE).await?;
+                let entries = PropertiesDocument::parse(&String::from_utf8_lossy(&bytes)).entries();
+                Some(entries.iter().any(|(key, value)| key == "white-list" && value.trim() == "true"))
+            }
+            false => None,
+        };
+        Ok(PlayerLists {
+            whitelist: read(PlayerList::Whitelist).await?,
+            operators: read(PlayerList::Operators).await?,
+            bans: read(PlayerList::Bans).await?,
+            whitelist_on,
+        })
+    }
+
+    /// Applies `change` to player `name` of a running server by typing the game's own command as `actor`,
+    /// then waits for the list to show it: the console answers only in words.
+    pub async fn command_player(
+        &self,
+        server: &Server,
+        machines: &MachineService,
+        name: &str,
+        change: PlayerChange,
+        actor: &str,
+    ) -> Result<()> {
+        let name = player_name(name)?;
+        let (list, add, command) = match change {
+            PlayerChange::Kick => return self.command(server, &format!("kick {name}"), actor, machines).await,
+            PlayerChange::Add { list, reason } => {
+                let reason = if list == PlayerList::Bans { ban_reason(&reason)? } else { String::new() };
+                (list, true, format!("{} {name} {reason}", list.command(true)))
+            }
+            PlayerChange::Remove { list } => (list, false, format!("{} {name}", list.command(false))),
+        };
+        self.command(server, &command, actor, machines).await?;
+        for _ in 0..CHECKS {
+            tokio::time::sleep(CHECK_EVERY).await;
+            // A read can meet the file half written; the next one settles it.
+            if self.player_list(server, machines, list).await.is_ok_and(|now| now.has(&name) == add) {
+                return Ok(());
+            }
+        }
+        Err(Error::bad_request(format!(
+            "The command was sent, but {} did not change. The console shows what the game answered.",
+            list.file()
+        )))
+    }
+
+    /// Takes `name` off a stopped server's list. Adding needs the player's id, which only the running game
+    /// looks up.
+    pub async fn unlist_player(
+        &self,
+        server: &Server,
+        machines: &MachineService,
+        name: &str,
+        list: PlayerList,
+    ) -> Result<()> {
+        let stopped = self
+            .run(server, machines)
+            .await?
+            .is_some_and(|run| matches!(run.phase, RunPhase::Offline | RunPhase::Failed));
+        if !stopped {
+            return Err(Error::bad_request("The server is starting or stopping. Try again when that ends."));
+        }
+        let mut document = self.player_list(server, machines, list).await?;
+        if !document.remove(name) {
+            return Err(Error::bad_request(format!("This player is no longer in {}.", list.file())));
+        }
+        self.write_file(server, machines, list.file(), document.text()?, MAX_TEXT).await
+    }
+
+    async fn player_list(&self, server: &Server, machines: &MachineService, list: PlayerList) -> Result<ListDocument> {
+        let bytes = self.read_bytes(server, machines, list.file()).await?;
+        ListDocument::parse(list.file(), &bytes)
+    }
+}

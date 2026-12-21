@@ -1,21 +1,24 @@
 import type { EggForm, ServerView } from "@volt/api";
-import { Container, MemoryStick } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import { Page } from "@/components/app/page";
-import { FactList, type Fact } from "@/components/app/fact-list";
 import { BannerHeader } from "@/components/games/banner-header";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
+import { ArtButton } from "@/components/servers/art/art-button";
 import { formatMemory } from "@/components/servers/memory";
+import { ConnectBar } from "@/components/servers/overview/connect-bar";
 import { PowerButtons } from "@/components/servers/power-buttons";
 import { isTransitional, RunBadge, runLabel } from "@/components/servers/run-badge";
 import { ServerTabs, type ServerTab } from "@/components/servers/server-tabs";
-import { highlights, imageLabel } from "@/components/servers/variables";
 import { OwnerBadge } from "@/components/team/owner-badge";
+import { cn } from "@/lib/utils";
 
 /** How often a server's pages reload while it installs, starts or stops. */
 const BUSY_REFRESH_SECONDS = 3;
+
+/** Tabs whose content sizes itself to the space left and scrolls inside, instead of scrolling as a whole. */
+const FIXED: ReadonlySet<ServerTab> = new Set(["overview", "console", "files", "settings", "game", "backups"]);
 
 interface ServerShellProps {
   server: ServerView;
@@ -24,25 +27,24 @@ interface ServerShellProps {
   children: ReactNode;
 }
 
-/** The frame of every tab of a server: the game's banner, name, a short summary, the tabs, then the tab. */
+/**
+ * The frame of every tab of a server: its artwork, name, state and power buttons, then the tabs. The frame stays in
+ * place and the tab scrolls below it. The overview shows the artwork large; the other tabs keep to one row.
+ */
 export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
   const t = useTranslations("servers.detail");
   useAutoRefresh(isTransitional(runLabel(server)) ? BUSY_REFRESH_SECONDS : HEARTBEAT_SECONDS);
-  const facts: Fact[] = [
-    { id: "memory", icon: MemoryStick, label: t("memory"), value: formatMemory(server.memoryMb) },
-    { id: "image", icon: Container, label: t("image"), value: imageLabel(egg, server.image) },
-    ...highlights(egg?.variables ?? []).map((variable) => ({
-      id: variable.field,
-      label: variable.name,
-      value: variable.value,
-    })),
-  ];
+  const overview = tab === "overview";
+  const editable = server.capabilities.includes("server.settings");
+  const facts = [server.eggName, formatMemory(server.memoryMb)];
+  if (server.players) facts.push(t("playersNow", { online: server.players.online, max: server.players.max ?? 0 }));
   return (
-    <Page>
+    <Page fill>
       <BannerHeader
-        game={{ name: server.eggName, seed: server.eggId }}
+        size={overview ? "hero" : "bar"}
+        game={{ name: server.eggName, seed: server.eggId, art: server.art }}
         title={server.name}
-        subtitle={server.eggName}
+        subtitle={facts.join(" · ")}
         badges={
           <>
             <RunBadge server={server} />
@@ -50,22 +52,29 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
           </>
         }
         actions={<PowerButtons server={server} />}
+        corner={overview && editable ? <ArtButton server={server} /> : undefined}
+        below={overview ? <ConnectBar server={server} /> : undefined}
       >
-        {egg?.description && (
-          <p className="line-clamp-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">{egg.description}</p>
-        )}
-        <FactList facts={facts} />
-        <div className="border-t">
-          <ServerTabs
-            id={server.id}
-            active={tab}
-            properties={egg?.properties ?? false}
-            content={server.content}
-            capabilities={server.capabilities}
-          />
-        </div>
+        <ServerTabs
+          id={server.id}
+          active={tab}
+          properties={egg?.properties ?? false}
+          content={server.content}
+          capabilities={server.capabilities}
+        />
       </BannerHeader>
-      {children}
+      {/* The negative margin puts the scrollbar in the page's gutter, so it does not narrow the tab. */}
+      <div
+        data-reveal
+        className={cn(
+          "min-h-0 flex-1",
+          FIXED.has(tab)
+            ? "flex flex-col"
+            : "tall:-mr-3 tall:overflow-y-auto tall:overscroll-contain tall:pr-3 tall:pb-2 tall:[scrollbar-gutter:stable]",
+        )}
+      >
+        {children}
+      </div>
     </Page>
   );
 }

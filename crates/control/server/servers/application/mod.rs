@@ -7,6 +7,7 @@ mod console;
 mod files;
 mod launch;
 mod placement;
+mod players;
 mod properties;
 mod settings;
 
@@ -18,6 +19,7 @@ use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer,
 use voltrs::{Error, Result};
 
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
+pub use players::{CountGap, ListEntry, PlayerChange, PlayerList, PlayerSource, count_gap, player_source};
 pub use properties::{PropertiesChanges, java_properties};
 pub use settings::{
     AUTO_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB,
@@ -31,7 +33,7 @@ use settings::{General, Settings};
 use crate::access::domain::{Actor, Capability, Scope};
 use crate::app::now;
 use crate::auth::domain::User;
-use crate::machines::application::MachineService;
+use crate::machines::application::{MachineService, OFFLINE};
 use crate::machines::domain::{RunPhase, ServerRun};
 use crate::servers::domain::{
     BridgeDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState, SettingsPart,
@@ -201,6 +203,16 @@ impl ServerService {
         machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
     }
 
+    /// Whether a start of the server on the machine it has would reach an agent, now or once its machine woke.
+    pub async fn can_start(&self, server: &Server, egg: Option<&Egg>, machines: &MachineService) -> Result<()> {
+        launch::check_eula(server, present(egg)?)?;
+        let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
+        if machines.live().outbound(machine_id).is_none() && !machines.can_wake(machine_id).await? {
+            return Err(Error::bad_request(OFFLINE));
+        }
+        Ok(())
+    }
+
     /// Asks the server to stop with the egg's stop command, or ends it at once with `kill`.
     pub async fn stop(&self, server: &Server, kill: bool, machines: &MachineService) -> Result<()> {
         let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
@@ -212,11 +224,10 @@ impl ServerService {
     /// On a sleeping cloud machine the server is stopped, and Start wakes the machine.
     pub async fn run(&self, server: &Server, machines: &MachineService) -> Result<Option<ServerRun>> {
         if self.waking(&server.id) {
-            // Until the agent reports the server, the wake itself is what happens: placing, booting, restoring.
+            // Until the agent reports it on its way up, the wake itself is what happens: placing, booting, restoring.
             let reported = server.machine_id.as_deref().and_then(|id| machines.live().server_run(id, &server.id));
-            return Ok(Some(
-                reported.flatten().unwrap_or(ServerRun { phase: RunPhase::Waking, detail: String::new() }),
-            ));
+            let active = reported.flatten().filter(|run| run.phase != RunPhase::Offline);
+            return Ok(Some(active.unwrap_or(ServerRun { phase: RunPhase::Waking, detail: String::new() })));
         }
         let Some(machine_id) = server.machine_id.as_deref() else {
             // Start places an automatic server and creates its machine, so it shows as stopped.

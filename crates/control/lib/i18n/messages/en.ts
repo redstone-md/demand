@@ -4,6 +4,7 @@ import { errorsEn } from "./errors/en";
 import { settingsEn } from "./settings/en";
 import { cloudsEn } from "./clouds/en";
 import { domainsEn } from "./domains/en";
+import { librariesEn } from "./libraries/en";
 import { machinesEn } from "./machines/en";
 import { propertiesEn } from "./properties/en";
 import { pluginsEn } from "./plugins/en";
@@ -37,9 +38,6 @@ export const en = {
     signOut: "Sign out",
     toggleSidebar: "Toggle navigation",
     language: "Language",
-    capacityTitle: "Machines",
-    capacityAction: "Add",
-    capacityEmpty: "Where your servers run",
   },
   crumbs: {
     new: "New",
@@ -48,6 +46,7 @@ export const en = {
     settings: "Settings",
     game: "Game",
     console: "Console",
+    players: "Players",
     files: "Files",
     properties: "Properties",
     plugins: "Extensions",
@@ -55,6 +54,7 @@ export const en = {
     server: "Server",
     machine: "Machine",
     gameItem: "Game",
+    library: "Library",
   },
   landing: {
     badge: "Open source · self-hosted or cloud",
@@ -135,12 +135,7 @@ export const en = {
   servers: serversEn,
   properties: propertiesEn,
   plugins: pluginsEn,
-  libraries: {
-    title: "Libraries",
-    lead: "Groups of servers that share one machine and run at most a set number at a time.",
-    emptyTitle: "No libraries yet",
-    emptyText: "Put several games on one machine sized for the one you play; starting another swaps them.",
-  },
+  libraries: librariesEn,
   machines: machinesEn,
   clouds: cloudsEn,
   storage: storageEn,
@@ -152,7 +147,8 @@ export const en = {
   errors: errorsEn,
   games: {
     title: "Games",
-    lead: "Eggs from Pterodactyl and Pelican. Every server starts from one.",
+    genres: { label: "Genre", all: "All", minecraft: "Minecraft", survival: "Survival", shooter: "Shooters", building: "Building", voice: "Voice", other: "Other" },
+    lead: "Pick a game to see its settings or create a server.",
     count: "{count, plural, one {# egg} other {# eggs}}",
     search: "Search name or author",
     searchButton: "Search",
@@ -205,6 +201,7 @@ export const en = {
     },
   },
   common: {
+    steps: { label: "Steps", back: "Back", next: "Next" },
     page: "Page {page} of {pages}",
     previous: "Previous",
     next: "Next",

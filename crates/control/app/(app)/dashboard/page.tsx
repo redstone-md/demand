@@ -8,7 +8,7 @@ import { Page } from "@/components/app/page";
 import { formatUsd } from "@/components/clouds/money";
 import { HeroTile } from "@/components/dashboard/hero-tile";
 import { MachinesTile } from "@/components/dashboard/machines-tile";
-import { ServersTile } from "@/components/dashboard/servers-tile";
+import { ServersShelf } from "@/components/dashboard/servers-shelf";
 import { ActionForm } from "@/components/forms/action-form";
 import { MetricTile } from "@/components/machines/metric-tile";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
@@ -58,7 +58,8 @@ export default function DashboardPage({ data }: PageProps<"/dashboard">) {
       {!started && <HeroTile done={{ machine: machines.length > 0, storage: backups.targets > 0, server: false }} />}
       {(started || machines.length > 0) && (
         <>
-          <div className="grid grid-cols-2 gap-3.5 @4xl:grid-cols-4">
+          {started && <ServersShelf servers={servers} total={total} />}
+          <div className="grid grid-cols-2 gap-4 @4xl:grid-cols-4">
             <MetricTile label={t("metrics.online")} icon={Boxes} value={String(online)} detail={t("metrics.ofServers", { count: total })} />
             <MetricTile label={t("metrics.players")} icon={Users} value={String(players)} detail={t("metrics.playersNow")} />
             <MetricTile label={t("metrics.machines")} icon={Cpu} value={String(connected)} detail={t("metrics.ofMachines", { count: machines.length })} />
@@ -75,23 +76,20 @@ export default function DashboardPage({ data }: PageProps<"/dashboard">) {
               }
             />
           </div>
-          <div className="grid items-start gap-3.5 @4xl:grid-cols-3">
-            {started && <ServersTile servers={servers} className="@4xl:col-span-2" />}
-            <div className="grid min-w-0 gap-3.5">
-              <MachinesTile machines={machines} />
-              <BentoTile title={t("backups.title")} icon={HardDrive} action={{ href: "/storage", label: t("backups.action") }}>
-                {backups.targets === 0 ? (
-                  <TileEmpty>{t("backups.empty")}</TileEmpty>
-                ) : (
-                  <div className="grid gap-1">
-                    <p className="text-sm font-medium">{t("backups.protected", { count: backups.protected })}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {backups.unprotected > 0 ? t("backups.unprotected", { count: backups.unprotected }) : t("backups.all")}
-                    </p>
-                  </div>
-                )}
-              </BentoTile>
-            </div>
+          <div className="grid items-start gap-4 @3xl:grid-cols-2">
+            <MachinesTile machines={machines} />
+            <BentoTile title={t("backups.title")} icon={HardDrive} action={{ href: "/storage", label: t("backups.action") }}>
+              {backups.targets === 0 ? (
+                <TileEmpty>{t("backups.empty")}</TileEmpty>
+              ) : (
+                <div className="grid gap-1">
+                  <p className="text-sm font-medium">{t("backups.protected", { count: backups.protected })}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {backups.unprotected > 0 ? t("backups.unprotected", { count: backups.unprotected }) : t("backups.all")}
+                  </p>
+                </div>
+              )}
+            </BentoTile>
           </div>
         </>
       )}

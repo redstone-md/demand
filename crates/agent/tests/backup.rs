@@ -100,6 +100,24 @@ fn a_snapshot_restores_the_files_it_saved() {
     assert!(!data.with_extension("restoring").exists() && !data.with_extension("previous").exists());
 }
 
+/// NeoForge's installer leaves `unix_args.txt` as a link, and every backup of such a server failed.
+#[cfg(unix)]
+#[test]
+fn a_snapshot_with_a_symbolic_link_passes_its_check_and_restores_the_link() {
+    let scratch = Scratch::new("links");
+    let data = scratch.data();
+    write(&data.join("args.txt"), "-Xmx4G");
+    std::os::unix::fs::symlink("args.txt", data.join("unix_args.txt")).unwrap();
+
+    scratch.snapshot(10);
+    // The second one finds the link unchanged and counts its size in the summary, unlike the first.
+    let snapshot = scratch.snapshot(10);
+    std::fs::remove_file(data.join("unix_args.txt")).unwrap();
+    let (result, _) = scratch.run(backup_request::Op::Restore(RestoreSnapshot { snapshot_id: snapshot.id }));
+    assert_eq!(result, backup_update::Body::Done(true));
+    assert_eq!(std::fs::read_link(data.join("unix_args.txt")).unwrap(), Path::new("args.txt"));
+}
+
 #[test]
 fn retention_keeps_the_newest_snapshots() {
     let scratch = Scratch::new("retention");

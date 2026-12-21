@@ -1,5 +1,6 @@
 //! "Start when a player joins": the switch of the server pages, and its box in the create and settings forms.
 
+use demand_eggs::Egg;
 use voltrs::prelude::*;
 
 use crate::access::domain::Capability;
@@ -10,6 +11,7 @@ use crate::bridges::application::JoinStart;
 use crate::games::Games;
 use crate::machines::domain::ConsoleEvent;
 use crate::mail::Lang;
+use crate::servers::application::java_properties;
 use crate::servers::domain::Server;
 use crate::servers::presentation::access::{audit, server_for};
 
@@ -48,5 +50,31 @@ pub async fn switch(ctx: &Ctx, server: &Server, on: bool) -> Result<()> {
 /// Whether players of `server` speak the Minecraft Java protocol.
 pub async fn java(ctx: &Ctx, server: &Server) -> Result<bool> {
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?;
-    Ok(egg.is_some_and(|egg| crate::servers::application::java_properties(&egg).is_some()))
+    Ok(egg.is_some_and(|egg| java_properties(&egg).is_some()))
+}
+
+/// The port players get at a new server, and the one its game takes behind it.
+pub struct Front {
+    public: u16,
+    pub behind: u16,
+}
+
+impl Front {
+    /// For a new server of `egg` on `machine`; `None` where that machine cannot wait for players.
+    pub async fn of(ctx: &Ctx, owner_id: &str, egg: &Egg, machine: &str, port: &str) -> Result<Option<Self>> {
+        let Ok(public) = port.trim().parse::<u16>() else { return Ok(None) };
+        if java_properties(egg).is_none() {
+            return Ok(None);
+        }
+        let behind = ctx.state::<Bridges>().service.port_behind(owner_id, machine.trim(), public).await?;
+        Ok(behind.map(|behind| Self { public, behind }))
+    }
+
+    /// Lets `server` wait for players. The server is there either way: its owner can turn the switch on again.
+    pub async fn open(self, ctx: &Ctx, server: &Server) {
+        let language = Lang::from_locale(ctx.locale());
+        if let Err(error) = ctx.state::<Bridges>().service.wait_on(server, self.public, language).await {
+            voltrs::log::warn(&format!("server {}: does not wait for players: {}", server.id, error.message()));
+        }
+    }
 }

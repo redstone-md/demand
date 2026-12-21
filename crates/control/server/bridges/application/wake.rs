@@ -13,8 +13,10 @@ use super::BridgeService;
 use super::knock::{KnockSteps, Outcome, Standing};
 use crate::app::now_ms;
 use crate::bridges::domain::{Bridge, Knock, bridge_state, knock};
+use crate::libraries::Libraries;
+use crate::libraries::application::{Launch, Started, Starter};
 use crate::lifecycle::Lifecycle;
-use crate::machines::domain::{ConsoleEvent, RunPhase};
+use crate::machines::domain::RunPhase;
 use crate::servers::domain::Server;
 use crate::storage::Storage;
 
@@ -39,16 +41,17 @@ impl KnockSteps for Live<'_> {
 
     async fn start(&self) -> Result<()> {
         let (service, server) = (self.service, self.server);
-        let (servers, machines) = (service.servers()?, service.machines()?);
-        if servers.needs_placement(server, &machines).await? {
-            let ondemand = &service.app()?.state::<Lifecycle>().ondemand;
-            ondemand.wake(server, ACTOR, ConsoleEvent::Join).await?;
-            log::info(&format!("server {}: a player on its bridge started its machine's creation", server.id));
-        } else {
-            let egg = service.games()?.catalog.egg(&server.egg_id).await?;
-            servers.start(server, egg.as_ref(), &machines).await?;
-            servers.note(server, &machines, ConsoleEvent::Join, ACTOR);
-            log::info(&format!("server {} woken by a player on its bridge", server.id));
+        // The owner set the bridge up, so a knock makes room in the server's library as they would.
+        let by = Starter { name: ACTOR.into(), actor: None };
+        let id = &server.id;
+        match service.app()?.state::<Libraries>().service.start(server, by).await? {
+            Started::Now(Launch::Started) => log::info(&format!("server {id} woken by a player on its bridge")),
+            Started::Now(Launch::Waking) => {
+                log::info(&format!("server {id}: a player on its bridge started its machine's creation"));
+            }
+            Started::AfterStopping(others) => {
+                log::info(&format!("server {id} woken by a player on its bridge, once {} stopped", others.join(", ")));
+            }
         }
         service.lock_joined().insert(server.id.clone());
         Ok(())

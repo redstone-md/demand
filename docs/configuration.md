@@ -22,6 +22,8 @@ The control plane reads environment variables. In development, copy
 | `GATEWAY_URL` | `https://<APP_URL host>:<GATEWAY_PORT>` | How agents reach the gateway; printed in the join command |
 | `MASTER_KEY` | unset | 32 bytes, base64, that seal cloud account secrets, storage secrets and repository passwords; overrides the key file |
 | `MASTER_KEY_FILE` | `data/master.key` | Master key file, created with mode 0600 on first start when `MASTER_KEY` is unset |
+| `GAME_ART` | on | `off` stops the panel from fetching game icons, covers and banners from Steam; pages then draw their own. See [games](domains/games.md#artwork) |
+| `ART_CACHE_DIR` | `data/art-cache` | Where fetched artwork is kept, about 20 MB with every known game. Safe to delete |
 | `AGENT_DOWNLOAD_URL` | `$APP_URL/downloads/demand-agent-linux-{arch}` | Where cloud machines download the agent; `{arch}` becomes `amd64` or `arm64`. Put the binaries in `crates/control/public/downloads/` to serve them from the console |
 | `AWS_ENDPOINT_URL_EC2` | unset | EC2 endpoint for testing, such as LocalStack's `http://localhost:4566` |
 | `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` | unset | Your own Google "Web application" client, redirect `$APP_URL/storage/oauth/gdrive/callback`. Unset: Demand's built-in desktop client, and the owner pastes the redirected address back. See [storage](domains/storage.md#google-drive-without-setup) |
@@ -45,6 +47,7 @@ The images in `deploy/docker/` change some defaults and add a few variables;
 | `PORT` | `8080` | Web UI |
 | `DATABASE_URL` | `sqlite:///data/app.db?mode=rwc` | SQLite in the `/data` volume |
 | `MASTER_KEY_FILE` | `/data/master.key` | Master key in the `/data` volume |
+| `ART_CACHE_DIR` | `/data/art-cache` | Game artwork in the `/data` volume |
 | `PUID`, `PGID` | `1000` | Owner of `/data`; the control plane runs as this user |
 | `AGENT_DOWNLOAD_URL` | the image's release on GitHub | `https://github.com/redstone-md/demand/releases/download/vX.Y.Z/demand-agent-linux-{arch}`; `latest/download` in images built locally |
 | `DEMAND_GATEWAY`, `DEMAND_JOIN_TOKEN` | unset | Agent image: enrol on the first start |

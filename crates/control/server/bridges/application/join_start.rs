@@ -75,7 +75,14 @@ impl BridgeService {
 
     /// The server moved from `previous` to another own machine: its switch goes with it, on the same port if
     /// that is free there. A bridge that must relay to a machine that sleeps stays where it is.
-    pub async fn follow_server(&self, server: &Server, previous: Option<&str>) -> Result<()> {
+    pub async fn follow_server(&self, server: &Server, previous: Option<&str>) {
+        if let Err(error) = self.move_bridge(server, previous).await {
+            // It stays where it is and relays from there.
+            voltrs::log::warn(&format!("server {}: bridge not moved: {}", server.id, error.message()));
+        }
+    }
+
+    async fn move_bridge(&self, server: &Server, previous: Option<&str>) -> Result<()> {
         let Some(bridge) = self.bridges.get(&server.id).await? else { return Ok(()) };
         let moved = previous == Some(bridge.machine_id.as_str()) && server.machine_id.as_deref() != previous;
         let Some(machine_id) = self.waiting_machine(server).await?.filter(|_| moved) else { return Ok(()) };
