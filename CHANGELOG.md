@@ -30,8 +30,25 @@ and [Semantic Versioning](https://semver.org/).
   Source games, 7 Days to Die, V Rising, Enshrouded, Unturned, Project Zomboid
   and ARK: Survival Evolved. It needs the new agent and a restart of the server.
 
+- Games have icons, covers and banners. The panel fetches them from Steam for 35
+  known games, keeps them on disk and serves them itself; `GAME_ART=off` turns it
+  off. See [games.md](docs/domains/games.md#artwork).
+- A server's banner and icon can be changed to a design or an uploaded PNG, JPEG
+  or WebP, and an admin can do the same for an imported or copied egg.
+
 ### Changed
 
+- The panel no longer needs scrolling to reach a setting; only tables, catalogues
+  and logs scroll. A server, a library and a game open in one window, and the
+  settings of a server, a machine, a library and the account are a list of
+  sections with one open.
+- A new server or library is set up step by step, with a preview of the server
+  beside it. The machine is chosen automatically by default when a cloud account
+  is connected.
+- The server's overview shows its address, the end of the console, players and
+  facts on one screen. The game library has covers, genres and search.
+- Pages, tabs, steps and numbers are animated; with *reduce motion* set in the
+  system nothing moves.
 - Sleep on idle now works for those games too, and their settings show it.
   **Existing servers of these games had the default of 10 minutes stored without
   effect**: after the agent is updated and the server restarted, an empty one
@@ -49,6 +66,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A library no longer gives away the place of a server that is still stopping when
+  the database cannot be read for a moment.
 - Backups of servers with a symbolic link in their folder, such as every NeoForge
   server, no longer fail their check.
 - `demand-restore` on Windows keeps a restore whose symbolic links could not be

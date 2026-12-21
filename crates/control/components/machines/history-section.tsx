@@ -46,7 +46,7 @@ export function HistorySection({ machineId, facts, range, points }: HistorySecti
       {points.length === 0 ? (
         <TileEmpty>{t("historyEmpty")}</TileEmpty>
       ) : (
-        <div className="grid gap-x-8 gap-y-6 @4xl:grid-cols-3">
+        <div className="grid gap-x-8 gap-y-6 @3xl:grid-cols-3">
           <HistoryChart
             {...shared}
             title={t("cpu")}

@@ -22,6 +22,7 @@ interface BentoTileProps {
 export function BentoTile({ title, icon: Icon, action, controls, tone = "default", className, children }: BentoTileProps) {
   return (
     <section
+      data-reveal
       className={cn(
         "@container flex min-w-0 flex-col gap-4 rounded-2xl border p-5 @xl:p-6",
         tone === "hero" ? "border-primary/40 bg-primary/15" : "bg-card",

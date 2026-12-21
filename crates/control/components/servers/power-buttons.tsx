@@ -15,7 +15,7 @@ interface PowerButtonsProps {
 }
 
 /** Start, Stop and Kill, each its own tiny form; only the ones that make sense for the current phase are shown.
- * A refused action says why under the buttons. Kill's warning is shown as text in the Power tile. */
+ * A refused action says why under the buttons. Kill's warning is its tooltip. */
 export function PowerButtons({ server, blocked = false }: PowerButtonsProps) {
   const t = useTranslations("servers.detail");
   const serverText = useServerText();
@@ -33,7 +33,7 @@ export function PowerButtons({ server, blocked = false }: PowerButtonsProps) {
     >
       <input type="hidden" name="id" value={server.id} />
       <input type="hidden" name="action" value={action} />
-      <Button type="submit" variant={variant} disabled={action === "start" && blocked} className={`@max-xl:w-full ${className}`}>
+      <Button type="submit" variant={variant} disabled={action === "start" && blocked} title={action === "kill" ? t("killHint") : undefined} className={`@max-xl:w-full ${className}`}>
         {icon} {text}
       </Button>
     </Form>

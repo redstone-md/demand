@@ -9,7 +9,7 @@ use crate::games::Games;
 use crate::games::application::MAX_EGG_BYTES;
 use crate::games::domain::EggSummary;
 
-const PER_PAGE: u64 = 24;
+const PER_PAGE: u64 = 60;
 const MAX_PAGE: u64 = 1_000_000;
 
 #[model]

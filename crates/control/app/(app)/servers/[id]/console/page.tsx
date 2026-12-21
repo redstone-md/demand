@@ -10,7 +10,7 @@ export default function ServerConsolePage({ data }: PageProps<"/servers/[id]/con
   const { server, egg } = data;
   return (
     <ServerShell server={server} egg={egg} tab="console">
-      <LiveConsole server={server} egg={egg} machines={data.machines} />
+      <LiveConsole server={server} egg={egg} />
     </ServerShell>
   );
 }

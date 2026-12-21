@@ -11,6 +11,8 @@ use super::access::{audit, server_for};
 use crate::access::domain::Capability;
 use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
+use crate::art::Art;
+use crate::art::domain::ArtScope;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::games::Games;
@@ -174,6 +176,9 @@ async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
     // The server is gone either way; a bridge left behind only keeps its port until the next change.
     if let Err(error) = ctx.state::<Bridges>().service.forget(&server.id, server.machine_id.as_deref()).await {
         voltrs::log::warn(&format!("server {}: bridge kept: {}", server.id, error.message()));
+    }
+    if let Err(error) = ctx.state::<Art>().service.forget(ArtScope::Server, &server.id).await {
+        voltrs::log::warn(&format!("server {}: pictures kept: {}", server.id, error.message()));
     }
     if let Err(error) = ctx.state::<Libraries>().service.forget_server(&server.id).await {
         voltrs::log::warn(&format!("server {}: library entry kept: {}", server.id, error.message()));

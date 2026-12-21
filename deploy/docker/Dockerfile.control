@@ -50,6 +50,7 @@ ENV VOLT_ROOT=/app \
     GATEWAY_PORT=8443 \
     DATABASE_URL=sqlite:///data/app.db?mode=rwc \
     MASTER_KEY_FILE=/data/master.key \
+    ART_CACHE_DIR=/data/art-cache \
     PUID=1000 \
     PGID=1000 \
     DEMAND_AGENT_RELEASE_URL=https://github.com/redstone-md/demand/releases/${AGENT_RELEASE}/demand-agent-linux-{arch}

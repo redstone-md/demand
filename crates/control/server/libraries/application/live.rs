@@ -210,7 +210,11 @@ impl Fleet for LiveFleet {
         let before = self.run(&server.id).await.ok().flatten();
         let mut quiet_since = Instant::now();
         while quiet_since.elapsed() < SILENCE_LIMIT {
-            let Ok(run) = self.run(&server.id).await else { return };
+            // A read that fails says nothing about the start, so the place stays held.
+            let Ok(run) = self.run(&server.id).await else {
+                sleep(POLL).await;
+                continue;
+            };
             match run.as_ref().map(|run| run.phase) {
                 // Its machine is on the way; the agent can only speak once it is up.
                 Some(RunPhase::Waking) => quiet_since = Instant::now(),

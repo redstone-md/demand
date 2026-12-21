@@ -1,19 +1,11 @@
-import {
-  Axe,
-  Crosshair,
-  Factory,
-  Gamepad2,
-  Headphones,
-  Pickaxe,
-  Rocket,
-  Sword,
-  type LucideIcon,
-} from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ArtView } from "@volt/api";
+import { Axe, Crosshair, Factory, Gamepad2, Headphones, Pickaxe, Rocket, Sword, type LucideIcon } from "lucide-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
+import { isPreset, presetBanner, presetCover, presetFor, presetIcon } from "@/components/games/presets";
 import { cn } from "@/lib/utils";
 
-// Eggs carry no artwork, so a game is drawn from its name: an icon by genre and a hue that stays the same.
+// Without artwork a game is drawn from its name: an icon by genre and a hue that stays the same.
 const ICONS: [RegExp, LucideIcon][] = [
   [/minecraft|paper|spigot|bukkit|forge|fabric|purpur|velocity|bungee|waterfall|nukkit|bedrock/i, Pickaxe],
   [/teamspeak|ts3|mumble|voice|discord/i, Headphones],
@@ -40,38 +32,83 @@ const tint = (hue: number): CSSProperties => ({
   background: `linear-gradient(135deg, oklch(0.55 0.14 ${hue}), oklch(0.32 0.09 ${(hue + 50) % 360}))`,
 });
 
-interface GameArtProps {
-  /** The game's name, which picks the icon. */
+/** What artwork a game or server has; the panel's `art` field, or nothing for a drawn tile. */
+export interface GameArtSource {
+  /** The game's name, which picks the scene or the drawn icon. */
   name: string;
-  /** The egg id, which picks the colour. */
+  /** The egg id, which picks the drawn colour. */
   seed: string;
-  className?: string;
+  art?: ArtView | null;
+}
+
+type Slot = "banner" | "cover" | "icon";
+
+const preset = { banner: presetBanner, cover: presetCover, icon: presetIcon };
+
+/** The picture for a slot: an own image, then a chosen scene, then the store's art, then the software's scene. */
+export function artUrl({ name, art }: GameArtSource, slot: Slot): string | null {
+  const chosen = slot === "icon" ? art?.iconPreset : art?.bannerPreset;
+  const custom = slot === "icon" ? art?.customIcon : art?.customBanner;
+  const own = slot === "icon" ? art?.iconUrl : slot === "banner" ? art?.bannerUrl : custom ? art?.bannerUrl : art?.coverUrl;
+  if (custom && own) return own;
+  if (isPreset(chosen)) return preset[slot](chosen);
+  if (own) return own;
+  const scene = presetFor(name);
+  return scene ? preset[slot](scene) : null;
+}
+
+/** A picture that leaves the drawn tile under it in place when it cannot load, such as a panel without internet. */
+function Picture({ src, className }: { src: string; className?: string }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (failed === src) return null;
+  return (
+    <img
+      key={src}
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(src)}
+      className={cn("absolute inset-0 size-full object-cover", className)}
+    />
+  );
 }
 
 /** A game's square icon tile. */
-export function GameIcon({ name, seed, className }: GameArtProps) {
-  const Icon = gameIcon(name);
+export function GameIcon({ className, ...source }: GameArtSource & { className?: string }) {
+  const Icon = gameIcon(source.name);
+  const src = artUrl(source, "icon");
+  // The block icons stand on a plain tile; a store icon or an own picture fills it.
+  const block = src?.startsWith("/presets/") ?? false;
   return (
     <span
       aria-hidden="true"
-      style={tint(gameHue(seed))}
-      className={cn("relative grid size-10 shrink-0 place-items-center rounded-xl text-white shadow-sm", className)}
+      style={block ? undefined : tint(gameHue(source.seed))}
+      className={cn("relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl text-white shadow-sm", block && "bg-muted", className)}
     >
-      <Icon className="size-[45%]" />
+      {!block && <Icon className="size-[45%]" />}
+      {src && <Picture src={src} className={block ? "object-contain p-[9%]" : undefined} />}
     </span>
   );
 }
 
-/** A wide banner in the game's colours, with a dotted texture and the icon large at the right. */
-export function GameBanner({ name, seed, className, children }: GameArtProps & { children?: ReactNode }) {
-  const Icon = gameIcon(name);
+interface GamePanelProps extends GameArtSource {
+  /** `cover` is upright, for a shelf of games; `banner` is wide. */
+  slot?: "banner" | "cover";
+  className?: string;
+  /** For the picture itself, such as a zoom on hover. */
+  imageClassName?: string;
+  children?: ReactNode;
+}
+
+/** A wide banner or an upright cover: the game's artwork over a tile in its colours, with the content on top. */
+export function GameBanner({ slot = "banner", className, imageClassName, children, ...source }: GamePanelProps) {
+  const Icon = gameIcon(source.name);
+  const src = artUrl(source, slot);
   return (
-    <div style={tint(gameHue(seed))} className={cn("relative isolate overflow-hidden", className)}>
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 opacity-25 [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:14px_14px] [mask-image:linear-gradient(to_left,black,transparent_75%)]"
-      />
+    <div style={tint(gameHue(source.seed))} className={cn("relative isolate overflow-hidden", className)}>
       <Icon aria-hidden="true" className="absolute -right-6 -bottom-10 -z-10 size-48 rotate-[-12deg] text-white/15" />
+      {src && <Picture src={src} className={cn("-z-10", imageClassName)} />}
       {children}
     </div>
   );

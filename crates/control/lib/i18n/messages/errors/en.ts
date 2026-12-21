@@ -96,5 +96,11 @@ export const errorsEn = {
     listGone: "This player is no longer in {file}.",
     busyServer: "The server is starting or stopping. Try again when that ends.",
     notOnline: "The server is not online: commands work once it has started.",
+    artEmpty: "Choose a design or a picture, or go back to the default.",
+    artPreset: "Choose one of the listed designs",
+    artType: "Choose a PNG, JPEG or WebP picture",
+    artSize: "The picture is larger than {limit} MB",
+    artPixels: "The picture is larger than {side} pixels a side",
+    artDamaged: "The picture is damaged",
   },
 };

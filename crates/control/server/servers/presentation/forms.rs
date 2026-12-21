@@ -3,6 +3,7 @@
 use demand_eggs::Egg;
 use voltrs::prelude::*;
 
+use crate::art::domain::ArtView;
 use crate::servers::application::{java_properties, needs_eula, owner_editable, player_source, variable_field};
 use crate::servers::domain::ServerVariable;
 
@@ -30,6 +31,7 @@ pub struct EggForm {
     pub id: String,
     pub name: String,
     pub description: String,
+    pub art: ArtView,
     pub images: Vec<ImageChoice>,
     pub variables: Vec<VariableField>,
     /// A Minecraft Java server, whose `server.properties` has its own editor.
@@ -42,13 +44,14 @@ pub struct EggForm {
 
 impl EggForm {
     /// The form for `egg`, filled with `current` values where the server has them.
-    pub fn new(egg: &Egg, current: &[ServerVariable]) -> Self {
+    pub fn new(egg: &Egg, current: &[ServerVariable], art: ArtView) -> Self {
         let mut variables: Vec<_> = egg.variables.iter().filter(|variable| variable.viewable).collect();
         variables.sort_by_key(|variable| variable.sort.unwrap_or(i64::MAX));
         Self {
             id: egg.id.to_string(),
             name: egg.name.clone(),
             description: egg.description.clone(),
+            art,
             images: egg
                 .images
                 .iter()

@@ -28,7 +28,7 @@ export function LibraryCard({ library }: { library: LibraryView }) {
         <ul className="grid gap-2.5">
           {library.servers.slice(0, SHOWN).map(({ server }) => (
             <li key={server.id} className="flex min-w-0 items-center gap-2.5">
-              <GameIcon name={server.eggName} seed={server.eggId} className="size-7 rounded-md text-xs" />
+              <GameIcon name={server.eggName} seed={server.eggId} art={server.art} className="size-7 rounded-md text-xs" />
               <span className="min-w-0 flex-1 truncate text-sm">{server.name}</span>
               <RunBadge server={server} />
             </li>

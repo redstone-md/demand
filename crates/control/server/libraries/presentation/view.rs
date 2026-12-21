@@ -4,6 +4,7 @@ use voltrs::prelude::*;
 
 use crate::access::domain::{Actor, Capability};
 use crate::access::presentation::owners::OwnerNames;
+use crate::art::Art;
 use crate::auth::presentation::guards::current_actor;
 use crate::libraries::Libraries;
 use crate::libraries::application::{MANAGE, Places, Starter};
@@ -11,7 +12,7 @@ use crate::libraries::domain::{Decision, Holder, Library, Reason, SwapStage};
 use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
-use crate::servers::presentation::pages::server_view;
+use crate::servers::presentation::list::server_view;
 use crate::servers::presentation::view::ServerView;
 
 /// What pressing Start on a server of the library does now.
@@ -154,7 +155,8 @@ impl LibraryView {
             }
             let start = StartPreview::of(&places, &server).await?;
             let swap = SwapView::of(ctx, id).await?;
-            servers.push(LibraryServer { server: server_view(ctx, actor, names, server).await?, start, swap });
+            let art = ctx.state::<Art>().service.view(ServerView::art_subject(&server)).await?;
+            servers.push(LibraryServer { server: server_view(ctx, actor, names, server, art).await?, start, swap });
         }
         servers.sort_by_key(|entry| entry.server.name.to_lowercase());
         let Places { library, occupants, .. } = places;

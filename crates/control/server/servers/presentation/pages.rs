@@ -3,10 +3,13 @@
 use voltrs::prelude::*;
 
 use super::forms::EggForm;
+use super::list::server_views;
 use super::view::{MachineKind, OnDemandPanel, PlayersView, ServerView};
-use crate::access::domain::{Actor, Capability};
+use crate::access::domain::Capability;
 use crate::access::presentation::owners::{OwnerChoice, OwnerNames, owner_choices, owner_for};
 use crate::app::page_query;
+use crate::art::Art;
+use crate::art::domain::Subject;
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::bridges::presentation::view::BridgePanel;
@@ -21,10 +24,12 @@ use crate::servers::Servers;
 use crate::servers::application::{
     DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT,
 };
-use crate::servers::domain::Server;
+use crate::servers::domain::PublicAddress;
 use crate::storage::Storage;
 
 const PER_PAGE: u64 = 24;
+/// The picker is a shelf filtered by genre in the browser, so one page holds a whole usual catalogue.
+const EGGS_PER_PAGE: u64 = 60;
 const MAX_PAGE: u64 = 1_000_000;
 
 /// Memory bounds the forms show; the server checks them again.
@@ -153,43 +158,17 @@ async fn list(ctx: Ctx) -> Result<ServersPage> {
     Ok(ServersPage { viewer: actor.user, servers, total, page, pages })
 }
 
-/// A page of the servers `actor` may see, newest first, with their state and players, and how many there are.
-pub(crate) async fn server_views(ctx: &Ctx, actor: &Actor, offset: u64, limit: u64) -> Result<(Vec<ServerView>, u64)> {
-    let result = ctx.state::<Servers>().service.list(actor, offset, limit).await?;
-    let mut names = OwnerNames::default();
-    let mut servers = Vec::with_capacity(result.servers.len());
-    for server in result.servers {
-        servers.push(server_view(ctx, actor, &mut names, server).await?);
-    }
-    Ok((servers, result.total))
-}
-
-/// One server as `actor` sees it, with its state and players.
-pub(crate) async fn server_view(
-    ctx: &Ctx,
-    actor: &Actor,
-    names: &mut OwnerNames,
-    server: Server,
-) -> Result<ServerView> {
-    let machines = &ctx.state::<Machines>().service;
-    let run = ctx.state::<Servers>().service.run(&server, machines).await?;
-    let players = PlayersView::of(&server, machines, &ctx.state::<Lifecycle>().idle);
-    let owner = names.of(ctx, actor, &server.owner_id).await?;
-    let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
-    Ok(ServerView::new(server, run, players).for_viewer(owner, capabilities))
-}
-
 #[loader("/servers/new", guard = signed_in)]
 async fn pick(ctx: Ctx) -> Result<EggPickerPage> {
     let filter: PickerFilter = ctx.query().unwrap_or_default();
     let query = filter.q.unwrap_or_default();
     let catalog = &ctx.state::<Games>().catalog;
     let mut page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
-    let mut result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
-    let pages = result.total.div_ceil(PER_PAGE).max(1);
+    let mut result = catalog.list(&query, (page - 1) * EGGS_PER_PAGE, EGGS_PER_PAGE).await?;
+    let pages = result.total.div_ceil(EGGS_PER_PAGE).max(1);
     if page > pages {
         page = pages;
-        result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
+        result = catalog.list(&query, (page - 1) * EGGS_PER_PAGE, EGGS_PER_PAGE).await?;
     }
     Ok(EggPickerPage { viewer: current_user(&ctx)?, eggs: result.eggs, query, page, pages })
 }
@@ -202,7 +181,9 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let owner = owner_for(&ctx, &actor, page_query(&ctx, "owner").as_deref(), Capability::ServerCreateDelete).await?;
     let machines = machine_choices(&ctx, &owner.id).await?;
     let cloud = plan(&ctx, &owner.id).await?;
-    let egg = EggForm::new(&egg, &[]);
+    let subject = Subject { server_id: None, egg_id: &id, egg_name: &egg.name };
+    let art = ctx.state::<Art>().service.view(subject).await?;
+    let egg = EggForm::new(&egg, &[], art);
     let owners = owner_choices(&ctx, &actor, Capability::ServerCreateDelete).await?;
     let viewer = actor.user;
     Ok(NewServerPage {
@@ -228,7 +209,13 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
     let owner = OwnerNames::default().of(ctx, &actor, &server.owner_id).await?;
     let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
     let settings = capabilities.contains(&Capability::ServerSettings);
-    let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?.map(|egg| EggForm::new(&egg, &server.variables));
+    let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?;
+    let subject = ServerView::art_subject(&server);
+    let egg_name = egg.as_ref().map_or(subject.egg_name, |egg| egg.name.as_str());
+    let of_egg = Subject { server_id: None, egg_name, ..subject };
+    let mut art = ctx.state::<Art>().service.views(&[subject, of_egg]).await?.into_iter();
+    let (art, egg_art) = (art.next().unwrap_or_default(), art.next().unwrap_or_default());
+    let egg = egg.map(|egg| EggForm::new(&egg, &server.variables, egg_art));
     // Members and admins place a server on its owner's machines, not on their own.
     let machines = if settings { machine_choices(ctx, &server.owner_id).await? } else { Vec::new() };
     let fleet = &ctx.state::<Machines>().service;
@@ -248,9 +235,12 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         machine,
         activity: ondemand.activity(&server.id),
     };
-    let domain = if settings { domain_panel(ctx, &server).await } else { None };
+    let domain = domain_panel(ctx, &server).await;
+    let named = domain.as_ref().and_then(|panel| panel.connect.clone());
+    let address = named.or_else(|| bridge.address.as_ref().and_then(PublicAddress::joined));
+    let domain = domain.filter(|_| settings);
     let library = LibraryPanel::of(ctx, &actor, &server).await?;
-    let server = ServerView::new(server, run, players).for_viewer(owner, capabilities);
+    let server = ServerView::new(server, run, players, art).for_viewer(owner, capabilities).at(address);
     let viewer = actor.user;
     Ok(ServerDetailPage {
         viewer,

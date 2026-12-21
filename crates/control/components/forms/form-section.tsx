@@ -8,15 +8,24 @@ interface FormSectionProps {
   description?: string;
   icon?: LucideIcon;
   className?: string;
+  /** Kept in its form but not shown. */
+  hidden?: boolean;
+  /** The title above the fields instead of beside them. */
+  stacked?: boolean;
+  /** A field in here failed the browser's check. */
+  onInvalid?: () => void;
   children: ReactNode;
 }
 
 /** One category of a settings form: its title and meaning on the left, its fields on the right. */
-export function FormSection({ title, description, icon: Icon, className, children }: FormSectionProps) {
+export function FormSection({ title, description, icon: Icon, className, hidden, stacked, onInvalid, children }: FormSectionProps) {
   return (
     <section
+      hidden={hidden}
+      onInvalidCapture={onInvalid}
       className={cn(
-        "grid gap-x-10 gap-y-5 border-b py-6 first:pt-0 last:border-b-0 last:pb-0 @3xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]",
+        "grid gap-x-10 gap-y-5 [&[hidden]]:hidden",
+        !stacked && "border-b py-6 first:pt-0 last:border-b-0 last:pb-0 @3xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]",
         className,
       )}
     >

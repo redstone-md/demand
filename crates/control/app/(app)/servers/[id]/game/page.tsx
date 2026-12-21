@@ -17,13 +17,15 @@ export default function ServerGamePage({ data }: PageProps<"/servers/[id]/game">
   const editable = egg?.variables.some((variable) => variable.editable) ?? false;
   return (
     <ServerShell server={server} egg={egg} tab="game">
-      <div className="rounded-2xl border bg-card p-5 @xl:p-6">
+      <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card">
         {!egg ? (
-          <TileEmpty>{t("detail.eggGone")}</TileEmpty>
+          <div className="p-6">
+            <TileEmpty>{t("detail.eggGone")}</TileEmpty>
+          </div>
         ) : editable ? (
           <GameSettingsForm egg={egg} server={server} />
         ) : (
-          <>
+          <div className="min-h-0 overflow-y-auto p-5 @xl:p-6">
             <Empty className="mb-6 border border-dashed">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
@@ -34,7 +36,7 @@ export default function ServerGamePage({ data }: PageProps<"/servers/[id]/game">
               </EmptyHeader>
             </Empty>
             <LockedVariables variables={egg.variables} />
-          </>
+          </div>
         )}
       </div>
     </ServerShell>

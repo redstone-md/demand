@@ -1,0 +1,25 @@
+/** English texts of the choice of a server's banner and icon. */
+export const artEn = {
+  change: "Change artwork",
+  title: "Artwork",
+  lead: "Shown on the server's page and card to everyone who can see the server.",
+  banner: "Banner",
+  icon: "Icon",
+  default: "From the game",
+  own: "Your picture",
+  bannerHint: "PNG, JPEG or WebP up to {limit}. Wide pictures fit best, for example 1920 × 640.",
+  iconHint: "PNG, JPEG or WebP up to {limit}. Square pictures fit best.",
+  tooLarge: "This picture is over {limit}. Make it smaller and try again.",
+  presets: {
+    ocean: "Ocean",
+    forest: "Forest",
+    snow: "Snow",
+    desert: "Desert",
+    mesa: "Mesa",
+    cherry: "Cherry grove",
+    dusk: "Dusk",
+    swamp: "Night swamp",
+    nether: "Underworld",
+    end: "Void islands",
+  },
+};

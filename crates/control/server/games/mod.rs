@@ -30,8 +30,9 @@ impl Module for GamesModule {
 
     fn register(&self, app: App, services: &Services) -> App {
         let fetcher = EggFetcher::new().expect("the HTTP client builds with static settings");
-        app.state(Games { catalog: CatalogService::new(infrastructure::eggs(services), fetcher) }).on_start(
-            |app: AppHandle| async move { app.state::<Games>().catalog.seed(infrastructure::BUILTIN_EGGS).await },
-        )
+        app.state(Games {
+            catalog: CatalogService::new(infrastructure::eggs(services), fetcher, crate::art::service(services)),
+        })
+        .on_start(|app: AppHandle| async move { app.state::<Games>().catalog.seed(infrastructure::BUILTIN_EGGS).await })
     }
 }

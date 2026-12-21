@@ -90,6 +90,62 @@ the original never overwrite it. `/games/[id]/edit` edits the copy's source
 (JSON or YAML) in place; the egg's UUID stays pinned to the stored one. An
 import or seed never replaces an egg of another origin with the same UUID.
 
+## Artwork
+
+The `art` module (`crates/control/server/art`) gives every egg and server an
+`art` field (`ArtView`): addresses of a banner, a cover and an icon, or the id
+of a design the UI draws. A server's own choice wins over its egg's, and that
+over the game's artwork from Steam.
+
+### From Steam
+
+`crates/control/eggs/art.json` lists the known games: the Steam app id of the
+game (not of its dedicated server), the names its eggs go by and its files on
+Steam's CDN. An egg is matched by name; a name in the table that starts with
+`=` has to match whole, since "Rust" is also a language. Minecraft, Mumble,
+TeamSpeak and unknown eggs have no artwork, and the UI draws theirs.
+
+`GET /art/steam/<app>/<banner|cover|icon>` answers only for apps in the table,
+so it cannot be pointed at another address. The first request fetches the file
+(15 s, 4 MB, no redirects, checked by its first bytes) into `ART_CACHE_DIR`;
+later ones read it from there, also without internet access. When Steam cannot
+be reached the answer is 404 and the file is not asked for again for 5
+minutes, so the UI needs a fallback for a picture that does not load. The
+cache is a folder and not a table because its files can be fetched again and
+should not grow database backups.
+
+| Picture | Size | Source |
+|---|---|---|
+| banner | 1920 × 620 | `library_hero` |
+| cover | 600 × 900 | `library_600x900_2x` or `library_capsule_2x` |
+| icon | 128 to 256 px, PNG | the client icon; for games whose own is 32 to 48 px, a crop of the logo or the cover |
+
+To add a game, copy `library_assets_full` and `clienticon` from
+`https://api.steamcmd.net/v1/info/<app>` into `art.json` and look at the three
+pictures. `?v=` in an address changes with the entry, so caches drop the old file.
+
+The artwork belongs to the games' publishers. Demand does not redistribute it:
+the repository and the images hold only addresses, and each panel fetches the
+files at run time for its own users. `GAME_ART=off` stops that.
+
+### Chosen by people
+
+| Action | Who | What |
+|---|---|---|
+| `set_server_art` | `server.settings` on the server | the server's banner or icon |
+| `set_egg_art` | admins, for eggs that are not built in | the egg's banner or icon, for all its servers without their own |
+
+Both take `id`, `slot` (`banner` or `icon`) and exactly one of `preset` (a
+design's id, `[a-z0-9-]`, up to 40), `file` or `reset`. A file is a PNG, JPEG or
+WebP by its first bytes, at most 4 MB for a banner and 1 MB for an icon, and
+8192 px a side; SVG is refused because it can carry scripts. It is stored as
+uploaded, metadata included.
+
+Uploads are in the table `custom_art`, so a database backup holds them. They go
+when they are replaced or their server or egg is deleted. `GET /art/custom/<id>`
+serves them without a session: the id is random (122 bits), shown only on pages
+of that server or egg, and new with every upload.
+
 ## What Demand takes from an egg
 
 | Egg field | Use |

@@ -2,6 +2,7 @@
 
 mod access;
 mod app;
+mod art;
 mod auth;
 mod bridges;
 mod cache;

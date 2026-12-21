@@ -38,9 +38,6 @@ export const en = {
     signOut: "Sign out",
     toggleSidebar: "Toggle navigation",
     language: "Language",
-    capacityTitle: "Machines",
-    capacityAction: "Add",
-    capacityEmpty: "Where your servers run",
   },
   crumbs: {
     new: "New",
@@ -150,7 +147,8 @@ export const en = {
   errors: errorsEn,
   games: {
     title: "Games",
-    lead: "Eggs from Pterodactyl and Pelican. Every server starts from one.",
+    genres: { label: "Genre", all: "All", minecraft: "Minecraft", survival: "Survival", shooter: "Shooters", building: "Building", voice: "Voice", other: "Other" },
+    lead: "Pick a game to see its settings or create a server.",
     count: "{count, plural, one {# egg} other {# eggs}}",
     search: "Search name or author",
     searchButton: "Search",
@@ -203,6 +201,7 @@ export const en = {
     },
   },
   common: {
+    steps: { label: "Steps", back: "Back", next: "Next" },
     page: "Page {page} of {pages}",
     previous: "Previous",
     next: "Next",

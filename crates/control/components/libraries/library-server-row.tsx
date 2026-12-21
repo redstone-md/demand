@@ -18,7 +18,7 @@ export function LibraryServerRow({ entry }: { entry: LibraryServer }) {
   return (
     <li className="grid min-w-0 gap-3 py-4 first:pt-0 last:pb-0 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center">
       <div className="flex min-w-0 items-center gap-3">
-        <GameIcon name={server.eggName} seed={server.eggId} className="rounded-lg" />
+        <GameIcon name={server.eggName} seed={server.eggId} art={server.art} />
         <div className="min-w-0 flex-1">
           <Link href={`/servers/${server.id}`} className="block truncate text-sm font-medium underline-offset-4 hover:underline">
             {server.name}

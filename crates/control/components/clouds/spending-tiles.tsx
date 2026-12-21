@@ -17,12 +17,9 @@ export function SpendingTiles({ spending }: { spending: SpendingView }) {
   const left = spending.left;
   return (
     <section className="grid gap-3.5" aria-labelledby="cloud-spending">
-      <div>
-        <h2 id="cloud-spending" className="font-semibold">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("text")}</p>
-      </div>
+      <h2 id="cloud-spending" className="sr-only">
+        {t("title")}
+      </h2>
       <div className="grid grid-cols-2 gap-3.5 @4xl:grid-cols-4">
         <MetricTile label={t("week")} icon={CalendarDays} value={usd(spending.lastWeek)} detail={t("perDay", { price: usd(spending.perDay) })} />
         <MetricTile label={t("month")} icon={CalendarRange} value={usd(spending.lastMonth)} />
@@ -47,6 +44,7 @@ export function SpendingTiles({ spending }: { spending: SpendingView }) {
           percent={left == null || credits <= 0 ? undefined : (left / credits) * 100}
         />
       </div>
+      <p className="text-xs text-muted-foreground">{t("text")}</p>
     </section>
   );
 }

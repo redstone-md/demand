@@ -4,10 +4,11 @@ import { useTranslations } from "use-intl";
 
 import { Page } from "@/components/app/page";
 import { ServerError } from "@/components/app/server-error";
+import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { ActionForm } from "@/components/forms/action-form";
+import { FormSection } from "@/components/forms/form-section";
 import { ApiTokens } from "@/components/settings/api-tokens";
 import { LinkedAccounts } from "@/components/settings/linked-accounts";
-import { SettingsSection } from "@/components/settings/section";
 import { SessionsList } from "@/components/settings/sessions-list";
 
 export const metadata = { title: "Settings" };
@@ -17,10 +18,24 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
   const { viewer } = data;
   const error = typeof searchParams.error === "string" ? searchParams.error : undefined;
   return (
-    <Page title={t("title")} description={t("lead")}>
+    <Page fill title={t("title")} description={t("lead")}>
       <ServerError message={error} />
-      <div className="grid gap-3.5">
-        <SettingsSection icon={UserRound} title={t("profile.title")} description={t("profile.text")}>
+      <SettingsPanes
+        label={t("title")}
+        name="account-settings"
+        panes={[
+          { id: "profile", label: t("profile.title"), icon: UserRound },
+          { id: "password", label: t("password.title"), icon: Lock },
+          { id: "providers", label: t("providers.title"), icon: Link2 },
+          { id: "devices", label: t("devices.title"), icon: MonitorSmartphone },
+          { id: "apiTokens", label: t("apiTokens.title"), icon: KeyRound },
+          { id: "delete", label: t("delete.title"), icon: TriangleAlert, danger: true },
+        ]}
+      >
+        {(open) => (
+          <>
+          <Pane open={open === "profile"}>
+            <FormSection stacked icon={UserRound} title={t("profile.title")} description={t("profile.text")}>
           <ActionForm
             action={updateProfile}
             fields={[
@@ -29,8 +44,10 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
             ]}
             submit={t("profile.submit")}
           />
-        </SettingsSection>
-        <SettingsSection
+            </FormSection>
+          </Pane>
+          <Pane open={open === "password"}>
+            <FormSection stacked
           icon={Lock}
           title={t("password.title")}
           description={data.hasPassword ? t("password.change") : t("password.add")}
@@ -45,25 +62,36 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
             ]}
             submit={data.hasPassword ? t("password.submitChange") : t("password.submitSet")}
           />
-        </SettingsSection>
-        <SettingsSection icon={Link2} title={t("providers.title")} description={t("providers.text")}>
+            </FormSection>
+          </Pane>
+          <Pane open={open === "providers"}>
+            <FormSection stacked icon={Link2} title={t("providers.title")} description={t("providers.text")}>
           <LinkedAccounts providers={data.providers} linked={data.linked} />
-        </SettingsSection>
-        <SettingsSection icon={MonitorSmartphone} title={t("devices.title")} description={t("devices.text")}>
+            </FormSection>
+          </Pane>
+          <Pane open={open === "devices"}>
+            <FormSection stacked icon={MonitorSmartphone} title={t("devices.title")} description={t("devices.text")}>
           <SessionsList sessions={data.sessions} current={data.currentSession} />
-        </SettingsSection>
-        <SettingsSection icon={KeyRound} title={t("apiTokens.title")} description={t("apiTokens.text")}>
+            </FormSection>
+          </Pane>
+          <Pane open={open === "apiTokens"}>
+            <FormSection stacked icon={KeyRound} title={t("apiTokens.title")} description={t("apiTokens.text")}>
           <ApiTokens tokens={data.tokens} />
-        </SettingsSection>
-        <SettingsSection danger icon={TriangleAlert} title={t("delete.title")} description={t("delete.text")}>
+            </FormSection>
+          </Pane>
+          <Pane open={open === "delete"}>
+            <FormSection stacked icon={TriangleAlert} title={t("delete.title")} description={t("delete.text")}>
           <ActionForm
             action={deleteAccount}
             variant="destructive"
             fields={[{ name: "confirm", label: t("delete.confirm", { email: viewer.email }), autoComplete: "off" }]}
             submit={t("delete.submit")}
           />
-        </SettingsSection>
-      </div>
+            </FormSection>
+          </Pane>
+          </>
+        )}
+      </SettingsPanes>
     </Page>
   );
 }
