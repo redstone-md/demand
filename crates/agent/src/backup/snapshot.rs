@@ -15,6 +15,8 @@ use super::{retention, verify};
 /// Every agent writes the same host name, so the previous snapshot is found as the parent after a server
 /// moves to another machine.
 const HOST: &str = "demand";
+/// Marks a snapshot of a crashed server.
+const AFTER_CRASH: &str = "after-crash";
 
 /// Backs up `data`; `open` opens the repository, once for the backup and once more to verify what the storage
 /// holds rather than what this process remembers.
@@ -32,11 +34,11 @@ pub fn take(
     let repository = store.open_or_init()?;
     let before: HashSet<_> = backend.list(FileType::Pack).map_err(rustic)?.into_iter().collect();
     let repository = repository.to_indexed_ids().map_err(rustic)?;
-    let snapshot = SnapshotOptions::default()
-        .host(Some(HOST.to_owned()))
-        .label(Some(server_id.to_owned()))
-        .to_snapshot()
-        .map_err(rustic)?;
+    let mut options = SnapshotOptions::default().host(Some(HOST.to_owned())).label(Some(server_id.to_owned()));
+    if op.after_crash {
+        options = options.add_tags(AFTER_CRASH).map_err(rustic)?;
+    }
+    let snapshot = options.to_snapshot().map_err(rustic)?;
     let options = BackupOptions::default()
         .as_path(PathBuf::from(SNAPSHOT_ROOT))
         .excludes(Excludes::default().globs(excludes(data, &op.exclude)));
@@ -68,6 +70,11 @@ fn excludes(data: &Path, patterns: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// Whether the snapshot was taken after a crash.
+pub fn after_crash(snapshot: &SnapshotFile) -> bool {
+    snapshot.tags.contains(AFTER_CRASH)
+}
+
 pub fn info(snapshot: &SnapshotFile, forgotten: u32) -> SnapshotInfo {
     let summary = snapshot.summary.clone().unwrap_or_default();
     SnapshotInfo {
@@ -77,6 +84,7 @@ pub fn info(snapshot: &SnapshotFile, forgotten: u32) -> SnapshotInfo {
         bytes: summary.total_bytes_processed,
         added_bytes: summary.data_added_packed,
         forgotten,
+        after_crash: after_crash(snapshot),
     }
 }
 

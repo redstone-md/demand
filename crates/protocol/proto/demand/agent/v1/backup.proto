@@ -72,6 +72,9 @@ message TakeSnapshot {
   uint32 keep_snapshots = 1;
   // Glob patterns, relative to the data directory, left out of the snapshot.
   repeated string exclude = 2;
+  // The server crashed and its files may be half written: the snapshot is tagged, and neither counts towards
+  // `keep_snapshots` nor pushes a snapshot of a clean stop out. The newest few of these are kept.
+  bool after_crash = 3;
 }
 
 // Replaces a stopped server's data directory with a snapshot.
@@ -121,6 +124,8 @@ message SnapshotInfo {
   uint64 added_bytes = 5;
   // Snapshots forgotten by retention after this one.
   uint32 forgotten = 6;
+  // Taken after a crash; see TakeSnapshot.
+  bool after_crash = 7;
 }
 
 message SnapshotList {

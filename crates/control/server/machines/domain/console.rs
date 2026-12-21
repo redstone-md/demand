@@ -46,6 +46,10 @@ pub enum ConsoleEvent {
     Wake,
     /// A step of an on-demand release; the text names it, such as "backing up".
     Release,
+    /// Demand starts the server again after a crash; the text is which attempt this is, as "1/3".
+    Restart,
+    /// Demand stopped restarting a server that keeps crashing; the text is how many attempts it made.
+    GaveUp,
 }
 
 impl ConsoleEvent {

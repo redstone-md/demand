@@ -1,6 +1,7 @@
 //! Machines connected to this process's gateway, with their latest heartbeat. Kept in memory: a
 //! connection exists only while its stream is open.
 
+mod features;
 mod players;
 
 pub use players::OnlineServer;
@@ -82,6 +83,8 @@ struct Entry {
     players: HashMap<String, Players>,
     /// Unix milliseconds of the agent's last message on this connection.
     contact_at: Option<i64>,
+    /// `Feature`s the agent announced; empty from agents older than the field.
+    features: Vec<i32>,
 }
 
 #[derive(Default)]
@@ -125,6 +128,7 @@ impl Live {
                 online_since: HashMap::new(),
                 players: HashMap::new(),
                 contact_at: None,
+                features: Vec::new(),
             },
         );
         if let Some(old) = old {

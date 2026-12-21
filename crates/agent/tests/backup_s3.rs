@@ -75,7 +75,7 @@ fn a_snapshot_in_s3_restores_the_files_it_saved() {
 
     std::fs::write(data.join("server.properties"), "motd=Friends\n").unwrap();
     std::fs::write(data.join("world/level.dat"), "level".repeat(1000)).unwrap();
-    let op = backup_request::Op::Snapshot(TakeSnapshot { keep_snapshots: 2, exclude: vec![] });
+    let op = backup_request::Op::Snapshot(TakeSnapshot { keep_snapshots: 2, exclude: vec![], after_crash: false });
     let backup_update::Body::Snapshot(taken) = bucket.run(op) else { panic!("snapshot failed") };
     assert_eq!(taken.files, 2);
 

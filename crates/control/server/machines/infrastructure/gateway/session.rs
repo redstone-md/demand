@@ -68,9 +68,11 @@ impl gateway_server::Gateway for Gateway {
             Ok(Ok(Some(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }))) => hello,
             _ => return Err(Status::invalid_argument("the first message must be Hello")),
         };
+        let features = hello.features;
         let facts = facts(hello.facts.unwrap_or_default(), hello.agent_version);
         let (outbound, receiver) = mpsc::channel(16);
         let attached = self.service.connected(&machine.id, &facts, address, outbound.clone()).await.map_err(status)?;
+        self.service.live().set_features(&machine.id, attached.serial, features);
         let welcome = Welcome { machine_id: machine.id.clone(), heartbeat_seconds: HEARTBEAT_SECONDS };
         let _ = outbound.send(Ok(ControlMessage { body: Some(control_message::Body::Welcome(welcome)) })).await;
         self.service.deliver_queued(&machine.id).await;
@@ -121,6 +123,9 @@ async fn session(
                 }
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::BackupUpdate(update)) })) => {
                     service.backup_answered(&id, update);
+                }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::ServerCrash(crash)) })) => {
+                    service.crash_reported(&id, crash);
                 }
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::WakeRequest(wake)) })) => {
                     service.wake_requested(&id, &wake.server_id);

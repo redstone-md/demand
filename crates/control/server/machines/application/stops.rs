@@ -1,7 +1,7 @@
 //! What happens when a server on a machine stops: observers such as backups may keep the machine awake with a
 //! `Hold`, and a machine that sleeps between sessions goes back to sleep once nothing runs or holds it.
 
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, PoisonError, Weak};
 
 use demand_protocol::v1::{ServerPhase, ServerStatus};
 use voltrs::{Error, Result, log};
@@ -33,9 +33,9 @@ pub trait StopObserver: Send + Sync {
 }
 
 impl MachineService {
-    /// Lets another module act on stopped servers before their machine sleeps.
-    pub fn set_stop_observer(&self, observer: Arc<dyn StopObserver>) {
-        let _ = self.stop_observer.set(observer);
+    /// Lets other modules act on stopped servers before their machine sleeps, each with a hold of its own.
+    pub fn add_stop_observer(&self, observer: Arc<dyn StopObserver>) {
+        self.stop_observers.write().unwrap_or_else(PoisonError::into_inner).push(observer);
     }
 
     /// Keeps machine `id` awake until the hold is dropped.
@@ -87,9 +87,17 @@ impl MachineService {
             return;
         }
         // Dropped here when nobody observes, which puts an idle machine to sleep.
-        let hold = self.hold(id);
-        if let Some(observer) = self.stop_observer.get() {
-            observer.stopped(id, &status.id, before, phase, hold);
+        let _hold = self.hold(id);
+        for observer in self.stop_observers.read().unwrap_or_else(PoisonError::into_inner).iter() {
+            observer.stopped(id, &status.id, before, phase, self.hold(id));
+        }
+    }
+
+    /// Whether Demand can start this offline machine.
+    pub async fn can_wake(&self, id: &str) -> Result<bool> {
+        match self.waker.get() {
+            Some(waker) => waker.can_wake(id).await,
+            None => Ok(false),
         }
     }
 

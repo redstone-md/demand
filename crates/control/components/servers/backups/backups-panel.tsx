@@ -24,10 +24,11 @@ interface BackupsPanelProps {
   settings: BackupSettingsView;
   targets: TargetView[];
   maxKeep: number;
+  crashOutdated: boolean;
 }
 
 /** The Backups tab: snapshots with back up and restore, the latest job's progress, and the settings. */
-export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPanelProps) {
+export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated }: BackupsPanelProps) {
   const t = useTranslations("storage.backups");
   const common = useTranslations("storage");
   const locale = useLocale();
@@ -111,7 +112,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep }: BackupsPane
               </Button>
             </div>
           ) : (
-            <BackupSettings serverId={server.id} settings={settings} targets={targets} maxKeep={maxKeep} />
+            <BackupSettings serverId={server.id} settings={settings} targets={targets} maxKeep={maxKeep} crashOutdated={crashOutdated} />
           )}
         </BentoTile>
         {configured && (

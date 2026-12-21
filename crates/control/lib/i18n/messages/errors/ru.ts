@@ -65,6 +65,7 @@ export const errorsRu: typeof errorsEn = {
     driveCancelled: "Подключение отменено.",
     driveMalformed: "В адресе нет кода авторизации.",
     sealedSecret: "Сохранённый секрет не открывается: менялся MASTER_KEY?",
+    restartCancelled: "Автоматический перезапуск отменён.",
     machineOffline: "Машина не в сети: запустите на ней агент и попробуйте ещё раз.",
     domainWaiting: "Ждём подключения машины: записи следуют за её адресом.",
     domainUnreachable: "Адрес сервера {ip} недоступен из интернета.",

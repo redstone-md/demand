@@ -246,7 +246,7 @@ can show and copy it on the server's Backups tab.
 |---|---|---|
 | Target | none | where the server's snapshots go; none turns backups off |
 | `keep_snapshots` | 10 | newest snapshots kept by `forget` |
-| After stop | on | snapshot each time the server stops |
+| After stop | on | snapshot each time the server stops, and after a crash |
 
 ## Snapshot job
 
@@ -255,6 +255,14 @@ while one runs is refused, and so is starting the server. Jobs come from the
 Backups tab (**Back up now**, **Restore**) and from a stop: when a server
 with a target and "after stop" on goes from running to offline after a stop,
 a snapshot is queued.
+
+A crash queues one too. Its files may be damaged, so the snapshot has the
+tag `after-crash` and the list marks it. Retention counts these apart: the
+newest 3 are kept beside `keep_snapshots` of the others, so a server that
+keeps crashing never pushes out its last good snapshot. The release of a
+server that failed to stop cleanly is marked the same way. An agent older
+than this cannot mark snapshots, so the panel takes none after a crash there
+and the Backups tab says so.
 
 While a job runs the machine is held: a cloud machine does not sleep and
 cannot be deleted until the job ends.
@@ -275,7 +283,8 @@ On the machine:
 4. The new snapshot is verified: its tree is read back and the file count and
    size must match the backup summary, and every pack it added is read and
    its SHA-256 compared with the pack id.
-5. Retention runs `forget` with `keep_snapshots`, then `prune` when anything
+5. Retention runs `forget` with `keep_snapshots` (snapshots after a crash are
+   counted apart), then `prune` when anything
    was forgotten.
 6. Progress (stage, percent, bytes) streams to the control plane and the
    Backups tab polls it.

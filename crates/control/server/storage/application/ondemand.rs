@@ -9,6 +9,7 @@ use super::jobs::BackupJobState;
 use super::runner::JobRequest;
 use super::{BackupJobKind, BackupServer, StorageService};
 use crate::machines::application::Hold;
+use crate::machines::domain::RunPhase;
 
 const POLL: Duration = Duration::from_secs(2);
 /// A job that has not ended by then is treated as failed; the machine is kept.
@@ -26,15 +27,23 @@ impl StorageService {
         let job = match self.jobs.active(&server.id) {
             Some(job) if job.kind == BackupJobKind::Snapshot => job,
             Some(_) => return Err(Error::conflict(BUSY)),
-            None => match self.enqueue(server, JobRequest::Snapshot, hold).await {
-                // The after-stop snapshot was queued between the look and this one.
-                Err(error) if error.status() == voltrs::StatusCode::CONFLICT => {
-                    self.jobs.active(&server.id).filter(|job| job.kind == BackupJobKind::Snapshot).ok_or(error)?
+            None => {
+                match self.enqueue(server, JobRequest::Snapshot { after_crash: self.crashed(server) }, hold).await {
+                    // The after-stop snapshot was queued between the look and this one.
+                    Err(error) if error.status() == voltrs::StatusCode::CONFLICT => {
+                        self.jobs.active(&server.id).filter(|job| job.kind == BackupJobKind::Snapshot).ok_or(error)?
+                    }
+                    other => other?,
                 }
-                other => other?,
-            },
+            }
         };
         self.wait(job.id).await
+    }
+
+    /// Whether the server's machine reports it crashed, so its files may be half written.
+    fn crashed(&self, server: &BackupServer) -> bool {
+        let run = |machine: &str| self.fleet().ok()?.live().server_run(machine, &server.id).flatten();
+        server.machine_id.as_deref().and_then(run).is_some_and(|run| run.phase == RunPhase::Failed)
     }
 
     /// Whether the server's storage holds a snapshot to restore, asked through the agent on its machine.

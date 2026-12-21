@@ -16,7 +16,10 @@ use crate::storage::domain::StorageTarget;
 /// What to run.
 #[derive(Clone, Debug)]
 pub enum JobRequest {
-    Snapshot,
+    Snapshot {
+        /// The server crashed; see `AfterStop::Crashed`.
+        after_crash: bool,
+    },
     /// A snapshot id, or `None` for the latest.
     Restore(Option<String>),
 }
@@ -30,11 +33,11 @@ impl StorageService {
         let target = target.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
         // Held by the job until it ends, so concurrent backups to one Demand storage count each other.
         let reservation = match request {
-            JobRequest::Snapshot => self.ensure_room(&target, server).await?,
+            JobRequest::Snapshot { .. } => self.ensure_room(&target, server).await?,
             JobRequest::Restore(_) => None,
         };
         let kind = match request {
-            JobRequest::Snapshot => BackupJobKind::Snapshot,
+            JobRequest::Snapshot { .. } => BackupJobKind::Snapshot,
             JobRequest::Restore(_) => BackupJobKind::Restore,
         };
         let job = self.jobs.open(&server.id, kind).ok_or_else(|| Error::conflict(BUSY))?;
@@ -54,9 +57,9 @@ impl StorageService {
         Ok(job)
     }
 
-    /// Whether a snapshot or restore of the server waits or runs, so it must not start.
+    /// Whether a snapshot or restore of the server waits, runs or is about to be queued, so it must not start.
     pub fn busy(&self, server_id: &str) -> bool {
-        self.jobs.busy(server_id)
+        self.jobs.busy(server_id) || self.settling.contains(server_id)
     }
 
     pub fn jobs(&self, server_id: &str) -> Vec<BackupJob> {
@@ -85,9 +88,10 @@ impl StorageService {
         let password = self.sealer.open(&policy.sealed_password)?;
         let op = match &request {
             // Exclusions come from egg overlays once they define `backup.exclude`; no egg does yet.
-            JobRequest::Snapshot => backup_request::Op::Snapshot(TakeSnapshot {
+            JobRequest::Snapshot { after_crash } => backup_request::Op::Snapshot(TakeSnapshot {
                 keep_snapshots: policy.keep_snapshots,
                 exclude: Vec::new(),
+                after_crash: *after_crash,
             }),
             JobRequest::Restore(id) => {
                 backup_request::Op::Restore(RestoreSnapshot { snapshot_id: id.clone().unwrap_or_default() })

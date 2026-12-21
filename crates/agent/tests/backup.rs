@@ -44,9 +44,9 @@ impl Scratch {
         (result, updates)
     }
 
-    fn snapshot(&self, keep: u32) -> SnapshotInfo {
-        let op = backup_request::Op::Snapshot(TakeSnapshot { keep_snapshots: keep, exclude: vec!["*.lock".into()] });
-        match self.run(op).0 {
+    fn snapshot(&self, keep_snapshots: u32, after_crash: bool) -> SnapshotInfo {
+        let take = TakeSnapshot { keep_snapshots, exclude: vec!["*.lock".into()], after_crash };
+        match self.run(backup_request::Op::Snapshot(take)).0 {
             backup_update::Body::Snapshot(info) => info,
             other => panic!("snapshot failed: {other:?}"),
         }
@@ -79,8 +79,8 @@ fn a_snapshot_restores_the_files_it_saved() {
     write(&data.join("session.lock"), "busy");
     assert!(scratch.list().snapshots.is_empty());
 
-    let (result, updates) =
-        scratch.run(backup_request::Op::Snapshot(TakeSnapshot { keep_snapshots: 10, exclude: vec!["*.lock".into()] }));
+    let take = TakeSnapshot { keep_snapshots: 10, exclude: vec!["*.lock".into()], after_crash: false };
+    let (result, updates) = scratch.run(backup_request::Op::Snapshot(take));
     let backup_update::Body::Snapshot(first) = result else { panic!("snapshot failed: {result:?}") };
     assert_eq!(first.files, 2);
     assert_eq!(first.bytes, 13 + 50_000);
@@ -106,7 +106,7 @@ fn retention_keeps_the_newest_snapshots() {
     let mut taken = Vec::new();
     for round in 0..3 {
         write(&scratch.data().join("level.dat"), &format!("round {round}"));
-        taken.push(scratch.snapshot(2));
+        taken.push(scratch.snapshot(2, false));
     }
     assert_eq!(taken.iter().map(|info| info.forgotten).collect::<Vec<_>>(), [0, 0, 1]);
     let kept: Vec<String> = scratch.list().snapshots.into_iter().map(|info| info.id).collect();
@@ -115,4 +115,20 @@ fn retention_keeps_the_newest_snapshots() {
     let (result, _) = scratch.run(backup_request::Op::Restore(RestoreSnapshot::default()));
     assert_eq!(result, backup_update::Body::Done(true));
     assert_eq!(std::fs::read_to_string(scratch.data().join("level.dat")).unwrap(), "round 2");
+}
+
+#[test]
+fn snapshots_after_crashes_do_not_push_the_clean_one_out() {
+    let scratch = Scratch::new("crashes");
+    let clean = scratch.snapshot(1, false);
+    let crashed: Vec<_> = (0..4)
+        .map(|round| {
+            write(&scratch.data().join("level.dat"), &format!("crash {round}"));
+            scratch.snapshot(1, true)
+        })
+        .collect();
+    let kept: Vec<_> = scratch.list().snapshots.into_iter().map(|info| (info.id, info.after_crash)).collect();
+    let mut expected: Vec<_> = crashed[1..].iter().rev().map(|info| (info.id.clone(), true)).collect();
+    expected.push((clean.id, false));
+    assert_eq!(kept, expected);
 }

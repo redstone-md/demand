@@ -7,7 +7,7 @@ use demand_agent::bridge::Bridges;
 use demand_agent::bridge::link::{Credentials, Links};
 use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_protocol::v1::gateway_client::GatewayClient;
-use demand_protocol::v1::{AgentMessage, ControlMessage, Hello, WakeRequest, agent_message, control_message};
+use demand_protocol::v1::{AgentMessage, ControlMessage, Feature, Hello, WakeRequest, agent_message, control_message};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::Code;
@@ -24,6 +24,8 @@ const STABLE: Duration = Duration::from_secs(120);
 const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
+
+const FEATURES: [Feature; 2] = [Feature::CrashReports, Feature::CrashSnapshots];
 
 /// Bridges this machine serves and links it keeps to bridges; both outlive gateway sessions.
 struct Relays {
@@ -96,7 +98,11 @@ async fn session(
     relays: &mut Relays,
 ) -> Ended {
     let (outbound, receiver) = mpsc::channel(16);
-    let hello = Hello { agent_version: env!("CARGO_PKG_VERSION").to_owned(), facts: Some(probe.facts()) };
+    let hello = Hello {
+        agent_version: env!("CARGO_PKG_VERSION").to_owned(),
+        facts: Some(probe.facts()),
+        features: FEATURES.iter().map(|feature| i32::from(*feature)).collect(),
+    };
     let _ = outbound.send(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }).await;
     let mut inbound = match client.connect(ReceiverStream::new(receiver)).await {
         Ok(response) => response.into_inner(),
@@ -113,11 +119,13 @@ async fn session(
         Ok(None) => return Ended::Lost("the gateway closed the session".into()),
         Err(status) => return ended(status),
     };
-    // Updates queued while disconnected are already in the statuses and lines sent here.
+    // Updates queued while disconnected are already in the crashes, statuses and lines sent here.
     while feeds.updates.try_recv().is_ok() {}
     let statuses = supervisor.statuses().into_iter().map(agent_message::Body::ServerStatus);
     let consoles = supervisor.consoles(&mut feeds.console).into_iter().map(agent_message::Body::ConsoleOutput);
-    for body in statuses.chain(consoles) {
+    // Before the statuses: a server's crash explains the failure its status reports.
+    let crashes = supervisor.crashes().into_iter().map(agent_message::Body::ServerCrash);
+    for body in crashes.chain(statuses).chain(consoles) {
         let _ = outbound.send(AgentMessage { body: Some(body) }).await;
     }
     let mut ticker = tokio::time::interval(Duration::from_secs(u64::from(heartbeat.max(1))));

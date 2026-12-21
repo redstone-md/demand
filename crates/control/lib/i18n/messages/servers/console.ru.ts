@@ -42,6 +42,8 @@ export const consoleRu: typeof consoleEn = {
     backup: "{actor} запустил резервное копирование",
     restore: "{actor} запустил восстановление",
     wake: "Пробуждение",
+    restart: "{actor} перезапустил сервер после сбоя",
+    gaveup: "{actor} больше не перезапускает сервер: он падает снова и снова",
     release: "Освобождение машины",
   },
   eventBy: "Кто: {actor}",

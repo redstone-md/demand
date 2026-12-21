@@ -15,6 +15,16 @@ and [Semantic Versioning](https://semver.org/).
   `list_pages` and `read_page` return the data of any page, with the rights of
   the account whose token or session signs the request. `docs/api.md` covers
   it, the HTTP API behind it and client setup.
+- The overview of a server that crashed says why in plain words (out of memory,
+  port in use, EULA, wrong Java version, mod or plugin, missing file, full disk)
+  with the console lines before the crash. The last 5 crashes are kept, failed
+  installs too. Needs an updated agent. See
+  [servers.md](docs/domains/servers.md#crashes).
+- A server can restart itself after a crash: a setting, off by default, at most
+  3 times in 10 minutes. See
+  [lifecycle.md](docs/domains/lifecycle.md#restart-after-a-crash).
+- A server with "backup after each stop" is backed up after a crash too. Such
+  snapshots are marked and counted apart, so they never push out a good one.
 
 ### Changed
 

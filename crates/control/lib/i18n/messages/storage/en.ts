@@ -95,6 +95,8 @@ export const storageEn = {
     files: "Files",
     size: "Size",
     latest: "Latest",
+    afterCrash: "After a crash",
+    afterCrashHint: "Taken after the server crashed, so its files may be damaged. The newest 3 are kept apart from the others.",
     restore: "Restore",
     restoreOne: "Restore the snapshot of {time}",
     restoreTitle: "Restore the snapshot of {time}?",
@@ -125,7 +127,8 @@ export const storageEn = {
       keep: "Snapshots to keep",
       keepHint: "Older ones are forgotten and their unused data pruned.",
       afterStop: "Back up after every stop",
-      afterStopHint: "The machine stays on until the snapshot is verified.",
+      afterStopHint: "After a crash too; such snapshots are marked and never replace good ones. The machine stays on until the snapshot is verified.",
+      crashOutdated: "The agent on this machine is too old to back up after a crash; update it.",
       save: "Save",
     },
     password: {

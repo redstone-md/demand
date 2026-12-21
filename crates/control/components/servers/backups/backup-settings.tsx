@@ -11,10 +11,12 @@ interface BackupSettingsProps {
   settings: BackupSettingsView;
   targets: TargetView[];
   maxKeep: number;
+  /** The machine's agent is too old to back up after a crash. */
+  crashOutdated: boolean;
 }
 
 /** Where the server's snapshots go, how many stay, and whether each stop takes one. */
-export function BackupSettings({ serverId, settings, targets, maxKeep }: BackupSettingsProps) {
+export function BackupSettings({ serverId, settings, targets, maxKeep, crashOutdated }: BackupSettingsProps) {
   const t = useTranslations("storage.backups.settings");
   const switchId = useId();
   const options = [{ value: "", label: t("off") }, ...targets.map((target) => ({ value: target.id, label: target.name }))];
@@ -45,6 +47,7 @@ export function BackupSettings({ serverId, settings, targets, maxKeep }: BackupS
         </div>
         <Switch id={switchId} aria-describedby={`${switchId}-hint`} name="afterStop" defaultChecked={settings.afterStop} />
       </div>
+      {crashOutdated && <p className="text-xs text-muted-foreground">{t("crashOutdated")}</p>}
     </ActionForm>
   );
 }

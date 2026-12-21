@@ -23,7 +23,7 @@ there through the agent.
 | `/servers` | the viewer's servers, newest first, 24 a page |
 | `/servers/new` | pick a game from the catalogue, searchable |
 | `/servers/new/[egg]` | every setting of the new server, by category |
-| `/servers/[id]` | overview: phase, address, details, game settings at a glance |
+| `/servers/[id]` | overview: phase, why it crashed, address, details, game settings at a glance |
 | `/servers/[id]/files` | the server's files: browse, edit, upload, rename, delete |
 | `/servers/[id]/properties` | `server.properties` of a Minecraft Java server as typed settings |
 | `/servers/[id]/plugins` | plugins or mods: installed jars, Modrinth catalog, installs and updates |
@@ -47,6 +47,7 @@ Settings are checked on the server, whatever the form sends:
 | Machine | empty, one of the owner's machines, or *Cheapest cloud, automatic* when the owner has a cloud account |
 | Port | 1024 to 65535, free among the servers on the same machine; becomes `SERVER_PORT` |
 | Sleep after | 0 to 1440 minutes without players, default 10; 0 never stops the server |
+| Restart after a crash | off; see [Lifecycle](lifecycle.md#restart-after-a-crash) |
 | Variables | the egg's Laravel `rules`, checked by `Variable::check` in `demand-eggs` |
 
 ### Power
@@ -65,6 +66,28 @@ memory, not in the database:
 Every tab of a server reloads every 3 seconds while the server installs, starts or
 stops, and every 30 seconds otherwise. A failed start shows the exit code and
 the last console line. Its address is shown as the machine's name and the port.
+
+### Crashes
+
+When a server fails, its overview opens with the reason in plain words, what
+to do and the evidence; while it runs or is stopped, the last crash stays
+lower on the page with the few before it. Whoever may read the console also
+sees the last console lines. `crashes::domain::diagnose` reads the reason, first match
+wins:
+
+| Reason | Read from |
+|---|---|
+| Out of memory | the kernel killed the process (Docker's `OOMKilled`), `OutOfMemoryError`, no memory for the Java heap |
+| Disk full | "No space left on device" |
+| EULA | "You need to agree to the EULA" |
+| Wrong Java version | `UnsupportedClassVersionError` and the messages of Paper, Forge and Fabric; the needed version when named |
+| Port in use | "Failed to bind to port", "address already in use" from the game or Docker |
+| Missing startup file | "Unable to access jarfile", exit code 127 with "not found" |
+| Mod or plugin | loader errors of Forge, NeoForge, Fabric, Bukkit |
+| Unknown | anything else: the exit code and the log |
+
+An agent older than this reports no crashes; the overview then shows its one
+line of error and asks to update the agent.
 
 ### Sleep on idle
 

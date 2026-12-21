@@ -3,6 +3,8 @@
 
 mod idle;
 mod ondemand;
+mod restart;
 
 pub use idle::IdleService;
 pub use ondemand::OnDemandService;
+pub use restart::{RestartService, RestartView};

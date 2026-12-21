@@ -67,6 +67,7 @@ export const errorsEn = {
     driveCancelled: "The connection was cancelled.",
     driveMalformed: "The address holds no authorization code.",
     sealedSecret: "a stored secret cannot be opened: was MASTER_KEY changed?",
+    restartCancelled: "The automatic restart was cancelled.",
     machineOffline: "The machine is offline: start its agent and try again.",
     domainWaiting: "Waiting for the machine to connect; the records follow its address.",
     domainUnreachable: "The server's address {ip} cannot be reached from the internet.",

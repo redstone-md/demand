@@ -139,7 +139,8 @@ async fn demand_storage_is_offered_to_every_account_and_refuses_backups_once_ful
 async fn running_backups_hold_their_estimate_in_demand_storage_until_they_end() {
     let (storage, _) = service(Some(bucket()));
     let managed = storage.targets("account").await.unwrap().remove(0);
-    let snapshot = super::SnapshotView { id: "s".into(), time: 0, files: 1, bytes: 60, added_bytes: 60 };
+    let snapshot =
+        super::SnapshotView { id: "s".into(), time: 0, files: 1, bytes: 60, added_bytes: 60, after_crash: false };
     for id in ["a", "b"] {
         storage.snapshots.lists.insert(id.into(), vec![snapshot.clone()]);
     }

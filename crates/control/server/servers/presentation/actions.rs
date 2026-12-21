@@ -13,6 +13,7 @@ use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::bridges::Bridges;
+use crate::crashes::Crashes;
 use crate::games::Games;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
@@ -41,6 +42,9 @@ pub struct CreateServer {
     /// `on` when the owner accepts the Minecraft EULA.
     #[serde(default)]
     pub eula: String,
+    /// `on` when Demand restarts the server after a crash.
+    #[serde(default)]
+    pub auto_restart: String,
     /// Egg variables, as `var.<ENV>` fields.
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
@@ -65,6 +69,9 @@ pub struct UpdateServer {
     /// `on` when the owner accepts the Minecraft EULA.
     #[serde(default)]
     pub eula: String,
+    /// `on` when Demand restarts the server after a crash.
+    #[serde(default)]
+    pub auto_restart: String,
 }
 
 /// The game settings form: the egg variables, as `var.<ENV>` fields.
@@ -111,6 +118,7 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
         idle_after: input.idle_after,
         idle_policy: String::new(),
         eula: input.eula,
+        auto_restart: input.auto_restart,
     };
     let draft = ServerDraft { general, fields: input.fields };
     let machines = &ctx.state::<Machines>().service;
@@ -131,6 +139,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         idle_after: input.idle_after,
         idle_policy: input.idle_policy,
         eula: input.eula,
+        auto_restart: input.auto_restart,
     };
     if draft.idle_policy.trim() == IdlePolicy::Release.as_str() {
         if draft.machine.trim() != AUTO_MACHINE {
@@ -167,6 +176,7 @@ async fn update_server_variables(ctx: Ctx, input: UpdateServerVariables) -> Resu
 async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
     let service = &ctx.state::<Servers>().service;
     let server = server_for(&ctx, &input.id, Capability::ServerCreateDelete).await?;
+    ctx.state::<Lifecycle>().restarts.cancel(&server.id);
     service.delete(&server, &ctx.state::<Machines>().service).await?;
     // The server is gone either way; a bridge left behind only keeps its port until the next change.
     if let Err(error) = ctx.state::<Bridges>().service.forget(&server.id, server.machine_id.as_deref()).await {
@@ -177,6 +187,9 @@ async fn delete_server(ctx: Ctx, input: DeleteServer) -> Result<()> {
         if let Err(error) = storage.forget_server(&server.id).await {
             voltrs::log::warn(&format!("server {}: storage usage kept: {}", server.id, error.message()));
         }
+    }
+    if let Err(error) = ctx.state::<Crashes>().service.forget(&server.id).await {
+        voltrs::log::warn(&format!("server {}: crash records kept: {}", server.id, error.message()));
     }
     crate::domains::presentation::refresh_later(&ctx, &server.id);
     ctx.revalidate_path("/servers");
@@ -189,6 +202,14 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
     let viewer = current_user(&ctx)?;
+    // Whatever is decided here replaces an automatic restart on its way.
+    let restarts = &ctx.state::<Lifecycle>().restarts;
+    let waiting = restarts.view(&server.id).is_some_and(|restart| restart.pending);
+    restarts.cancel(&server.id);
+    if waiting && input.action != Power::Start {
+        ctx.revalidate_path(&format!("/servers/{}", server.id));
+        return Ok(Notice { message: "The automatic restart was cancelled.".into() });
+    }
     let (message, event) = match input.action {
         Power::Start => {
             if ctx.state::<Storage>().service.as_ref().is_some_and(|storage| storage.busy(&server.id)) {

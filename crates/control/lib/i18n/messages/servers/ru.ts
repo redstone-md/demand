@@ -1,5 +1,6 @@
 import { bridgeRu } from "./bridge.ru";
 import { consoleRu } from "./console.ru";
+import { crashRu } from "./crash.ru";
 import type { serversEn } from "./en";
 
 /** Russian texts of the server pages; the same shape as the English ones. */
@@ -115,6 +116,7 @@ export const serversRu: typeof serversEn = {
     },
   },
   console: consoleRu,
+  crash: crashRu,
   bridge: bridgeRu,
   idle: {
     players: "Игроки",

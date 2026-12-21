@@ -8,6 +8,7 @@ mod cache;
 mod clouds;
 mod config;
 mod console;
+mod crashes;
 mod db;
 mod domains;
 mod games;

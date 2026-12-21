@@ -11,6 +11,7 @@ use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::bridges::presentation::view::BridgePanel;
 use crate::clouds::presentation::plan::{CloudPlan, plan};
+use crate::crashes::presentation::CrashPanel;
 use crate::domains::presentation::{DomainPanel, panel as domain_panel};
 use crate::games::Games;
 use crate::games::domain::EggSummary;
@@ -118,6 +119,7 @@ pub(crate) struct ServerDetailPage {
     /// The server's bridge and where players connect.
     bridge: BridgePanel,
     on_demand: OnDemandPanel,
+    crashes: CrashPanel,
     /// The server's name in a DNS zone; `None` when domains are off on this instance.
     domain: Option<DomainPanel>,
 }
@@ -237,6 +239,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         activity: ondemand.activity(&server.id),
     };
     let domain = if settings { domain_panel(ctx, &server).await } else { None };
+    let crashes = CrashPanel::of(ctx, &server, &capabilities).await?;
     let server = ServerView::new(server, run, players).for_viewer(owner, capabilities);
     let viewer = actor.user;
     Ok(ServerDetailPage {
@@ -250,6 +253,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         cloud,
         bridge,
         on_demand,
+        crashes,
         domain,
     })
 }

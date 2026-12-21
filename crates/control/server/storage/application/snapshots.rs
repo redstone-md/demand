@@ -24,11 +24,20 @@ pub struct SnapshotView {
     pub bytes: u64,
     /// New data it added to the repository, after deduplication and compression.
     pub added_bytes: u64,
+    /// Taken after a crash: its files may be half written.
+    pub after_crash: bool,
 }
 
 impl From<SnapshotInfo> for SnapshotView {
     fn from(info: SnapshotInfo) -> Self {
-        Self { id: info.id, time: info.time, files: info.files, bytes: info.bytes, added_bytes: info.added_bytes }
+        Self {
+            id: info.id,
+            time: info.time,
+            files: info.files,
+            bytes: info.bytes,
+            added_bytes: info.added_bytes,
+            after_crash: info.after_crash,
+        }
     }
 }
 

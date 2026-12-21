@@ -10,6 +10,7 @@ pub fn modules() -> Vec<Box<dyn Module>> {
         Box::new(crate::games::GamesModule),
         Box::new(crate::servers::ServersModule),
         Box::new(crate::machines::MachinesModule),
+        Box::new(crate::crashes::CrashesModule),
         Box::new(crate::plugins::PluginsModule),
         Box::new(crate::lifecycle::LifecycleModule),
         Box::new(crate::storage::StorageModule),

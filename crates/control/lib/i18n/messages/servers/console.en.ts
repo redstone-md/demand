@@ -40,6 +40,8 @@ export const consoleEn = {
     backup: "{actor} started a backup",
     restore: "{actor} started a restore",
     wake: "Waking",
+    restart: "{actor} restarted the server after a crash",
+    gaveup: "{actor} stopped restarting the server: it keeps crashing",
     release: "Releasing",
   },
   eventBy: "By {actor}",

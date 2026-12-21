@@ -72,6 +72,7 @@ pub struct StorageService {
     /// One job runs per server at a time.
     queues: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     snapshots: snapshots::Known,
+    settling: observer::Settling,
     reservations: reserve::Reservations,
     me: Weak<StorageService>,
 }
@@ -97,6 +98,7 @@ impl StorageService {
             jobs: jobs::Jobs::default(),
             queues: Mutex::default(),
             snapshots: snapshots::Known::default(),
+            settling: observer::Settling::default(),
             reservations: reserve::Reservations::default(),
             me: me.clone(),
         })
@@ -104,7 +106,7 @@ impl StorageService {
 
     /// Connects to the machines, and starts watching for stopped servers.
     pub fn attach(self: &Arc<Self>, fleet: Arc<MachineService>) {
-        fleet.set_stop_observer(self.clone());
+        fleet.add_stop_observer(self.clone());
         let _ = self.fleet.set(fleet);
     }
 
