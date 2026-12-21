@@ -33,12 +33,15 @@ pub const DEFAULT_TUNNEL_PORT: u16 = 8444;
 /// server's memory (`-Xmx` or `MaxRAMPercentage`), and the JVM needs room beyond the heap; with no headroom the
 /// kernel kills the game as soon as players load chunks. The margins follow Pterodactyl Wings.
 pub fn container_memory_mb(memory_mb: u32) -> u32 {
-    let percent = match memory_mb {
-        0..=2048 => 15,
-        2049..=4096 => 10,
-        _ => 5,
+    let share = |percent: u64| u32::try_from(u64::from(memory_mb) * percent / 100).unwrap_or(u32::MAX);
+    // A smaller share above a tier never gives less headroom than the tier's top, so a larger server always
+    // gets the larger limit.
+    let headroom = match memory_mb {
+        0..=2048 => share(15),
+        2049..=4096 => share(10).max(307),
+        _ => share(5).max(409),
     };
-    memory_mb.saturating_add(u32::try_from(u64::from(memory_mb) * percent / 100).unwrap_or(u32::MAX))
+    memory_mb.saturating_add(headroom)
 }
 
 #[cfg(test)]
@@ -50,5 +53,11 @@ mod tests {
         assert_eq!(container_memory_mb(1024), 1177);
         assert_eq!(container_memory_mb(4096), 4505);
         assert_eq!(container_memory_mb(8192), 8601);
+    }
+
+    #[test]
+    fn a_larger_server_never_gets_a_smaller_limit() {
+        assert!(container_memory_mb(2049) > container_memory_mb(2048));
+        assert!(container_memory_mb(4097) > container_memory_mb(4096));
     }
 }

@@ -188,7 +188,7 @@ The UI warns when the chosen machine has less memory than `machine.min_ram`
 plus the agent's budget. `SERVER_MEMORY` equals the server's own allocation,
 never the whole machine; the container's memory limit adds headroom for what
 the JVM needs beyond the heap: 15 % up to 2 GiB, 10 % up to 4 GiB, 5 % above,
-as in Pterodactyl Wings. Placement counts the limit, not the allocation. When a library
+as in Pterodactyl Wings, but never less than the tier below gives at its top. Placement counts the limit, not the allocation. When a library
 runs one server, the allocation is the machine's memory minus the agent and
 OS reserve; with more, each server gets its configured share. Java eggs size
 the heap from the container limit (`-XX:MaxRAMPercentage=95`), so without

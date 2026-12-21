@@ -12,8 +12,9 @@ export const formatCount = (value: number, locale: string) => new Intl.NumberFor
 /** The container limit for a server of `memoryMb`, with the JVM's headroom; mirrors `container_memory_mb` in
  * the protocol crate. */
 export function containerMemoryMb(memoryMb: number): number {
-  const percent = memoryMb <= 2048 ? 15 : memoryMb <= 4096 ? 10 : 5;
-  return memoryMb + Math.floor((memoryMb * percent) / 100);
+  const share = (percent: number) => Math.floor((memoryMb * percent) / 100);
+  const headroom = memoryMb <= 2048 ? share(15) : memoryMb <= 4096 ? Math.max(share(10), 307) : Math.max(share(5), 409);
+  return memoryMb + headroom;
 }
 
 /** The own machine with the most free memory that fits, ties to the lowest id; the server picks the same. */

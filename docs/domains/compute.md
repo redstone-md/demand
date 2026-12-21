@@ -205,7 +205,7 @@ server's port and the bridge ports on it are free, and it has room:
 
 ```
 free = total memory − overhead − container limits of the other servers placed there
-overhead = memory used − container limits of the servers running there (at least 192 MiB)
+overhead = memory used − memory of the servers running there (at least 192 MiB)
 ```
 
 `total` and `used` come from the latest heartbeat; without one the overhead is

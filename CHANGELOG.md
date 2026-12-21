@@ -11,7 +11,9 @@ and [Semantic Versioning](https://semver.org/).
   up to 2 GiB, 10 % up to 4 GiB, 5 % above), as in Pterodactyl Wings. Java
   eggs give the heap 95 % of the limit, so without it the kernel killed
   Minecraft as soon as a player loaded chunks. Automatic placement counts the
-  headroom, so a 1.5 GiB server no longer goes on a 2 GiB machine.
+  headroom, so a 1.5 GiB server no longer gets a 2 GiB cloud machine type. After
+  upgrading the agent, stop and start each running server to apply the new
+  limit: the agent keeps running containers as they are.
 
 ## [0.1.0-rc.3] - 2026-12-20
 
