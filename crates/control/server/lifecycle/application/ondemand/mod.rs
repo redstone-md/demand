@@ -3,6 +3,7 @@
 
 mod journal;
 mod live;
+mod place;
 mod release;
 #[cfg(test)]
 mod tests;
@@ -15,6 +16,7 @@ use voltrs::{AppHandle, Error, Result, log};
 
 use journal::Journal;
 use live::Live;
+pub use place::NO_CLOUD_RIGHT;
 
 use crate::auth::Auth;
 use crate::games::Games;
@@ -73,7 +75,11 @@ impl OnDemandService {
             Some(storage) => storage.has_target(&server.id).await?,
             None => false,
         };
-        Ok(IdlePolicy::effective(server.idle_policy, server.auto_placed, has_target))
+        let on_own_machine = match server.machine_id.as_deref() {
+            Some(id) => !self.app()?.state::<Machines>().service.is_cloud(id).await?,
+            None => false,
+        };
+        Ok(IdlePolicy::effective(server.idle_policy, server.auto_placed, on_own_machine, has_target))
     }
 
     /// Refuses a start while the server is being released: its machine may be deleted under it.
@@ -85,8 +91,9 @@ impl OnDemandService {
     }
 
     /// Wakes a server that has to be placed first, in the background. Refused while another wake of the
-    /// same server runs, so two knocks or clicks never create two machines.
-    pub async fn wake(&self, server: &Server, actor: &str) -> Result<()> {
+    /// same server runs, so two knocks or clicks never create two machines. Without `may_create` it only uses
+    /// machines the owner already has.
+    pub async fn wake(&self, server: &Server, actor: &str, may_create: bool) -> Result<()> {
         let app = self.app()?.clone();
         self.not_releasing(&server.id)?;
         let egg = app.state::<Games>().catalog.egg(&server.egg_id).await?;
@@ -95,7 +102,7 @@ impl OnDemandService {
         }
         let claim = app.state::<Servers>().service.claim_wake(&server.id);
         let claim = claim.ok_or_else(|| Error::conflict("This server is already being started."))?;
-        let live = self.live(app, server, actor).await?;
+        let live = self.live(app, server, actor, may_create).await?;
         let (me, server) = (self.me()?, server.clone());
         tokio::spawn(async move {
             if let Err(error) = wake::wake(&live, &me.journal, claim, &server).await {
@@ -111,7 +118,7 @@ impl OnDemandService {
     pub async fn release(&self, server: &Server) -> Result<()> {
         let app = self.app()?.clone();
         let claim = self.releasing.take(&server.id).ok_or_else(|| Error::conflict("The server is being released."))?;
-        let live = self.live(app, server, "Demand").await?;
+        let live = self.live(app, server, "Demand", false).await?;
         let (me, server) = (self.me()?, server.clone());
         tokio::spawn(async move {
             let released = release::release(&live, &me.journal, &server).await;
@@ -124,11 +131,11 @@ impl OnDemandService {
         Ok(())
     }
 
-    async fn live(&self, app: AppHandle, server: &Server, actor: &str) -> Result<Live> {
+    async fn live(&self, app: AppHandle, server: &Server, actor: &str, may_create: bool) -> Result<Live> {
         let owner = app.state::<Auth>().accounts.find(&server.owner_id).await?.ok_or_else(Error::not_found)?;
         let placing =
             self.placing.lock().unwrap_or_else(PoisonError::into_inner).entry(owner.id.clone()).or_default().clone();
-        Ok(Live { app, owner, actor: actor.to_owned(), placing })
+        Ok(Live { app, owner, actor: actor.to_owned(), may_create, placing })
     }
 
     fn app(&self) -> Result<&AppHandle> {

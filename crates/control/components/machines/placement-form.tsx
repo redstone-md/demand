@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 
 import { ActionForm } from "@/components/forms/action-form";
 
-/** Whether automatic placement may put servers on this machine of the owner's. Off by default. */
+/** Whether automatic placement may put servers on this machine of the owner's. On by default. */
 export function PlacementForm({ machine }: { machine: MachineView }) {
   const t = useTranslations("machines.placement");
   return (

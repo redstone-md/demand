@@ -1,6 +1,6 @@
 //! Demand storage and recovery kits through the service, over in-memory stores.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
@@ -23,6 +23,7 @@ struct Memory {
     targets: Mutex<HashMap<String, StorageTarget>>,
     policies: Mutex<HashMap<String, BackupPolicy>>,
     usage: Mutex<HashMap<(String, String), u64>>,
+    saved: Mutex<HashSet<String>>,
 }
 
 #[async_trait]
@@ -56,6 +57,18 @@ impl PolicyRepository for Memory {
     }
     async fn save(&self, policy: &BackupPolicy) -> Result<()> {
         self.policies.lock().unwrap().insert(policy.server_id.clone(), policy.clone());
+        Ok(())
+    }
+    async fn saved(&self, server_id: &str) -> Result<bool> {
+        Ok(self.saved.lock().unwrap().contains(server_id))
+    }
+    async fn set_saved(&self, server_id: &str, saved: bool) -> Result<()> {
+        let mut all = self.saved.lock().unwrap();
+        if saved {
+            all.insert(server_id.to_owned())
+        } else {
+            all.remove(server_id)
+        };
         Ok(())
     }
     async fn count_using(&self, target_id: &str) -> Result<u64> {
@@ -207,4 +220,19 @@ async fn a_release_backup_to_a_drive_gets_a_freshly_refreshed_token() {
     assert_eq!((location.access_token.as_str(), location.root.as_str()), ("fresh", "Demand/s1"));
     let bodies = endpoint.await.unwrap();
     assert!(bodies[0].contains("grant_type=refresh_token") && bodies[0].contains("refresh_token=lasting"));
+}
+
+#[tokio::test]
+async fn a_change_during_a_snapshot_leaves_the_server_unsaved() {
+    let (service, memory) = service(None);
+    let before = service.changes.count("s");
+    service.snapshot_taken("s", before).await.unwrap();
+    assert!(memory.saved("s").await.unwrap());
+    service.changed("s");
+    service.snapshot_taken("s", before).await.unwrap();
+    // The change is noted from a task of its own.
+    for _ in 0..100 {
+        tokio::task::yield_now().await;
+    }
+    assert!(!memory.saved("s").await.unwrap());
 }

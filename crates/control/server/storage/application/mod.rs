@@ -11,6 +11,7 @@ mod ondemand;
 mod policy;
 mod reserve;
 pub mod runner;
+mod saved;
 mod snapshots;
 mod space;
 mod targets;
@@ -72,6 +73,7 @@ pub struct StorageService {
     /// One job runs per server at a time.
     queues: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     snapshots: snapshots::Known,
+    changes: saved::Changes,
     reservations: reserve::Reservations,
     me: Weak<StorageService>,
 }
@@ -97,6 +99,7 @@ impl StorageService {
             jobs: jobs::Jobs::default(),
             queues: Mutex::default(),
             snapshots: snapshots::Known::default(),
+            changes: saved::Changes::default(),
             reservations: reserve::Reservations::default(),
             me: me.clone(),
         })

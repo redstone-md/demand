@@ -45,7 +45,7 @@ Settings are checked on the server, whatever the form sends:
 | Name | 1 to 48 characters |
 | Image | one of the egg's `docker_images`; an egg with one image needs no choice |
 | Memory | 256 to 262144 MiB; becomes `SERVER_MEMORY`; the container limit adds headroom (see [Memory sizing](games.md#memory-sizing)) |
-| Machine | empty, one of the owner's machines, or *Cheapest cloud, automatic* when the owner has a cloud account |
+| Machine | *Pick automatically* (default), or one of the owner's machines |
 | Port | 1024 to 65535, free among the servers on the same machine; becomes `SERVER_PORT` |
 | Sleep after | 0 to 1440 minutes without players, default 10; 0 never stops the server |
 | Variables | the egg's Laravel `rules`, checked by `Variable::check` in `demand-eggs` |
@@ -303,19 +303,22 @@ a server may use every action of the tab.
 
 ### Automatic placement
 
-A server placed automatically has no machine until it starts. Start then
-places it: one of the owner's own machines offered to automatic placement with
-room for it, least loaded first, at price 0
-([compute.md](compute.md#own-machines-for-automatic-placement)); otherwise the
-cheapest x86 machine type, across the owner's cloud accounts whose credits are
-not used up, with room for the server's memory and 512 MiB for the system,
-created with a 16 GB disk. The backup is restored before the start
-([lifecycle.md](lifecycle.md#on-demand)). Only the owner can make that start,
-or a bridge with **Create a machine when a player connects** on, and one wake
-at a time runs.
+New servers are placed automatically unless a machine is picked. Such a server
+gets its machine at the first start and remembers it: the next start goes there
+again, and only when there is no room, or the machine is offline, to another one
+([lifecycle.md](lifecycle.md#where-a-server-starts)). Own machines come first,
+at price 0 ([compute.md](compute.md#own-machines-for-automatic-placement));
+otherwise it is the cheapest x86 machine type, across the owner's cloud accounts
+whose credits are not used up, with room for the server's memory and 512 MiB for
+the system, created with a 16 GB disk. The backup is restored before the start.
+One wake at a time runs.
+
+Switching a server on a chosen own machine to automatic keeps it there. On a
+cloud machine the owner created, the server is placed anew, because an automatic
+server's cloud machine is deleted with it.
 
 With the idle policy `sleep` the machine sleeps and wakes with the server;
-with `release` (the default when a backup target is set) it is deleted with its
+with `release` (the default in a cloud when a backup target is set) it is deleted with its
 disk after a verified backup when the server idles, and the next start places
 the server again. Deleting the server deletes a cloud machine first: if that
 fails, the server stays so the delete can be retried; an own machine is never

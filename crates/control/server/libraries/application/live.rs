@@ -17,6 +17,7 @@ use crate::games::Games;
 use crate::libraries::Libraries;
 use crate::libraries::domain::{Holding, Library, Member};
 use crate::lifecycle::Lifecycle;
+use crate::lifecycle::application::NO_CLOUD_RIGHT;
 use crate::lifecycle::domain::current_count;
 use crate::machines::Machines;
 use crate::machines::application::{Hold, MachineService};
@@ -40,9 +41,20 @@ pub struct Starter {
     pub name: String,
     /// `None` for a player at a bridge: the owner set the bridge up, so it acts for them.
     pub actor: Option<Actor>,
+    /// Whether a start without an actor may create a cloud machine, as the owner allowed the bridge.
+    pub create_machine: bool,
 }
 
 impl Starter {
+    /// Whether the start may create a cloud machine. It is billed to the owner, so only they, someone managing
+    /// their clouds, or a bridge they allowed to creates one.
+    fn may_create(&self, server: &Server) -> bool {
+        match &self.actor {
+            Some(actor) => actor.can(&server.owner_id, Capability::CloudsManage, None),
+            None => self.create_machine,
+        }
+    }
+
     fn can(&self, server: &Server, capability: Capability) -> bool {
         self.actor.as_ref().is_none_or(|actor| actor.can(&server.owner_id, capability, Some(&server.id)))
     }
@@ -90,6 +102,14 @@ impl LiveFleet {
                 Holding::Online(current_count(players.as_ref(), now_ms()))
             }
         }
+    }
+
+    /// Refuses a start that would create a cloud machine nobody asking for it may pay for.
+    async fn may_place(&self, server: &Server) -> Result<()> {
+        if !self.by.may_create(server) && self.servers().needs_cloud(server, self.machines()).await? {
+            return Err(Error::forbidden(NO_CLOUD_RIGHT));
+        }
+        Ok(())
     }
 
     async fn tell_bridges(&self, server: &Server) {
@@ -147,9 +167,10 @@ impl Fleet for LiveFleet {
             return Err(Error::conflict("A backup or restore of this server is running; start it when it ends."));
         }
         self.app.state::<Lifecycle>().ondemand.not_releasing(&server.id)?;
-        // A server to be placed first is checked by its wake.
+        // A server to be placed first is checked by its wake, but one with no machine at all gets no room from
+        // the servers that would stop for it.
         if self.servers().needs_placement(server, self.machines()).await? {
-            return Ok(());
+            return if server.machine_id.is_none() { self.may_place(server).await } else { Ok(()) };
         }
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;
         self.servers().can_start(server, egg.as_ref(), self.machines()).await
@@ -197,7 +218,9 @@ impl Fleet for LiveFleet {
         lock(&self.claim).take();
         let (servers, machines) = (self.servers(), self.machines());
         if servers.needs_placement(&server, machines).await? {
-            self.app.state::<Lifecycle>().ondemand.wake(&server, &self.by.name).await?;
+            self.may_place(&server).await?;
+            let may_create = self.by.may_create(&server);
+            self.app.state::<Lifecycle>().ondemand.wake(&server, &self.by.name, may_create).await?;
             return Ok(Launch::Waking);
         }
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;

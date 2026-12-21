@@ -58,6 +58,8 @@ impl StorageService {
         self.policies.save(&policy).await?;
         if moved {
             self.usage.forget(&server.id).await?;
+            // The new storage holds no snapshot of it yet.
+            self.changed(&server.id);
         }
         self.snapshots.forget(&server.id);
         Ok(policy)

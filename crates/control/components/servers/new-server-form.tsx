@@ -20,11 +20,9 @@ function parts<T>(items: T[], size: number): T[][] {
   return Array.from({ length: count }, (_, index) => items.slice(index * each, (index + 1) * each));
 }
 
-/** The machine as cards while there are few; a new server always has a place, so "none" is left out. */
+/** The machine as cards while there are few. */
 function machineCards(field: Field): Field {
-  const options = (field.options ?? []).filter((option) => option.value !== "");
-  if (options.length === 0) return field;
-  return { ...field, options, type: options.length <= MAX_CARDS ? "cards" : undefined, wide: true };
+  return { ...field, type: (field.options?.length ?? 0) <= MAX_CARDS ? "cards" : undefined, wide: true };
 }
 
 /** A new server step by step: its name, memory, game settings and place, with a preview beside. */
@@ -42,7 +40,7 @@ export function NewServerForm(props: Omit<ServerFormProps, "server"> & { owner: 
   const variables = gameFields(egg);
   const version = variables.filter((field) => VERSION.test(field.name));
   const settings = [...image, ...variables.filter((field) => !VERSION.test(field.name))];
-  const start = placement(props);
+  const start = placement({});
   const step = (id: string) => ({ id, mark: id, title: t(`new.steps.${id}.title` as "new.steps.name.title"), lead: t(`new.steps.${id}.lead` as "new.steps.name.lead") });
   const steps: FormStep[] = [
     { ...step("name"), icon: PenLine, fields: [...name, ...version], columns: 1 },

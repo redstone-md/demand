@@ -1,6 +1,6 @@
 //! A player knocked on a bridge while its server slept: start the server through the usual start path, or,
-//! when it has no machine and the bridge allows it, wake it through the on-demand cycle, which places it,
-//! creates its machine and restores its backup.
+//! when it cannot start where it is, wake it through the on-demand cycle, which places it
+//! and restores its backup. A cloud machine is created only when the bridge allows it.
 
 use demand_protocol::v1::BridgeState;
 use voltrs::{Result, log};
@@ -45,9 +45,13 @@ impl BridgeService {
             log::info(&format!("server {server_id} not woken: it is being released"));
             return Ok(());
         }
-        let action = knock(servers.needs_placement(&server, &machines).await?, bridge.create_machine);
+        // One that has a machine may still get room there, once others in its library stop.
+        let spends = server.machine_id.is_none() && servers.needs_cloud(&server, &machines).await?;
+        let action = knock(spends, bridge.create_machine);
         if action == Knock::Refuse {
-            log::info(&format!("server {server_id} not woken: it has no machine and its bridge may not create one"));
+            log::info(&format!(
+                "server {server_id} not woken: it needs a cloud machine and its bridge may not create one"
+            ));
             return Ok(());
         }
         // Counted only now, right before the start: a knock refused above must not hold the next one back.
@@ -55,7 +59,7 @@ impl BridgeService {
             return Ok(());
         }
         // The owner set the bridge up, so a knock makes room in the server's library as they would.
-        let by = Starter { name: ACTOR.into(), actor: None };
+        let by = Starter { name: ACTOR.into(), actor: None, create_machine: bridge.create_machine };
         match self.app()?.state::<Libraries>().service.start(&server, by).await? {
             Started::Now(Launch::Started) => log::info(&format!("server {server_id} woken by a player on its bridge")),
             Started::Now(Launch::Waking) => {
