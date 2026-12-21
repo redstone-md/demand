@@ -15,6 +15,7 @@ use bollard::query_parameters::{
     AttachContainerOptionsBuilder, CreateContainerOptionsBuilder, CreateImageOptionsBuilder,
     KillContainerOptionsBuilder, ListContainersOptionsBuilder, LogsOptionsBuilder, RemoveContainerOptionsBuilder,
 };
+use demand_protocol::container_memory_mb;
 use demand_protocol::v1::{Installer, ServerSpec};
 use futures_util::{Stream, StreamExt};
 use tokio::io::AsyncWriteExt;
@@ -141,8 +142,8 @@ impl DockerRuntime {
             attach_stdin: Some(true),
             host_config: Some(HostConfig {
                 binds: Some(vec![format!("{}:/home/container", data.display())]),
-                memory: Some(bytes(spec.memory_mb)),
-                memory_swap: Some(bytes(spec.memory_mb)),
+                memory: Some(bytes(container_memory_mb(spec.memory_mb))),
+                memory_swap: Some(bytes(container_memory_mb(spec.memory_mb))),
                 pids_limit: Some(PIDS_LIMIT),
                 port_bindings: Some(ports.iter().map(|port| (port.clone(), binding())).collect()),
                 ..HostConfig::default()

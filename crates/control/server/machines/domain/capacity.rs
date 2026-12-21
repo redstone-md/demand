@@ -1,6 +1,8 @@
 //! Room on the owner's own machines for servers placed automatically: what the machine has, minus what its
 //! servers reserve, minus what the system itself uses.
 
+use demand_protocol::container_memory_mb;
+
 /// Used when a machine has not reported its memory use yet: what a cloud Ubuntu with Docker needs.
 pub const DEFAULT_OVERHEAD_MB: u32 = 512;
 /// The least a system is assumed to use, so a reading taken while a game is idle cannot make room appear.
@@ -51,7 +53,7 @@ impl OwnMachine {
 pub fn least_loaded(machines: &[OwnMachine], memory_mb: u32) -> Option<&OwnMachine> {
     machines
         .iter()
-        .filter(|machine| machine.free_mb() >= memory_mb)
+        .filter(|machine| machine.free_mb() >= container_memory_mb(memory_mb))
         .min_by(|a, b| b.free_mb().cmp(&a.free_mb()).then_with(|| a.machine_id.cmp(&b.machine_id)))
 }
 
