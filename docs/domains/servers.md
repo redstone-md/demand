@@ -24,6 +24,7 @@ there through the agent.
 | `/servers/new` | pick a game from the catalogue, searchable |
 | `/servers/new/[egg]` | every setting of the new server, by category |
 | `/servers/[id]` | overview: phase, why it crashed, address, details, game settings at a glance |
+| `/servers/[id]/players` | who plays now; whitelist, operators and bans of Minecraft Java |
 | `/servers/[id]/files` | the server's files: browse, edit, upload, rename, delete |
 | `/servers/[id]/properties` | `server.properties` of a Minecraft Java server as typed settings |
 | `/servers/[id]/plugins` | plugins or mods: installed jars, Modrinth catalog, installs and updates |
@@ -69,10 +70,11 @@ the last console line. Its address is shown as the machine's name and the port.
 
 ### Crashes
 
-When a server fails, its overview opens with the reason in plain words, what
-to do and the evidence; while it runs or is stopped, the last crash stays
-lower on the page with the few before it. Whoever may read the console also
-sees the last console lines. `crashes::domain::diagnose` reads the reason, first match
+When a server fails, a notice above its overview says the reason in plain
+words, what to do, the evidence and whether Demand restarts it, with one
+button that leads to the fix. **Details**, and the "Last crash" row beside the
+console at any time, open the last crashes; whoever may read the console also
+sees the last console lines there. `crashes::domain::diagnose` reads the reason, first match
 wins:
 
 | Reason | Read from |
@@ -97,12 +99,36 @@ goes to sleep with its last server (see [Lifecycle](lifecycle.md#sleep-on-idle))
 
 | Part | Behaviour |
 |---|---|
-| Counting | the agent asks the game every 30 s while it is online; today Minecraft Java eggs (`server.properties` patched, a Java image), through the Server List Ping on `127.0.0.1` and the server's port |
-| Other games | no count is sent; the count is unknown and the server never stops for being empty |
+| Counting | the agent asks the game every 30 s while it is online: Minecraft Java and Bedrock, and Steam games that answer A2S ([games.md](games.md#player-query-protocols)) |
+| Other games, or a failed query | no count is sent; the count is unknown and the server never stops for being empty. The forms show the sleep settings only for games with a query |
 | Timer | `lifecycle` checks every 15 s; the clock starts at the first count of 0 after the server is online and resets on any player, on an unknown or stale (over 90 s) count, and on a restart of the control plane |
 | Stop | written into the console as a `system` line by *Demand*: "stopped the server after 10 min without players" |
 | Overview | players as "3 / 20 online", "—" while unknown, and "Sleeps in 7 min" while empty |
 | Console rail | the agent's count and names first; the console's joins and leaves fill in for other games and for names past Minecraft's 12-name sample |
+
+### Players
+
+The **Players** tab (`/servers/[id]/players`, `server.view`) shows the agent's
+last count, the limit and the names the game gives, with initials instead of
+skins so nothing is loaded from other sites. Without names or a count it says
+why: the game reports none, crossplay is on, the query port is not set, the
+agent is too old, or the game has not answered.
+
+Minecraft Java servers also show the whitelist, operators and bans, read from
+`whitelist.json`, `ops.json` and `banned-players.json` through the agent's file
+requests (`read_player_lists`; needs `server.console` or `server.settings`).
+`manage_player` changes them:
+
+| Server | How | Needs |
+|---|---|---|
+| Online | the game's own console commands: `whitelist add`, `op`, `ban`, `kick` and their opposites. The panel then reads the file for up to 6 s and reports an error if it did not change, for example because Mojang knows no such player | `server.console` |
+| Stopped | removing only, in the file. Adding needs the player's UUID, which the running game looks up; Demand does not ask Mojang | `server.settings` |
+| Starting or stopping | nothing: the game is reading or writing the files | |
+
+A name is 1 to 16 letters, digits or `_`, with an optional leading dot for
+Bedrock players behind Geyser; a ban's reason is one line without control
+characters. Both are checked by the control plane, so neither can carry a
+second command or a selector such as `@a`.
 
 ### Console
 
@@ -345,17 +371,21 @@ again.
 
 ## Library
 
-A library holds the data of all its servers and runs at most
-`max_running` of them at a time.
+A library is a named group of one owner's servers of which at most
+`max_running` run at a time. A server is in one library at most; a server
+without a library starts as if libraries did not exist. The code is
+`crates/control/server/libraries`; the tables are `libraries` and
+`library_servers` (keyed by the server, which is what keeps it in one).
 
-```yaml
-library: friends
-max_running: 1
-servers: [minecraft-paper, dont-starve-together, valheim]
-capacity:
-  kind: machine        # machine | cloud
-  machine: home-nas    # a registered node, for kind: machine
-```
+| Setting | Meaning |
+|---|---|
+| Name | up to 60 characters |
+| Running at once (`max_running`) | 1 to 100; lowering it stops nothing by itself, the next start makes the room it needs |
+| Machine | optional; all servers of the library must be on it, and its memory counts, see below. Moving one of them off it is refused while it is in the library |
+| Members may stop any empty server (`open_swap`) | off by default; see [Rights](#rights-in-a-library) |
+| Servers | any of the owner's servers that are in no other library |
+
+Deleting a library keeps its servers.
 
 ### Sizing
 
@@ -368,24 +398,59 @@ the same time:
 Example with `max_running: 1`: Minecraft needs 4 GB, DST 2 GB, Valheim 3 GB →
 the library needs a 4 GB machine, not 9 GB.
 
-For `kind: cloud` there is no fixed machine. Each start creates a VM sized for
-that one server, so DST starts on a smaller and cheaper VM than Minecraft.
+Without a fixed machine each server runs where its own settings put it. An
+automatic server creates a VM sized for itself, so DST starts on a smaller and
+cheaper VM than Minecraft.
 
 ### Admission on start
 
-When a start would exceed `max_running` or the machine's capacity, the
-scheduler looks at the running servers of the library:
+Every start goes through `LibraryService::start`: the Start button, the HTTP
+API and MCP (the same action), a player's knock on a bridge, and the wake of an
+on-demand server. Decisions are made one at a time. A start holds its place
+until the agent reports it, so two starts at once never exceed the limit.
 
-1. It picks idle servers (no players), smallest first, until stopping them
-   frees enough slots, memory and CPU for the requested server. Those servers
-   save, stop and snapshot, then the requested server starts. This is a swap.
-2. If stopping every idle server still does not free enough, the start is
-   refused and nothing is stopped. The owner sees
-   which server holds the machine and how many players are on it, and may
-   stop it by hand.
+A server holds a place while it is waking, installing, starting, online or
+stopping. One whose machine is offline holds none: it cannot be seen or stopped.
 
-Owners, admins and operators can stop a server that has players. A member with
-start permission can trigger a swap only from an idle server.
+When there is no free place, or the library's machine has too little memory:
+
+1. Servers already stopping are waited for.
+2. Beyond them the smallest set of idle servers goes, the least memory first.
+   Idle means online with a known count of 0 players. A server with players, or
+   whose players nobody counts, is never stopped.
+3. They stop as with the Stop button: the game saves, and an after-stop backup
+   follows when it is set up. Once they are offline the new server starts. This
+   is a swap. The backup runs beside the new server; it is not waited for.
+4. If stopping every idle server does not free enough, the start is refused,
+   nothing is stopped, and the answer names the servers holding the places with
+   their players.
+
+Memory counts only with a machine chosen in the library: its total, less 512
+MiB for the system and less what running servers outside the library take. Each
+server counts with its container's limit. A server that is alone always starts,
+however large.
+
+While a swap runs, the server shows as waking and its page and the library's say
+"Stopping X, then starting Y". Stop calls the start off; the servers already
+stopping still go down. If one of them is not offline within 5 minutes, nothing
+starts and the page keeps the reason until the next start.
+
+Swaps live in memory. After a restart of the panel in the middle of one, the
+old server finishes stopping, the new one is simply stopped, and Start works
+again at once.
+
+### Rights in a library
+
+| Action | Needs |
+|---|---|
+| See a library | `server.view` on one of its servers; others show only as a number |
+| Create, change, delete | `server.settings` on all servers of the owner |
+| Start a server | `server.power` on it |
+| Swap an idle server out | `server.power` on that one too, or `open_swap` |
+| Swap through a bridge | nothing more: the owner set the bridge up, so a player's knock acts for them |
+
+Owners, admins and operators can stop a server that has players by hand. A
+start never does.
 
 ### Data placement
 
@@ -396,7 +461,7 @@ start permission can trigger a swap only from an idle server.
 | Cloud, cold | storage only | VM creation + restore |
 | Cloud, warm | the stopped VM's disk | VM start |
 
-Eviction never removes the last snapshot. A server is evicted only after its
+Eviction to storage is planned. It will never remove the last snapshot. A server is evicted only after its
 latest snapshot is verified.
 
 ## Server settings

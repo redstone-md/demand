@@ -9,6 +9,7 @@ use crate::crashes::domain::{Cause, Crash, CrashStage, diagnose};
 use crate::lifecycle::Lifecycle;
 use crate::lifecycle::application::RestartView;
 use crate::machines::Machines;
+use crate::machines::domain::{RunPhase, ServerRun};
 use crate::servers::domain::Server;
 
 #[model]
@@ -50,6 +51,8 @@ impl CrashView {
 pub struct CrashPanel {
     /// Newest first.
     pub crashes: Vec<CrashView>,
+    /// The server is down because of the newest one, not of a start that was refused later.
+    pub current: bool,
     /// Automatic restarts; `None` when they are off or none was needed lately.
     pub restart: Option<RestartView>,
     /// The machine's agent is too old to say why a server crashed.
@@ -57,12 +60,15 @@ pub struct CrashPanel {
 }
 
 impl CrashPanel {
-    pub async fn of(ctx: &Ctx, server: &Server, capabilities: &[Capability]) -> Result<Self> {
+    pub async fn of(ctx: &Ctx, server: &Server, run: Option<&ServerRun>, capabilities: &[Capability]) -> Result<Self> {
         let console = capabilities.contains(&Capability::ServerConsole);
         let crashes = ctx.state::<Crashes>().service.list(&server.id).await?;
         let machines = &ctx.state::<Machines>().service;
         let outdated = |machine: &str| machines.lacks(machine, Feature::CrashReports);
+        let failed = run.filter(|run| run.phase == RunPhase::Failed);
+        let current = failed.zip(crashes.first()).is_some_and(|(run, crash)| crash.explains(&run.detail));
         Ok(Self {
+            current,
             crashes: crashes.into_iter().map(|crash| CrashView::new(crash, console)).collect(),
             restart: ctx.state::<Lifecycle>().restarts.view(&server.id).filter(|_| server.auto_restart),
             agent_outdated: server.machine_id.as_deref().is_some_and(outdated),

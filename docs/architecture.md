@@ -69,8 +69,8 @@ Inside `crates/control/server/` code is grouped by domain, each with
 | Domain | Page |
 |---|---|
 | `auth`, `access` | [domains/identity.md](domains/identity.md) |
-| `games` | [domains/games.md](domains/games.md) |
-| `servers`, `plugins`, `crashes` | [domains/servers.md](domains/servers.md) |
+| `games`, `art` | [domains/games.md](domains/games.md) |
+| `servers`, `libraries`, `plugins`, `crashes` | [domains/servers.md](domains/servers.md) |
 | `lifecycle` | [domains/lifecycle.md](domains/lifecycle.md) |
 | `compute` | [domains/compute.md](domains/compute.md) |
 | `storage` | [domains/storage.md](domains/storage.md) |
@@ -106,6 +106,7 @@ agent's answer (see [Servers](domains/servers.md#files)). See [ADR 0001](adr/000
 | Agent → storage | direct, through OpenDAL | world data never passes through the control host |
 | Control → clouds | provider HTTP APIs | create, start, stop and delete VMs |
 | Control → Modrinth | HTTPS, API v2, with a User-Agent, the rate limit and an in-memory cache | plugin and mod catalog, identifying jars by hash |
+| Control → Steam CDN | HTTPS, only the files listed in `eggs/art.json` | game icons, covers and banners, fetched once and served by the panel; off with `GAME_ART=off` |
 | Agent → Modrinth CDN | HTTPS, only `cdn.modrinth.com` | downloads of plugins and mods, checked against their SHA-512 |
 
 Agents enrol with a one-time token. A new cloud VM gets the token and the

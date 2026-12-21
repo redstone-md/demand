@@ -56,6 +56,7 @@ export const machinesRu: typeof machinesEn = {
     save: "Сохранить",
   },
   detail: {
+    load: "Нагрузка",
     history: "История нагрузки",
     historyEmpty: "Графики заполняются по мере отчётов агента, раз в минуту.",
     ranges: { "1h": "1 ч", "6h": "6 ч", "24h": "24 ч", "7d": "7 дн", "30d": "30 дн" },

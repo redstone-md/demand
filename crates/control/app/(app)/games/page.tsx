@@ -1,53 +1,64 @@
-import type { PageProps } from "@volt/api";
-import { Gamepad2, Search } from "lucide-react";
+import { deleteEgg, type PageProps } from "@volt/api";
+import { Gamepad2, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
+import Form from "volt-rs/form";
 
 import { Page } from "@/components/app/page";
 import { Pager } from "@/components/app/pager";
-import { EggCard } from "@/components/games/egg-card";
-import { ImportPanel } from "@/components/games/import-panel";
-import { Badge } from "@/components/ui/badge";
+import { GameSearch } from "@/components/games/game-search";
+import { GameShelf } from "@/components/games/game-shelf";
+import { ImportDialog } from "@/components/games/import-dialog";
+import { OriginBadge } from "@/components/games/origin-badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
 
 export const metadata = { title: "Games" };
 
-/** The egg catalogue: search, admin import, and a grid of eggs sorted by name. */
+/** The library of games: covers by genre, a search, and for admins the import of an egg. */
 export default function GamesPage({ data }: PageProps<"/games">) {
   const t = useTranslations("games");
-  const pageHref = (page: number) => `/games?${new URLSearchParams({ q: data.query, page: String(page) })}`;
+  const search = <GameSearch query={data.query} path="/games" label={t("search")} />;
   return (
-    <Page
-      title={t("title")}
-      description={t("lead")}
-      actions={<Badge variant="secondary">{t("count", { count: data.total })}</Badge>}
-    >
-      {data.canManage && <ImportPanel />}
-      <form method="get" role="search" className="flex max-w-md gap-2">
-        <Input name="q" defaultValue={data.query} placeholder={t("search")} aria-label={t("search")} />
-        <Button type="submit" variant="outline">
-          <Search /> {t("searchButton")}
-        </Button>
-      </form>
+    <Page title={t("title")} description={t("lead")} actions={data.canManage ? <ImportDialog /> : undefined}>
       {data.eggs.length > 0 ? (
-        <ul className="grid gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3">
-          {data.eggs.map((egg) => (
-            <EggCard key={egg.id} egg={egg} canManage={data.canManage} />
-          ))}
-        </ul>
+        <GameShelf
+          eggs={data.eggs}
+          href={(egg) => `/games/${egg.id}`}
+          detail={(egg) => t("variables", { count: egg.variables })}
+          badge={(egg) => (egg.origin === "builtin" ? null : <OriginBadge origin={egg.origin} />)}
+          corner={(egg) =>
+            data.canManage && egg.origin !== "builtin" ? (
+              <Form action={deleteEgg}>
+                <input type="hidden" name="id" value={egg.id} />
+                <Button
+                  type="submit"
+                  size="icon"
+                  className="size-8 bg-black/60 text-white backdrop-blur hover:bg-destructive"
+                  aria-label={t("remove", { name: egg.name })}
+                  title={t("remove", { name: egg.name })}
+                >
+                  <Trash2 />
+                </Button>
+              </Form>
+            ) : null
+          }
+          controls={search}
+        />
       ) : (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Gamepad2 />
-            </EmptyMedia>
-            <EmptyTitle>{data.query ? t("noMatch", { query: data.query }) : t("emptyTitle")}</EmptyTitle>
-            {!data.query && <EmptyDescription>{t("emptyText")}</EmptyDescription>}
-          </EmptyHeader>
-        </Empty>
+        <>
+          {data.query && search}
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Gamepad2 />
+              </EmptyMedia>
+              <EmptyTitle>{data.query ? t("noMatch", { query: data.query }) : t("emptyTitle")}</EmptyTitle>
+              {!data.query && <EmptyDescription>{t("emptyText")}</EmptyDescription>}
+            </EmptyHeader>
+          </Empty>
+        </>
       )}
-      <Pager page={data.page} pages={data.pages} href={pageHref} />
+      <Pager page={data.page} pages={data.pages} href={(page) => `/games?${new URLSearchParams({ q: data.query, page: String(page) })}`} />
     </Page>
   );
 }

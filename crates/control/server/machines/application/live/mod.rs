@@ -11,7 +11,7 @@ use std::net::IpAddr;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use demand_protocol::v1::{ControlMessage, control_message};
+use demand_protocol::v1::{ControlMessage, PlayerQuery, control_message};
 use tokio::sync::{mpsc, oneshot};
 use tonic::Status;
 
@@ -81,6 +81,8 @@ struct Entry {
     online_since: HashMap<String, i64>,
     /// Who plays on each online server, as the agent last counted.
     players: HashMap<String, Players>,
+    /// The player queries this agent can run; empty for one too old to say.
+    player_queries: Vec<PlayerQuery>,
     /// Unix milliseconds of the agent's last message on this connection.
     contact_at: Option<i64>,
     /// `Feature`s the agent announced; empty from agents older than the field.
@@ -127,6 +129,7 @@ impl Live {
                 consoles: HashMap::new(),
                 online_since: HashMap::new(),
                 players: HashMap::new(),
+                player_queries: Vec::new(),
                 contact_at: None,
                 features: Vec::new(),
             },

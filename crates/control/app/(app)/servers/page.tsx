@@ -24,7 +24,7 @@ export default function ServersPage({ data }: PageProps<"/servers">) {
   return (
     <Page title={t("title")} description={t("lead")} actions={data.servers.length > 0 ? newServer : undefined}>
       {data.servers.length > 0 ? (
-        <ul className="grid gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3">
+        <ul data-reveal-group className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
           {data.servers.map((server) => (
             <ServerCard key={server.id} server={server} />
           ))}

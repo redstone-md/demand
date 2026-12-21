@@ -32,6 +32,10 @@ pub struct Config {
     pub master_key_file: String,
     /// Where cloud machines download the agent at first boot; `{arch}` is `amd64` or `arm64`.
     pub agent_download_url: String,
+    /// Whether game artwork is fetched from Steam; `GAME_ART=off` keeps the panel from calling it.
+    pub game_art: bool,
+    /// Where fetched artwork is kept; losing it only means fetching again.
+    pub art_cache_dir: String,
     /// An EC2 emulator such as LocalStack, for tests.
     pub ec2_endpoint: Option<String>,
     /// OAuth apps of cloud drives and the managed "Demand storage" bucket.
@@ -70,6 +74,8 @@ impl Config {
             master_key_file: var("MASTER_KEY_FILE").unwrap_or_else(|| "data/master.key".into()),
             agent_download_url: var("AGENT_DOWNLOAD_URL")
                 .unwrap_or_else(|| format!("{}/downloads/demand-agent-linux-{{arch}}", app_url.trim_end_matches('/'))),
+            game_art: !var("GAME_ART").is_some_and(|value| matches!(value.trim(), "off" | "0" | "false")),
+            art_cache_dir: var("ART_CACHE_DIR").unwrap_or_else(|| "data/art-cache".into()),
             ec2_endpoint: var("AWS_ENDPOINT_URL_EC2"),
             storage: crate::storage::config::StorageConfig::from_env()?,
         })

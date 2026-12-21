@@ -44,6 +44,7 @@ export const consoleRu: typeof consoleEn = {
     wake: "Пробуждение",
     restart: "{actor} перезапустил сервер после сбоя",
     gaveup: "{actor} больше не перезапускает сервер: он падает снова и снова",
+    swap: "{actor} остановил сервер, чтобы освободить место для {server}",
     release: "Освобождение машины",
   },
   eventBy: "Кто: {actor}",

@@ -1,10 +1,11 @@
 import type { PageProps } from "@volt/api";
-import { Cloud, Plus, Server } from "lucide-react";
+import { Cloud, Coins, KeyRound, Plus, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { BentoTile } from "@/components/app/bento-tile";
 import { Page } from "@/components/app/page";
+import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { AccountList } from "@/components/clouds/account-list";
 import { CloudMachineCard } from "@/components/clouds/cloud-machine-card";
 import { CreditsList } from "@/components/clouds/credits-list";
@@ -48,6 +49,7 @@ export default function CloudsPage({ data }: PageProps<"/clouds">) {
   }
   return (
     <Page
+      fill
       title={t("title")}
       description={t("lead")}
       actions={
@@ -59,12 +61,19 @@ export default function CloudsPage({ data }: PageProps<"/clouds">) {
       }
     >
       <SpendingTiles spending={data.spending} />
-      <div className="grid items-start gap-3.5 @4xl:grid-cols-3">
-        {/* Above both columns, so the first cards of each start on one line. */}
-        <h2 id="cloud-machines" className="font-semibold @4xl:col-span-3">
-          {t("machines")}
-        </h2>
-        <section className="grid gap-3.5 @4xl:col-span-2" aria-labelledby="cloud-machines">
+      <SettingsPanes
+        bare
+        label={t("title")}
+        name="clouds"
+        panes={[
+          { id: "machines", label: t("machines"), icon: Server },
+          { id: "accounts", label: t("accounts"), icon: KeyRound },
+          { id: "credits", label: t("credits.title"), icon: Coins },
+        ]}
+      >
+        {(open) => (
+          <>
+            <Pane bare open={open === "machines"}>
           {data.machines.length === 0 ? (
             <p className="rounded-2xl border border-dashed px-5 py-4 text-sm text-muted-foreground">{t("noMachines")}</p>
           ) : (
@@ -74,15 +83,19 @@ export default function CloudsPage({ data }: PageProps<"/clouds">) {
               ))}
             </ul>
           )}
-        </section>
-        <div className="grid gap-3.5">
-          <BentoTile title={t("accounts")} icon={Cloud}>
-            <AccountList accounts={data.accounts} />
-            {connect("outline")}
-          </BentoTile>
-          <CreditsList accounts={data.accounts} spending={data.spending.accounts} />
-        </div>
-      </div>
+            </Pane>
+            <Pane bare open={open === "accounts"}>
+              <BentoTile title={t("accounts")} icon={Cloud}>
+                <AccountList accounts={data.accounts} />
+                {connect("outline")}
+              </BentoTile>
+            </Pane>
+            <Pane bare open={open === "credits"}>
+              <CreditsList accounts={data.accounts} spending={data.spending.accounts} />
+            </Pane>
+          </>
+        )}
+      </SettingsPanes>
     </Page>
   );
 }

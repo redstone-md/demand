@@ -1,0 +1,27 @@
+/** The voxel scenes that ship with Demand, drawn for it; each has a banner, a cover and a block as its icon. */
+export const PRESETS = ["ocean", "forest", "snow", "desert", "mesa", "cherry", "dusk", "swamp", "nether", "end"] as const;
+
+export type Preset = (typeof PRESETS)[number];
+
+export const isPreset = (id: string | null | undefined): id is Preset => (PRESETS as readonly string[]).includes(id ?? "");
+
+export const presetBanner = (id: Preset) => `/presets/${id}-banner.webp`;
+export const presetCover = (id: Preset) => `/presets/${id}-cover.webp`;
+export const presetIcon = (id: Preset) => `/presets/${id}-icon.webp`;
+
+// Minecraft has no store page to take art from, so each server software gets a scene of its own.
+const BY_NAME: [RegExp, Preset][] = [
+  [/neoforge/i, "mesa"],
+  [/forge/i, "dusk"],
+  [/fabric|quilt/i, "desert"],
+  [/purpur/i, "end"],
+  [/paper|spigot|bukkit|folia/i, "snow"],
+  [/velocity|bungee|waterfall/i, "nether"],
+  [/bedrock|nukkit|pocketmine/i, "cherry"],
+  [/ocean/i, "ocean"],
+  [/minecraft|vanilla|sponge|curse|modrinth|ftb|technic/i, "forest"],
+];
+
+/** The scene of a Minecraft server software by its egg's name; `null` for other games. */
+export const presetFor = (name: string): Preset | null =>
+  /terraria|unturned|mumble|teamspeak/i.test(name) ? null : (BY_NAME.find(([pattern]) => pattern.test(name))?.[1] ?? null);

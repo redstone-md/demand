@@ -31,6 +31,8 @@ aes-gcm = "0.10"
 base64 = "0.22"
 bytes = "1"
 lettre = { version = "0.11", default-features = false, features = ["builder", "hostname", "smtp-transport", "tokio1-rustls-tls"] }
+# voltrs already builds it; `ico` reads the icons of Steam's games.
+image = { version = "0.25", default-features = false, features = ["ico", "jpeg", "png", "webp"] }
 moka = { version = "0.12", features = ["sync"] }
 oauth2 = { version = "5", default-features = false, features = ["reqwest", "rustls-tls"] }
 password-auth = "2"

@@ -1,11 +1,12 @@
 import type { BackupSettingsView, ServerView, SnapshotView, TargetView } from "@volt/api";
-import { DatabaseBackup, HardDrive, RefreshCw, Settings2 } from "lucide-react";
+import { DatabaseBackup, HardDrive, KeyRound, RefreshCw, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 import { useRouter } from "volt-rs/navigation";
 
-import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
+import { TileEmpty } from "@/components/app/bento-tile";
+import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { formatMoment } from "@/components/machines/format";
 import { runLabel } from "@/components/servers/run-badge";
 import { BackupSettings } from "@/components/servers/backups/backup-settings";
@@ -75,60 +76,71 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
     return <SnapshotTable snapshots={backups.snapshots} canRestore={idle} onRestore={setRestoring} />;
   };
 
+  const panes = [
+    { id: "snapshots", label: t("snapshots"), icon: DatabaseBackup },
+    { id: "settings", label: t("settings.title"), icon: Settings2 },
+    ...(configured ? [{ id: "recovery", label: t("recovery"), icon: KeyRound }] : []),
+  ];
   return (
-    <div className="grid items-start gap-3.5 @4xl:grid-cols-3">
-      <BentoTile title={t("snapshots")} icon={DatabaseBackup} className="@4xl:col-span-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
-            {backups.snapshots ? t("count", { count: backups.snapshots.length }) : t("lead")}
-          </p>
-          {configured && (
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={() => void backups.refresh()} disabled={backups.loading}>
-                <RefreshCw className={backups.loading ? "animate-spin motion-reduce:animate-none" : undefined} />
-                {t("refresh")}
-              </Button>
-              <Button size="sm" onClick={() => void act(backups.backUp)} disabled={!idle || pending}>
-                <DatabaseBackup /> {t("backUp")}
-              </Button>
-            </div>
-          )}
-        </div>
-        {configured && !stopped && <p className="text-xs text-muted-foreground">{t("needsStop")}</p>}
-        {latestJob && <JobStatus job={latestJob} />}
-        {(backups.error || (actionError && !restoring)) && (
-          <p className="text-sm text-danger">{serverText(actionError ?? backups.error ?? "")}</p>
+    <>
+      <SettingsPanes label={t("title")} name={`backups:${server.id}`} panes={panes}>
+        {(open) => (
+          <>
+            <Pane open={open === "snapshots"}>
+              <div className="grid gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    {backups.snapshots ? t("count", { count: backups.snapshots.length }) : t("lead")}
+                  </p>
+                  {configured && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" onClick={() => void backups.refresh()} disabled={backups.loading}>
+                        <RefreshCw className={backups.loading ? "animate-spin motion-reduce:animate-none" : undefined} />
+                        {t("refresh")}
+                      </Button>
+                      <Button size="sm" onClick={() => void act(backups.backUp)} disabled={!idle || pending}>
+                        <DatabaseBackup /> {t("backUp")}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                {inUse?.space?.nearlyFull && <SpaceBar space={inUse.space} kind={inUse.kind} />}
+                {configured && !stopped && <p className="text-xs text-muted-foreground">{t("needsStop")}</p>}
+                {latestJob && <JobStatus job={latestJob} />}
+                {(backups.error || (actionError && !restoring)) && (
+                  <p className="text-sm text-danger">{serverText(actionError ?? backups.error ?? "")}</p>
+                )}
+                {list()}
+              </div>
+            </Pane>
+            <Pane open={open === "settings"}>
+              <div className="grid max-w-xl gap-4">
+                <p className="text-sm text-muted-foreground">{t("settings.text")}</p>
+                {targets.length === 0 ? (
+                  <div className="grid gap-3">
+                    <TileEmpty>{t("noStorage")}</TileEmpty>
+                    <Button asChild variant="outline" size="sm" className="justify-self-start">
+                      <Link href="/storage">
+                        <HardDrive /> {t("addStorage")}
+                      </Link>
+                    </Button>
+                  </div>
+                ) : (
+                  <BackupSettings serverId={server.id} settings={settings} targets={targets} maxKeep={maxKeep} crashOutdated={crashOutdated} />
+                )}
+              </div>
+            </Pane>
+            {configured && (
+              <Pane open={open === "recovery"}>
+                <div className="grid max-w-xl gap-4">
+                  <PasswordReveal serverId={server.id} />
+                  <RecoveryKitLink href={`/api/servers/${encodeURIComponent(server.id)}/recovery-kit`} id={`server-${server.id}`} />
+                </div>
+              </Pane>
+            )}
+          </>
         )}
-        {list()}
-      </BentoTile>
-      <div className="grid gap-3.5">
-        {inUse?.space?.nearlyFull && (
-          <BentoTile title={inUse.name} icon={HardDrive}>
-            <SpaceBar space={inUse.space} kind={inUse.kind} />
-          </BentoTile>
-        )}
-        <BentoTile title={t("settings.title")} icon={Settings2}>
-          <p className="text-sm text-muted-foreground">{t("settings.text")}</p>
-          {targets.length === 0 ? (
-            <div className="grid gap-3">
-              <TileEmpty>{t("noStorage")}</TileEmpty>
-              <Button asChild variant="outline" size="sm" className="justify-self-start">
-                <Link href="/storage">
-                  <HardDrive /> {t("addStorage")}
-                </Link>
-              </Button>
-            </div>
-          ) : (
-            <BackupSettings serverId={server.id} settings={settings} targets={targets} maxKeep={maxKeep} crashOutdated={crashOutdated} />
-          )}
-        </BentoTile>
-        {configured && (
-          <BentoTile>
-            <PasswordReveal serverId={server.id} />
-            <RecoveryKitLink href={`/api/servers/${encodeURIComponent(server.id)}/recovery-kit`} id={`server-${server.id}`} />
-          </BentoTile>
-        )}
-      </div>
+      </SettingsPanes>
       <ConfirmDialog
         open={restoring !== null}
         title={t("restoreTitle", { time: restoring ? formatMoment(restoring.time, locale) : "" })}
@@ -141,6 +153,6 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
         onClose={() => setRestoring(null)}
         onConfirm={() => restoring && void act(() => backups.restore(restoring.id))}
       />
-    </div>
+    </>
   );
 }

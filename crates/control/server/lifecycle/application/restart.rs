@@ -1,5 +1,5 @@
 //! Starting a crashed server again, when its owner asked for it: after its backup, if it takes one, and only
-//! while it is still failed. Any power button, a deleted server or a release cancels it.
+//! while it is still failed. In a library it takes only a free place: nothing else stops for it. Any power button, a deleted server or a release cancels it.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -10,7 +10,8 @@ use voltrs::prelude::*;
 use voltrs::{AppHandle, log};
 
 use crate::app::now_ms;
-use crate::games::Games;
+use crate::libraries::Libraries;
+use crate::libraries::application::Starter;
 use crate::lifecycle::Lifecycle;
 use crate::lifecycle::domain::{MAX_RESTARTS, WINDOW_MS, next_restart};
 use crate::machines::Machines;
@@ -38,6 +39,8 @@ pub struct RestartView {
     pub max: u32,
     /// It crashed again after the last attempt, so it stays failed.
     pub gave_up: bool,
+    /// Its library had no free place, so it was not restarted.
+    pub no_room: bool,
 }
 
 #[derive(Default)]
@@ -45,6 +48,7 @@ struct Track {
     /// Unix milliseconds of the restarts made.
     made: Vec<i64>,
     gave_up: bool,
+    no_room: bool,
     /// The restart on its way, by its number, with the hold that keeps the machine awake for it.
     pending: Option<(u64, Hold)>,
 }
@@ -83,7 +87,8 @@ impl RestartService {
         let pending = track.pending.is_some();
         let made = track.made.iter().filter(|at| now_ms() - **at < WINDOW_MS).count();
         let attempt = (made + usize::from(pending)) as u32;
-        Some(RestartView { pending, attempt, max: MAX_RESTARTS as u32, gave_up: track.gave_up })
+        let max = MAX_RESTARTS as u32;
+        Some(RestartView { pending, attempt, max, gave_up: track.gave_up, no_room: track.no_room })
     }
 
     async fn crashed(&self, machine_id: &str, server_id: &str, hold: Hold) -> Result<()> {
@@ -97,6 +102,7 @@ impl RestartService {
             track.made.retain(|at| now_ms() - *at < WINDOW_MS);
             let attempt = next_restart(&track.made, now_ms());
             track.gave_up = attempt.is_none();
+            track.no_room = false;
             track.pending = attempt.map(|_| (number, hold));
             attempt
         };
@@ -117,9 +123,14 @@ impl RestartService {
         let failed = failed.is_some_and(|run| run.phase == RunPhase::Failed);
         let free = app.state::<Lifecycle>().ondemand.not_releasing(server_id).is_ok();
         let (Some(server), true, true) = (still, failed, free) else { return Ok(()) };
-        let egg = app.state::<Games>().catalog.egg(&server.egg_id).await?;
-        servers.start(&server, egg.as_ref(), machines).await?;
-        servers.note_detail(&server, machines, ConsoleEvent::Restart, &format!("{attempt}/{MAX_RESTARTS}"), ACTOR);
+        let by = Starter { name: ACTOR.into(), actor: None, restart: Some(format!("{attempt}/{MAX_RESTARTS}")) };
+        let libraries = &app.state::<Libraries>().service;
+        if !libraries.has_room(&server, by.clone()).await? {
+            self.no_room(server_id);
+            log::info(&format!("server {server_id} not restarted after a crash: its library is full"));
+            return Ok(());
+        }
+        libraries.start(&server, by).await?;
         log::info(&format!("server {server_id} restarted after a crash ({attempt}/{MAX_RESTARTS})"));
         tokio::time::sleep(SETTLE).await;
         Ok(())
@@ -143,6 +154,14 @@ impl RestartService {
         let (_, hold) = track.pending.take_if(|(pending, _)| *pending == number)?;
         track.made.push(now_ms());
         Some(hold)
+    }
+
+    /// The restart just taken was not made: another server has the place.
+    fn no_room(&self, server_id: &str) {
+        if let Some(track) = self.lock().get_mut(server_id) {
+            track.made.pop();
+            track.no_room = true;
+        }
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, Track>> {

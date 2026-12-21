@@ -68,10 +68,12 @@ impl gateway_server::Gateway for Gateway {
             Ok(Ok(Some(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }))) => hello,
             _ => return Err(Status::invalid_argument("the first message must be Hello")),
         };
+        let player_queries = hello.player_queries().collect();
         let features = hello.features;
         let facts = facts(hello.facts.unwrap_or_default(), hello.agent_version);
         let (outbound, receiver) = mpsc::channel(16);
         let attached = self.service.connected(&machine.id, &facts, address, outbound.clone()).await.map_err(status)?;
+        self.service.live().set_player_queries(&machine.id, attached.serial, player_queries);
         self.service.live().set_features(&machine.id, attached.serial, features);
         let welcome = Welcome { machine_id: machine.id.clone(), heartbeat_seconds: HEARTBEAT_SECONDS };
         let _ = outbound.send(Ok(ControlMessage { body: Some(control_message::Body::Welcome(welcome)) })).await;

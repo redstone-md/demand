@@ -6,6 +6,8 @@ mod console;
 mod deletion;
 mod files;
 mod forms;
+pub(crate) mod list;
 pub(crate) mod pages;
+mod players;
 mod properties;
 pub(crate) mod view;

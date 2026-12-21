@@ -21,7 +21,7 @@ and [Semantic Versioning](https://semver.org/).
   installs too. Needs an updated agent. See
   [servers.md](docs/domains/servers.md#crashes).
 - A server can restart itself after a crash: a setting, off by default, at most
-  3 times in 10 minutes. See
+  3 times in 10 minutes, and in a library only into a free place. See
   [lifecycle.md](docs/domains/lifecycle.md#restart-after-a-crash).
 - A server with "backup after each stop" is backed up after a crash too. Such
   snapshots are marked and counted apart, so they never push out a good one.
@@ -31,9 +31,43 @@ and [Semantic Versioning](https://semver.org/).
 - A backup that would not fit is refused before it writes anything, with the
   sizes. Storage and the Backups tab warn when a storage is over 90 % full. See
   [storage.md](docs/domains/storage.md#space).
+- Libraries: a group of servers of which only a set number runs at a time.
+  Starting a server in a full library stops an empty one first, then starts;
+  with players on every running server the start is refused and names them. It
+  applies to the Start button, the API and players waking a server through a
+  bridge. See [servers.md](docs/domains/servers.md#library).
+- A Players tab on every server: who plays now, with names where the game gives
+  them, and why there is no count when there is none. Minecraft Java servers
+  also show the whitelist, operators and bans there; on a running server players
+  can be added, removed, kicked and banned, on a stopped one removed. See
+  [servers.md](docs/domains/servers.md#players).
+- Players are counted on Minecraft Bedrock and on Steam games that answer A2S:
+  Rust, Valheim without crossplay, Counter-Strike 2, Garry's Mod and other
+  Source games, 7 Days to Die, V Rising, Enshrouded, Unturned, Project Zomboid
+  and ARK: Survival Evolved. It needs the new agent and a restart of the server.
+- Games have icons, covers and banners. The panel fetches them from Steam for 35
+  known games, keeps them on disk and serves them itself; `GAME_ART=off` turns it
+  off. See [games.md](docs/domains/games.md#artwork).
+- A server's banner and icon can be changed to a design or an uploaded PNG, JPEG
+  or WebP, and an admin can do the same for an imported or copied egg.
 
 ### Changed
 
+- The panel no longer needs scrolling to reach a setting; only tables, catalogues
+  and logs scroll. A server, a library and a game open in one window, and the
+  settings of a server, a machine, a library and the account are a list of
+  sections with one open.
+- A new server or library is set up step by step, with a preview of the server
+  beside it. The machine is chosen automatically by default when a cloud account
+  is connected.
+- The server's overview shows its address, the end of the console, players and
+  facts on one screen. The game library has covers, genres and search.
+- Pages, tabs, steps and numbers are animated; with *reduce motion* set in the
+  system nothing moves.
+- Sleep on idle now works for those games too, and their settings show it.
+  **Existing servers of these games had the default of 10 minutes stored without
+  effect**: after the agent is updated and the server restarted, an empty one
+  stops. Set *Sleep after* to 0 to keep it running.
 - The overview shows the real state of the account: running servers, players,
   machines online, 30-day cloud spend, the server list and which servers have no
   backups. A new account sees its set-up steps instead.
@@ -41,6 +75,7 @@ and [Semantic Versioning](https://semver.org/).
   themselves by the space beside the sidebar, not by the window.
 - Storage lists targets across the full width with the add forms below; on
   Clouds the credits of an account open on click. Form fields have a visible border.
+- A refused start, stop or kill says why beside the buttons.
 - On phones the open server tab scrolls into view, the console bar and the user
   list fit the screen, and buttons with long labels wrap.
 
@@ -48,6 +83,12 @@ and [Semantic Versioning](https://semver.org/).
 
 - The free space of a local storage on a network share (NFS, SMB) is the share's,
   not that of the disk it is mounted on.
+- A library no longer gives away the place of a server that is still stopping when
+  the database cannot be read for a moment.
+- Backups of servers with a symbolic link in their folder, such as every NeoForge
+  server, no longer fail their check.
+- `demand-restore` on Windows keeps a restore whose symbolic links could not be
+  created, and says so, instead of refusing it.
 - Long names, hosts and labels no longer push pages wider than the window, on any
   page from 320 px up, in English and Russian.
 - More server messages (offline machine, unreachable domain address, protected

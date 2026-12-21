@@ -42,6 +42,7 @@ export const consoleEn = {
     wake: "Waking",
     restart: "{actor} restarted the server after a crash",
     gaveup: "{actor} stopped restarting the server: it keeps crashing",
+    swap: "{actor} stopped the server to make room for {server}",
     release: "Releasing",
   },
   eventBy: "By {actor}",

@@ -1,11 +1,11 @@
 import { signOut, type User } from "@volt/api";
 import { LogOut } from "lucide-react";
+import { useRef } from "react";
 import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 import Link from "volt-rs/link";
 import { usePathname } from "volt-rs/navigation";
 
-import { SidebarCapacity } from "@/components/app/sidebar-capacity";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { Brand } from "@/components/site/brand";
 import {
@@ -22,26 +22,30 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useGlide } from "@/lib/motion/use-glide";
 import type { NavGroup } from "@/lib/nav";
 
-/** The active link is a filled pill in the brand colour, as in the console's bento design. */
-const pill =
-  "h-9 rounded-full px-3 data-[active=true]:bg-primary data-[active=true]:font-semibold data-[active=true]:text-primary-foreground";
+/** The link's text sits above one pill in the brand colour, which glides to the open section. */
+const link =
+  "relative z-10 h-9 rounded-full px-3 transition-colors data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-transparent data-[active=true]:hover:text-primary-foreground";
 
-/** Adapted from @shadcnstore/app-1: grouped domain links over the Sidebar primitive, machine memory and the user in the footer. */
+/** Adapted from @shadcnstore/app-1: grouped domain links over the Sidebar primitive, the user in the footer. */
 export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: User }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const active = (href: string) => pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
+  const list = useRef<HTMLDivElement>(null);
+  const pill = useGlide(list, "sidebar", groups.flatMap((group) => group.links).find((link) => active(link.href))?.href ?? "");
   return (
     <Sidebar>
-      <SidebarHeader className="h-16 justify-center px-4">
+      <SidebarHeader className="h-14 justify-center px-4">
         <Brand />
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent ref={list} className="relative gap-1">
+        <span ref={pill} aria-hidden="true" className="invisible absolute top-0 left-0 rounded-full bg-primary" />
         {groups.map((group, index) => (
-          <SidebarGroup key={group.label ?? index}>
+          <SidebarGroup key={group.label ?? index} className="py-1.5">
             {group.label && (
               <SidebarGroupLabel className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t(group.label)}</SidebarGroupLabel>
             )}
@@ -53,7 +57,7 @@ export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: Us
                       asChild
                       isActive={active(href)}
                       tooltip={t(label)}
-                      className={pill}
+                      className={link}
                     >
                       <Link
                         href={href}
@@ -73,7 +77,6 @@ export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: Us
       </SidebarContent>
       {viewer && (
         <SidebarFooter className="gap-3 p-3">
-          <SidebarCapacity />
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton asChild size="lg">

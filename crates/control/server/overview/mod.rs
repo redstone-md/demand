@@ -8,7 +8,7 @@ use crate::clouds::Clouds;
 use crate::clouds::presentation::plan::SpendingView;
 use crate::machines::Machines;
 use crate::machines::presentation::view::MachineView;
-use crate::servers::presentation::pages::server_views;
+use crate::servers::presentation::list::server_views;
 use crate::servers::presentation::view::ServerView;
 use crate::storage::Storage;
 
