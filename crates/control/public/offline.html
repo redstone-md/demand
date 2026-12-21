@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#121212" />
+    <title>Demand</title>
+    <style>
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #121212; color: #e2e8f0; font: 16px/1.5 system-ui, sans-serif; }
+      main { padding: 24px; max-width: 360px; text-align: center; }
+      img { width: 72px; height: 72px; }
+      h1 { margin: 20px 0 8px; font-size: 22px; font-weight: 600; }
+      p { margin: 0 0 24px; color: #a3a3a3; }
+      button { height: 44px; padding: 0 24px; border: 0; border-radius: 8px; background: #006239; color: #dde8e3; font: inherit; font-weight: 500; cursor: pointer; }
+      button:focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1 data-ru="Нет связи с панелью">Can't reach the panel</h1>
+      <p data-ru="Проверьте интернет. Ваши серверы работают и без открытой панели.">Check your internet. Your servers keep running without the panel open.</p>
+      <button type="button" data-ru="Попробовать снова">Try again</button>
+    </main>
+    <script>
+      const path = location.pathname;
+      if (path.startsWith("/ru") || (!path.startsWith("/en") && navigator.language.startsWith("ru"))) {
+        document.documentElement.lang = "ru";
+        for (const element of document.querySelectorAll("[data-ru]")) element.textContent = element.dataset.ru;
+      }
+      const retry = () => location.reload();
+      document.querySelector("button").addEventListener("click", retry);
+      addEventListener("online", retry);
+    </script>
+  </body>
+</html>

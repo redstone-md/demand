@@ -1,5 +1,5 @@
 import { signOut, type User } from "@volt/api";
-import { LogOut } from "lucide-react";
+import { Download, LogOut } from "lucide-react";
 import { useRef } from "react";
 import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
@@ -22,6 +22,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { install, useInstall } from "@/lib/pwa/install";
 import { useGlide } from "@/lib/motion/use-glide";
 import type { NavGroup } from "@/lib/nav";
 
@@ -32,6 +33,7 @@ const link =
 /** Adapted from @shadcnstore/app-1: grouped domain links over the Sidebar primitive, the user in the footer. */
 export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: User }) {
   const t = useTranslations("nav");
+  const installable = useInstall() === "ready";
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const active = (href: string) => pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
@@ -78,6 +80,14 @@ export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: Us
       {viewer && (
         <SidebarFooter className="gap-3 p-3">
           <SidebarMenu>
+            {installable && (
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={install} className="h-9 rounded-full px-3 text-link">
+                  <Download />
+                  <span>{t("install")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
             <SidebarMenuItem>
               <SidebarMenuButton asChild size="lg">
                 <Link href="/settings" onClick={() => setOpenMobile(false)}>

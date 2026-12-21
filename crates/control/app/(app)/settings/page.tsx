@@ -1,5 +1,5 @@
 import { changePassword, deleteAccount, updateProfile, type PageProps } from "@volt/api";
-import { KeyRound, Link2, Lock, MonitorSmartphone, TriangleAlert, UserRound } from "lucide-react";
+import { KeyRound, Link2, Lock, MonitorSmartphone, Smartphone, TriangleAlert, UserRound } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Page } from "@/components/app/page";
@@ -7,6 +7,7 @@ import { ServerError } from "@/components/app/server-error";
 import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { ActionForm } from "@/components/forms/action-form";
 import { FormSection } from "@/components/forms/form-section";
+import { InstallPanel } from "@/components/pwa/install-panel";
 import { ApiTokens } from "@/components/settings/api-tokens";
 import { LinkedAccounts } from "@/components/settings/linked-accounts";
 import { SessionsList } from "@/components/settings/sessions-list";
@@ -15,6 +16,7 @@ export const metadata = { title: "Settings" };
 
 export default function SettingsPage({ data, searchParams }: PageProps<"/settings">) {
   const t = useTranslations("settings");
+  const tApp = useTranslations("pwa");
   const { viewer } = data;
   const error = typeof searchParams.error === "string" ? searchParams.error : undefined;
   return (
@@ -29,6 +31,7 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           { id: "providers", label: t("providers.title"), icon: Link2 },
           { id: "devices", label: t("devices.title"), icon: MonitorSmartphone },
           { id: "apiTokens", label: t("apiTokens.title"), icon: KeyRound },
+          { id: "app", label: tApp("title"), icon: Smartphone },
           { id: "delete", label: t("delete.title"), icon: TriangleAlert, danger: true },
         ]}
       >
@@ -77,6 +80,11 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           <Pane open={open === "apiTokens"}>
             <FormSection stacked icon={KeyRound} title={t("apiTokens.title")} description={t("apiTokens.text")}>
           <ApiTokens tokens={data.tokens} />
+            </FormSection>
+          </Pane>
+          <Pane open={open === "app"}>
+            <FormSection stacked icon={Smartphone} title={tApp("title")} description={tApp("text")}>
+              <InstallPanel />
             </FormSection>
           </Pane>
           <Pane open={open === "delete"}>
