@@ -106,6 +106,7 @@ impl Shelf {
             hash: file.hash,
             changes: BTreeMap::from([(SEED.to_owned(), seed.to_owned())]),
             removed: BTreeSet::new(),
+            icon: None,
         };
         servers.save_properties(&self.server, machines, changes).await
     }

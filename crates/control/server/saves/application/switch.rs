@@ -10,11 +10,11 @@ use super::SaveService;
 use super::jobs::SaveStage;
 use crate::access::domain::Actor;
 use crate::bridges::Bridges;
-use crate::libraries::Libraries;
-use crate::libraries::application::Starter;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::{ConsoleEvent, RunPhase};
+use crate::room::Room;
+use crate::room::application::Starter;
 use crate::servers::Servers;
 use crate::servers::application::WakeClaim;
 use crate::servers::domain::Server;
@@ -158,7 +158,7 @@ impl SaveService {
             create_machine: false,
             restart: None,
         };
-        app.state::<Libraries>().service.start(&server, starter).await?;
+        app.state::<Room>().service.start(&server, starter).await?;
         if let Some(machine) = server.machine_id.as_deref() {
             let hold = app.state::<Machines>().service.hold(machine);
             tokio::spawn(async move {
