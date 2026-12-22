@@ -1,7 +1,7 @@
 //! HTTP side of the servers module.
 
 pub(crate) mod access;
-mod actions;
+pub(crate) mod actions;
 mod console;
 mod deletion;
 mod files;

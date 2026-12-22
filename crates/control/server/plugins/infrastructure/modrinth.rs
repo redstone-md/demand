@@ -77,6 +77,13 @@ impl Modrinth {
         decode(&value)
     }
 
+    /// Any other record, by its path below the API's root and the parts of it that come from outside.
+    pub async fn lookup<T: DeserializeOwned>(&self, kind: &str, id: &str, rest: &str) -> Result<T> {
+        let path = format!("{API}/{kind}/{}{rest}", segment(id)?);
+        let value = self.cached(&self.answers, path.clone(), || self.http.get(&path)).await?;
+        decode(&value)
+    }
+
     /// Projects by id, in chunks; unknown ids are left out.
     pub async fn projects(&self, ids: &[String]) -> Result<Vec<Project>> {
         let mut projects = Vec::with_capacity(ids.len());

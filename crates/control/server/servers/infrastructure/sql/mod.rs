@@ -132,6 +132,10 @@ impl ServerRepository for SqlServers {
                 .col_expr(entity::Column::EulaAccepted, Expr::value(server.eula_accepted))
                 .col_expr(entity::Column::AutoRestart, Expr::value(server.auto_restart)),
             SettingsPart::Variables => update.col_expr(entity::Column::Variables, Expr::value(variables(server))),
+            SettingsPart::Software => update
+                .col_expr(entity::Column::EggId, Expr::value(server.egg_id.clone()))
+                .col_expr(entity::Column::Image, Expr::value(server.image.clone()))
+                .col_expr(entity::Column::Variables, Expr::value(variables(server))),
         };
         let result = update.exec(&self.db).await.or_internal("cannot save the server")?;
         if result.rows_affected == 0 {

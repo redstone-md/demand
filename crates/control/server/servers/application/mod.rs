@@ -9,14 +9,16 @@ mod launch;
 mod placement;
 mod players;
 mod ports;
+mod power;
 mod properties;
 mod settings;
+mod software;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
 use demand_eggs::Egg;
-use demand_protocol::v1::{ControlMessage, RemoveServer, StartServer, StopServer, control_message};
+use demand_protocol::v1::{ControlMessage, RemoveServer, control_message};
 use voltrs::{Error, Result};
 
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
@@ -33,15 +35,18 @@ pub use placement::Home;
 use players::PlayerQueues;
 use ports::PortConflict;
 use settings::Settings;
+pub use software::software_fields;
 
 use crate::access::domain::{Actor, Capability, Scope};
 use crate::app::now;
 use crate::auth::domain::User;
-use crate::machines::application::{MachineService, OFFLINE};
-use crate::machines::domain::{RunPhase, ServerRun};
+use crate::machines::application::MachineService;
 use crate::servers::domain::{
-    BridgeDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState, SettingsPart, suggest_ports,
+    BridgeDirectory, PackDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState, SettingsPart,
+    suggest_ports,
 };
+
+const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
 
 pub struct ServerService {
     servers: Arc<dyn ServerRepository>,
@@ -49,11 +54,18 @@ pub struct ServerService {
     wakes: WakeClaims,
     bridges: OnceLock<Arc<dyn BridgeDirectory>>,
     player_queues: PlayerQueues,
+    packs: OnceLock<Arc<dyn PackDirectory>>,
 }
 
 impl ServerService {
     pub fn new(servers: Arc<dyn ServerRepository>) -> Self {
-        Self { servers, wakes: WakeClaims::default(), bridges: OnceLock::new(), player_queues: PlayerQueues::default() }
+        Self {
+            servers,
+            wakes: WakeClaims::default(),
+            bridges: OnceLock::new(),
+            packs: OnceLock::new(),
+            player_queues: PlayerQueues::default(),
+        }
     }
 
     pub async fn create(
@@ -225,55 +237,6 @@ impl ServerService {
         Ok(())
     }
 
-    /// Installs the server on its machine the first time, then starts it. An automatic server without a
-    /// machine is woken by `lifecycle` instead, which places it, creates its machine and restores its backup.
-    pub async fn start(&self, server: &Server, egg: Option<&Egg>, machines: &MachineService) -> Result<()> {
-        let egg = present(egg)?;
-        launch::check_eula(server, egg)?;
-        let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
-        let start = StartServer { spec: Some(launch::spec(server, egg)) };
-        machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
-    }
-
-    /// Whether a start of the server on the machine it has would reach an agent, now or once its machine woke.
-    pub async fn can_start(&self, server: &Server, egg: Option<&Egg>, machines: &MachineService) -> Result<()> {
-        launch::check_eula(server, present(egg)?)?;
-        let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
-        if machines.live().outbound(machine_id).is_none() && !machines.can_wake(machine_id).await? {
-            return Err(Error::bad_request(OFFLINE));
-        }
-        Ok(())
-    }
-
-    /// Asks the server to stop with the egg's stop command, or ends it at once with `kill`.
-    pub async fn stop(&self, server: &Server, kill: bool, machines: &MachineService) -> Result<()> {
-        let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
-        let stop = StopServer { id: server.id.clone(), kill };
-        machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StopServer(stop)) }).await
-    }
-
-    /// Where the server is: `None` without a machine or while a machine Demand cannot start is offline.
-    /// On a sleeping cloud machine the server is stopped, and Start wakes the machine.
-    pub async fn run(&self, server: &Server, machines: &MachineService) -> Result<Option<ServerRun>> {
-        if self.waking(&server.id) {
-            // Until the agent reports it on its way up, the wake itself is what happens: placing, booting, restoring.
-            let reported = server.machine_id.as_deref().and_then(|id| machines.live().server_run(id, &server.id));
-            let active = reported.flatten().filter(|run| run.phase != RunPhase::Offline);
-            return Ok(Some(active.unwrap_or(ServerRun { phase: RunPhase::Waking, detail: String::new() })));
-        }
-        let Some(machine_id) = server.machine_id.as_deref() else {
-            // Start places an automatic server and creates its machine, so it shows as stopped.
-            let placeable = server.auto_placed && machines.can_place(&server.owner_id).await?;
-            return Ok(placeable.then(ServerRun::offline));
-        };
-        if let Some(run) = machines.live().server_run(machine_id, &server.id) {
-            return Ok(Some(run.unwrap_or_else(ServerRun::offline)));
-        }
-        // With its own machine offline, an automatic server may still start on another one.
-        let movable = server.auto_placed && machines.can_move(&server.owner_id, machine_id).await?;
-        Ok((movable || machines.can_wake(machine_id).await?).then(ServerRun::offline))
-    }
-
     /// A port of `server` that is taken on the machine it is on.
     async fn conflict(&self, server: &Server) -> Result<Option<PortConflict>> {
         match &server.machine_id {
@@ -285,8 +248,6 @@ impl ServerService {
 
 /// More servers than one account has in practice; the team page lists them all.
 const MAX_OWNED: u64 = 10_000;
-
-const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
 
 fn present(egg: Option<&Egg>) -> Result<&Egg> {
     egg.ok_or_else(|| {

@@ -36,3 +36,10 @@ impl Module for GamesModule {
         .on_start(|app: AppHandle| async move { app.state::<Games>().catalog.seed(infrastructure::BUILTIN_EGGS).await })
     }
 }
+
+/// The built-in egg with this id, for tests of what relies on it.
+#[cfg(test)]
+pub fn builtin_egg(id: &str) -> demand_eggs::Egg {
+    let eggs = infrastructure::BUILTIN_EGGS.iter().map(|source| demand_eggs::Egg::parse(source).expect("it is valid"));
+    eggs.into_iter().find(|egg| egg.id.to_string() == id).expect("it is built in")
+}

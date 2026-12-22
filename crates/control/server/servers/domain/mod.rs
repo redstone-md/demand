@@ -9,6 +9,7 @@ pub use idle::IdlePolicy;
 pub use ports::{MIN_PORT, PortSource, free_port, suggest as suggest_ports};
 
 use async_trait::async_trait;
+use demand_protocol::v1::Pack;
 use voltrs::prelude::*;
 
 /// Where a server is in its lifecycle (see `docs/domains/lifecycle.md`). Until machines and the agent
@@ -101,6 +102,15 @@ pub enum SettingsPart {
     General,
     /// The egg variables.
     Variables,
+    /// The egg with its variables and image, as a modpack chooses them.
+    Software,
+}
+
+/// What the servers module needs to know about modpacks, implemented by the packs module.
+#[async_trait]
+pub trait PackDirectory: Send + Sync {
+    /// The pack the agent of `machine_id` installs before it starts `server`; `None` for a server without one.
+    async fn pack_for(&self, server: &Server, machine_id: &str) -> Result<Option<Pack>>;
 }
 
 #[async_trait]

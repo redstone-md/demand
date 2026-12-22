@@ -91,14 +91,20 @@ pub struct UpdateServerVariables {
 
 #[action(guard = signed_in)]
 async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
-    let actor = current_actor(&ctx)?;
-    let owner = owner_for(&ctx, &actor, Some(&input.owner), Capability::ServerCreateDelete).await?;
+    let server = create(&ctx, input).await?;
+    Err(redirect(format!("/servers/{}", server.id)))
+}
+
+/// Creates a server for the viewer, or for an account they may create servers in.
+pub async fn create(ctx: &Ctx, input: CreateServer) -> Result<Server> {
+    let actor = current_actor(ctx)?;
+    let owner = owner_for(ctx, &actor, Some(&input.owner), Capability::ServerCreateDelete).await?;
     let egg = ctx.state::<Games>().catalog.egg(&input.egg).await?.ok_or_else(Error::not_found)?;
     let waits = input.wake_on_join == "on" && input.idle_after.trim() != "0";
     let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
     let place = join::Place { machine: &input.machine, memory: &input.memory, port: &input.port };
-    let front = if waits { join::Front::of(&ctx, &owner.id, &egg, place).await? } else { None };
+    let front = if waits { join::Front::of(ctx, &owner.id, &egg, place).await? } else { None };
     let general = GeneralDraft {
         name: input.name,
         image: input.image,
@@ -114,10 +120,10 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
     let draft = ServerDraft { general, fields: input.fields };
     let server = service.create(&owner, &egg, draft, machines).await?;
     if let Some(front) = front {
-        front.open(&ctx, &server).await;
+        front.open(ctx, &server).await;
     }
     ctx.revalidate_path("/servers");
-    Err(redirect(format!("/servers/{}", server.id)))
+    Ok(server)
 }
 
 #[action(guard = signed_in)]

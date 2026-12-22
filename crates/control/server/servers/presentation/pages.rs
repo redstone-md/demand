@@ -21,6 +21,7 @@ use crate::games::domain::GameEntry;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::ServerRun;
+use crate::packs::presentation::server::ServerPackView;
 use crate::room::presentation::hint::{RoomPanel, StartHint};
 use crate::room::presentation::machine::MachineRoom;
 use crate::room::presentation::servers::room_of;
@@ -42,7 +43,8 @@ pub struct MemoryLimits {
     pub default: u32,
 }
 
-const LIMITS: MemoryLimits = MemoryLimits { min: MIN_MEMORY_MB, max: MAX_MEMORY_MB, default: DEFAULT_MEMORY_MB };
+pub(crate) const LIMITS: MemoryLimits =
+    MemoryLimits { min: MIN_MEMORY_MB, max: MAX_MEMORY_MB, default: DEFAULT_MEMORY_MB };
 
 /// Port bounds the forms show.
 #[model]
@@ -143,6 +145,8 @@ pub(crate) struct ServerDetailPage {
     domain: Option<DomainPanel>,
     /// Who holds the machine's memory, what a start would do, and the server's limit.
     room: RoomPanel,
+    /// The modpack the server was made from.
+    pack: Option<ServerPackView>,
 }
 
 #[model]
@@ -260,6 +264,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
     let domain = domain.filter(|_| settings);
     let up = run.as_ref().is_some_and(ServerRun::is_up);
     let room = RoomPanel::of(ctx, &actor, &server, up).await?;
+    let pack = ServerPackView::of(ctx, &server, settings).await?;
     let crashes = CrashPanel::of(ctx, &server, run.as_ref(), &capabilities).await?;
     let server = ServerView::new(server, run, players, art).for_viewer(owner, capabilities).at(address);
     let viewer = actor.user;
@@ -277,6 +282,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         crashes,
         domain,
         room,
+        pack,
     })
 }
 
