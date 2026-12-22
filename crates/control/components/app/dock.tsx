@@ -9,7 +9,7 @@ import { useGlide } from "@/lib/motion/use-glide";
 import { cn } from "@/lib/utils";
 
 const item =
-  "relative flex h-full flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-muted-foreground transition-[color,scale] outline-none active:scale-90 focus-visible:text-foreground aria-[current=page]:text-link motion-reduce:transition-none";
+  "relative flex h-full flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium text-muted-foreground transition-[color,scale] outline-none active:scale-90 focus-visible:text-foreground focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 aria-[current=page]:text-link motion-reduce:transition-none";
 
 /** The main places of the app under the thumb, on a phone only. The rest is in the menu. */
 export function Dock() {

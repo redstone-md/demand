@@ -49,7 +49,7 @@ pub struct EggSummary {
     pub name: String,
     pub author: String,
     pub description: String,
-    /// `PTDL_v2`, `PLCN_v1`, `PLCN_v2` or `PLCN_v3`.
+    /// `PTDL_v1`, `PTDL_v2`, `PLCN_v1`, `PLCN_v2` or `PLCN_v3`.
     pub format: String,
     /// The default runtime image.
     pub image: Option<String>,

@@ -4,7 +4,7 @@
 use voltrs::prelude::*;
 
 use super::EggSummary;
-use crate::art::domain::ArtView;
+use crate::art::domain::{ArtView, better_name};
 use crate::plugins::domain::{ContentKind, Software};
 
 /// What a server program adds to the plain game.
@@ -18,6 +18,8 @@ pub enum EditionKind {
     Plugins,
     /// Players need the same mods.
     Mods,
+    /// Installs a set of mods picked by others, which players need too.
+    Packs,
     /// Proxies, Bedrock and whatever else belongs to the game.
     Other,
 }
@@ -39,16 +41,19 @@ pub struct Family {
     /// The path segment of the game's pages.
     pub id: &'static str,
     pub name: &'static str,
+    /// Its programs name the game by themselves: "Paper" is Minecraft, "BepInEx" could be any game.
+    implied: bool,
     /// Words of an egg's name that tell its program, most specific first.
     programs: &'static [(&'static str, EditionKind)],
 }
 
-use EditionKind::{Mods, Other, Plugins, Vanilla};
+use EditionKind::{Mods, Other, Packs, Plugins, Vanilla};
 
 /// Minecraft programs beside those `Software` knows.
 const MINECRAFT: Family = Family {
     id: "minecraft",
     name: "Minecraft",
+    implied: true,
     programs: &[
         ("bedrock", Other),
         ("nukkit", Other),
@@ -58,13 +63,27 @@ const MINECRAFT: Family = Family {
         ("bungeecord", Other),
         ("waterfall", Other),
         ("travertine", Other),
+        ("viaproxy", Other),
+        ("limbo", Other),
+        ("geyser", Plugins),
+        ("cuberite", Plugins),
+        ("ketting", Mods),
         ("mohist", Mods),
         ("magma", Mods),
         ("arclight", Mods),
-        ("curseforge", Mods),
-        ("modrinth", Mods),
-        ("ftb", Mods),
-        ("technic", Mods),
+        ("curseforge", Packs),
+        ("modrinth", Packs),
+        ("ftb", Packs),
+        ("tekkit 2", Packs),
+        ("tekkit classic", Packs),
+        ("tekkit legends", Packs),
+        ("tekkit smp", Packs),
+        ("tekkit", Packs),
+        ("b team", Packs),
+        ("blightfall", Packs),
+        ("1 12 2 pack", Packs),
+        ("1 7 10 pack", Packs),
+        ("technic", Packs),
         ("spongeforge", Mods),
         ("spongevanilla", Plugins),
         ("sponge", Plugins),
@@ -72,32 +91,51 @@ const MINECRAFT: Family = Family {
     ],
 };
 
-const TERRARIA: Family =
-    Family { id: "terraria", name: "Terraria", programs: &[("tmodloader", Mods), ("tshock", Plugins)] };
+/// A game whose servers are the plain one and a few with extras.
+const fn modded(id: &'static str, name: &'static str, programs: &'static [(&'static str, EditionKind)]) -> Family {
+    Family { id, name, implied: false, programs }
+}
 
-static FAMILIES: [Family; 2] = [MINECRAFT, TERRARIA];
+static FAMILIES: [Family; 7] = [
+    MINECRAFT,
+    Family { id: "terraria", name: "Terraria", implied: true, programs: &[("tmodloader", Mods), ("tshock", Plugins)] },
+    modded("valheim", "Valheim", &[("bepinex", Mods), ("plus", Mods)]),
+    modded("v-rising", "V Rising", &[("bepinex", Mods)]),
+    modded("stationeers", "Stationeers", &[("bepinex", Mods)]),
+    modded("space-engineers", "Space Engineers", &[("torch", Plugins)]),
+    modded("assetto-corsa", "Assetto Corsa", &[("freeroam", Plugins)]),
+];
 
 impl Family {
     pub fn find(id: &str) -> Option<&'static Self> {
         FAMILIES.iter().find(|family| family.id == id)
     }
+
+    /// The program that `words`, an egg's name in lower case with single spaces, tells.
+    fn program(&self, words: &str) -> Option<(&'static str, EditionKind)> {
+        self.programs.iter().copied().find(|(program, _)| holds(words, program))
+    }
+}
+
+/// Whether `phrase` stands in `words` as whole words.
+fn holds(words: &str, phrase: &str) -> bool {
+    format!(" {words} ").contains(&format!(" {phrase} "))
 }
 
 impl Edition {
     /// The game and program an egg called `name` runs; `None` for a game with a single program.
     pub fn of(name: &str) -> Option<Self> {
         let lower = name.to_lowercase();
-        let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).collect();
-        let known = |family: &Family| {
-            family.programs.iter().find(|(word, _)| words.contains(word)).map(|&(word, kind)| (word, kind))
-        };
+        let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).collect();
+        let words = words.join(" ");
         let (family, program) = FAMILIES.iter().find_map(|family| {
-            let program = known(family).or_else(|| (family.id == MINECRAFT.id).then(|| java(name)).flatten());
-            (program.is_some() || words.contains(&family.id)).then_some((family, program))
+            let program = family.program(&words).or_else(|| (family.id == MINECRAFT.id).then(|| java(name)).flatten());
+            let named = holds(&words, &family.name.to_lowercase());
+            (named || family.implied && program.is_some()).then_some((family, program))
         })?;
         let label = label(name, family);
         // "Minecraft" alone is the plain game; "Minecraft Something" is a program Demand does not know.
-        let plain = program.is_none() && (words.contains(&"vanilla") || label.is_empty());
+        let plain = program.is_none() && (holds(&words, "vanilla") || label.is_empty());
         let (software, kind) = match program {
             Some((software, kind)) => (Some(software), kind),
             None if plain => (Some("vanilla"), Vanilla),
@@ -106,9 +144,10 @@ impl Edition {
         Some(Self { family, kind, label: if label.is_empty() { "Vanilla".into() } else { label }, software })
     }
 
-    /// "Minecraft · Paper", or `name` itself for a game with a single program.
+    /// "Minecraft · Paper", or the egg's own name for a game with a single program.
     pub fn title(name: &str) -> String {
-        Self::of(name).map_or_else(|| name.to_owned(), |edition| format!("{} · {}", edition.family.name, edition.label))
+        Self::of(name)
+            .map_or_else(|| single(name).to_owned(), |edition| format!("{} · {}", edition.family.name, edition.label))
     }
 }
 
@@ -129,13 +168,28 @@ fn java(name: &str) -> Option<(&'static str, EditionKind)> {
     Some((id, if software.kind() == ContentKind::Plugins { Plugins } else { Mods }))
 }
 
+/// What a game with a single program is called.
+fn single(name: &str) -> &str {
+    better_name(name).unwrap_or(name)
+}
+
 /// `name` without the game's own name; "Vanilla" also goes when another word is left.
 fn label(name: &str, family: &Family) -> String {
-    let words: Vec<&str> = name.split_whitespace().filter(|word| !word.eq_ignore_ascii_case(family.name)).collect();
+    let own = |word: &str| family.name.split(' ').any(|part| part.eq_ignore_ascii_case(word));
+    let words: Vec<&str> = name.split_whitespace().filter(|word| !own(word) && *word != "-").collect();
     let rest: Vec<&str> = words.iter().copied().filter(|word| !word.eq_ignore_ascii_case("vanilla")).collect();
     // "Vanilla (copy)" keeps its name.
-    if rest.iter().any(|word| word.starts_with(char::is_alphanumeric)) { rest.join(" ") } else { words.join(" ") }
+    let label =
+        if rest.iter().any(|word| word.starts_with(char::is_alphanumeric)) { rest.join(" ") } else { words.join(" ") };
+    // "Stationeers (BepInEx)" leaves only the brackets' content.
+    match label.strip_prefix('(').and_then(|inner| inner.strip_suffix(')')) {
+        Some(inner) if !inner.eq_ignore_ascii_case("copy") => inner.to_owned(),
+        _ => label,
+    }
 }
+
+/// Programs most people want, listed before the others of their kind.
+const USUAL: [&str; 8] = ["paper", "neoforge", "forge", "fabric", "curseforge", "modrinth", "ftb", "bedrock"];
 
 /// One egg of a game, as the pages list it.
 #[model]
@@ -157,7 +211,7 @@ pub struct GameEntry {
     pub art: ArtView,
     /// The game has a page of its own where its program is picked.
     pub family: bool,
-    /// Sorted by kind, then name; one for a game with a single program.
+    /// Sorted by kind, the usual choices first, then name; one for a game with a single program.
     pub editions: Vec<EditionView>,
 }
 
@@ -167,7 +221,7 @@ impl GameEntry {
         let mut games: Vec<Self> = Vec::new();
         for egg in eggs {
             let Some(edition) = Edition::of(&egg.name) else {
-                let view = EditionView { label: egg.name.clone(), kind: Other, software: None, egg };
+                let view = EditionView { label: single(&egg.name).to_owned(), kind: Other, software: None, egg };
                 games.push(Self {
                     id: view.egg.id.clone(),
                     name: view.label.clone(),
@@ -192,7 +246,10 @@ impl GameEntry {
         }
         games.sort_by_cached_key(|game| (game.name.to_lowercase(), game.id.clone()));
         for game in &mut games {
-            game.editions.sort_by_cached_key(|edition| (edition.kind, edition.label.to_lowercase()));
+            game.editions.sort_by_cached_key(|edition| {
+                let usual = USUAL.iter().position(|program| edition.software.as_deref() == Some(program));
+                (edition.kind, usual.unwrap_or(USUAL.len()), edition.label.to_lowercase())
+            });
         }
         games
     }
@@ -225,8 +282,13 @@ mod tests {
         assert_eq!(place("Velocity"), minecraft(Other, "Velocity"));
         assert_eq!(place("Terraria Vanilla"), Some(("terraria", Vanilla, "Vanilla".into())));
         assert_eq!(place("tModloader"), Some(("terraria", Mods, "tModloader".into())));
-        for other in ["Rust", "Garry's Mod - Reworked", "Factorio", "Valheim"] {
+        assert_eq!(place("Attack of the B-Team"), minecraft(Packs, "Attack of the B-Team"));
+        assert_eq!(place("Valheim"), Some(("valheim", Vanilla, "Vanilla".into())));
+        assert_eq!(place("Stationeers (BepInEx)"), Some(("stationeers", Mods, "BepInEx".into())));
+        assert_eq!(place("Space Engineers - Torch Server"), Some(("space-engineers", Plugins, "Torch Server".into())));
+        for other in ["Rust", "Garry's Mod - Reworked", "Factorio", "Empyrion BepInEx"] {
             assert_eq!(place(other), None, "{other}");
         }
+        assert_eq!(Edition::title("nmrih"), "No More Room in Hell");
     }
 }

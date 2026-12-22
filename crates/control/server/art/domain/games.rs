@@ -59,6 +59,9 @@ pub struct Game {
     banner: String,
     cover: String,
     icon: SteamAsset,
+    /// Its eggs show `title`: their own name is an abbreviation such as "nmrih".
+    #[serde(default)]
+    rename: bool,
 }
 
 /// Part of an egg's name that does not tell games apart.
@@ -103,6 +106,13 @@ pub fn games() -> &'static [Game] {
 
 pub fn game(app: u32) -> Option<&'static Game> {
     GAMES.iter().find(|game| game.app == app)
+}
+
+/// The game's title for an egg whose own name says little to a player.
+pub fn better_name(name: &str) -> Option<&'static str> {
+    // A copy keeps its name, which sets it apart from the original.
+    let copy = name.to_lowercase().contains("copy");
+    game_named(name).filter(|game| game.rename && !copy).map(|game| game.title.as_str())
 }
 
 /// The game an egg called `name` runs, when the name says it beyond doubt.

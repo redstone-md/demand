@@ -19,7 +19,7 @@ use crate::games::domain::{EggOrigin, EggRecord, EggRepository, EggSummary, Fami
 /// The `imported_by` of built-in eggs.
 const BUILTIN_AUTHOR: &str = "demand";
 /// The shelf is filtered by genre in the browser, so one page holds a whole usual library.
-const GAMES_PER_PAGE: usize = 60;
+const GAMES_PER_PAGE: usize = 240;
 
 /// The catalogue of one instance. Importing an egg with a known id replaces it, unless that egg is built in or a copy.
 pub struct CatalogService {
@@ -199,6 +199,7 @@ fn summarize(egg: &Egg, origin: EggOrigin) -> EggSummary {
 /// The `meta.version` text of a format, as egg authors know it.
 fn format_label(format: Format) -> &'static str {
     match format {
+        Format::PtdlV1 => "PTDL_v1",
         Format::PtdlV2 => "PTDL_v2",
         Format::PlcnV1 => "PLCN_v1",
         Format::PlcnV2 => "PLCN_v2",

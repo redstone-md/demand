@@ -1,27 +1,18 @@
 import type { ArtView } from "@volt/api";
-import { Axe, Crosshair, Factory, Gamepad2, Headphones, Pickaxe, Rocket, Sword, type LucideIcon } from "lucide-react";
+import { Pickaxe, type LucideIcon } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 
+import { genreIcon } from "@/components/games/genres";
 import { isPreset, presetBanner, presetCover, presetFor, presetIcon } from "@/components/games/presets";
 import { LiveBanner } from "@/components/scene/live-banner";
 import type { SceneState } from "@/components/scene/types";
 import { cn } from "@/lib/utils";
 
 // Without artwork a game is drawn from its name: an icon by genre and a hue that stays the same.
-const ICONS: [RegExp, LucideIcon][] = [
-  [/minecraft|paper|spigot|bukkit|forge|fabric|purpur|velocity|bungee|waterfall|nukkit|bedrock/i, Pickaxe],
-  [/teamspeak|ts3|mumble|voice|discord/i, Headphones],
-  [/rust|valheim|ark|dayz|conan|7 days|palworld|enshrouded|v rising/i, Axe],
-  [/terraria|starbound|mordhau|chivalry/i, Sword],
-  [/counter|cs2|csgo|source|garry|tf2|insurgency|squad|arma/i, Crosshair],
-  [/factorio|satisfactory|openttd/i, Factory],
-  [/space|empyrion|stationeers|eco/i, Rocket],
-];
+const MINECRAFT = /minecraft|paper|spigot|bukkit|forge|fabric|purpur|velocity|bungee|waterfall|nukkit|bedrock|tekkit/i;
 
 /** The icon for a game, guessed from its name. */
-export function gameIcon(name: string): LucideIcon {
-  return ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? Gamepad2;
-}
+export const gameIcon = (name: string): LucideIcon => (MINECRAFT.test(name) ? Pickaxe : genreIcon(name));
 
 /** A stable hue, 0–359, for a game's id. */
 export function gameHue(seed: string): number {
