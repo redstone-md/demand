@@ -2,10 +2,10 @@ import type { PlayersView } from "@volt/api";
 import { EllipsisVertical, Users } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { PlayerHead } from "@/components/servers/players/player-head";
 import { SleepCountdown } from "@/components/servers/sleep-countdown";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-import { PlayerHead } from "./player-head";
 import type { Roster } from "./players";
 
 interface RailPlayersProps {
@@ -48,8 +48,8 @@ export function RailPlayers({ roster, reported, onCommand }: RailPlayersProps) {
           {names.map((name) => (
             <li key={name}>
               <DropdownMenu>
-                <DropdownMenuTrigger className="group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-accent/60">
-                  <PlayerHead name={name} />
+                <DropdownMenuTrigger data-gaze className="group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-accent/60">
+                  <PlayerHead name={name} size={24} look="hover" />
                   <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
                   <EllipsisVertical className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-data-[state=open]:opacity-100" aria-hidden="true" />
                 </DropdownMenuTrigger>

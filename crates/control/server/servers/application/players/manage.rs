@@ -1,6 +1,8 @@
 //! Reads the player lists of a Minecraft Java server and changes them: through its console while it runs,
 //! since the game keeps them in memory and overwrites the files, and in the files while it is stopped.
 
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use demand_protocol::v1::FileKind;
@@ -17,6 +19,16 @@ use crate::servers::domain::Server;
 /// the id of a player it has not met, which takes a moment.
 const CHECK_EVERY: Duration = Duration::from_millis(400);
 const CHECKS: usize = 15;
+
+/// One change of player lists runs per server at a time: the files are read, changed and written back.
+#[derive(Default)]
+pub struct PlayerQueues(Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>);
+
+impl PlayerQueues {
+    fn of(&self, server_id: &str) -> Arc<tokio::sync::Mutex<()>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).entry(server_id.to_owned()).or_default().clone()
+    }
+}
 
 /// The lists as the machine has them now.
 pub struct PlayerLists {
@@ -69,26 +81,68 @@ impl ServerService {
         actor: &str,
     ) -> Result<()> {
         let name = player_name(name)?;
-        let (list, add, command) = match change {
+        let queue = self.player_queues.of(&server.id);
+        let _turn = queue.lock().await;
+        let (list, command) = match change {
             PlayerChange::Kick => return self.command(server, &format!("kick {name}"), actor, machines).await,
             PlayerChange::Add { list, reason } => {
                 let reason = if list == PlayerList::Bans { ban_reason(&reason)? } else { String::new() };
-                (list, true, format!("{} {name} {reason}", list.command(true)))
+                (list, format!("{} {name} {reason}", list.command(true)))
             }
-            PlayerChange::Remove { list } => (list, false, format!("{} {name}", list.command(false))),
+            PlayerChange::Remove { list } => return self.command_removal(server, machines, &name, list, actor).await,
         };
         self.command(server, &command, actor, machines).await?;
+        if self.settles(server, machines, list, |now| now.count(&name) > 0).await {
+            return Ok(());
+        }
+        Err(unchanged(list))
+    }
+
+    /// The game's command removes the id the name has now. An id from before the server changed its online mode
+    /// stays, so what is left goes from the file: the game reads the whitelist again at once, the other lists at
+    /// its next start. Until then it may write such an id back, but nobody can join with it.
+    ///
+    /// Without a change by the game itself only the whitelist goes on, since its reload brings the game in line.
+    async fn command_removal(
+        &self,
+        server: &Server,
+        machines: &MachineService,
+        name: &str,
+        list: PlayerList,
+        actor: &str,
+    ) -> Result<()> {
+        let before = self.player_list(server, machines, list).await?.count(name);
+        self.command(server, &format!("{} {name}", list.command(false)), actor, machines).await?;
+        let done = self.settles(server, machines, list, |now| now.count(name) == 0 || now.count(name) < before).await;
+        if !done && list != PlayerList::Whitelist {
+            return Err(unchanged(list));
+        }
+        let mut document = self.player_list(server, machines, list).await?;
+        if document.remove(name) {
+            self.write_file(server, machines, list.file(), document.text()?, MAX_TEXT).await?;
+            if list == PlayerList::Whitelist {
+                self.command(server, "whitelist reload", actor, machines).await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Reads a list until `done` or for a few seconds; whether it got there.
+    async fn settles(
+        &self,
+        server: &Server,
+        machines: &MachineService,
+        list: PlayerList,
+        done: impl Fn(&ListDocument) -> bool,
+    ) -> bool {
         for _ in 0..CHECKS {
             tokio::time::sleep(CHECK_EVERY).await;
             // A read can meet the file half written; the next one settles it.
-            if self.player_list(server, machines, list).await.is_ok_and(|now| now.has(&name) == add) {
-                return Ok(());
+            if self.player_list(server, machines, list).await.is_ok_and(|now| done(&now)) {
+                return true;
             }
         }
-        Err(Error::bad_request(format!(
-            "The command was sent, but {} did not change. The console shows what the game answered.",
-            list.file()
-        )))
+        false
     }
 
     /// Takes `name` off a stopped server's list. Adding needs the player's id, which only the running game
@@ -107,6 +161,8 @@ impl ServerService {
         if !stopped {
             return Err(Error::bad_request("The server is starting or stopping. Try again when that ends."));
         }
+        let queue = self.player_queues.of(&server.id);
+        let _turn = queue.lock().await;
         let mut document = self.player_list(server, machines, list).await?;
         if !document.remove(name) {
             return Err(Error::bad_request(format!("This player is no longer in {}.", list.file())));
@@ -118,4 +174,11 @@ impl ServerService {
         let bytes = self.read_bytes(server, machines, list.file()).await?;
         ListDocument::parse(list.file(), &bytes)
     }
+}
+
+fn unchanged(list: PlayerList) -> Error {
+    Error::bad_request(format!(
+        "The command was sent, but {} did not change. The console shows what the game answered.",
+        list.file()
+    ))
 }

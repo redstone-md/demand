@@ -16,7 +16,7 @@ use crate::games::Games;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
-use crate::servers::application::{PropertiesChanges, java_properties};
+use crate::servers::application::{IconChange, PropertiesChanges, java_properties};
 
 #[model]
 struct PropertiesPage {
@@ -67,6 +67,8 @@ pub struct SaveProperties {
     /// New values of changed and added keys.
     pub changes: Vec<PropertyEntry>,
     pub removed: Vec<String>,
+    /// A new `server-icon.png` as base64; empty removes it, `None` leaves it.
+    pub icon: Option<String>,
 }
 
 #[action(guard = signed_in)]
@@ -86,10 +88,16 @@ async fn read_properties(ctx: Ctx, input: ServerRef) -> Result<PropertiesView> {
 async fn save_properties(ctx: Ctx, input: SaveProperties) -> Result<Notice> {
     let service = &ctx.state::<Servers>().service;
     let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
+    let icon = match input.icon.as_deref() {
+        None => None,
+        Some("") => Some(IconChange::Remove),
+        Some(text) => Some(IconChange::png(STANDARD.decode(text).unwrap_or_default())?),
+    };
     let changes = PropertiesChanges {
         hash: input.hash,
         changes: input.changes.into_iter().map(|entry| (entry.key, entry.value)).collect::<BTreeMap<_, _>>(),
         removed: input.removed.into_iter().collect::<BTreeSet<_>>(),
+        icon,
     };
     service.save_properties(&server, &ctx.state::<Machines>().service, changes).await?;
     audit(&ctx, &server, ConsoleEvent::Settings, "server.properties");

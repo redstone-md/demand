@@ -34,7 +34,9 @@ pub struct Config {
     pub agent_download_url: String,
     /// Whether game artwork is fetched from Steam; `GAME_ART=off` keeps the panel from calling it.
     pub game_art: bool,
-    /// Where fetched artwork is kept; losing it only means fetching again.
+    /// Whether Minecraft skins are asked from Mojang; `PLAYER_HEADS=off` keeps the panel from calling it.
+    pub player_heads: bool,
+    /// Where fetched artwork and heads are kept; losing it only means fetching again.
     pub art_cache_dir: String,
     /// An EC2 emulator such as LocalStack, for tests.
     pub ec2_endpoint: Option<String>,
@@ -76,7 +78,8 @@ impl Config {
             master_key_file: var("MASTER_KEY_FILE").unwrap_or_else(|| "data/master.key".into()),
             agent_download_url: var("AGENT_DOWNLOAD_URL")
                 .unwrap_or_else(|| format!("{}/downloads/demand-agent-linux-{{arch}}", app_url.trim_end_matches('/'))),
-            game_art: !var("GAME_ART").is_some_and(|value| matches!(value.trim(), "off" | "0" | "false")),
+            game_art: !off("GAME_ART"),
+            player_heads: !off("PLAYER_HEADS"),
             art_cache_dir: var("ART_CACHE_DIR").unwrap_or_else(|| "data/art-cache".into()),
             ec2_endpoint: var("AWS_ENDPOINT_URL_EC2"),
             gcp_endpoint: var("GCP_ENDPOINT_URL"),
@@ -101,6 +104,10 @@ pub(crate) fn credentials(provider: &str) -> Option<OAuthCredentials> {
         client_id: var(&format!("{provider}_CLIENT_ID"))?,
         client_secret: var(&format!("{provider}_CLIENT_SECRET"))?,
     })
+}
+
+fn off(name: &str) -> bool {
+    var(name).is_some_and(|value| matches!(value.trim(), "off" | "0" | "false"))
 }
 
 pub(crate) fn var(name: &str) -> Option<String> {

@@ -21,7 +21,7 @@ use voltrs::{Error, Result};
 
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
 pub use players::{CountGap, ListEntry, PlayerChange, PlayerList, PlayerSource, count_gap, player_source};
-pub use properties::{PropertiesChanges, java_properties};
+pub use properties::{IconChange, PropertiesChanges, java_properties};
 pub use settings::{
     AUTO_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB,
     MIN_MEMORY_MB, ServerDraft, owner_editable, variable_field,
@@ -30,6 +30,7 @@ pub use settings::{
 pub use claim::{WakeClaim, WakeClaims};
 pub use launch::{check_eula, needs_eula};
 pub use placement::Home;
+use players::PlayerQueues;
 use ports::PortConflict;
 use settings::Settings;
 
@@ -47,11 +48,12 @@ pub struct ServerService {
     /// Servers whose machine is being placed, created, restored or started; see `claim_wake`.
     wakes: WakeClaims,
     bridges: OnceLock<Arc<dyn BridgeDirectory>>,
+    player_queues: PlayerQueues,
 }
 
 impl ServerService {
     pub fn new(servers: Arc<dyn ServerRepository>) -> Self {
-        Self { servers, wakes: WakeClaims::default(), bridges: OnceLock::new() }
+        Self { servers, wakes: WakeClaims::default(), bridges: OnceLock::new(), player_queues: PlayerQueues::default() }
     }
 
     pub async fn create(
@@ -270,15 +272,6 @@ impl ServerService {
         // With its own machine offline, an automatic server may still start on another one.
         let movable = server.auto_placed && machines.can_move(&server.owner_id, machine_id).await?;
         Ok((movable || machines.can_wake(machine_id).await?).then(ServerRun::offline))
-    }
-
-    /// The machine must be the owner's.
-    async fn check_placement(&self, server: &Server, machines: &MachineService) -> Result<()> {
-        let Some(machine_id) = &server.machine_id else { return Ok(()) };
-        if !machines.get(machine_id).await?.is_some_and(|machine| machine.owner_id == server.owner_id) {
-            return Err(Error::validation([("machine", "Choose one of your machines")]));
-        }
-        Ok(())
     }
 
     /// A port of `server` that is taken on the machine it is on.

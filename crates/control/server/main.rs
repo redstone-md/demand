@@ -12,6 +12,7 @@ mod crashes;
 mod db;
 mod domains;
 mod games;
+mod heads;
 mod lifecycle;
 mod machines;
 mod mail;

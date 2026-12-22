@@ -3,6 +3,7 @@
 
 mod document;
 mod escape;
+mod icon;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,11 +17,11 @@ use crate::machines::application::MachineService;
 use crate::servers::domain::Server;
 
 pub use document::PropertiesDocument;
+pub use icon::IconChange;
+use icon::MAX_ICON;
 
 pub const PROPERTIES_FILE: &str = "server.properties";
 const ICON_FILE: &str = "server-icon.png";
-/// The client shows 64x64 icons; anything this large is not one.
-const MAX_ICON: u64 = 256 * 1024;
 const MAX_KEY: usize = 256;
 
 /// The file as it was read, with the hash a save must match.
@@ -39,6 +40,8 @@ pub struct PropertiesChanges {
     pub hash: String,
     pub changes: BTreeMap<String, String>,
     pub removed: BTreeSet<String>,
+    /// `None` leaves the server's icon as it is.
+    pub icon: Option<IconChange>,
 }
 
 /// Keys the Java reader would split or the file could not hold on one line are refused.
@@ -116,6 +119,9 @@ impl ServerService {
         for key in changes.changes.keys().chain(&changes.removed) {
             check_key(key)?;
         }
+        if changes.changes.is_empty() && changes.removed.is_empty() {
+            return self.change_icon(server, machines, changes.icon).await;
+        }
         let root = self.list_files(server, machines, "").await?;
         let exists = root.entries.iter().any(|entry| entry.name == PROPERTIES_FILE && entry.kind() == FileKind::File);
         let (text, latin1) = if exists {
@@ -130,6 +136,9 @@ impl ServerService {
             return Err(conflict());
         };
         let written = PropertiesDocument::parse(&text).apply(&changes.changes, &changes.removed);
+        // The icon goes first: when either write fails, the file still has the hash the owner loaded, so saving
+        // again does both.
+        self.change_icon(server, machines, changes.icon).await?;
         // The agent replaces the file in place; it has no rename over an existing file to make this atomic.
         self.write_file(server, machines, PROPERTIES_FILE, encode(written, latin1), super::MAX_TEXT).await
     }

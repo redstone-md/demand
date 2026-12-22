@@ -9,6 +9,7 @@ import { ServerHeader } from "@/components/servers/frame/server-header";
 import { ServerTabs } from "@/components/servers/frame/server-tabs";
 import { TabPanels } from "@/components/servers/frame/tab-panels";
 import { tabOfSegment, visibleTabs, type ServerTab, type TabLink } from "@/components/servers/frame/tabs";
+import { MinecraftPlayers } from "@/components/servers/players/player-head";
 import { isTransitional, runLabel } from "@/components/servers/run-badge";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
 
@@ -68,9 +69,11 @@ export function ServerFrame({ server, egg, children }: ServerFrameProps) {
     <Page fill>
       <ServerHeader server={server} />
       <ServerTabs tabs={tabs} active={next ?? active} content={server.content} unsaved={unsaved} hrefOf={hrefOf} onOpen={setNext} />
-      <TabPanels tabs={tabs} active={active} next={next} onUnsaved={onUnsaved} onOpen={open}>
-        {children}
-      </TabPanels>
+      <MinecraftPlayers value={properties}>
+        <TabPanels tabs={tabs} active={active} next={next} onUnsaved={onUnsaved} onOpen={open}>
+          {children}
+        </TabPanels>
+      </MinecraftPlayers>
     </Page>
   );
 }

@@ -1,28 +1,15 @@
-import type { CountGap, ManagePlayer, PlayerListsView, PlayerSource, PlayersView } from "@volt/api";
-import { Ban, DoorOpen, ListPlus, MoreHorizontal, ShieldMinus, ShieldPlus, Users } from "lucide-react";
+import type { CountGap, PlayerListsView, PlayerSource, PlayersView } from "@volt/api";
+import { Moon, Users } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
-import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
-import { PlayerHead } from "@/components/servers/console/player-head";
+import { BentoTile } from "@/components/app/bento-tile";
+import { Ticker } from "@/components/motion/ticker";
 import { listed } from "@/components/servers/players/listed";
+import { OnlinePlayer, type PlayerActions } from "@/components/servers/players/online-player";
 import { isTransitional, type RunLabel } from "@/components/servers/run-badge";
 import { SleepCountdown } from "@/components/servers/sleep-countdown";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
-
-interface Actions {
-  pending: boolean;
-  manage: (change: Omit<ManagePlayer, "id">) => Promise<boolean>;
-  onBan: (name: string) => void;
-}
 
 interface OnlineTileProps {
   players?: PlayersView | null;
@@ -31,58 +18,52 @@ interface OnlineTileProps {
   gap?: CountGap | null;
   lists?: PlayerListsView;
   /** Present when the viewer may run console commands on a running Minecraft server. */
-  actions?: Actions;
+  actions?: PlayerActions;
 }
+
+/** The id one of the lists has for a player who is online; it finds the skin without a search by name. */
+const idOf = (lists: PlayerListsView | undefined, name: string) =>
+  [...(lists?.whitelist ?? []), ...(lists?.operators ?? [])].find((entry) => entry.name.toLowerCase() === name.toLowerCase())?.id;
 
 /** How many play now, their names when the game gives them, and why there is no count when there is none. */
 export function OnlineTile({ players, label, source, gap, lists, actions }: OnlineTileProps) {
   const t = useTranslations("servers.players");
   const tIdle = useTranslations("servers.idle");
+  const title = { title: t("online"), icon: Users, className: "@4xl:min-h-0" };
   if (!players) {
     const stopped = label === "machineOffline" || label === "noMachine" ? label : "offline";
     const waiting = isTransitional(label) ? t("busy") : t(stopped);
-    const reason = label === "online" ? t(`gap.${gap ?? "no-answer"}`) : waiting;
     return (
-      <BentoTile title={t("online")} icon={Users}>
-        <TileEmpty>{reason}</TileEmpty>
+      <BentoTile {...title}>
+        <Quiet>{label === "online" ? t(`gap.${gap ?? "no-answer"}`) : waiting}</Quiet>
       </BentoTile>
     );
   }
   const { online, max, names } = players;
   return (
-    <BentoTile title={t("online")} icon={Users}>
-      <div className="grid gap-2">
-        <p className="text-3xl font-semibold tabular-nums">
-          {online}
+    <BentoTile {...title}>
+      <div className="grid gap-2.5">
+        <p className="text-4xl font-semibold tracking-tight tabular-nums">
+          <Ticker value={String(online)} />
           {max ? <span className="text-lg font-normal text-muted-foreground"> / {max}</span> : null}
         </p>
         {max ? <Progress value={Math.min(100, (online / max) * 100)} aria-label={tIdle("players")} /> : null}
         <SleepCountdown sleepsAt={players.sleepsAt} />
       </div>
-      {online === 0 && <TileEmpty>{t("nobody")}</TileEmpty>}
-      {online > 0 && names.length === 0 && <TileEmpty>{t(source === "minecraft" ? "hidden" : "unnamed")}</TileEmpty>}
+      {online === 0 && <Quiet>{t("nobody")}</Quiet>}
+      {online > 0 && names.length === 0 && <Quiet>{t(source === "minecraft" ? "hidden" : "unnamed")}</Quiet>}
       {names.length > 0 && (
-        <ul className="divide-y">
-          {names.map((name) => {
-            const operator = listed(lists?.operators, name);
-            return (
-              <li key={name} className="flex min-h-12 items-center gap-3 py-1.5">
-                <PlayerHead name={name} className="size-7 rounded-md text-sm" />
-                <span className="min-w-0 truncate text-sm font-medium" title={name}>
-                  {name}
-                </span>
-                {operator && <Badge variant="secondary">{t("operator")}</Badge>}
-                {actions && (
-                  <PlayerMenu
-                    name={name}
-                    operator={operator}
-                    whitelisted={listed(lists?.whitelist, name)}
-                    actions={actions}
-                  />
-                )}
-              </li>
-            );
-          })}
+        <ul className="-mr-2 grid min-h-0 flex-1 content-start gap-2.5 overflow-y-auto overscroll-contain pr-2 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
+          {names.map((name) => (
+            <OnlinePlayer
+              key={name}
+              name={name}
+              id={idOf(lists, name)}
+              operator={listed(lists?.operators, name)}
+              whitelisted={listed(lists?.whitelist, name)}
+              actions={actions}
+            />
+          ))}
         </ul>
       )}
       {names.length > 0 && names.length < online && (
@@ -92,35 +73,14 @@ export function OnlineTile({ players, label, source, gap, lists, actions }: Onli
   );
 }
 
-function PlayerMenu(props: { name: string; operator: boolean; whitelisted: boolean; actions: Actions }) {
-  const { name, operator, whitelisted, actions } = props;
-  const t = useTranslations("servers.players");
-  const { manage, onBan, pending } = actions;
+/** Why nobody is shown, in the middle of the tile. */
+function Quiet({ children }: { children: ReactNode }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="ml-auto shrink-0" disabled={pending} aria-label={t("actions", { name })}>
-          <MoreHorizontal aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => void manage({ action: "kick", name })}>
-          <DoorOpen aria-hidden="true" /> {t("kick")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void manage({ action: operator ? "remove" : "add", list: "operators", name })}>
-          {operator ? <ShieldMinus aria-hidden="true" /> : <ShieldPlus aria-hidden="true" />}
-          {operator ? t("deop") : t("op")}
-        </DropdownMenuItem>
-        {!whitelisted && (
-          <DropdownMenuItem onSelect={() => void manage({ action: "add", list: "whitelist", name })}>
-            <ListPlus aria-hidden="true" /> {t("allow")}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={() => onBan(name)}>
-          <Ban aria-hidden="true" /> {t("ban")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <div className="grid flex-1 place-content-center justify-items-center gap-3 py-8 text-center">
+      <span className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
+        <Moon className="size-5" aria-hidden="true" />
+      </span>
+      <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{children}</p>
+    </div>
   );
 }

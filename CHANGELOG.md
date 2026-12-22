@@ -12,6 +12,11 @@ and [Semantic Versioning](https://semver.org/).
   players never does. The machine, server and server list pages show who holds the
   memory, and Start says beforehand whom it puts to sleep. See
   [servers.md](docs/domains/servers.md#room).
+- Minecraft players are shown with the head of their skin, which turns to the
+  pointer. The panel fetches skins from Mojang itself; `PLAYER_HEADS=off` stops it.
+  See [servers.md](docs/domains/servers.md#players).
+- The server icon can be cut from any picture on the Properties page, and ready
+  styles (With friends, Public, Hardcore, Creative) fill in several settings.
 - The catalogue grew from 25 to 175 built-in eggs: ARK, DayZ, Arma, Squad, Left 4
   Dead 2, Team Fortress 2, FiveM, Assetto Corsa, Euro Truck Simulator 2, Core Keeper,
   Vintage Story, OpenTTD and many more, with covers, icons and two new shelves
@@ -45,6 +50,11 @@ and [Semantic Versioning](https://semver.org/).
   next start there puts an empty server to sleep or is refused.
 - A cloud machine is created for an automatic server only when putting empty servers to
   sleep on your own machines does not make room.
+- The Properties page is new: the message is typed in its colours in the server
+  list entry, difficulty, mode and terrain are chosen by picture, the distances show
+  on a chunk map, and a search finds any setting.
+- The Players tab shows those who play as cards; one field finds a player in a list
+  or adds them.
 - On phones and tablets every dialog, confirmation and the menu is a drawer that
   follows the finger and closes with a pull down; with a mouse they stay windows.
   The phone's menu shows all its sections without scrolling.
@@ -59,6 +69,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A player listed twice after a change of the online mode is shown once, and
+  removing them removes both entries.
 - On a phone a page could be cut off half-way and refuse to scroll. Pages there now
   scroll as a whole.
 - Panels keep a usable height on low windows; the page scrolls instead.

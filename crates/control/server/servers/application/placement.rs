@@ -34,6 +34,15 @@ impl Home {
 }
 
 impl ServerService {
+    /// The machine must be the owner's.
+    pub(super) async fn check_placement(&self, server: &Server, machines: &MachineService) -> Result<()> {
+        let Some(machine_id) = &server.machine_id else { return Ok(()) };
+        if !machines.get(machine_id).await?.is_some_and(|machine| machine.owner_id == server.owner_id) {
+            return Err(Error::validation([("machine", "Choose one of your machines")]));
+        }
+        Ok(())
+    }
+
     /// Claims the one wake a server may have in flight; `None` while another runs.
     pub fn claim_wake(&self, server_id: &str) -> Option<WakeClaim> {
         self.wakes.take(server_id)

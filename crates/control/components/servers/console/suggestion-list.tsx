@@ -1,9 +1,9 @@
 import { History, TerminalSquare } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { PlayerHead } from "@/components/servers/players/player-head";
 import { cn } from "@/lib/utils";
 
-import { PlayerHead } from "./player-head";
 import type { Suggestion } from "./suggestions";
 
 interface SuggestionListProps {

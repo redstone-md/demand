@@ -12,6 +12,8 @@ export interface PaneMark {
   icon: LucideIcon;
   /** Marks a section that deletes things. */
   danger?: boolean;
+  /** Unsaved changes in the section. */
+  changes?: number;
 }
 
 interface SettingsPanesProps {
@@ -19,14 +21,18 @@ interface SettingsPanesProps {
   /** Names the list for its gliding mark; unique on the page. */
   name: string;
   panes: PaneMark[];
+  /** Above the list, such as a search over all sections. */
+  tools?: ReactNode;
   /** No frame around the open section, for sections made of cards of their own. */
   bare?: boolean;
+  /** A section was chosen, also the one that is open already. */
+  onOpen?: () => void;
   /** The content for the open section. All sections must stay mounted, so nothing typed is lost. */
   children: (open: string, onOpen: (id: string) => void) => ReactNode;
 }
 
 /** Settings as a list of sections with one of them open beside it, instead of one long page. `#id` opens a section. */
-export function SettingsPanes({ label, name, panes, bare, children }: SettingsPanesProps) {
+export function SettingsPanes({ label, name, panes, tools, bare, onOpen, children }: SettingsPanesProps) {
   const [open, setOpen] = useState(panes[0].id);
   const list = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -36,8 +42,9 @@ export function SettingsPanes({ label, name, panes, bare, children }: SettingsPa
 
   const show = useCallback((id: string) => {
     setOpen(id);
+    onOpen?.();
     window.history.replaceState(window.history.state, "", `#${id}`);
-  }, []);
+  }, [onOpen]);
   // On a phone the list is one line that scrolls: the open section stays in sight.
   useEffect(() => {
     const row = list.current;
@@ -71,25 +78,31 @@ export function SettingsPanes({ label, name, panes, bare, children }: SettingsPa
 
   return (
     <div className="grid min-h-0 flex-1 gap-3.5 tall:min-h-[22rem] @max-4xl:grid-rows-[auto_minmax(0,1fr)] @4xl:grid-cols-[14rem_minmax(0,1fr)]">
-      <nav ref={list} aria-label={label} className="relative flex min-w-0 gap-1 self-start overflow-x-auto rounded-2xl border bg-card p-2 [scrollbar-width:none] @4xl:flex-col">
-        <span ref={marker} aria-hidden="true" className="invisible absolute top-0 left-0 rounded-lg bg-accent" />
-        {panes.map(({ id, label: text, icon: Icon, danger }) => (
-          <button
-            key={id}
-            type="button"
-            aria-current={id === open ? "page" : undefined}
-            onClick={() => show(id)}
-            className={cn(
-              "relative flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-              id === open ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-              danger && "text-danger hover:text-danger",
-            )}
-          >
-            <Icon className={cn("size-4 shrink-0", id === open && !danger && "text-link")} aria-hidden="true" />
-            {text}
-          </button>
-        ))}
-      </nav>
+      <div className="grid min-w-0 content-start gap-2.5">
+        {tools}
+        <nav ref={list} aria-label={label} className="relative flex min-w-0 gap-1 overflow-x-auto rounded-2xl border bg-card p-2 [scrollbar-width:none] @4xl:flex-col">
+          <span ref={marker} aria-hidden="true" className="invisible absolute top-0 left-0 rounded-lg bg-accent" />
+          {panes.map(({ id, label: text, icon: Icon, danger, changes }) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={id === open ? "page" : undefined}
+              onClick={() => show(id)}
+              className={cn(
+                "relative flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                id === open ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                danger && "text-danger hover:text-danger",
+              )}
+            >
+              <Icon className={cn("size-4 shrink-0", id === open && !danger && "text-link")} aria-hidden="true" />
+              {text}
+              {changes ? (
+                <span className="ml-auto grid h-5 min-w-5 animate-in place-items-center rounded-full bg-primary px-1.5 text-[0.6875rem] text-primary-foreground tabular-nums duration-300 zoom-in-50">{changes}</span>
+              ) : null}
+            </button>
+          ))}
+        </nav>
+      </div>
       <div className={cn("flex min-h-0 min-w-0 flex-col", !bare && "overflow-hidden rounded-2xl border bg-card")}>
         <div ref={body} className="@container flex min-h-0 flex-1 flex-col">
           {children(open, show)}
