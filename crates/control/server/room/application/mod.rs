@@ -66,6 +66,11 @@ impl RoomService {
         self.admission.slots.cancel(server_id)
     }
 
+    /// Whether a start of the server was let through and its agent has not reported it yet.
+    pub fn starting(&self, server_id: &str) -> bool {
+        self.admission.slots.now().starting.contains(server_id)
+    }
+
     /// The swap in progress for the server, or its last one if it failed.
     pub fn swap(&self, server_id: &str) -> Option<Swap> {
         self.admission.slots.swap(server_id)

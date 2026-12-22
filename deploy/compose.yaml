@@ -21,6 +21,7 @@ services:
       MASTER_KEY: ${MASTER_KEY:-}
       GAME_ART: ${GAME_ART:-}
       PLAYER_HEADS: ${PLAYER_HEADS:-}
+      CURSEFORGE_API_KEY: ${CURSEFORGE_API_KEY:-}
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
       TZ: ${TZ:-UTC}

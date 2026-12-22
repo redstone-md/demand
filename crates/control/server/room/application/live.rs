@@ -22,6 +22,7 @@ use crate::machines::application::{Hold, MachineService};
 use crate::machines::domain::{ConsoleEvent, RunPhase, ServerRun};
 use crate::room::Room;
 use crate::room::domain::{Grounds, Holding, Target};
+use crate::saves::Saves;
 use crate::servers::Servers;
 use crate::servers::application::{ServerService, WakeClaim, check_eula};
 use crate::servers::domain::Server;
@@ -92,6 +93,7 @@ impl LiveFleet {
         if self.app.state::<Storage>().service.as_ref().is_some_and(|storage| storage.busy(&server.id)) {
             return Err(Error::conflict("A backup or restore of this server is running; start it when it ends."));
         }
+        self.app.state::<Saves>().service.not_moving(&server.id)?;
         self.app.state::<Lifecycle>().ondemand.not_releasing(&server.id)
     }
 

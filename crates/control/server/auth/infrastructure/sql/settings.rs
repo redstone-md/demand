@@ -24,13 +24,24 @@ impl SqlSettings {
 #[async_trait]
 impl SettingRepository for SqlSettings {
     async fn registration(&self) -> Result<Registration> {
-        let row = setting::Entity::find_by_id(REGISTRATION).one(&self.db).await.or_internal("cannot read settings")?;
-        Ok(row.map(|row| Registration::parse(&row.value)).unwrap_or_default())
+        Ok(self.value(REGISTRATION).await?.map(|value| Registration::parse(&value)).unwrap_or_default())
     }
 
     async fn set_registration(&self, registration: Registration) -> Result<()> {
-        let row =
-            setting::ActiveModel { key: Set(REGISTRATION.to_owned()), value: Set(registration.as_str().to_owned()) };
+        self.set_value(REGISTRATION, Some(registration.as_str())).await
+    }
+
+    async fn value(&self, key: &str) -> Result<Option<String>> {
+        let row = setting::Entity::find_by_id(key).one(&self.db).await.or_internal("cannot read settings")?;
+        Ok(row.map(|row| row.value))
+    }
+
+    async fn set_value(&self, key: &str, value: Option<&str>) -> Result<()> {
+        let Some(value) = value else {
+            setting::Entity::delete_by_id(key).exec(&self.db).await.or_internal("cannot save settings")?;
+            return Ok(());
+        };
+        let row = setting::ActiveModel { key: Set(key.to_owned()), value: Set(value.to_owned()) };
         setting::Entity::insert(row)
             .on_conflict(OnConflict::column(setting::Column::Key).update_column(setting::Column::Value).to_owned())
             .exec(&self.db)

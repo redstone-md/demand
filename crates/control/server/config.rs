@@ -42,6 +42,10 @@ pub struct Config {
     pub ec2_endpoint: Option<String>,
     /// A fake of Compute Engine and its token endpoint, for tests.
     pub gcp_endpoint: Option<String>,
+    /// The instance's CurseForge API key; without it, an admin enters one in the panel.
+    pub curseforge_api_key: Option<String>,
+    /// A fake of CurseForge's API, for tests.
+    pub curseforge_api_url: Option<String>,
     /// OAuth apps of cloud drives and the managed "Demand storage" bucket.
     pub storage: crate::storage::config::StorageConfig,
 }
@@ -83,6 +87,8 @@ impl Config {
             art_cache_dir: var("ART_CACHE_DIR").unwrap_or_else(|| "data/art-cache".into()),
             ec2_endpoint: var("AWS_ENDPOINT_URL_EC2"),
             gcp_endpoint: var("GCP_ENDPOINT_URL"),
+            curseforge_api_key: var("CURSEFORGE_API_KEY"),
+            curseforge_api_url: var("CURSEFORGE_API_URL"),
             storage: crate::storage::config::StorageConfig::from_env()?,
         })
     }

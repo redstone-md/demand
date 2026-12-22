@@ -1,7 +1,7 @@
 import type { Capability } from "@volt/api";
-import { DatabaseBackup, FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, SlidersHorizontal, SquareTerminal, Users } from "lucide-react";
+import { DatabaseBackup, Earth, FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, SlidersHorizontal, SquareTerminal, Users } from "lucide-react";
 
-export type ServerTab = "overview" | "console" | "players" | "files" | "properties" | "plugins" | "backups" | "settings" | "game";
+export type ServerTab = "overview" | "console" | "players" | "files" | "properties" | "plugins" | "saves" | "backups" | "settings" | "game";
 
 /** Each tab with the capability its page needs. */
 const TABS = [
@@ -11,6 +11,7 @@ const TABS = [
   { id: "files", path: "/files", icon: FolderOpen, needs: "server.files" },
   { id: "properties", path: "/properties", icon: FileCog, needs: "server.settings" },
   { id: "plugins", path: "/plugins", icon: Puzzle, needs: "server.files" },
+  { id: "saves", path: "/saves", icon: Earth, needs: "server.files" },
   { id: "backups", path: "/backups", icon: DatabaseBackup, needs: "server.backups" },
   { id: "settings", path: "/settings", icon: SlidersHorizontal, needs: "server.settings" },
   { id: "game", path: "/game", icon: Gamepad2, needs: "server.settings" },

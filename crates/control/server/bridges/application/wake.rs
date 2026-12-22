@@ -17,6 +17,7 @@ use crate::lifecycle::Lifecycle;
 use crate::machines::domain::RunPhase;
 use crate::room::Room;
 use crate::room::application::{Launch, Started, Starter};
+use crate::saves::Saves;
 use crate::servers::domain::Server;
 use crate::storage::Storage;
 
@@ -73,6 +74,9 @@ impl BridgeService {
         }
         if self.app()?.state::<Lifecycle>().ondemand.not_releasing(&server.id).is_err() {
             // Where it may start is decided once it is released.
+            return Ok(Standing::Saving);
+        }
+        if self.app()?.state::<Saves>().service.not_moving(&server.id).is_err() {
             return Ok(Standing::Saving);
         }
         let storage = &self.app()?.state::<Storage>().service;

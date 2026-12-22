@@ -17,6 +17,12 @@ and [Semantic Versioning](https://semver.org/).
   See [servers.md](docs/domains/servers.md#players).
 - The server icon can be cut from any picture on the Properties page, and ready
   styles (With friends, Public, Hardcore, Creative) fill in several settings.
+- Saves: a server keeps several worlds and changes between them in seconds, also
+  while it runs, with one restart. New worlds with a seed, copies, and imports of a
+  ZIP from any game Demand knows; for other games the owner chooses the folders.
+  Needs an agent of this version. See [saves.md](docs/domains/saves.md).
+- A catalogue of Minecraft maps from CurseForge that installs a map as a new save.
+  See [saves.md](docs/domains/saves.md#maps).
 - The catalogue grew from 25 to 175 built-in eggs: ARK, DayZ, Arma, Squad, Left 4
   Dead 2, Team Fortress 2, FiveM, Assetto Corsa, Euro Truck Simulator 2, Core Keeper,
   Vintage Story, OpenTTD and many more, with covers, icons and two new shelves
@@ -33,6 +39,9 @@ and [Semantic Versioning](https://semver.org/).
   closed. Needs an agent of this version. See
   [servers.md](docs/domains/servers.md#ports).
 - NeoForge is a built-in egg.
+- An admin can connect CurseForge with a key of their own, in the panel or through
+  `CURSEFORGE_API_KEY`. See
+  [modpacks.md](docs/domains/modpacks.md#the-curseforge-key).
 - Touch gestures: swipe between a server's tabs, settings sections and the steps of
   a form, pull down to reload in the installed app, pull a dialog down to close it.
 - A turning wall of game covers on the landing and sign-in pages, and a server banner

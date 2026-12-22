@@ -9,6 +9,7 @@ import { roomEn } from "./room/en";
 import { machinesEn } from "./machines/en";
 import { propertiesEn } from "./properties/en";
 import { pluginsEn } from "./plugins/en";
+import { savesEn } from "./saves/en";
 import { serversEn } from "./servers/en";
 import { storageEn } from "./storage/en";
 import { teamEn } from "./team/en";
@@ -55,6 +56,7 @@ export const en = {
     files: "Files",
     properties: "Properties",
     plugins: "Extensions",
+    saves: "Saves",
     backups: "Backups",
     server: "Server",
     machine: "Machine",
@@ -142,6 +144,7 @@ export const en = {
   properties: propertiesEn,
   plugins: pluginsEn,
   room: roomEn,
+  saves: savesEn,
   machines: machinesEn,
   clouds: cloudsEn,
   storage: storageEn,

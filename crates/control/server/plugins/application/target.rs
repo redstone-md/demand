@@ -41,17 +41,21 @@ impl Target {
     }
 }
 
+/// The Minecraft version the server is set to, when that is not "latest".
+pub fn configured_version(server: &Server) -> Option<String> {
+    server
+        .variables
+        .iter()
+        .filter(|variable| VERSION_VARIABLES.contains(&variable.env.as_str()))
+        .find_map(|variable| exact_game_version(&variable.value))
+}
+
 impl PluginService {
     /// What the server runs; `None` for software without plugins or mods. The game version comes from the
     /// egg variables, else from the server's own files, and stays unknown when neither names one.
     pub async fn platform(&self, server: &Server, machines: &MachineService) -> Option<Platform> {
         let software = Software::detect(&server.egg_name)?;
-        let configured = server
-            .variables
-            .iter()
-            .filter(|variable| VERSION_VARIABLES.contains(&variable.env.as_str()))
-            .find_map(|variable| exact_game_version(&variable.value));
-        let game_version = match configured {
+        let game_version = match configured_version(server) {
             Some(version) => Some(version),
             None => self.recorded_version(server, software, machines).await,
         };

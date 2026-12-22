@@ -30,6 +30,8 @@ demand-providers = { path = "../providers" }
 aes-gcm = "0.10"
 base64 = "0.22"
 bytes = "1"
+fastnbt = "2"
+flate2 = "1"
 lettre = { version = "0.11", default-features = false, features = ["builder", "hostname", "smtp-transport", "tokio1-rustls-tls"] }
 # voltrs already builds it; `ico` reads the icons of Steam's games.
 image = { version = "0.25", default-features = false, features = ["ico", "jpeg", "png", "webp"] }
@@ -54,6 +56,8 @@ tokio-stream = "0.1"
 demand-protocol = { version = "0.1.0", path = "../protocol" }
 time = "0.3"
 rustls-pki-types = "1"
+ammonia = "4"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
 [dev-dependencies]
 wiremock = "0.6"

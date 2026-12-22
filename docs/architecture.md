@@ -71,6 +71,8 @@ Inside `crates/control/server/` code is grouped by domain, each with
 | `auth`, `access` | [domains/identity.md](domains/identity.md) |
 | `games`, `art` | [domains/games.md](domains/games.md) |
 | `servers`, `room`, `plugins`, `crashes` | [domains/servers.md](domains/servers.md) |
+| `curseforge` | [domains/modpacks.md](domains/modpacks.md) |
+| `saves` | [domains/saves.md](domains/saves.md) |
 | `lifecycle` | [domains/lifecycle.md](domains/lifecycle.md) |
 | `compute` | [domains/compute.md](domains/compute.md) |
 | `storage` | [domains/storage.md](domains/storage.md) |
@@ -108,7 +110,8 @@ agent's answer (see [Servers](domains/servers.md#files)). See [ADR 0001](adr/000
 | Control → Modrinth | HTTPS, API v2, with a User-Agent, the rate limit and an in-memory cache | plugin and mod catalog, identifying jars by hash |
 | Control → Steam CDN | HTTPS, only the files listed in `eggs/art.json` | game icons, covers and banners, fetched once and served by the panel; off with `GAME_ART=off` |
 | Control → Mojang | HTTPS, only `api.mojang.com`, `sessionserver.mojang.com` and `textures.minecraft.net`, limited and cached on disk | heads of Minecraft players, served by the panel; off with `PLAYER_HEADS=off` |
-| Agent → Modrinth CDN | HTTPS, only `cdn.modrinth.com` | downloads of plugins and mods, checked against their SHA-512 |
+| Control → CurseForge | HTTPS, REST v1 with the instance's own key; answers are not kept, as its terms ask | modpacks and maps |
+| Agent → Modrinth and CurseForge file servers | HTTPS, only `cdn.modrinth.com`, `cdn-raw.modrinth.com`, `edge.forgecdn.net` and `mediafilez.forgecdn.net` | downloads of plugins, mods, modpacks and maps, checked against their SHA-512 or SHA-1 |
 
 Agents enrol with a one-time token. A new cloud VM gets the token and the
 agent binary through cloud-init.

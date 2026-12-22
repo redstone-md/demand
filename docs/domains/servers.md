@@ -28,6 +28,7 @@ there through the agent.
 | `/servers/[id]/files` | the server's files: browse, edit, upload, rename, delete |
 | `/servers/[id]/properties` | `server.properties` of a Minecraft Java server as typed settings |
 | `/servers/[id]/plugins` | plugins or mods: installed jars, Modrinth catalog, installs and updates |
+| `/servers/[id]/saves` | several worlds of one server and the map catalogue, see [saves.md](saves.md) |
 | `/servers/[id]/settings` | name, runtime image, memory, machine, port and sleep; deletion |
 | `/servers/[id]/game` | the egg's variables; those the owner cannot edit are read-only |
 
@@ -250,6 +251,17 @@ creates while the request runs. Links are listed but not followed. Files and
 folders the agent creates take the owner of the data directory, the game's
 user (uid 988). The control plane also refuses `.` and `..` parts and names
 with slashes before asking.
+Whole folders change through five more operations (`FEATURE_FILE_TREES`,
+`crates/agent/src/servers/trees`), which refuse paths that go through a link:
+
+| Operation | Rule |
+|---|---|
+| `MovePaths` | all moves or none; a failed step undoes those before it. No start and no backup of the server runs meanwhile |
+| `CopyPath` | built under a hidden name, then renamed; links are left out; refused when the disk has no room |
+| `UnpackArchive` | a ZIP from the data directory or a file server into a new folder. An entry that points out of the archive refuses all of it; links are skipped; size and count are limited by what really comes out |
+| `MeasurePaths` | bytes and the time of the newest file |
+| `AppendFile` | the next part of an upload, at the offset it belongs to |
+
 Listing a server that never started shows an empty folder; a folder shows at
 most 5000 entries.
 

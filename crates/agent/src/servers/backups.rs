@@ -56,6 +56,18 @@ impl Supervisor {
         Ok(Launch { supervisor: self.clone(), id: id.to_owned() })
     }
 
+    /// Keeps starts and backups of the server away while files move, until the guard drops.
+    pub(super) fn reserve(&self, id: &str) -> Result<Reserved> {
+        let mut backups = lock(&self.inner.backups);
+        if lock(&self.inner.launching).contains(id) {
+            bail!("the server is starting");
+        }
+        if !backups.insert(id.to_owned()) {
+            bail!("a backup or restore of this server is running");
+        }
+        Ok(Reserved { supervisor: self.clone(), id: id.to_owned() })
+    }
+
     /// Marks the server busy, unless the request only reads the storage, which is safe beside a job;
     /// refused while the server runs or another request holds it. Returns whether it was marked.
     fn claim(&self, request: &BackupRequest) -> Result<bool> {
@@ -168,5 +180,17 @@ pub(super) struct Launch {
 impl Drop for Launch {
     fn drop(&mut self) {
         lock(&self.supervisor.inner.launching).remove(&self.id);
+    }
+}
+
+/// Files moving; see [`Supervisor::reserve`].
+pub(super) struct Reserved {
+    supervisor: Supervisor,
+    id: String,
+}
+
+impl Drop for Reserved {
+    fn drop(&mut self) {
+        lock(&self.supervisor.inner.backups).remove(&self.id);
     }
 }

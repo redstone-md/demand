@@ -11,45 +11,19 @@ use std::time::UNIX_EPOCH;
 
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, Metadata};
-use demand_protocol::v1::{
-    FileContent, FileEntry, FileKind, FileList, FileReply, FileRequest, agent_message, file_reply, file_request,
-};
+use demand_protocol::v1::{FileContent, FileEntry, FileKind, FileList, file_reply, file_request};
 
-use super::{Supervisor, digests, fetch};
+use super::{digests, trees};
 
 /// Larger files cannot be opened in the browser's editor.
 pub const MAX_READ: u64 = 1 << 20;
 /// The control plane sends at most 8 MiB; this only bounds a misbehaving one.
-const MAX_WRITE: usize = 16 << 20;
+pub(super) const MAX_WRITE: usize = 16 << 20;
 const MAX_PATH: usize = 4096;
 /// Keeps a listing far below the gateway's 4 MiB message limit.
 const MAX_ENTRIES: usize = 5000;
 
 pub(super) type Outcome = Result<file_reply::Result, String>;
-
-impl Supervisor {
-    /// Runs one file manager operation in the server's data directory and sends the answer back.
-    pub fn file(&self, request: FileRequest) {
-        let supervisor = self.clone();
-        let (id, data) = (request.request_id, self.data(&request.server_id));
-        match (data, request.op) {
-            // Downloads wait on the network, so they run on the runtime rather than a blocking thread.
-            (Ok(data), Some(file_request::Op::Download(download))) => {
-                tokio::spawn(async move { supervisor.answer(id, fetch::download(data, download).await) });
-            }
-            (Ok(data), Some(op)) => {
-                tokio::task::spawn_blocking(move || supervisor.answer(id, run(&data, op)));
-            }
-            (Err(error), _) => self.answer(id, file_reply::Result::Error(format!("{error:#}"))),
-            (_, None) => self.answer(id, file_reply::Result::Error("unknown file operation".into())),
-        }
-    }
-
-    fn answer(&self, request_id: u64, result: file_reply::Result) {
-        let reply = FileReply { request_id, result: Some(result) };
-        let _ = self.inner.updates.send(agent_message::Body::FileReply(reply));
-    }
-}
 
 /// Runs one operation inside `root`; failures come back as a message for the user.
 pub fn run(root: &Path, op: file_request::Op) -> file_reply::Result {
@@ -77,10 +51,11 @@ fn apply(root: &Path, op: file_request::Op) -> Outcome {
         Op::Rename(rename) => self::rename(&dir, &rename.from, &rename.to),
         Op::Delete(delete) => self::delete(&dir, &delete.path),
         Op::Hash(hash) => digests::hash(&dir, &hash.folder, &hash.names),
-        Op::Download(_) => Err("downloads are not run here".into()),
-        Op::Move(_) | Op::Copy(_) | Op::Unpack(_) | Op::Measure(_) | Op::Append(_) => {
-            Err("this agent cannot do that yet; update it".into())
-        }
+        Op::Move(moves) => trees::move_all(&dir, &moves),
+        Op::Copy(copy) => trees::copy(root, &dir, &copy),
+        Op::Measure(measure) => trees::measure(&dir, &measure.paths),
+        Op::Append(append) => trees::append(&dir, &append),
+        Op::Download(_) | Op::Unpack(_) => Err("this operation waits on the network".into()),
     }
 }
 

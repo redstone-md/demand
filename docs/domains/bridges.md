@@ -202,8 +202,8 @@ only if the requesting machine is that server's bridge:
 - **The server sleeps**: it starts through the same command as the Start button,
   which wakes a sleeping cloud machine first. Bridges start a server at most
   once a minute; a knock within that minute starts it when the minute is over.
-- **It is stopping, or a backup, restore or release works on its world**: the
-  knock is remembered and the server starts when that ends. A server keeps one
+- **It is stopping, or a backup, restore, release or change of its save works on
+  its world**: the knock is remembered and the server starts when that ends. A server keeps one
   such knock, in memory, for 15 minutes; it is dropped when the owner starts or
   stops the server by hand or removes the bridge.
 

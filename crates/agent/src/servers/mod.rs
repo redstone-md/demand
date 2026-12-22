@@ -16,7 +16,9 @@ mod patch;
 mod players;
 mod publish;
 mod removal;
+mod requests;
 mod stopping;
+mod trees;
 mod watch;
 
 use std::collections::{HashMap, HashSet};

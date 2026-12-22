@@ -1,5 +1,13 @@
 /** Messages of actions and loaders Rust sends, by the rules of `errors/en.ts`. */
 export const actionErrorsEn = {
+  curseforgeNoKey: "CurseForge needs an API key; an admin has to add it in the panel's settings.",
+  curseforgeUnreachable: "CurseForge cannot be reached right now; try again in a minute.",
+  curseforgeKeyBroken: "CurseForge does not accept this instance's API key; an admin has to replace it.",
+  curseforgeKeyEnv: "The CurseForge key is set with CURSEFORGE_API_KEY on the server; change it there.",
+  curseforgeKeyPaste: "Paste the API key as CurseForge shows it.",
+  curseforgeKeyRefused: "CurseForge does not accept this key.",
+  curseforgeKeyStore: "The key cannot be stored: this instance's master key cannot be loaded. See the server log.",
+  curseforgeConnected: "CurseForge is connected.",
   memberOwnerOnly: "Only an owner can change this member.",
   tokenName: "Give the token a name of up to 80 characters",
   tokenLimit: "Revoke a token first: an account holds at most 50",

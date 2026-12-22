@@ -59,4 +59,8 @@ pub trait SessionRepository: Send + Sync {
 pub trait SettingRepository: Send + Sync {
     async fn registration(&self) -> Result<Registration>;
     async fn set_registration(&self, registration: Registration) -> Result<()>;
+    /// A setting of another module by its key.
+    async fn value(&self, key: &str) -> Result<Option<String>>;
+    /// Stores a setting; `None` removes it.
+    async fn set_value(&self, key: &str, value: Option<&str>) -> Result<()>;
 }

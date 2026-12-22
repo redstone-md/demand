@@ -1,9 +1,10 @@
 import { uploadPlugin } from "@volt/api";
-import { useCallback, useRef, useState, type DragEvent } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { formatBytes } from "@/components/machines/format";
 import { useNotify } from "@/components/servers/plugins/toasts";
+import { useFileDrop } from "@/lib/gestures/use-file-drop";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 const PROGRESS = "plugin-upload";
@@ -14,9 +15,6 @@ export function usePluginUpload(serverId: string, maxUpload: number, onUploaded:
   const t = useTranslations("plugins.uploads");
   const notify = useNotify();
   const [busy, setBusy] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  // Counts enter and leave events, which nested elements fire too, so the overlay does not flicker.
-  const depth = useRef(0);
 
   const upload = useCallback(
     async (picked: File[]) => {
@@ -56,30 +54,7 @@ export function usePluginUpload(serverId: string, maxUpload: number, onUploaded:
     [maxUpload, notify, onUploaded, serverId, t],
   );
 
-  const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer.types).includes("Files");
-  const drop = {
-    onDragEnter: (event: DragEvent) => {
-      if (!hasFiles(event)) return;
-      event.preventDefault();
-      depth.current += 1;
-      setDragging(true);
-    },
-    onDragOver: (event: DragEvent) => {
-      if (hasFiles(event)) event.preventDefault();
-    },
-    onDragLeave: (event: DragEvent) => {
-      if (!hasFiles(event)) return;
-      depth.current = Math.max(0, depth.current - 1);
-      if (depth.current === 0) setDragging(false);
-    },
-    onDrop: (event: DragEvent) => {
-      if (!hasFiles(event)) return;
-      event.preventDefault();
-      depth.current = 0;
-      setDragging(false);
-      void upload(Array.from(event.dataTransfer.files));
-    },
-  };
+  const { dragging, drop } = useFileDrop((files) => void upload(files));
 
   return { upload, busy, dragging, drop };
 }
