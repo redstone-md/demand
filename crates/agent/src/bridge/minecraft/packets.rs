@@ -34,11 +34,19 @@ pub struct Handshake {
 }
 
 impl Handshake {
+    /// Whether another server sent the player here.
+    pub fn transferred(&self) -> bool {
+        self.data.last() == Some(&3)
+    }
+
     /// The packet as the game should read it: `as_plain_login` turns a transfer into a login. Of a player this bridge sent back to itself the game must not
     /// hear that they were transferred: it refuses those unless its owner allowed them.
     pub fn framed(&self, as_plain_login: bool) -> Vec<u8> {
         let mut data = self.data.clone();
-        if as_plain_login && let Some(intent @ 3) = data.last_mut() {
+        if as_plain_login
+            && self.transferred()
+            && let Some(intent) = data.last_mut()
+        {
             *intent = 2;
         }
         packet(0, &data)

@@ -56,7 +56,7 @@ pub async fn keep(mut player: TcpStream, hello: Handshake, mut wait: Wait, conte
             return goodbye(player, &words::failed(wait.route().language).to_string()).await;
         }
     };
-    game.write_all(&hello.framed(context.limbo.sent(&peers))).await?;
+    game.write_all(&hello.framed(context.limbo.returns(&peers, &hello))).await?;
     game.write_all(&packet(0, &start)).await?;
     tokio::io::copy_bidirectional(&mut player, &mut game).await.map(|_| ())
 }

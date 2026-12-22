@@ -71,17 +71,16 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
 /// Relays the player to the game until either side closes.
 async fn forward(mut player: TcpStream, route: &Route, context: &Context) {
     let peers = match (player.peer_addr(), player.local_addr()) {
-        (Ok(player), Ok(bridge)) => Some(Peers { player, bridge }),
+        (Ok(player), Ok(bridge)) => Peers { player, bridge },
         _ => return,
     };
-    // Only a player the limbo just sent back is read; everybody else is passed on untouched.
-    let returned = route.game == BridgeGame::MinecraftJava && peers.is_some_and(|peers| context.limbo.sent(&peers));
+    // Read only while a player the limbo sent on is still to come; everybody else is passed on untouched.
     let mut hello = Vec::new();
-    if returned {
+    if route.game == BridgeGame::MinecraftJava && context.limbo.expects(&peers) {
         let Ok(handshake) = minecraft::handshake(&mut player).await else { return };
-        hello = handshake.framed(true);
+        hello = handshake.framed(context.limbo.returns(&peers, &handshake));
     }
-    match route.dial(context, peers).await {
+    match route.dial(context, Some(peers)).await {
         Ok(mut game) => {
             if game.write_all(&hello).await.is_err() {
                 return;

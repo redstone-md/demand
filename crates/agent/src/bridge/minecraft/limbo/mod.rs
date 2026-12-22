@@ -11,7 +11,7 @@ mod words;
 use std::collections::HashMap;
 use std::io;
 use std::net::IpAddr;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use demand_protocol::v1::{BridgeState, BridgeWaiting};
@@ -48,8 +48,13 @@ pub enum Manner {
 #[derive(Clone)]
 pub struct Limbo {
     places: Arc<Semaphore>,
-    /// When the last player from an address was sent on to the server.
-    sent: Arc<Mutex<HashMap<IpAddr, Instant>>>,
+    /// Players sent on to a server who have not come back yet, by their address and the server's port.
+    sent: Arc<Mutex<HashMap<(IpAddr, u16), Sent>>>,
+}
+
+struct Sent {
+    players: u32,
+    last: Instant,
 }
 
 impl Default for Limbo {
@@ -90,16 +95,36 @@ impl Limbo {
         }
     }
 
-    /// Whether this player was just sent on from here.
-    pub fn sent(&self, peers: &Peers) -> bool {
-        let mut sent = self.sent.lock().unwrap_or_else(PoisonError::into_inner);
-        sent.retain(|_, at| at.elapsed() < RETURN);
-        sent.contains_key(&peers.player.ip())
+    /// Whether somebody from this address was sent on to this server and is still to come.
+    pub fn expects(&self, peers: &Peers) -> bool {
+        let mut sent = self.lock();
+        sent.retain(|_, sent| sent.players > 0 && sent.last.elapsed() < RETURN);
+        sent.contains_key(&place(peers))
     }
 
-    fn note_sent(&self, player: IpAddr) {
-        self.sent.lock().unwrap_or_else(PoisonError::into_inner).insert(player, Instant::now());
+    /// Whether this connection is one of those; each is recognised once.
+    pub fn returns(&self, peers: &Peers, hello: &Handshake) -> bool {
+        let expected = hello.transferred() && self.expects(peers);
+        if expected && let Some(sent) = self.lock().get_mut(&place(peers)) {
+            sent.players = sent.players.saturating_sub(1);
+        }
+        expected
     }
+
+    fn note_sent(&self, peers: &Peers) {
+        let mut sent = self.lock();
+        let sent = sent.entry(place(peers)).or_insert(Sent { players: 0, last: Instant::now() });
+        sent.players += 1;
+        sent.last = Instant::now();
+    }
+
+    fn lock(&self) -> MutexGuard<'_, HashMap<(IpAddr, u16), Sent>> {
+        self.sent.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+fn place(peers: &Peers) -> (IpAddr, u16) {
+    (peers.player.ip(), peers.bridge.port())
 }
 
 /// What became of the server a player waits for.

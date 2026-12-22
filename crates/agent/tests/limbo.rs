@@ -153,10 +153,13 @@ async fn a_player_in_the_room_is_sent_back_and_reaches_the_server_as_a_plain_log
     };
     assert_eq!(&destination[..10], b"\x09localhost");
 
-    // Its client joins again and says that it was transferred, which the game must not hear.
-    let _player = server.join(3).await;
-    login_seen_by(&server.game, server.port, 2).await;
-    // The server list it pings from the same address stays a ping.
+    // The server list its client pings from the same address stays a ping.
     let _ping = server.join(1).await;
     login_seen_by(&server.game, server.port, 1).await;
+    // It joins again and says that it was transferred, which the game must not hear.
+    let _player = server.join(3).await;
+    login_seen_by(&server.game, server.port, 2).await;
+    // Whoever is transferred here next was sent by somebody else.
+    let _stranger = server.join(3).await;
+    login_seen_by(&server.game, server.port, 3).await;
 }

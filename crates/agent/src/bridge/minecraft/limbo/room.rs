@@ -11,6 +11,7 @@ use super::{Limbo, Outcome, Wait, text, words};
 use crate::bridge::Context;
 use crate::bridge::minecraft::packets::{self, Cursor, packet, string, write_varint};
 use crate::bridge::minecraft::{Handshake, timed};
+use crate::bridge::route::Peers;
 
 /// How often the boss bar moves.
 const TICK: Duration = Duration::from_secs(1);
@@ -58,7 +59,7 @@ pub async fn host(
             player.write_all(&packet(room.ids.boss_bar, &bar)).await?;
             say(&mut player, &room, &title, &subtitle).await?;
             tokio::time::sleep(FAREWELL).await;
-            limbo.note_sent(player.peer_addr()?.ip());
+            limbo.note_sent(&Peers { player: player.peer_addr()?, bridge: player.local_addr()? });
             player.write_all(&packet(room.ids.transfer, &destination(&hello, &room)?)).await?;
         }
         _ => {

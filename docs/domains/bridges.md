@@ -224,7 +224,8 @@ and gets to the server without joining again. Control names the way in
   begun, so mods, Mojang's check and the server's own rules work as always.
 - **Transfers.** The game refuses a transferred player unless
   `accepts-transfers` is on. The bridge turns the transfer into a plain login,
-  but only for an address it sent on in the last minute. The setting need not be
+  but only once for each player it sent on to that server in the last minute,
+  told by their address. The setting need not be
   changed, and other transfers are refused as before.
 - **Who waits is not checked:** the bridge has no Mojang session. The server
   checks the player when they reach it. A machine holds up to 200 waiting
