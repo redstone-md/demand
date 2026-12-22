@@ -22,6 +22,7 @@ there through the agent.
 |---|---|
 | `/servers` | the viewer's servers, newest first, 24 a page |
 | `/servers/new` | pick a game from the catalogue, searchable |
+| `/servers/new/in/[game]` | pick the server program of a game with several, such as Minecraft |
 | `/servers/new/[egg]` | every setting of the new server, by category |
 | `/servers/[id]` | overview: phase, why it crashed, address, details, game settings at a glance |
 | `/servers/[id]/players` | who plays now; whitelist, operators and bans of Minecraft Java |

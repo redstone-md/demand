@@ -35,6 +35,7 @@ export const serversEn = {
     skip: "Skip to the end",
     steps: {
       pick: "Game",
+      edition: "Version",
       name: { label: "Name", title: "What is it called?", lead: "Everyone you share the server with sees this name." },
       memory: { label: "Memory", title: "How much memory?", lead: "Set to what this game usually needs with a few friends." },
       game: { label: "Settings", title: "Game settings", lead: "Not sure? Keep them: everything can be changed later." },

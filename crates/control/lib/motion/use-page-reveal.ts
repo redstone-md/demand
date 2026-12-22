@@ -35,7 +35,13 @@ export function usePageReveal(scope: RefObject<HTMLElement | null>, pathname: st
   );
 }
 
-/** Opens a page at its top, and at the old place when the reader goes back; the shell scrolls, not the window. */
+/** What scrolls: the shell on a window with room, the document on a phone. */
+function scrolling(shell: HTMLElement): HTMLElement {
+  const own = getComputedStyle(shell).overflowY === "auto";
+  return own ? shell : document.documentElement;
+}
+
+/** Opens a page at its top, and at the old place when the reader goes back. */
 export function useScrollMemory(scroller: RefObject<HTMLElement | null>, pathname: string) {
   const places = useRef(new Map<string, number>());
   const back = useRef(false);
@@ -47,12 +53,13 @@ export function useScrollMemory(scroller: RefObject<HTMLElement | null>, pathnam
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   useEffect(() => {
-    const view = scroller.current;
-    if (!view) return;
+    if (!scroller.current) return;
+    const view = scrolling(scroller.current);
     view.scrollTop = back.current ? (places.current.get(pathname) ?? 0) : 0;
     back.current = false;
     const onScroll = () => places.current.set(pathname, view.scrollTop);
-    view.addEventListener("scroll", onScroll, { passive: true });
-    return () => view.removeEventListener("scroll", onScroll);
+    const source = view === document.documentElement ? window : view;
+    source.addEventListener("scroll", onScroll, { passive: true });
+    return () => source.removeEventListener("scroll", onScroll);
   }, [scroller, pathname]);
 }

@@ -38,7 +38,7 @@ export function ServerCard({ server }: { server: ServerView }) {
                 {server.name}
               </Link>
             </h2>
-            <p className="truncate text-sm text-foreground/75">{server.eggName}</p>
+            <p className="truncate text-sm text-foreground/75">{server.game}</p>
           </div>
         </div>
       </GameBanner>

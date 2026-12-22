@@ -28,7 +28,7 @@ export function BannerHeader(props: BannerHeaderProps) {
   const hero = size === "hero";
   return (
     <header data-reveal="frame" className="shrink-0 overflow-hidden rounded-2xl border bg-card">
-      <GameBanner {...game} className={cn("flex flex-col justify-end", hero && "min-h-44 @3xl:min-h-56")} imageClassName="object-[50%_35%]">
+      <GameBanner {...game} className={cn("flex flex-col justify-end", hero && "min-h-44 roomy:@3xl:min-h-56")} imageClassName="object-[50%_35%]">
         {/* The card's colour fades in from below and from the left, so the text reads on any picture. */}
         <div
           aria-hidden="true"
@@ -40,7 +40,7 @@ export function BannerHeader(props: BannerHeaderProps) {
           )}
         />
         {corner && <div className="absolute top-3 right-3">{corner}</div>}
-        <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 @xl:px-5", hero ? "pt-16 pb-4" : "py-3")}>
+        <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 @xl:px-5", hero ? "pt-14 pb-4" : "py-3")}>
           <GameIcon {...game} className={cn("shadow-lg ring-1 ring-white/10", hero ? "size-16 rounded-2xl @3xl:size-20" : "size-12")} />
           <div className="min-w-0 flex-1 basis-40 space-y-0.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -49,7 +49,7 @@ export function BannerHeader(props: BannerHeaderProps) {
               </h1>
               {badges}
             </div>
-            {subtitle && <div className="truncate text-sm text-foreground/75">{subtitle}</div>}
+            {subtitle && <div className="line-clamp-2 text-sm text-foreground/75">{subtitle}</div>}
             {below && <div className="pt-2">{below}</div>}
           </div>
           {actions && <div className="flex flex-wrap gap-2 @max-xl:w-full">{actions}</div>}

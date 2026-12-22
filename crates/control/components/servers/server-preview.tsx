@@ -35,7 +35,7 @@ export function ServerPreview({ egg, machines, cloud, initial }: ServerPreviewPr
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-card via-card/50 via-35% to-transparent" />
         <GameIcon {...game} className="mb-3 size-14 rounded-2xl shadow-lg ring-1 ring-white/10" />
         <p className="line-clamp-2 text-xl leading-tight font-semibold break-words">{values.name.trim() || egg.name}</p>
-        <p className="truncate text-sm text-foreground/75">{egg.name}</p>
+        <p className="truncate text-sm text-foreground/75">{egg.game}</p>
       </GameBanner>
       <dl className="grid shrink-0 gap-3 border-t px-5 py-4 text-sm">
         {facts.map(({ icon: Icon, label, value }) => (

@@ -9,6 +9,7 @@ import type { Field } from "@/components/forms/use-action-form";
 import { suggestedMemory } from "@/components/servers/memory";
 import { fixedImage, gameFields, generalGroups, market, placement, type ServerFormProps } from "@/components/servers/server-form";
 import { ServerPreview } from "@/components/servers/server-preview";
+import { useNewServerMarks, type NewServerStep } from "@/components/servers/use-new-server-marks";
 
 /** More machines than this are a select. */
 const MAX_CARDS = 5;
@@ -62,12 +63,7 @@ export function NewServerForm(props: Omit<ServerFormProps, "server"> & { owner: 
       content: cloud && <CloudQuote plan={cloud} memory={memory} machine={start} market={market()} />,
     },
   ];
-  const marks = [
-    { id: "pick", label: t("new.steps.pick"), href: "/servers/new" },
-    ...["name", "memory", "game", "place", "ready"]
-      .filter((id) => steps.some((item) => item.mark === id))
-      .map((id) => ({ id, label: t(`new.steps.${id}.label` as "new.steps.name.label") })),
-  ];
+  const marks = useNewServerMarks(egg.family, steps.map((item) => item.mark as NewServerStep));
   return (
     <StepForm
       action={createServer}

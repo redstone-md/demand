@@ -4,6 +4,7 @@ use demand_eggs::Egg;
 use voltrs::prelude::*;
 
 use crate::art::domain::ArtView;
+use crate::games::domain::Edition;
 use crate::servers::application::{java_properties, needs_eula, owner_editable, player_source, variable_field};
 use crate::servers::domain::ServerVariable;
 
@@ -30,6 +31,10 @@ pub struct VariableField {
 pub struct EggForm {
     pub id: String,
     pub name: String,
+    /// The game and its server program, such as "Minecraft · Paper".
+    pub game: String,
+    /// The game whose programs to go back to, when it has several.
+    pub family: Option<String>,
     pub description: String,
     pub art: ArtView,
     pub images: Vec<ImageChoice>,
@@ -50,6 +55,8 @@ impl EggForm {
         Self {
             id: egg.id.to_string(),
             name: egg.name.clone(),
+            game: Edition::title(&egg.name),
+            family: Edition::of(&egg.name).map(|edition| edition.family.id.to_owned()),
             description: egg.description.clone(),
             art,
             images: egg

@@ -4,15 +4,13 @@ mod entity;
 mod migration;
 
 use async_trait::async_trait;
-use sea_orm::sea_query::{Expr, ExprTrait, LikeExpr, OnConflict};
-use sea_orm::{
-    ActiveValue::Set, Condition, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
-};
+use sea_orm::sea_query::OnConflict;
+use sea_orm::{ActiveValue::Set, DatabaseConnection, EntityTrait, QueryOrder};
 use voltrs::Result;
 
 use crate::app::ResultExt;
 use crate::art::domain::ArtView;
-use crate::games::domain::{EggOrigin, EggPage, EggRecord, EggRepository, EggSummary};
+use crate::games::domain::{EggOrigin, EggRecord, EggRepository, EggSummary};
 
 /// The games module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
@@ -29,8 +27,8 @@ impl SqlEggs {
     }
 }
 
-impl From<entity::Model> for EggSummary {
-    fn from(row: entity::Model) -> Self {
+impl From<entity::Listed> for EggSummary {
+    fn from(row: entity::Listed) -> Self {
         Self {
             id: row.id,
             name: row.name,
@@ -86,37 +84,23 @@ impl EggRepository for SqlEggs {
         Ok(())
     }
 
-    async fn list(&self, query: &str, offset: u64, limit: u64) -> Result<EggPage> {
-        let mut select = entity::Entity::find();
-        let query = query.trim();
-        if !query.is_empty() {
-            // `%` and `_` in the search are literal text, not LIKE wildcards.
-            let escaped = query.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
-            let pattern = || LikeExpr::new(format!("%{escaped}%")).escape('\\');
-            select = select.filter(
-                Condition::any()
-                    .add(Expr::col(entity::Column::Name).like(pattern()))
-                    .add(Expr::col(entity::Column::Author).like(pattern())),
-            );
-        }
-        let total = select.clone().count(&self.db).await.or_internal("cannot count eggs")?;
-        let rows = select
+    async fn all(&self) -> Result<Vec<EggSummary>> {
+        let rows = entity::Entity::find()
+            // Names repeat across authors; the id keeps the order stable.
             .order_by_asc(entity::Column::Name)
-            // Names repeat across authors; the id keeps pages stable.
             .order_by_asc(entity::Column::Id)
-            .offset(offset)
-            .limit(limit)
+            .into_partial_model::<entity::Listed>()
             .all(&self.db)
             .await
             .or_internal("cannot list eggs")?;
-        Ok(EggPage { eggs: rows.into_iter().map(EggSummary::from).collect(), total })
+        Ok(rows.into_iter().map(EggSummary::from).collect())
     }
 
     async fn get(&self, id: &str) -> Result<Option<EggRecord>> {
         let row = entity::Entity::find_by_id(id).one(&self.db).await.or_internal("cannot load the egg")?;
         Ok(row.map(|row| {
-            let (source, imported_by) = (row.source.clone(), row.imported_by.clone());
-            EggRecord { summary: row.into(), source, imported_by }
+            let (listed, source, imported_by) = row.split();
+            EggRecord { summary: listed.into(), source, imported_by }
         }))
     }
 

@@ -1,9 +1,13 @@
 //! The game catalogue: eggs imported into this instance, kept as their source text plus a summary for lists.
 
+mod family;
+
 use async_trait::async_trait;
 use voltrs::prelude::*;
 
 use crate::art::domain::ArtView;
+
+pub use family::{Edition, Family, GameEntry};
 
 /// Where an egg came from, which decides who may change it.
 #[model]
@@ -67,18 +71,19 @@ pub struct EggRecord {
     pub imported_by: String,
 }
 
-/// One page of the catalogue, sorted by name.
-pub struct EggPage {
-    pub eggs: Vec<EggSummary>,
-    pub total: u64,
+/// One page of the library, sorted by name.
+pub struct GameList {
+    pub games: Vec<GameEntry>,
+    pub page: u64,
+    pub pages: u64,
 }
 
 /// Imported eggs. `save` replaces an egg with the same id, so a re-import updates it.
 #[async_trait]
 pub trait EggRepository: Send + Sync {
     async fn save(&self, egg: &EggRecord) -> Result<()>;
-    /// `query` matches the name or the author.
-    async fn list(&self, query: &str, offset: u64, limit: u64) -> Result<EggPage>;
+    /// Every egg, by name.
+    async fn all(&self) -> Result<Vec<EggSummary>>;
     async fn get(&self, id: &str) -> Result<Option<EggRecord>>;
     async fn delete(&self, id: &str) -> Result<()>;
 }

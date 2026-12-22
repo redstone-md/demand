@@ -7,20 +7,24 @@ use crate::auth::domain::{Role, User};
 use crate::auth::presentation::guards::{admin, current_user, signed_in};
 use crate::games::Games;
 use crate::games::application::MAX_EGG_BYTES;
-use crate::games::domain::EggSummary;
-
-const PER_PAGE: u64 = 60;
-const MAX_PAGE: u64 = 1_000_000;
+use crate::games::domain::{EggSummary, GameEntry};
 
 #[model]
 struct GamesPage {
     viewer: User,
-    eggs: Vec<EggSummary>,
-    total: u64,
+    games: Vec<GameEntry>,
     page: u64,
     pages: u64,
     query: String,
     /// Whether the viewer may import and remove eggs.
+    can_manage: bool,
+}
+
+/// A game with several server programs.
+#[model]
+struct FamilyPage {
+    viewer: User,
+    game: GameEntry,
     can_manage: bool,
 }
 
@@ -50,26 +54,23 @@ pub struct DeleteEgg {
 async fn catalogue(ctx: Ctx) -> Result<GamesPage> {
     let filter: EggFilter = ctx.query().unwrap_or_default();
     let query = filter.q.unwrap_or_default();
-    // Capped so the SQL offset stays well inside the range every database accepts.
-    let mut page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
-    let catalog = &ctx.state::<Games>().catalog;
-    let mut result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
-    let pages = result.total.div_ceil(PER_PAGE).max(1);
-    if page > pages {
-        // A page past the end (a stale link, a removed egg) shows the last page instead of an empty catalogue.
-        page = pages;
-        result = catalog.list(&query, (page - 1) * PER_PAGE, PER_PAGE).await?;
-    }
+    let list = ctx.state::<Games>().catalog.games(&query, filter.page.unwrap_or(1)).await?;
     let viewer = current_user(&ctx)?;
     Ok(GamesPage {
         can_manage: viewer.role == Role::Admin,
         viewer,
-        pages,
-        eggs: result.eggs,
-        total: result.total,
-        page,
+        games: list.games,
+        page: list.page,
+        pages: list.pages,
         query,
     })
+}
+
+#[loader("/games/in/[game]", guard = signed_in)]
+async fn family(ctx: Ctx) -> Result<FamilyPage> {
+    let viewer = current_user(&ctx)?;
+    let game = ctx.state::<Games>().catalog.family(ctx.param("game").unwrap_or_default()).await?;
+    Ok(FamilyPage { can_manage: viewer.role == Role::Admin, viewer, game })
 }
 
 #[action(guard = signed_in, guard = admin)]

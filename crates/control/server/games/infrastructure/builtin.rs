@@ -12,6 +12,7 @@ pub const BUILTIN_EGGS: &[&str] = &[
     include_str!("../../../eggs/minecraft-bedrock.json"),
     include_str!("../../../eggs/minecraft-fabric.json"),
     include_str!("../../../eggs/minecraft-forge.json"),
+    include_str!("../../../eggs/minecraft-neoforge.json"),
     include_str!("../../../eggs/minecraft-paper.json"),
     include_str!("../../../eggs/minecraft-purpur.json"),
     include_str!("../../../eggs/minecraft-vanilla.json"),

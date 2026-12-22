@@ -49,9 +49,24 @@ clones of the `pelican-eggs/*` repositories parses every egg in them; on
 ## Catalogue
 
 The console's **Games** page (`/games`, module `crates/control/server/games`)
-lists the imported eggs: name, author, format, default image and variable
-count, 24 a page, searchable by name or author. Every signed-in user sees it;
-only admins import and remove eggs.
+lists the games, 60 a page, searchable by the name of a game, an egg or its
+author. Every signed-in user sees it; only admins import and remove eggs.
+
+### Games with several server programs
+
+An egg is a server program, not a game: Paper, Forge and Velocity are all
+Minecraft. The library shows such a game once, and its page (`/games/in/[game]`)
+lists the programs by what they add: nothing, plugins, mods, or something special
+such as Bedrock and proxies. A new server asks for the program right after the
+game (`/servers/new/in/[game]`).
+
+Eggs have no field for this, so `server/games/domain/family.rs` reads the game and
+the program from the egg's name. Minecraft and Terraria are such families today;
+an imported egg joins its family by itself, and an egg nobody knows stays a game of
+its own. A server shows both, as in "Minecraft · Paper". Egg ids and existing
+servers do not change.
+
+### Import
 
 | Import | Rules |
 |---|---|
@@ -71,8 +86,8 @@ defaults show only to admins.
 
 ### Built-in eggs
 
-Demand ships 24 eggs in `crates/control/eggs/` (Minecraft Vanilla, Paper,
-Purpur, Fabric, Forge, Bedrock and Velocity, Valheim, Rust, Palworld, Counter-
+Demand ships 25 eggs in `crates/control/eggs/` (Minecraft Vanilla, Paper,
+Purpur, Fabric, Forge, NeoForge, Bedrock and Velocity, Valheim, Rust, Palworld, Counter-
 Strike 2, TeamSpeak 3, Mumble and others), copied unchanged from
 `pterodactyl/panel` and `pelican-eggs/*`; `eggs/NOTICE.md` lists each file's
 source commit and the MIT notice. They are compiled into the binary and

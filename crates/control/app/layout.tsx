@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps) {
   const locale = useLocale();
   return (
     <html lang={locale} className={`dark ${sans.variable} ${mono.variable}`}>
-      <body className="min-h-screen">
+      <body className="min-h-dvh">
         {/* One per language, so the installed app opens in the language it was installed from. */}
         <link rel="manifest" href={`/app.${locale}.webmanifest`} />
         <I18nProvider>

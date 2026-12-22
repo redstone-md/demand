@@ -51,7 +51,9 @@ Rules that keep every page on one grid:
 - Names, hosts and paths can be one long word. `app/globals.css` wraps text anywhere and
   caps implicit grid columns; rows that must stay on one line use `min-w-0` and `truncate`.
 - Only tables, catalogues and logs scroll. `Page fill` gives a page the window's height
-  (the `tall` variant; a window under 35 rem scrolls as usual). A new thing with many
+  on a window with room (the `tall` variant: 48 rem wide, 35 rem high). On a phone
+  nothing fills the window: pages are one column and the document scrolls. A scroller
+  inside a locked frame breaks there, because iOS moves the frame when the keyboard opens. A new thing with many
   fields is a `StepForm` (`components/forms/step-form.tsx`): at most six fields a step,
   steps slide sideways, nothing is sent before the last one. An existing thing with many
   settings is `SettingsPanes` (`components/app/settings-panes.tsx`): a list of sections

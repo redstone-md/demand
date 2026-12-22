@@ -15,6 +15,7 @@ An admin changes a built-in egg by duplicating it in the console.
 | `minecraft-bedrock.json` | Vanilla Bedrock | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/bedrock/bedrock/egg-vanilla-bedrock.json) |
 | `minecraft-fabric.json` | Fabric | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/fabric/egg-pterodactyl-fabric.json) |
 | `minecraft-forge.json` | Forge Minecraft | [pterodactyl/panel](https://github.com/pterodactyl/panel/blob/b75bb88/database/Seeders/eggs/minecraft/egg-forge-minecraft.json) |
+| `minecraft-neoforge.json` | NeoForge | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/neoforge/egg-neo-forge.json) |
 | `minecraft-paper.json` | Paper | [pterodactyl/panel](https://github.com/pterodactyl/panel/blob/b75bb88/database/Seeders/eggs/minecraft/egg-paper.json) |
 | `minecraft-purpur.json` | Purpur | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/purpur/egg-pterodactyl-purpur.json) |
 | `minecraft-vanilla.json` | Vanilla Minecraft | [pterodactyl/panel](https://github.com/pterodactyl/panel/blob/b75bb88/database/Seeders/eggs/minecraft/egg-vanilla-minecraft.json) |

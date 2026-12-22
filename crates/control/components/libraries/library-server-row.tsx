@@ -24,7 +24,7 @@ export function LibraryServerRow({ entry }: { entry: LibraryServer }) {
             {server.name}
           </Link>
           <p className="truncate text-xs text-muted-foreground">
-            {server.eggName} · {formatMemory(server.memoryMb)}
+            {server.game} · {formatMemory(server.memoryMb)}
             {server.players && ` · ${t("players", { count: server.players.online })}`}
           </p>
         </div>

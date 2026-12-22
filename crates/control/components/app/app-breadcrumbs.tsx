@@ -38,6 +38,8 @@ const ITEMS: Record<string, CrumbLabel> = {
   "/games": "gameItem",
   "/libraries": "library",
   "/servers/new": "gameItem",
+  "/servers/new/in": "gameItem",
+  "/games/in": "gameItem",
 };
 
 interface Crumb {
@@ -66,6 +68,8 @@ export function AppBreadcrumbs({ groups }: { groups: NavGroup[] }) {
   for (const segment of path.slice(section.href.length).split("/").filter(Boolean)) {
     const parent = href;
     href = `${href}/${segment}`;
+    // `/games/in/minecraft`: `in` is no page.
+    if (segment === "in") continue;
     const word = WORDS[segment];
     const item = ITEMS[parent];
     if (word) crumbs.push({ href, label: t(word) });
