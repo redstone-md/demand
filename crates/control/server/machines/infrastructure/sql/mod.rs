@@ -124,6 +124,16 @@ impl MachineRepository for SqlMachines {
         Ok(())
     }
 
+    async fn hand_over(&self, from: &str, to: &str) -> Result<()> {
+        machine::Entity::update_many()
+            .filter(machine::Column::OwnerId.eq(from))
+            .col_expr(machine::Column::OwnerId, Expr::value(to))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot hand the machines over")?;
+        Ok(())
+    }
+
     async fn delete(&self, id: &str) -> Result<()> {
         machine::Entity::delete_by_id(id).exec(&self.db).await.or_internal("cannot delete the machine")?;
         Ok(())
@@ -204,6 +214,16 @@ impl TokenRepository for SqlTokens {
         let deleted =
             token::Entity::delete_by_id(row.id.clone()).exec(&self.db).await.or_internal("cannot spend the token")?;
         Ok((deleted.rows_affected == 1).then(|| row.into()))
+    }
+
+    async fn hand_over(&self, from: &str, to: &str) -> Result<()> {
+        token::Entity::update_many()
+            .filter(token::Column::OwnerId.eq(from))
+            .col_expr(token::Column::OwnerId, Expr::value(to))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot hand the tokens over")?;
+        Ok(())
     }
 
     async fn delete(&self, id: &str) -> Result<()> {

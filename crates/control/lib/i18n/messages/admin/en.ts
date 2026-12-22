@@ -9,7 +9,7 @@ export const adminEn = {
   mailLog: "printed to the log",
   registration: {
     title: "Registration",
-    text: "Invite only: new accounts come from invite links, and the first account of an empty instance. Open: anyone can sign up.",
+    text: "Invite only: new accounts come from invite links. Open: anyone can sign up.",
     label: "Who can create an account",
     inviteOnly: "Invite only",
     open: "Open",

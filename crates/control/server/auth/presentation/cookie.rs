@@ -1,5 +1,6 @@
 use voltrs::prelude::*;
 
+use crate::app::Services;
 use crate::auth::application::SESSION_TTL;
 
 /// The encrypted, httpOnly cookie that carries the session secret.
@@ -15,7 +16,7 @@ impl SessionCookie {
     pub fn set(ctx: &Ctx, secret: String) -> Result<()> {
         let cookie = Cookie::new(Self::NAME, secret)
             .max_age(SESSION_TTL)
-            .secure(!cfg!(debug_assertions))
+            .secure(ctx.state::<Services>().config.secure_cookies())
             .same_site(SameSite::Lax);
         ctx.set_private_cookie(cookie)
     }

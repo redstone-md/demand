@@ -23,6 +23,17 @@ and [Semantic Versioning](https://semver.org/).
   Needs an agent of this version. See [saves.md](docs/domains/saves.md).
 - A catalogue of Minecraft maps from CurseForge that installs a map as a new save.
   See [saves.md](docs/domains/saves.md#maps).
+- A setup wizard greets the owner of a new instance: how Demand works as a short
+  animated story, then the account, machines, backups, a domain and the first
+  server. It continues after a reload or on another device. A checklist on the
+  overview keeps what is left, and Settings replays the story. Invited members get
+  one page of welcome. See [setup.md](docs/domains/setup.md).
+- `panel.sh` needs no arguments: it asks in English or Russian, works without a
+  domain, checks ports, memory, disk and DNS first, offers to install Docker, adds
+  the machine to the panel by itself and ends with the link of the wizard. See
+  [deployment.md](docs/deployment.md#install-the-panel).
+- `demand-setup link` in the control container prints the link of the first visit,
+  and the image has a health check.
 - The catalogue grew from 25 to 175 built-in eggs: ARK, DayZ, Arma, Squad, Left 4
   Dead 2, Team Fortress 2, FiveM, Assetto Corsa, Euro Truck Simulator 2, Core Keeper,
   Vintage Story, OpenTTD and many more, with covers, icons and two new shelves
@@ -68,6 +79,11 @@ and [Semantic Versioning](https://semver.org/).
   on a chunk map, and a search finds any setting.
 - The Players tab shows those who play as cards; one field finds a player in a list
   or adds them.
+- The first account needs the one-time setup code from the installer's link or the
+  log, so nobody can claim a fresh instance. Instances with an account do not
+  change.
+- Cookies are marked secure only when `APP_URL` is https, so signing in works on a
+  panel opened by its address in the local network.
 - On phones and tablets every dialog, confirmation and the menu is a drawer that
   follows the finger and closes with a pull down; with a mouse they stay windows.
   The phone's menu shows all its sections without scrolling.

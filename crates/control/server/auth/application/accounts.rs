@@ -6,12 +6,24 @@ use super::recovery::RecoveryService;
 use super::secrets::{hash_password, verify_password};
 use super::validation::{Validator, normalize_email};
 use crate::app::now;
-use crate::auth::domain::{Registration, Role, User, UserPage};
+use crate::auth::domain::{Founder, Registration, Role, User, UserPage};
 use crate::auth::infrastructure::Repositories;
 use crate::mail::Lang;
 
 /// Why sign-up is refused while the instance takes only invited people.
 pub const INVITE_ONLY: &str = "This Demand is invite-only. Ask its owner for an invite link.";
+
+/// Why nobody may sign up before the instance is set up.
+pub const NOT_SET_UP: &str = "This Demand is not set up yet. Open the setup link from the installer or the log.";
+
+/// A new account; without a password it signs in through OAuth only.
+pub struct NewAccount<'a> {
+    pub name: &'a str,
+    pub email: &'a str,
+    pub verified: bool,
+    pub image: Option<String>,
+    pub password: Option<String>,
+}
 
 /// Registration, password sign-in, profile changes and account removal.
 pub struct AccountService {
@@ -29,28 +41,42 @@ impl AccountService {
         self.repos.users.by_id(id).await
     }
 
-    /// Creates an account and emails a verification link in `lang`. The first account becomes the admin, so nothing
-    /// is seeded with known credentials; after it, the instance may accept only invited people.
+    /// Creates an account and emails a verification link in `lang`, on an instance open to everyone.
     pub async fn register(&self, name: &str, email: &str, password: String, lang: Lang) -> Result<User> {
         if !self.may_register().await? {
             return Err(Error::forbidden(INVITE_ONLY));
         }
         let email = normalize_email(email);
         Validator::default().name(name).email(&email).password("password", &password).check()?;
-        let user = self.create(name.trim(), &email, false, None, Some(password)).await?;
+        let account =
+            NewAccount { name: name.trim(), email: &email, verified: false, image: None, password: Some(password) };
+        let user = self.create(account).await?;
         self.recovery.send_verification(&user, lang).await?;
         Ok(user)
+    }
+
+    /// Creates the first account, the admin, with a password. Its address needs no confirmation: the founder runs the
+    /// instance, and a new one has no mail server yet.
+    pub async fn register_founder(&self, founder: Founder, name: &str, email: &str, password: String) -> Result<User> {
+        let email = normalize_email(email);
+        Validator::default().name(name).email(&email).password("password", &password).check()?;
+        let account =
+            NewAccount { name: name.trim(), email: &email, verified: true, image: None, password: Some(password) };
+        self.found(founder, account).await
     }
 
     /// Creates the account of someone who opened an invite: the link reached `email`, so it is verified.
     pub async fn register_invited(&self, name: &str, email: &str, password: String) -> Result<User> {
         Validator::default().name(name).password("password", &password).check()?;
-        self.create(name.trim(), &normalize_email(email), true, None, Some(password)).await
+        let email = normalize_email(email);
+        let account =
+            NewAccount { name: name.trim(), email: &email, verified: true, image: None, password: Some(password) };
+        self.create(account).await
     }
 
     /// Whether someone without an invite may create an account now.
     pub async fn may_register(&self) -> Result<bool> {
-        Ok(self.registration().await? == Registration::Open || self.repos.users.count().await? == 0)
+        Ok(self.registration().await? == Registration::Open && self.repos.users.count().await? > 0)
     }
 
     pub async fn registration(&self) -> Result<Registration> {
@@ -70,26 +96,33 @@ impl AccountService {
         self.repos.users.by_email(&normalize_email(email)).await
     }
 
-    /// Creates a user row; shared with OAuth sign-up, where the password is `None`.
-    pub async fn create(
-        &self,
-        name: &str,
-        email: &str,
-        verified: bool,
-        image: Option<String>,
-        password: Option<String>,
-    ) -> Result<User> {
-        let password_hash = match password {
+    /// Creates a member; shared with OAuth sign-up. Refused before the first account, which only a founder makes.
+    pub async fn create(&self, account: NewAccount<'_>) -> Result<User> {
+        if self.repos.users.count().await? == 0 {
+            return Err(Error::forbidden(NOT_SET_UP));
+        }
+        self.insert(account, Role::Member).await
+    }
+
+    /// Creates the first account, which is the admin.
+    pub async fn found(&self, _: Founder, account: NewAccount<'_>) -> Result<User> {
+        if self.repos.users.count().await? > 0 {
+            return Err(Error::forbidden(INVITE_ONLY));
+        }
+        self.insert(account, Role::Admin).await
+    }
+
+    async fn insert(&self, account: NewAccount<'_>, role: Role) -> Result<User> {
+        let password_hash = match account.password {
             Some(password) => Some(hash_password(password).await?),
             None => None,
         };
-        let role = if self.repos.users.count().await? == 0 { Role::Admin } else { Role::Member };
         let user = User {
             id: uuid::Uuid::now_v7().to_string(),
-            name: name.to_owned(),
-            email: email.to_owned(),
-            email_verified: verified,
-            image,
+            name: account.name.to_owned(),
+            email: account.email.to_owned(),
+            email_verified: account.verified,
+            image: account.image,
             role,
             created_at: now(),
         };

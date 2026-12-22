@@ -11,8 +11,8 @@ use crate::access::Access;
 use crate::access::domain::{Actor, Capability, Preset, Rights, Scope};
 use crate::access::infrastructure::Stores;
 use crate::app::Services;
-use crate::auth::application::AccountService;
-use crate::auth::domain::User;
+use crate::auth::application::{AccountService, NewAccount};
+use crate::auth::domain::{Founder, User};
 use crate::cache::Cache;
 use crate::config::Config;
 use crate::db::Database;
@@ -47,7 +47,15 @@ impl World {
     /// A signed-up account; the first one made is the instance admin.
     async fn user(&self, name: &str) -> User {
         let email = format!("{}@example.com", name.to_lowercase());
-        self.accounts.create(name, &email, true, None, None).await.unwrap()
+        self.account(name, &email, true).await
+    }
+
+    async fn account(&self, name: &str, email: &str, verified: bool) -> User {
+        let account = NewAccount { name, email, verified, image: None, password: None };
+        match self.accounts.count().await.unwrap() {
+            0 => self.accounts.found(Founder::proven(), account).await.unwrap(),
+            _ => self.accounts.create(account).await.unwrap(),
+        }
     }
 
     /// The account as a request would see it now.

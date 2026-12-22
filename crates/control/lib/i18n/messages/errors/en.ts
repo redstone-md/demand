@@ -21,6 +21,8 @@ export const errorsEn = {
     deleteSelf: "delete your own account from the settings page",
     emailTaken: "An account with this email already exists",
     inviteOnly: "This Demand is invite-only. Ask its owner for an invite link.",
+    notSetUp: "This Demand is not set up yet. Open the setup link from the installer or the log.",
+    setupCode: "This setup code does not match. Copy the link from the installer or the log again.",
     httpsImage: "Use an https:// image URL",
     notCurrentPassword: "This is not your current password",
     ownRole: "you cannot change your own role",

@@ -68,6 +68,7 @@ async fn create_pack_server(ctx: Ctx, input: CreatePackServer) -> Result<()> {
         eula: input.eula.unwrap_or_default(),
         wake_on_join: input.wake_on_join.unwrap_or_default(),
         auto_restart: String::new(),
+        next: String::new(),
         fields: software_fields(&egg, &[&runtime.variables(), &BTreeMap::new()]),
     };
     let server = create(&ctx, form).await?;

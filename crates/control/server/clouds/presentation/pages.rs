@@ -90,18 +90,17 @@ async fn list(ctx: Ctx) -> Result<CloudsPage> {
     Ok(CloudsPage { viewer: actor.user, accounts, machines, spending })
 }
 
+/// Every cloud Demand can connect.
+pub fn cloud_choices() -> Vec<CloudChoice> {
+    let regions = |provider: CloudProvider| provider.catalog().regions.iter().map(|region| (*region).into()).collect();
+    CloudProvider::ALL.into_iter().map(|provider| CloudChoice { provider, regions: regions(provider) }).collect()
+}
+
 #[loader("/clouds/new", guard = signed_in)]
 async fn add(ctx: Ctx) -> Result<AddAccountPage> {
     let actor = current_actor(&ctx)?;
     let owners = owner_choices(&ctx, &actor, Capability::CloudsManage).await?;
-    let clouds = CloudProvider::ALL
-        .into_iter()
-        .map(|provider| CloudChoice {
-            provider,
-            regions: provider.catalog().regions.iter().map(|region| (*region).into()).collect(),
-        })
-        .collect();
-    Ok(AddAccountPage { viewer: actor.user, owners, clouds })
+    Ok(AddAccountPage { viewer: actor.user, owners, clouds: cloud_choices() })
 }
 
 #[loader("/machines/new/cloud", guard = signed_in)]

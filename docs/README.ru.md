@@ -24,5 +24,6 @@
 | [domains/domains.md](domains/domains.md) | необязательные DNS-записи серверов, Cloudflare |
 | [domains/bridges.md](domains/bridges.md) | мосты на машинах владельца: ретрансляция, обратные туннели, пробуждение при подключении |
 | [domains/identity.md](domains/identity.md) | пользователи, организации, роли, ссылки для запуска |
+| [domains/setup.md](domains/setup.md) | первый вход: код, мастер настройки, список дел, приветствие участников |
 | [domains/billing.md](domains/billing.md) | бюджеты, оплата в SaaS, пул turtle.ac, партнёры |
 | [adr/](adr/) | архитектурные решения |

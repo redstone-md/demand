@@ -39,7 +39,7 @@ or use the hosted version.
 - **Your own domain, optional:** connect a Cloudflare zone, then give each server a name in its settings, such as `smp.example.com`, with an SRV record for Minecraft Java, kept current when its machine's IP changes.
 - **Several games, one machine:** keep all worlds, run one at a time, swap to another game when the current one is idle.
 - **Small footprint:** no Docker on dedicated machines; the agent targets 15 MB of RAM, so a 1 vCPU / 1 GB VM is enough.
-- **One-click install:** Unraid, TrueNAS, CasaOS, Umbrel, Proxmox and Docker Compose.
+- **Set up in minutes:** one command and a wizard in the browser that needs no server experience; also Unraid, TrueNAS, CasaOS, Umbrel, Proxmox and Docker Compose.
 
 ## Status
 
@@ -52,31 +52,19 @@ from the server's page. The edge comes next, following the
 
 ## Quick start
 
-### On a server with a domain
-
-Point the domain at the server, open ports 80, 443 and 8443, then:
+On a Linux machine that stays on (a small VPS, a home server, a NAS):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/panel.sh \
-  | sudo sh -s -- --domain demand.example.com
+curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/panel.sh | sudo sh
 ```
 
-It installs the panel with Docker Compose and Caddy for HTTPS. Sign up at
-`https://demand.example.com` (the first account is the admin), open
-Machines → Add machine and run the command it shows on each machine that
-runs games.
+It asks two questions, checks the machine, installs what is missing and prints
+a link. The link opens a setup wizard that shows how Demand works and helps
+with your account, your machines, backups and the first server. A domain name
+is optional. Running the command again updates Demand.
 
-### Docker Compose
-
-```bash
-git clone https://github.com/redstone-md/demand.git
-cd demand/deploy
-cp .env.example .env    # set VOLT_SECRET to: openssl rand -base64 48
-docker compose up -d
-```
-
-Open http://localhost:8080. HTTPS, agents, PostgreSQL, Unraid and releases
-are covered in [docs/deployment.md](docs/deployment.md).
+Docker Compose by hand, Unraid, unattended installs, PostgreSQL and releases:
+[docs/deployment.md](docs/deployment.md).
 
 ### From source
 

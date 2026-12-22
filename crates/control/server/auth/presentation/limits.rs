@@ -14,6 +14,8 @@ pub struct RateLimit {
 impl RateLimit {
     pub const SIGN_IN: RateLimit = RateLimit::new("sign-in", 10, 60);
     pub const SIGN_UP: RateLimit = RateLimit::new("sign-up", 5, 600);
+    /// Entering the setup code and making the first account.
+    pub const SETUP: RateLimit = RateLimit::new("setup", 20, 600);
     pub const EMAIL: RateLimit = RateLimit::new("email", 5, 600);
     pub const INVITE: RateLimit = RateLimit::new("invite", 20, 600);
 

@@ -11,8 +11,8 @@ use crate::auth::presentation::guards::{current_user, resolve, signed_in};
 use crate::auth::presentation::limits::RateLimit;
 use crate::auth::presentation::start_session;
 
-/// Where an accepted invite leads: the servers now shared with the member.
-const AFTER: &str = "/servers";
+/// Where an accepted invite leads: a short welcome the first time, then the servers now shared with the member.
+const AFTER: &str = "/welcome";
 
 #[model]
 pub struct InviteSummary {

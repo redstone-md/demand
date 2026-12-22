@@ -1,5 +1,15 @@
 use voltrs::prelude::*;
 
+/// Proof that the person at the browser may make the first account. Only `setup` gives it, for its one-time code:
+/// that account becomes the admin, so it must not go to whoever finds a new instance first.
+pub struct Founder(());
+
+impl Founder {
+    pub(crate) fn proven() -> Self {
+        Self(())
+    }
+}
+
 /// What an account may do.
 #[model]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

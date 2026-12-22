@@ -44,6 +44,7 @@ RUN groupadd --gid 1000 demand \
 COPY --from=build /out/demand /usr/local/bin/demand
 COPY --from=build --chown=demand:demand /out/app /app
 COPY --chmod=755 deploy/docker/control-entrypoint.sh /usr/local/bin/entrypoint
+COPY --chmod=755 deploy/docker/demand-setup /usr/local/bin/demand-setup
 WORKDIR /app
 ENV VOLT_ROOT=/app \
     PORT=8080 \
@@ -56,5 +57,6 @@ ENV VOLT_ROOT=/app \
     DEMAND_AGENT_RELEASE_URL=https://github.com/redstone-md/demand/releases/${AGENT_RELEASE}/demand-agent-linux-{arch}
 VOLUME /data
 EXPOSE 8080 8443
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=1s CMD ["demand", "health"]
 ENTRYPOINT ["/usr/local/bin/entrypoint"]
 CMD ["demand"]

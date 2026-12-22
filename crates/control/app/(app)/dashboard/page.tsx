@@ -6,6 +6,7 @@ import Link from "volt-rs/link";
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
 import { Page } from "@/components/app/page";
 import { formatUsd } from "@/components/clouds/money";
+import { ChecklistTile } from "@/components/dashboard/checklist-tile";
 import { HeroTile } from "@/components/dashboard/hero-tile";
 import { MachinesTile } from "@/components/dashboard/machines-tile";
 import { ServersShelf } from "@/components/dashboard/servers-shelf";
@@ -22,7 +23,7 @@ export default function DashboardPage({ data }: PageProps<"/dashboard">) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
   useAutoRefresh(2 * HEARTBEAT_SECONDS);
-  const { viewer, servers, total, machines, backups, spending } = data;
+  const { viewer, servers, total, machines, backups, checklist, spending } = data;
   const online = servers.filter((server) => runLabel(server) === "online").length;
   const players = servers.reduce((sum, server) => sum + (server.players?.online ?? 0), 0);
   const connected = machines.filter((machine) => machine.online).length;
@@ -55,7 +56,11 @@ export default function DashboardPage({ data }: PageProps<"/dashboard">) {
           <ActionForm action={resendVerification} fields={[]} submit={t("verifyAgain")} variant="outline" />
         </section>
       )}
-      {!started && <HeroTile done={{ machine: machines.length > 0, storage: backups.targets > 0, server: false }} />}
+      {checklist ? (
+        <ChecklistTile done={checklist} />
+      ) : (
+        !started && <HeroTile done={{ machine: machines.length > 0, storage: backups.targets > 0, server: false }} />
+      )}
       {(started || machines.length > 0) && (
         <>
           {started && <ServersShelf servers={servers} total={total} />}

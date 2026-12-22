@@ -388,7 +388,7 @@ more than a minute is left; the client retries.
 2. **Bridge on the same host.** Run an agent on the VPS with the host's
    network, not the Compose `agent` profile (that container publishes no
    bridge ports): see
-   [deployment.md](../deployment.md#panel-and-bridge-on-one-host). Open the
+   [deployment.md](../deployment.md#games-on-the-panels-machine). Open the
    game port and 8444 in the VPS's firewall. With the panel using
    about 300 MiB, the agent fits next to it; do not offer this machine for
    automatic placement unless a server fits in what is left

@@ -1,5 +1,8 @@
 # Getting started
 
+To use Demand, run the [install command](deployment.md#install-the-panel) and
+follow the wizard. This page is for working on its code.
+
 ## Prerequisites
 
 | Tool | Version |
@@ -19,8 +22,9 @@ npm run dev
 ```
 
 Open http://localhost:3000. With no configuration it uses a SQLite file in
-`crates/control/data/` and prints emails to the log. The first account you
-create is the admin.
+`crates/control/data/` and prints emails to the log. The log also shows the link
+that opens the [setup wizard](domains/setup.md), where you create the first
+account, the admin.
 
 `npm run ui` downloads the React Bits components the pages use. Their licence
 does not allow shipping them in this repository, so they are listed in

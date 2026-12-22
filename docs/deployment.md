@@ -2,12 +2,13 @@
 
 There are three ways to run Demand yourself:
 
-1. [Install the panel](#install-the-panel) with one command on a Linux host
-   with a domain: Docker Compose, Caddy and HTTPS.
-2. [Install an agent](#install-an-agent) with one command on each machine that
-   runs game servers.
-3. [Docker Compose by hand](#docker-compose), for a host without a domain, a
-   NAS or your own reverse proxy. [Unraid](#unraid) has templates.
+1. [Install the panel](#install-the-panel) with one command on a Linux host.
+2. [Install an agent](#install-an-agent) with one command on each further
+   machine that runs game servers.
+3. [Docker Compose by hand](#docker-compose), for macOS, Windows or your own
+   reverse proxy. [Unraid](#unraid) has templates.
+
+However you install it, the [first visit](#the-first-visit) opens a wizard.
 
 Every release publishes these artifacts ([Releasing](#releasing)):
 
@@ -23,43 +24,84 @@ each stay under 1 vCPU and 1 GB of memory.
 
 ## Install the panel
 
-On a Linux host whose domain already points at it, with ports 80, 443 and
-8443 open:
-
 ```bash
-curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/panel.sh \
-  | sudo sh -s -- --domain demand.example.com
+curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/panel.sh | sudo sh
 ```
 
-[`deploy/install/panel.sh`](../deploy/install/panel.sh) downloads the Compose
-files to `/opt/demand`, writes `.env` with a new `VOLT_SECRET`,
-`APP_URL=https://<domain>` and `COMPOSE_FILE=compose.yaml:compose.caddy.yaml`,
-and runs `docker compose up -d`. Caddy gets a Let's Encrypt certificate for
-the domain and forwards to the web UI; the agent gateway on 8443 uses mutual
-TLS with Demand's own authority, so it is published directly, not through
-Caddy. Open `https://<domain>`: the first account is the admin.
+In a terminal [`panel.sh`](../deploy/install/panel.sh) asks, in English or
+Russian, and Enter accepts the answer in brackets:
+
+- the domain that opens the panel, or none: then it opens by the machine's
+  address, `http://<address>:8080`;
+- whether games run on this machine too (yes).
+
+Before it changes anything it checks the processor, memory, disk, the ports
+and where the domain points, and offers to install Docker if it is missing.
+Then it writes `/opt/demand/.env` with new secrets, starts the containers,
+waits until they are healthy, adds the machine to the panel and prints the
+link of the [first visit](#the-first-visit).
+
+With a domain, open ports 80, 443 and 8443. Caddy gets a Let's Encrypt
+certificate and forwards to the web UI. Port 8443, where agents connect, uses
+mutual TLS with Demand's own authority and bypasses Caddy.
+
+Running the command again updates Demand and keeps every setting and secret;
+flags change what they name. Without a terminal, or with `--yes`, it asks
+nothing:
+
+```bash
+curl -fsSL .../panel.sh | sudo sh -s -- --yes --domain demand.example.com --with-agent
+```
 
 | Option | Effect |
 |---|---|
-| `--install-docker` | installs Docker with get.docker.com when it is missing; without it the script stops and says how |
+| `--domain NAME`, `--lan` | the panel's name, or no name |
+| `--with-agent`, `--no-agent` | whether games run here; without a terminal the default is no |
+| `--yes` | asks nothing |
+| `--lang en`, `--lang ru` | language of the questions |
+| `--install-docker` | installs Docker without asking |
 | `--postgres` | adds `compose.postgres.yaml` and a generated `POSTGRES_PASSWORD` |
-| `--with-agent` | also installs `demand-agent` on this host, not yet enrolled; see [Panel and bridge on one host](#panel-and-bridge-on-one-host) |
 | `--dir PATH` | another folder than `/opt/demand` |
-| `--version vX.Y.Z` | runs that release instead of `latest` and pins it in `.env` (see [Upgrading](#upgrading)); needed for a pre-release such as `v0.1.0-rc.2`, which moves neither `latest` nor GitHub's latest release. `agent.sh` takes the same flag |
-| `--ref REF` | Compose files from another branch or tag than `main` |
+| `--version vX.Y.Z` | runs that release instead of `latest` and pins it in `.env` (see [Upgrading](#upgrading)); needed for a pre-release, which moves neither `latest` nor GitHub's latest release |
+| `--no-pull` | uses the images this machine already has |
+| `--ref REF` | files from another branch or tag than `main` |
 
-Running it again keeps the secrets, refreshes the Compose files and pulls
-the images. Later `docker compose` commands run in `/opt/demand` without
-`-f`, because `.env` sets `COMPOSE_FILE`.
+### Games on the panel's machine
+
+The script runs the agent as a container with the host's network and process
+list ([`compose.games.yaml`](../deploy/compose.games.yaml)). It joins with a
+one-time token that the panel issues to its own command line inside the
+container (`demand-setup machine <name>`); the token is not stored. The agent
+dials the panel by its domain, or else by the machine's address, because the
+address it connects from is the one players get. An agent that `agent.sh`
+installed as a service stays one and is updated.
+
+This machine can also be the bridge for servers that run elsewhere
+([lifecycle.md](domains/lifecycle.md#on-demand)): open the bridge's game ports
+and the link port 8444.
+
+## The first visit
+
+An instance without an account sends every page to `/setup`, which asks for a
+code. The link carries it:
+
+| Installed with | The link |
+|---|---|
+| `panel.sh` | printed at the end; again with `docker compose exec control demand-setup link` in `/opt/demand` |
+| Docker Compose by hand, Unraid | in the log of the container, or `docker exec <container> demand-setup link` |
+
+The code makes sure that only the person who installed Demand creates the
+first account, which is the admin. It stops working once the account exists.
+[setup.md](domains/setup.md) describes the wizard.
 
 ## Install an agent
 
 In the console open Machines → Add machine. The page shows a one-line
-command; run it as root on the machine:
+command; run it on the machine:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/agent.sh \
-  | sh -s -- --join https://demand.example.com:8443 dmd1_...
+  | sudo sh -s -- --join https://demand.example.com:8443 dmd1_...
 ```
 
 [`deploy/install/agent.sh`](../deploy/install/agent.sh) needs Linux on x86_64
@@ -98,8 +140,8 @@ openssl rand -base64 48          # paste into VOLT_SECRET
 docker compose up -d
 ```
 
-Open `APP_URL` (default http://localhost:8080). The first account is the
-admin. `.env.example` lists every variable with its default. `docker compose
+`docker compose exec control demand-setup link` prints the link of the
+[first visit](#the-first-visit). `.env.example` lists every variable with its default. `docker compose
 build` builds the images from the checkout instead of pulling them.
 
 - **HTTPS with Caddy:** set `DEMAND_DOMAIN` and
@@ -111,11 +153,11 @@ build` builds the images from the checkout instead of pulling them.
   `compose.postgres.yaml` to `COMPOSE_FILE`. The override starts PostgreSQL
   and points `DATABASE_URL` at it; without the password Compose stops with a
   hint.
-- **Agent on the same host:** in the console open Machines → Add machine,
-  copy the token into `DEMAND_JOIN_TOKEN`, add `agent` to
-  `COMPOSE_PROFILES` and run `docker compose up -d`. The agent enrols on its
-  first start; later starts ignore the token. It dials `https://control:8443`
-  inside the Compose network.
+- **Agent on the same host:** add `compose.games.yaml` to `COMPOSE_FILE` and
+  `agent` to `COMPOSE_PROFILES`. In the console open Machines → Add machine
+  and join once with its address and token:
+  `docker compose run --rm agent join <address> <token>`, then
+  `docker compose up -d`.
 - **Agents on other machines** dial `GATEWAY_URL`, which defaults to the
   `APP_URL` host on port 8443. Set it when the published gateway port differs
   or agents reach the server under another name.
@@ -157,37 +199,10 @@ docker run -d --name demand-agent --restart unless-stopped --hostname my-nas \
 Compose does this with `DEMAND_AGENT_DIR`. The container's hostname becomes
 the machine name in the console. Access to the Docker socket is equal to root
 on the host, and the agent image runs as root for the same reasons as the
-service above. CPU, memory and disk are the host's, but the machine page
-shows the container's OS (Alpine) and no busy programs, because the agent sees
-only its own processes.
-
-### Panel and bridge on one host
-
-A small VPS can run the panel and be the bridge for servers that run on cloud
-VMs ([lifecycle.md](domains/lifecycle.md#on-demand)). The Compose `agent`
-profile cannot be the bridge: its container publishes no bridge ports. Run the
-agent on the host instead: `panel.sh --with-agent` installs it, and after
-sign-up you enrol it with the command from Machines → Add machine, dialling
-the gateway by the panel's public name:
-
-```bash
-sh /opt/demand/agent.sh --join https://demand.example.com:8443 dmd1_...
-```
-
-The same works with the container, `--network host` and
-`DEMAND_GATEWAY=https://demand.example.com:8443`. Through `127.0.0.1` the
-gateway would see the agent at Docker's bridge address, such as `172.18.0.1`,
-and show that to players as the server's address.
-
-- Keep `APP_URL` and `GATEWAY_URL` on the VPS's public name, so cloud VMs can
-  download the agent and dial the gateway.
-- Open the bridge's game ports and the link port 8444 in the VPS firewall.
-- The gateway sees this agent at the VPS's public address, which servers
-  placed here show to players.
-- Do not offer this machine to automatic placement unless a server fits next
-  to the panel ([compute.md](domains/compute.md#own-machines-for-automatic-placement)).
-
-This layout is not verified end to end yet.
+service above. CPU, memory and disk are the host's. The machine page shows the
+host's system and busy programs only with `--network host --pid host` and
+`/etc/os-release` mounted, as `compose.games.yaml` does; otherwise the agent
+sees its own container.
 
 ## Unraid
 
@@ -199,7 +214,8 @@ Docker → Add Container pick *Demand* and *Demand-Agent*.
 
 1. Install *Demand*: set `VOLT_SECRET` (`openssl rand -base64 48`) and
    `APP_URL` (`http://<server IP>:8080`). Data goes to
-   `/mnt/user/appdata/demand`, owned by `PUID` 99 and `PGID` 100.
+   `/mnt/user/appdata/demand`, owned by `PUID` 99 and `PGID` 100. The log of
+   the container shows the link of the [first visit](#the-first-visit).
 2. In the console, Machines → Add machine shows the gateway address and a
    token.
 3. Install *Demand-Agent* with them in `DEMAND_GATEWAY` and
@@ -208,6 +224,8 @@ Docker → Add Container pick *Demand* and *Demand-Agent*.
    both `DEMAND_AGENT_*` variables together.
 
 ## Upgrading
+
+Run `panel.sh` again, or:
 
 ```bash
 cd /opt/demand           # or deploy/ in a checkout

@@ -171,6 +171,8 @@ pub trait MachineRepository: Send + Sync {
     /// Stores what the agent reported and when; a removed machine stays removed.
     async fn seen(&self, id: &str, facts: Option<&MachineFacts>, at: i64) -> Result<()>;
     async fn set_auto_placement(&self, id: &str, on: bool) -> Result<()>;
+    /// Gives every machine of owner `from` to owner `to`.
+    async fn hand_over(&self, from: &str, to: &str) -> Result<()>;
     async fn delete(&self, id: &str) -> Result<()>;
 }
 
@@ -182,6 +184,8 @@ pub trait TokenRepository: Send + Sync {
     async fn get(&self, id: &str) -> Result<Option<EnrolmentToken>>;
     /// Removes and returns the unexpired token with this secret hash, so it works once even under races.
     async fn take(&self, secret_sha256: &str, now: i64) -> Result<Option<EnrolmentToken>>;
+    /// Gives every token of owner `from` to owner `to`.
+    async fn hand_over(&self, from: &str, to: &str) -> Result<()>;
     async fn delete(&self, id: &str) -> Result<()>;
 }
 

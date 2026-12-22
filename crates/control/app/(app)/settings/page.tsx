@@ -1,6 +1,7 @@
 import { changePassword, deleteAccount, updateProfile, type PageProps } from "@volt/api";
-import { KeyRound, Link2, Lock, MonitorSmartphone, Smartphone, TriangleAlert, UserRound } from "lucide-react";
+import { CirclePlay, KeyRound, Link2, Lock, MonitorSmartphone, Smartphone, TriangleAlert, UserRound } from "lucide-react";
 import { useTranslations } from "use-intl";
+import Link from "volt-rs/link";
 
 import { Page } from "@/components/app/page";
 import { ServerError } from "@/components/app/server-error";
@@ -11,12 +12,14 @@ import { InstallPanel } from "@/components/pwa/install-panel";
 import { ApiTokens } from "@/components/settings/api-tokens";
 import { LinkedAccounts } from "@/components/settings/linked-accounts";
 import { SessionsList } from "@/components/settings/sessions-list";
+import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Settings" };
 
 export default function SettingsPage({ data, searchParams }: PageProps<"/settings">) {
   const t = useTranslations("settings");
   const tApp = useTranslations("pwa");
+  const tHelp = useTranslations("setup.help");
   const { viewer } = data;
   const error = typeof searchParams.error === "string" ? searchParams.error : undefined;
   return (
@@ -32,6 +35,7 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           { id: "devices", label: t("devices.title"), icon: MonitorSmartphone },
           { id: "apiTokens", label: t("apiTokens.title"), icon: KeyRound },
           { id: "app", label: tApp("title"), icon: Smartphone },
+          { id: "help", label: tHelp("title"), icon: CirclePlay },
           { id: "delete", label: t("delete.title"), icon: TriangleAlert, danger: true },
         ]}
       >
@@ -85,6 +89,15 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           <Pane open={open === "app"}>
             <FormSection stacked icon={Smartphone} title={tApp("title")} description={tApp("text")}>
               <InstallPanel />
+            </FormSection>
+          </Pane>
+          <Pane open={open === "help"}>
+            <FormSection stacked icon={CirclePlay} title={tHelp("title")} description={tHelp("text")}>
+              <Button asChild className="justify-self-start">
+                <Link href="/tour">
+                  <CirclePlay /> {tHelp("action")}
+                </Link>
+              </Button>
             </FormSection>
           </Pane>
           <Pane open={open === "delete"}>

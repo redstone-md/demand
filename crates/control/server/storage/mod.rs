@@ -6,7 +6,7 @@ pub mod config;
 pub mod domain;
 mod infrastructure;
 mod oauth;
-mod presentation;
+pub(crate) mod presentation;
 mod sts;
 
 use std::path::Path;

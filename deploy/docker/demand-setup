@@ -1,0 +1,4 @@
+#!/bin/sh
+# `demand-setup link` prints the link of the first setup, `demand-setup machine <name>` a one-time token
+# for a machine. Runs as the user that owns /data.
+exec /usr/local/bin/entrypoint demand setup "$@"

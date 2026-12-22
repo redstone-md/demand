@@ -2,10 +2,10 @@ use std::sync::Arc;
 
 use voltrs::{Error, Result};
 
-use super::accounts::AccountService;
+use super::accounts::{AccountService, NewAccount};
 use super::validation::normalize_email;
 use crate::app::now;
-use crate::auth::domain::{LinkedAccount, User};
+use crate::auth::domain::{Founder, LinkedAccount, User};
 use crate::auth::infrastructure::Repositories;
 
 /// What a provider tells us about the person who signed in.
@@ -19,6 +19,15 @@ pub struct OAuthProfile {
     pub image: Option<String>,
 }
 
+/// Whether a provider sign-in may make an account that does not exist yet.
+pub enum Newcomer {
+    Refused,
+    /// The instance is open, or the person holds an invite.
+    Member,
+    /// The first account of the instance.
+    Founder(Founder),
+}
+
 /// Turns a provider sign-in into a user: an existing link, a new link, or a new account.
 pub struct OAuthLinker {
     repos: Arc<Repositories>,
@@ -30,9 +39,9 @@ impl OAuthLinker {
         Self { repos, accounts }
     }
 
-    /// `current` is the signed-in user when the sign-in links a provider from the settings page. A new
-    /// account is created only when `may_register`: the instance is open, or the person holds an invite.
-    pub async fn sign_in(&self, profile: OAuthProfile, current: Option<User>, may_register: bool) -> Result<User> {
+    /// `current` is the signed-in user when the sign-in links a provider from the settings page;
+    /// `newcomer` tells what happens when nobody has this sign-in.
+    pub async fn sign_in(&self, profile: OAuthProfile, current: Option<User>, newcomer: Newcomer) -> Result<User> {
         if let Some(linked) = self.repos.accounts.find(profile.provider, &profile.id).await? {
             if current.as_ref().is_some_and(|user| user.id != linked.user_id) {
                 return Err(Error::conflict("this account is already linked to another user"));
@@ -46,7 +55,7 @@ impl OAuthLinker {
         }
         let user = match current {
             Some(user) => user,
-            None => self.user_for(&profile, may_register).await?,
+            None => self.user_for(&profile, newcomer).await?,
         };
         let link = LinkedAccount {
             provider: profile.provider.to_owned(),
@@ -59,7 +68,7 @@ impl OAuthLinker {
     }
 
     /// An existing user with the same verified email, or a new one.
-    async fn user_for(&self, profile: &OAuthProfile, may_register: bool) -> Result<User> {
+    async fn user_for(&self, profile: &OAuthProfile, newcomer: Newcomer) -> Result<User> {
         let email = profile
             .email
             .as_deref()
@@ -67,10 +76,13 @@ impl OAuthLinker {
             .filter(|_| profile.email_verified)
             .ok_or_else(|| Error::bad_request("your account at this provider has no verified email address"))?;
         let Some(existing) = self.repos.users.by_email(&email).await? else {
-            if !may_register {
-                return Err(Error::forbidden(super::INVITE_ONLY));
-            }
-            return self.accounts.create(&profile.name, &email, true, profile.image.clone(), None).await;
+            let (name, image) = (profile.name.as_str(), profile.image.clone());
+            let account = NewAccount { name, email: &email, verified: true, image, password: None };
+            return match newcomer {
+                Newcomer::Refused => Err(Error::forbidden(super::INVITE_ONLY)),
+                Newcomer::Member => self.accounts.create(account).await,
+                Newcomer::Founder(founder) => self.accounts.found(founder, account).await,
+            };
         };
         if !existing.email_verified {
             // Someone registered this address without proving it; the provider just did. Their password and

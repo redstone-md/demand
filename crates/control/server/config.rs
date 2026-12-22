@@ -51,6 +51,12 @@ pub struct Config {
 }
 
 impl Config {
+    /// Whether cookies carry `Secure`. Browsers drop such cookies on a plain HTTP address other than localhost, so a
+    /// panel on the home network could not keep anyone signed in.
+    pub fn secure_cookies(&self) -> bool {
+        self.app_url.starts_with("https://")
+    }
+
     pub fn from_env() -> Result<Self> {
         let port = var("PORT").unwrap_or_else(|| "3000".into());
         let app_url = var("APP_URL").unwrap_or_else(|| format!("http://localhost:{port}"));

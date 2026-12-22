@@ -14,6 +14,7 @@ import { savesEn } from "./saves/en";
 import { serversEn } from "./servers/en";
 import { storageEn } from "./storage/en";
 import { teamEn } from "./team/en";
+import { setupEn } from "./setup/en";
 
 /** English catalogue. The Russian one must have the same shape: `Messages` is derived from this object. */
 export const en = {
@@ -152,6 +153,7 @@ export const en = {
   clouds: cloudsEn,
   storage: storageEn,
   team: teamEn,
+  setup: setupEn,
   domains: domainsEn,
   auth: authEn,
   settings: settingsEn,

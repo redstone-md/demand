@@ -337,7 +337,7 @@ times.
   bridge and game machines with the agent installed on the host, or give the
   container `network_mode: host`. On a small VPS that runs the panel, install
   the agent on the host next to the Compose stack and use it as the bridge
-  ([deployment.md](../deployment.md#panel-and-bridge-on-one-host)); not
+  ([deployment.md](../deployment.md#games-on-the-panels-machine)); not
   verified end to end.
 - Expected times are the last ones seen. A wake's length is kept in memory, so
   after a restart of the control plane the first wake uses 5 minutes.
