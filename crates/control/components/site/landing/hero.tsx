@@ -10,10 +10,10 @@ import { deploymentDocsUrl } from "@/lib/site";
 
 /** Servers of different games and states, one of them just waking up. */
 const ISLANDS: WorldIsland[] = [
-  { id: "forest", game: "Minecraft", preset: "forest", seed: "forest", state: "online" },
-  { id: "cherry", game: "Minecraft", preset: "cherry", seed: "cherry", state: "busy" },
-  { id: "nether", game: "Minecraft", preset: "nether", seed: "nether", state: "online" },
-  { id: "snow", game: "Minecraft", preset: "snow", seed: "snow", state: "asleep" },
+  { id: "forest", preset: "forest", seed: "forest", state: "online" },
+  { id: "cherry", preset: "cherry", seed: "cherry", state: "busy" },
+  { id: "nether", preset: "nether", seed: "nether", state: "online" },
+  { id: "snow", preset: "snow", seed: "snow", state: "asleep" },
 ];
 
 /**

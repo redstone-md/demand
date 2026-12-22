@@ -9,7 +9,6 @@ import { formatUsd } from "@/components/clouds/money";
 import { HeroTile } from "@/components/dashboard/hero-tile";
 import { MachinesTile } from "@/components/dashboard/machines-tile";
 import { ServersShelf } from "@/components/dashboard/servers-shelf";
-import { WorldHero } from "@/components/dashboard/world-hero";
 import { ActionForm } from "@/components/forms/action-form";
 import { MetricTile } from "@/components/machines/metric-tile";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
@@ -29,19 +28,24 @@ export default function DashboardPage({ data }: PageProps<"/dashboard">) {
   const connected = machines.filter((machine) => machine.online).length;
   const started = total > 0;
   return (
-    <Page>
-      <WorldHero title={t("title", { name: viewer.name })} lead={started ? t("leadStarted") : t("lead")} servers={servers}>
-        <Button asChild>
-          <Link href="/servers/new">
-            <Plus /> {t("newServer")}
-          </Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/machines/new">
-            <Cpu /> {t("addMachine")}
-          </Link>
-        </Button>
-      </WorldHero>
+    <Page
+      title={t("title", { name: viewer.name })}
+      description={started ? t("leadStarted") : t("lead")}
+      actions={
+        <>
+          <Button asChild variant="outline">
+            <Link href="/machines/new">
+              <Cpu /> {t("addMachine")}
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/servers/new">
+              <Plus /> {t("newServer")}
+            </Link>
+          </Button>
+        </>
+      }
+    >
       {!viewer.emailVerified && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/40 bg-primary/10 p-4 @xl:px-6">
           <p className="min-w-0 flex-1 basis-72 text-sm break-words">

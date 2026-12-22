@@ -60,7 +60,6 @@ uniform float uEmber;
 uniform float uSweep;
 uniform float uEnergy;
 uniform float uFlash;
-uniform float uHover;
 uniform vec3 uSun;
 uniform vec3 uLamp;
 uniform vec3 uLamps[4];
@@ -142,7 +141,6 @@ void main() {
   float wire = smoothstep(0.4, 0.5, max(border.x, border.y));
   color += uAccent * uEnergy * (band * (0.5 + wire * 2.2) + smoothstep(0.02, 0.5, vFlight) * (0.22 + wire * 1.5));
   color += uAccent * uFlash * (0.25 + rim * 2.0 + wire * 0.4);
-  color *= 1.0 + uHover * 0.22;
 
   // The rock below melts into the page.
   color = mix(color, uFog, smoothstep(-2.5, -10.5, vLocal.y) * 0.97);

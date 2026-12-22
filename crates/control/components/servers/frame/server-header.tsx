@@ -8,7 +8,7 @@ import { ConnectBar } from "@/components/servers/overview/connect-bar";
 import { PowerButtons } from "@/components/servers/power-buttons";
 import { RunBadge } from "@/components/servers/run-badge";
 import { OwnerBadge } from "@/components/team/owner-badge";
-import { worldState } from "@/components/world/server-island";
+import { worldState } from "@/components/world/server-state";
 
 /** A server's name, state, address and power buttons over its artwork; the same on every tab. */
 export function ServerHeader({ server }: { server: ServerView }) {

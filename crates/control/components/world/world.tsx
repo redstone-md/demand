@@ -8,8 +8,8 @@ import type { WorldIsland } from "./types";
 const WorldScene = dynamic(() => import("./scene"), { ssr: false });
 
 /**
- * Floating voxel islands, one per server, over a sky that fades into the page. A decoration: whatever it shows must
- * also be on the page as text and links. The parent gives it its size, and three.js loads once it is about to be seen.
+ * Floating voxel islands over a sky that fades into the page. A decoration for pages
+ * with little on them, not for lists of servers. The parent gives it its size, and three.js loads once it is about to be seen.
  */
 export function World({ islands, className }: { islands: WorldIsland[]; className?: string }) {
   const frame = useRef<HTMLDivElement>(null);

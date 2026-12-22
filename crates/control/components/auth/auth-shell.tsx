@@ -7,8 +7,8 @@ import type { WorldIsland } from "@/components/world/types";
 import { World } from "@/components/world/world";
 
 const ISLANDS: WorldIsland[] = [
-  { id: "home", game: "Minecraft", preset: "cherry", seed: "home", state: "online" },
-  { id: "camp", game: "Minecraft", preset: "dusk", seed: "camp", state: "asleep" },
+  { id: "home", preset: "cherry", seed: "home", state: "online" },
+  { id: "camp", preset: "dusk", seed: "camp", state: "asleep" },
 ];
 
 /** Split screen of the sign-in pages: the form on the left, floating islands on the right. */

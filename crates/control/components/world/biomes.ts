@@ -1,8 +1,7 @@
-import { gameHue } from "@/components/games/game-art";
-import { isPreset, presetFor, type Preset } from "@/components/games/presets";
+import type { Preset } from "@/components/games/presets";
 
 export type Rgb = [number, number, number];
-export type Plant = "oak" | "spruce" | "cactus" | "mushroom" | "crystal" | "pylon";
+export type Plant = "oak" | "spruce" | "cactus" | "mushroom" | "crystal";
 
 /** The colours and plants of an island, as sRGB. */
 export interface Biome {
@@ -43,7 +42,7 @@ const base = {
   plants: 5,
 };
 
-const BIOMES: Record<Preset, Biome> = {
+export const BIOMES: Record<Preset, Biome> = {
   forest: { ...base, top: hex("#74b84c"), leaves: hex("#3f8f3c") },
   ocean: { ...base, top: hex("#ead9a2"), under: hex("#d3bb7d"), rock: hex("#5f9c94"), leaves: hex("#58b06a"), water: hex("#2fb4d8"), roof: hex("#2f7f8f"), pond: 3.6, plants: 3 },
   snow: { ...base, top: hex("#eef4fa"), leaves: hex("#3f6f5b"), rock: hex("#7f8ea3"), water: hex("#9fd3f2"), wall: hex("#8a6a4c"), roof: hex("#eef4fa"), plant: "spruce", plants: 7 },
@@ -56,37 +55,3 @@ const BIOMES: Record<Preset, Biome> = {
   end: { ...base, top: hex("#e6e3a8"), under: hex("#cfca8c"), rock: hex("#a9a472"), leaves: hex("#b98be8"), trunk: hex("#8a63b5"), water: hex("#6a3fa8"), waterGlow: true, wall: hex("#9a6fc0"), roof: hex("#5e3a86"), lamp: hex("#d9a8ff"), pond: 1.6, plant: "crystal", plants: 6 },
 };
 
-/** Hue, saturation and lightness as sRGB; hue in degrees. */
-function hsl(hue: number, saturation: number, lightness: number): Rgb {
-  const chroma = saturation * Math.min(lightness, 1 - lightness);
-  const channel = (n: number) => {
-    const k = (n + hue / 30) % 12;
-    return lightness - chroma * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-  };
-  return [channel(0), channel(8), channel(4)];
-}
-
-/** Land for a game with no voxel scene: slate and glass in the game's own hue. */
-function neutral(hue: number): Biome {
-  return {
-    ...base,
-    top: hsl(hue, 0.34, 0.52),
-    under: hsl(hue, 0.2, 0.34),
-    rock: hsl(hue + 20, 0.12, 0.4),
-    leaves: hsl(hue + 30, 0.5, 0.58),
-    trunk: hsl(hue, 0.12, 0.28),
-    water: hsl(hue - 35, 0.6, 0.6),
-    wall: hsl(hue, 0.14, 0.72),
-    roof: hsl(hue + 200, 0.34, 0.36),
-    lamp: hsl(hue + 40, 0.95, 0.74),
-    pond: 2,
-    plant: "pylon",
-    plants: 5,
-  };
-}
-
-/** The biome of a game: the scene its owner chose, else its server software's, else one in its own colour. */
-export function biomeFor(game: string, seed: string, chosen?: string | null): Biome {
-  const preset = isPreset(chosen) ? chosen : presetFor(game);
-  return preset ? BIOMES[preset] : neutral(gameHue(seed));
-}

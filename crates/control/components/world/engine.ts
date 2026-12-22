@@ -1,22 +1,13 @@
-import { BufferAttribute, BufferGeometry, Color, CustomBlending, Mesh, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, Raycaster, Scene, ShaderMaterial, Sphere, Vector2, Vector3, WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, Color, CustomBlending, Mesh, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, Scene, ShaderMaterial, Vector2, WebGLRenderer } from "three";
 
 import { skyFragment, skyVertex } from "./air-shader";
-import { arrange, WIDTH } from "./arrange";
+import { arrange } from "./arrange";
 import { Island, type Shared } from "./island";
 import type { WorldIsland } from "./types";
 
 const FIELD = 26;
 const TILT = 0.42;
 const MAX_RATIO = 1.75;
-/** Pixels between islands under which names would run into each other. */
-const NAME_ROOM = 136;
-
-export interface EngineHooks {
-  /** Where each island's name goes, in pixels of the host. */
-  place(id: string, x: number, y: number, shown: number): void;
-  open(href: string): void;
-}
-
 /** Draws the islands into a canvas of its own inside `host` and stops whenever nobody can see it. */
 export class Engine {
   private readonly renderer: WebGLRenderer;
@@ -28,9 +19,7 @@ export class Engine {
   private readonly islands = new Map<string, Island>();
   private readonly pointer = new Vector2();
   private readonly aim = new Vector2();
-  private readonly raycaster = new Raycaster();
   private readonly cleanups: (() => void)[] = [];
-  private hovered: Island | null = null;
   private request = 0;
   private last = 0;
   private onScreen = true;
@@ -39,7 +28,6 @@ export class Engine {
 
   constructor(
     private readonly host: HTMLElement,
-    private readonly hooks: EngineHooks,
     private readonly still: boolean,
   ) {
     this.renderer = new WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true, powerPreference: "low-power" });
@@ -110,7 +98,6 @@ export class Engine {
 
   private remove(id: string, island: Island) {
     this.islands.delete(id);
-    if (this.hovered === island) this.hovered = null;
     island.leave(() => {
       this.scene.remove(island.group);
       island.dispose();
@@ -144,35 +131,6 @@ export class Engine {
         this.aim.set((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
       });
     }
-    on(this.canvas, "pointermove", (event: PointerEvent) => event.pointerType === "mouse" && this.point(this.under(event)));
-    on(this.canvas, "pointerleave", () => this.point(null));
-    on(this.canvas, "click", (event: MouseEvent) => {
-      const href = this.under(event)?.data.href;
-      if (href) this.hooks.open(href);
-    });
-  }
-
-  private under(event: MouseEvent): Island | null {
-    const box = this.canvas.getBoundingClientRect();
-    this.raycaster.setFromCamera(new Vector2(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2), this.camera);
-    let nearest: Island | null = null;
-    let best = Infinity;
-    for (const island of this.islands.values()) {
-      const hit = this.raycaster.ray.intersectSphere(new Sphere(island.group.position, 8), new Vector3());
-      const distance = hit?.distanceTo(this.camera.position) ?? Infinity;
-      if (distance < best) [nearest, best] = [island, distance];
-    }
-    return nearest;
-  }
-
-  private point(island: Island | null) {
-    const next = island?.data.href ? island : null;
-    if (next === this.hovered) return;
-    this.hovered?.hover(false);
-    next?.hover(true);
-    this.hovered = next;
-    this.canvas.style.cursor = next ? "pointer" : "";
-    if (this.still) this.wake();
   }
 
   private resize() {
@@ -231,11 +189,6 @@ export class Engine {
     sky.value += (day - sky.value) * (this.still ? 1 : 0.03);
     this.camera.updateMatrixWorld();
     this.renderer.render(this.scene, this.camera);
-    const named = this.islands.size === 1 || (WIDTH * this.size.height) / (2 * Math.tan((FIELD * Math.PI) / 360) * this.camera.position.length()) > NAME_ROOM;
-    for (const [id, island] of this.islands) {
-      const spot = new Vector3(island.group.position.x, island.seat.y - 7.5, island.group.position.z + 4).project(this.camera);
-      this.hooks.place(id, ((spot.x + 1) / 2) * this.size.width, ((1 - spot.y) / 2) * this.size.height, named ? island.presence.value : 0);
-    }
   }
 }
 

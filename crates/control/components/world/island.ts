@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, Color, CustomBlending, Group, Mesh, On
 import { gsap } from "@/lib/motion/gsap";
 
 import { airFragment, airVertex } from "./air-shader";
-import { biomeFor } from "./biomes";
+import { BIOMES } from "./biomes";
 import { islandFragment, islandVertex } from "./island-shader";
 import { meshLand, SUN } from "./mesher";
 import { buildLand, randomFrom } from "./terrain";
@@ -41,7 +41,6 @@ export class Island {
     uLife: { value: 0 },
     uSweep: { value: 0 },
     uFlash: { value: 0 },
-    uHover: { value: 0 },
     uBuild: { value: 1 },
   };
   private readonly land: Mesh<BufferGeometry, ShaderMaterial>;
@@ -55,7 +54,7 @@ export class Island {
     shared: Shared,
     private readonly still: boolean,
   ) {
-    const biome = biomeFor(data.game, data.tint ?? data.seed, data.preset);
+    const biome = BIOMES[data.preset];
     const land = buildLand(biome, data.seed);
     const random = randomFrom(`${data.seed}/air`);
     this.phase = random() * Math.PI * 2;
@@ -95,7 +94,7 @@ export class Island {
 
   /** Whether this island can show the new data without being built again. */
   fits(next: WorldIsland): boolean {
-    return (["game", "seed", "tint", "preset"] as const).every((key) => (next[key] ?? null) === (this.data[key] ?? null));
+    return (["preset", "seed"] as const).every((key) => next[key] === this.data[key]);
   }
 
   update(next: WorldIsland) {
@@ -116,13 +115,9 @@ export class Island {
     gsap.to(this.presence, { value: 0, duration: 0.6, ease: "power2.in", onComplete: done });
   }
 
-  hover(on: boolean) {
-    gsap.to(this.own.uHover, { value: on ? 1 : 0, duration: 0.35, ease: "power2.out", overwrite: true });
-  }
-
   frame(time: number, pointer: { x: number; y: number }) {
     const calm = 0.35 + this.own.uDay.value * 0.65;
-    const lift = Math.sin(time * 0.7 + this.phase) * 0.55 * calm + this.own.uHover.value * 0.7;
+    const lift = Math.sin(time * 0.7 + this.phase) * 0.55 * calm;
     const sag = this.own.uEmber.value;
     this.group.position.set(this.seat.x, this.seat.y + lift - sag * 0.8 - (1 - this.presence.value) * 6, this.seat.z);
     this.group.rotation.set(pointer.y * 0.08, Math.sin(time * 0.22 + this.phase) * 0.14 * calm + pointer.x * 0.22, sag * 0.07);

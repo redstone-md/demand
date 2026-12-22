@@ -126,16 +126,14 @@ with the safe areas of the screen.
 `components/world` draws two things with WebGL:
 
 - `World`: floating voxel islands (`three`, loaded only when a world comes near
-  the window). On the dashboard each server is an island: daylight and smoke while
-  it runs, night while it sleeps, blocks flying together while it starts, embers
-  after a crash. The landing page, the sign-in pages and the 404 use it too.
-  `serverIsland()` turns a server into one.
+  the window), on the landing page, the sign-in pages and the 404. An island has
+  one of four looks: daylight and smoke, night, blocks flying together, embers.
+  Pages that list servers do not use it.
 - `LiveBanner`: the picture in a server's header under a fragment shader of its
   own, without `three`, with the same four looks (`worldState()`).
 
 Both are decoration: hidden from assistive technology, paused off screen and in
-hidden windows, still under reduced motion, and absent without WebGL. The server
-list below the islands is what keyboards and screen readers use.
+hidden windows, still under reduced motion, and absent without WebGL.
 
 ## Motion
 

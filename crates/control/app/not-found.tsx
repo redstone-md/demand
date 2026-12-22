@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { WorldIsland } from "@/components/world/types";
 import { World } from "@/components/world/world";
 
-const ISLANDS: WorldIsland[] = [{ id: "lost", game: "Minecraft", preset: "end", seed: "lost", state: "failed" }];
+const ISLANDS: WorldIsland[] = [{ id: "lost", preset: "end", seed: "lost", state: "failed" }];
 
 export const metadata = { title: "Not found", robots: { index: false } };
 

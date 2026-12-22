@@ -10,9 +10,8 @@ and [Semantic Versioning](https://semver.org/).
 - NeoForge is a built-in egg.
 - Touch gestures: swipe between a server's tabs, settings sections and the steps of
   a form, pull down to reload in the installed app, pull a dialog down to close it.
-- Floating voxel islands on the overview, one per server in the look of its state,
-  and on the landing, sign-in and 404 pages. The banner of a server is animated the
-  same way. Both stand still when the system asks for less motion.
+- Floating voxel islands on the landing, sign-in and 404 pages, and a server banner
+  that shows night, energy, daylight or embers with the state of the server. Both stand still when the system asks for less motion.
 - A bar with the main places at the lower edge on phones.
 
 ### Changed

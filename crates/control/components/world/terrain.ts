@@ -166,10 +166,10 @@ function plant(put: Put, biome: Biome, x: number, y: number, z: number, random: 
     }
     return;
   }
-  if (biome.plant === "crystal" || biome.plant === "pylon") {
+  if (biome.plant === "crystal") {
     const height = tall + 1;
-    for (let i = 0; i < height; i++) put(x, y + i, z, biome.plant === "pylon" ? trunk : leaves);
-    put(x, y + height, z, biome.plant === "pylon" ? biome.lamp : leaves, Kind.Glow);
+    for (let i = 0; i < height; i++) put(x, y + i, z, leaves);
+    put(x, y + height, z, leaves, Kind.Glow);
     if (biome.plant === "crystal") put(x + 1, y, z, leaves, Kind.Glow);
     return;
   }
