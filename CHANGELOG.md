@@ -42,6 +42,10 @@ and [Semantic Versioning](https://semver.org/).
 - An admin can connect CurseForge with a key of their own, in the panel or through
   `CURSEFORGE_API_KEY`. See
   [modpacks.md](docs/domains/modpacks.md#the-curseforge-key).
+- Modpacks: a catalogue of Modrinth and CurseForge packs in the new server flow. Pick a
+  pack and a name; the loader, game version, Java and memory come from it. A server shows
+  its pack, tells when a newer version is out and changes it, keeping worlds and edited
+  files. Needs an agent of this version. See [modpacks.md](docs/domains/modpacks.md).
 - Touch gestures: swipe between a server's tabs, settings sections and the steps of
   a form, pull down to reload in the installed app, pull a dialog down to close it.
 - A turning wall of game covers on the landing and sign-in pages, and a server banner
