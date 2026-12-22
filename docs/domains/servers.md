@@ -134,10 +134,29 @@ goes to sleep with its last server (see [Lifecycle](lifecycle.md#sleep-on-idle))
 ### Players
 
 The **Players** tab (`/servers/[id]/players`, `server.view`) shows the agent's
-last count, the limit and the names the game gives, with initials instead of
-skins so nothing is loaded from other sites. Without names or a count it says
+last count, the limit and the names the game gives. Without names or a count it says
 why: the game reports none, crossplay is on, the query port is not set, the
 agent is too old, or the game has not answered.
+
+Minecraft players are shown with the head of their skin; players of other games
+with a letter. `/heads/<name>?id=<uuid>` serves a 64x16 picture of all sides of
+the head and its hat to signed-in users, so a browser calls no other site. The
+control plane (`server/heads`) looks a skin up like this:
+
+- An account's id (version 4) is asked for directly. For the made-up ids of an
+  offline-mode server (version 3), and where only a name is known, the account
+  of that name is looked up first.
+- Bedrock players (a leading dot, or an id that starts with zeros), players
+  without an account and accounts without a skin get a drawn head that is the
+  same for a name every time.
+- Heads are kept in `ART_CACHE_DIR/heads` (at most 8192 files) and asked for
+  again after a day, names after 7 days, "no such player" after 12 hours. An
+  old head is shown while the new one is fetched.
+- At most 4 lookups run at once, 120 in a burst and then 0.8 a second. After a
+  refusal or a failure Mojang is left alone for a minute. A picture waits 1.8 s
+  at most, then the drawn head is served.
+- Only `api.mojang.com`, `sessionserver.mojang.com` and `textures.minecraft.net`
+  are asked. `PLAYER_HEADS=off` stops it, and every head is drawn.
 
 Minecraft Java servers also show the whitelist, operators and bans, read from
 `whitelist.json`, `ops.json` and `banned-players.json` through the agent's file
@@ -149,6 +168,12 @@ requests (`read_player_lists`; needs `server.console` or `server.settings`).
 | Online | the game's own console commands: `whitelist add`, `op`, `ban`, `kick` and their opposites. The panel then reads the file for up to 6 s and reports an error if it did not change, for example because Mojang knows no such player | `server.console` |
 | Stopped | removing only, in the file. Adding needs the player's UUID, which the running game looks up; Demand does not ask Mojang | `server.settings` |
 | Starting or stopping | nothing: the game is reading or writing the files | |
+
+A server that switched its online mode holds two ids for one name. The lists show
+such a name once with the number of entries. Removing it removes all of them:
+the console command takes the one the game knows, the rest goes from the file.
+The whitelist is then reloaded; operators and bans have no such command, so the
+game forgets their rest at its next start.
 
 A name is 1 to 16 letters, digits or `_`, with an optional leading dot for
 Bedrock players behind Geyser; a ban's reason is one line without control
@@ -252,20 +277,28 @@ and needs the machine online.
 The file is read with `read_properties` when the tab opens and written with
 `save_properties`, both through the agent's file requests:
 
-- Five sub-tabs, each with a badge of its unsaved changes: Information, Gameplay,
-  World, Network hold typed fields (switch, number with range, select, text,
-  MOTD, seed, masked password); Other lists every remaining key with search, add,
-  remove and restore. Values are a draft over the file until Save.
+- Seven sections with a count of their unsaved changes: Server list, Gameplay,
+  World, Distance, Who can join and Network hold typed settings; All other keys
+  lists the rest to edit, add, remove and restore. The search finds a setting by
+  its name, explanation or key in any section. Values are a draft over the file
+  until Save.
+- The message of the server list is typed in its colours in a copy of the game's
+  entry. It has two lines, as the game shows. Centre and right alignment become
+  leading spaces, counted from the widths of the game's default font; spaces in a
+  file are read back the same way. The codes can be edited as text too.
+- `server-icon.png` is cut from any picture in the browser. The control plane
+  takes only a 64x64 PNG of up to 256 KiB and writes it with the other changes.
+- A style (With friends, Public, Hardcore, Creative) shows what it would change,
+  then puts it into the draft. Locked keys and keys the version lacks stay.
 - Keys the egg writes before every start (`server-port`, `query.port` for Paper)
   are read-only: the port comes from the server's settings.
 - Minecraft 1.21.2 removed `spawn-animals` and `spawn-npcs`; 25w35a (1.21.9)
   turned `pvp`, `allow-nether` and `spawn-monsters` into game rules, renamed to
   snake case in 1.21.11 (`pvp`, `allow_entering_nether_using_portals`,
   `spawn_monsters`). When a written file lacks one of these keys the field is
-  hidden and the group names the game rule instead. A file the game never
+  hidden and the section names the game rule instead. A file the game never
   wrote shows every field.
-- Save shows every change as `key: old → new`, `+ key = value` or `- key`,
-  secrets masked. The control plane then reads the file again, refuses if its
+- Save shows every change with its old and new value, secrets masked. The control plane then reads the file again, refuses if its
   SHA-256 differs from the one the tab loaded, applies the changes
   (`servers/application/properties`) and writes it back. Changed keys are
   rewritten in place at their last occurrence, new keys appended, removed keys

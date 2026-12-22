@@ -1,4 +1,4 @@
-import { RotateCw, Save } from "lucide-react";
+import { ArrowRight, ImageOff, RotateCw, Save } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import {
@@ -14,57 +14,46 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-import { toInput, type DiffLine } from "./draft";
-import { isSecret, TAB_IDS } from "./schema";
-
-const MASK = "••••••";
-
-/** A value as the dialog lists it: secrets masked, an empty value named. */
-const shown = (key: string, value: string | undefined, empty: string) =>
-  value === undefined ? "" : isSecret(key) ? MASK : toInput(value) || empty;
+import { ChangeList } from "./changes/change-list";
+import { counts, diff } from "./draft";
+import { useEditor } from "./editor-context";
+import { SECTIONS } from "./schema";
 
 interface DiffDialogProps {
   open: boolean;
-  lines: DiffLine[];
   pending: boolean;
   error?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-/** Every change before it is written: `key: old → new`, `+ key = value`, `- key`, by sub-tab. */
-export function DiffDialog({ open, lines, pending, error, onConfirm, onCancel }: DiffDialogProps) {
+/** Every change before it is written, by section. */
+export function DiffDialog({ open, pending, error, onConfirm, onCancel }: DiffDialogProps) {
   const t = useTranslations("properties");
+  const { draft, saved } = useEditor();
+  const lines = diff(draft, saved);
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !pending && onCancel()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t("diff.title")}</DialogTitle>
-          <DialogDescription>{t("diff.text", { count: lines.length })}</DialogDescription>
+          <DialogDescription>{t("diff.text", { count: counts(draft).total })}</DialogDescription>
         </DialogHeader>
         <div className="max-h-[55vh] space-y-4 overflow-y-auto pr-1">
-          {TAB_IDS.filter((tab) => lines.some((line) => line.tab === tab)).map((tab) => (
-            <section key={tab} className="space-y-1.5">
-              <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t(`tabs.${tab}`)}</h3>
-              <ul className="space-y-1 rounded-lg border bg-muted/30 p-3 font-mono text-xs leading-relaxed">
-                {lines
-                  .filter((line) => line.tab === tab)
-                  .map((line) => (
-                    <li key={line.key} className="break-all">
-                      {line.kind === "added" && (
-                        <span className="text-link">+ {line.key} = {shown(line.key, line.after, t("diff.empty"))}</span>
-                      )}
-                      {line.kind === "removed" && <span className="text-danger">- {line.key}</span>}
-                      {line.kind === "changed" && (
-                        <>
-                          <span className="text-foreground">{line.key}</span>:{" "}
-                          <span className="text-muted-foreground line-through">{shown(line.key, line.before, t("diff.empty"))}</span> →{" "}
-                          <span className="text-link">{shown(line.key, line.after, t("diff.empty"))}</span>
-                        </>
-                      )}
-                    </li>
-                  ))}
-              </ul>
+          {draft.icon !== undefined && (
+            <section className="space-y-1.5">
+              <h3 className="text-xs font-medium text-muted-foreground">{t("icon.title")}</h3>
+              <div className="flex items-center gap-3 rounded-xl border bg-background/40 p-3">
+                <IconShot icon={saved.icon} />
+                <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                <IconShot icon={draft.icon} />
+              </div>
+            </section>
+          )}
+          {SECTIONS.filter(({ id }) => lines.some((line) => line.section === id)).map(({ id }) => (
+            <section key={id} className="space-y-1.5">
+              <h3 className="text-xs font-medium text-muted-foreground">{t(`sections.${id}`)}</h3>
+              <ChangeList lines={lines.filter((line) => line.section === id)} />
             </section>
           ))}
         </div>
@@ -79,6 +68,15 @@ export function DiffDialog({ open, lines, pending, error, onConfirm, onCancel }:
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function IconShot({ icon }: { icon?: string | null }) {
+  if (icon) return <img src={icon} alt="" width={48} height={48} className="size-12 rounded-md [image-rendering:pixelated]" />;
+  return (
+    <span className="grid size-12 place-items-center rounded-md border border-dashed text-muted-foreground">
+      <ImageOff className="size-5" aria-hidden="true" />
+    </span>
   );
 }
 

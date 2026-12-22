@@ -1,19 +1,35 @@
 import { readProperties, saveProperties, type PropertiesView, type ServerView } from "@volt/api";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
 import { useTranslations } from "use-intl";
 
+import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { useUnsaved } from "@/components/servers/frame/unsaved";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
-import { counts, diff, EMPTY_DRAFT, invalidKeys, removeKey, restoreKey, setValue, valueOf, type Draft, type Saved } from "./draft";
-import { MotdPreview } from "./motd-preview";
-import { OtherTable } from "./other-table";
+import { counts, EMPTY_DRAFT, invalidKeys, type Draft, type Saved } from "./draft";
 import { EditorStates, SaveBar } from "./editor-chrome";
-import { PropertyGroup, type GroupContext } from "./property-group";
+import { EditorProvider } from "./editor-context";
+import { OtherTable } from "./other/other-table";
 import { DiffDialog, RestartDialog } from "./save-dialogs";
-import { GROUPS, TAB_IDS, tabOf, type TabId } from "./schema";
+import { SECTIONS, sectionOf, type SectionId } from "./schema";
+import { SearchBox, SearchResults } from "./search";
+import { AccessSection } from "./sections/access";
+import { DistanceSection } from "./sections/distance";
+import { ListingSection } from "./sections/listing";
+import { NetworkSection } from "./sections/network";
+import { PlaySection } from "./sections/play";
+import { WorldSection } from "./sections/world";
 import { useRestart } from "./use-restart";
+
+const BODIES: Record<SectionId, ComponentType> = {
+  listing: ListingSection,
+  play: PlaySection,
+  world: WorldSection,
+  distance: DistanceSection,
+  access: AccessSection,
+  network: NetworkSection,
+  other: OtherTable,
+};
 
 const toSaved = (view: PropertiesView): Saved => ({
   exists: view.exists,
@@ -22,22 +38,20 @@ const toSaved = (view: PropertiesView): Saved => ({
   icon: view.icon ?? undefined,
 });
 
-const toNumber = (text: string | undefined) => (text !== undefined && /^-?\d+$/.test(text.trim()) ? Number(text) : undefined);
-
 interface PropertiesEditorProps {
   server: ServerView;
   /** Keys the egg writes before every start. */
   managed: string[];
 }
 
-/** `server.properties` as typed fields in sub-tabs, edited as a draft and written after a diff. */
+/** `server.properties` as sections of settings, edited as one draft and written after a look at the changes. */
 export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
   const actionMessage = useActionMessage();
   const t = useTranslations("properties");
   const [saved, setSaved] = useState<Saved | null>(null);
   const [loadError, setLoadError] = useState<string>();
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
-  const [tab, setTab] = useState<TabId>("information");
+  const [query, setQuery] = useState("");
   const [showErrors, setShowErrors] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -46,13 +60,14 @@ export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
   const [askRestart, setAskRestart] = useState(false);
   const restart = useRestart(server);
   const managedKeys = useMemo(() => new Set(managed), [managed]);
-  const { tabs, total } = counts(draft);
+  const { sections, total } = counts(draft);
   useUnsaved(total > 0);
 
   const load = useCallback(async () => {
     setLoadError(undefined);
     try {
       setSaved(toSaved(await readProperties({ id: server.id })));
+      setSaveError(undefined);
     } catch (error) {
       setSaved(null);
       setLoadError(actionMessage(error) ?? t("loadFailed"));
@@ -69,32 +84,12 @@ export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
     setDraft(next);
     setSavedNotice(false);
   };
-  const value = (key: string) => valueOf(draft, saved, key);
-  const warningFor = (key: string) => {
-    if (key === "online-mode" && "online-mode" in draft.changes && value(key)?.trim().toLowerCase() !== "true") return t("warnings.onlineMode");
-    if (key === "simulation-distance") {
-      const [simulation, view] = [toNumber(value(key)), toNumber(value("view-distance"))];
-      if (simulation !== undefined && view !== undefined && simulation > view) return t("warnings.simulation");
-    }
-    if (key === "server-port" && !managedKeys.has(key) && (toNumber(value(key)) ?? 1024) < 1024) return t("warnings.lowPort");
-    return undefined;
-  };
-  const context: GroupContext = {
-    saved,
-    draft,
-    managed: managedKeys,
-    showErrors,
-    onChange: (key, next) => edit(setValue(draft, saved, key, next)),
-    warningFor,
-    extraFor: (key) =>
-      key === "motd" ? <MotdPreview name={server.name} motd={value("motd") ?? ""} maxPlayers={value("max-players") ?? ""} icon={saved.icon} /> : null,
-  };
-
-  const review = () => {
-    const invalid = invalidKeys(draft);
+  const invalid = invalidKeys(draft);
+  const review = (show: (id: string) => void) => {
     if (invalid.length > 0) {
       setShowErrors(true);
-      setTab(tabOf(invalid[0]));
+      setQuery("");
+      show(sectionOf(invalid[0]));
       return;
     }
     setSaveError(undefined);
@@ -107,8 +102,10 @@ export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
       await saveProperties({
         id: server.id,
         hash: saved.hash,
-        changes: Object.entries(draft.changes).map(([key, next]) => ({ key, value: next })),
+        changes: Object.entries(draft.changes).map(([key, value]) => ({ key, value })),
         removed: [...draft.removed],
+        // The bytes alone; empty takes the icon away.
+        icon: draft.icon === undefined ? null : (draft.icon?.split(",")[1] ?? ""),
       });
       setReviewing(false);
       setDraft(EMPTY_DRAFT);
@@ -122,52 +119,50 @@ export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
       setSaving(false);
     }
   };
-
+  const searching = query.trim() !== "";
   return (
-    <div className="flex flex-col gap-4">
-      {!saved.exists && <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">{t("missing")}</p>}
-      <Tabs value={tab} onValueChange={(next) => setTab(next as TabId)} className="gap-4">
-        <TabsList className="h-auto w-full justify-start overflow-x-auto @xl:w-fit">
-          {TAB_IDS.map((id) => (
-            <TabsTrigger key={id} value={id} className="flex-none gap-2 px-3 py-1.5">
-              {t(`tabs.${id}`)}
-              {tabs[id] > 0 && (
-                <span className="rounded-full bg-primary px-1.5 text-[0.6875rem] leading-4 text-primary-foreground tabular-nums">
-                  <span aria-hidden="true">{tabs[id]}</span>
-                  <span className="sr-only">{t("tabChanges", { count: tabs[id] })}</span>
-                </span>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {TAB_IDS.map((id) => (
-          <TabsContent key={id} value={id} className="flex flex-col gap-4">
-            {id === "other" ? (
-              <OtherTable
-                saved={saved}
-                draft={draft}
-                managed={managedKeys}
-                onSet={(key, next) => edit(setValue(draft, saved, key, next))}
-                onRemove={(key) => edit(removeKey(draft, saved, key))}
-                onRestore={(key) => edit(restoreKey(draft, key))}
-              />
-            ) : (
-              GROUPS[id].map((group) => <PropertyGroup key={group.id} group={group} context={context} />)
+    <EditorProvider value={{ server, saved, draft, managed: managedKeys, showErrors, edit }}>
+      <SettingsPanes
+        bare
+        label={t("sectionList")}
+        name={`properties:${server.id}`}
+        panes={SECTIONS.map(({ id, icon }) => ({ id, icon, label: t(`sections.${id}`), changes: sections[id] }))}
+        tools={<SearchBox query={query} onQuery={setQuery} />}
+        onOpen={() => setQuery("")}
+      >
+        {(open, show) => (
+          <div className="flex min-h-0 flex-1 flex-col gap-3.5">
+            {!saved.exists && <p className="shrink-0 rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">{t("missing")}</p>}
+            {searching && (
+              <Pane open bare>
+                <SearchResults query={query} onOpen={show} />
+              </Pane>
             )}
-          </TabsContent>
-        ))}
-      </Tabs>
-      <SaveBar
-        total={total}
-        saved={savedNotice}
-        restarting={restart.restarting}
-        error={reviewing ? undefined : saveError}
-        invalid={showErrors && invalidKeys(draft).length > 0}
-        onReset={() => edit(EMPTY_DRAFT)}
-        onSave={review}
-        onReload={load}
-      />
-      <DiffDialog open={reviewing} lines={diff(draft, saved)} pending={saving} error={saveError} onConfirm={confirm} onCancel={() => setReviewing(false)} />
+            {SECTIONS.map(({ id }) => {
+              const Body = BODIES[id];
+              return (
+                <Pane key={id} bare open={!searching && id === open}>
+                  <Body />
+                </Pane>
+              );
+            })}
+            <SaveBar
+              total={total}
+              saved={savedNotice}
+              restarting={restart.restarting}
+              error={reviewing ? undefined : saveError}
+              invalid={showErrors && invalid.length > 0}
+              onReset={() => {
+                edit(EMPTY_DRAFT);
+                setShowErrors(false);
+              }}
+              onSave={() => review(show)}
+              onReload={load}
+            />
+          </div>
+        )}
+      </SettingsPanes>
+      <DiffDialog open={reviewing} pending={saving} error={saveError} onConfirm={confirm} onCancel={() => setReviewing(false)} />
       <RestartDialog
         open={askRestart}
         onLater={() => setAskRestart(false)}
@@ -176,6 +171,6 @@ export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
           void restart.restart();
         }}
       />
-    </div>
+    </EditorProvider>
   );
 }

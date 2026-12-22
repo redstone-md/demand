@@ -1,4 +1,4 @@
-import { Check, FileWarning, RefreshCw, RotateCcw, Save, TriangleAlert } from "lucide-react";
+import { Check, FileWarning, RefreshCw, RotateCcw, Save } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -11,15 +11,15 @@ export function EditorStates({ error, onRetry }: { error?: string; onRetry: () =
   const t = useTranslations("properties");
   if (error === undefined) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true" aria-label={t("loading")}>
-        <Skeleton className="h-9 w-full max-w-md" />
-        {[0, 1].map((card) => (
-          <div key={card} className="grid gap-4 rounded-2xl border bg-card p-6 @xl:grid-cols-2">
-            <Skeleton className="h-9 w-56 @xl:col-span-2" />
-            <Skeleton className="h-16" />
-            <Skeleton className="h-16" />
+      <div className="grid min-h-0 flex-1 content-start gap-4 @4xl:grid-cols-[13rem_minmax(0,1fr)]" aria-busy="true" aria-label={t("loading")}>
+        <Skeleton className="h-12 rounded-xl @4xl:h-80 @4xl:rounded-2xl" />
+        <div className="grid content-start gap-3.5">
+          <Skeleton className="h-64 rounded-2xl" />
+          <div className="grid gap-3.5 @4xl:grid-cols-2">
+            <Skeleton className="h-52 rounded-2xl" />
+            <Skeleton className="h-52 rounded-2xl" />
           </div>
-        ))}
+        </div>
       </div>
     );
   }
@@ -53,41 +53,40 @@ interface SaveBarProps {
   onReload: () => void;
 }
 
-/** Sticks to the bottom while there are unsaved changes; otherwise reports the last save. */
+/** Rises while there are unsaved changes; otherwise reports the last save. */
 export function SaveBar({ total, saved, restarting, error, invalid, onReset, onSave, onReload }: SaveBarProps) {
   const t = useTranslations("properties");
   if (total === 0) {
     if (!saved && !restarting) return null;
     return (
-      <p role="status" className="flex items-center gap-2 text-sm text-link">
+      <p role="status" className="flex shrink-0 items-center gap-2 text-sm text-link">
         {restarting ? <RefreshCw className="size-4 animate-spin motion-reduce:animate-none" /> : <Check className="size-4" />}
         {restarting ? t("restarting") : t("saved")}
       </p>
     );
   }
   return (
-    <div className="sticky bottom-4 z-20 flex flex-col gap-2 rounded-2xl border bg-popover/95 p-3 shadow-lg backdrop-blur @xl:flex-row @xl:items-center @xl:rounded-full @xl:py-2 @xl:pr-2 @xl:pl-5">
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-        <TriangleAlert className="size-4 shrink-0 text-chart-4" aria-hidden="true" />
-        <span role="status" className="font-medium">{t("unsaved", { count: total })}</span>
-        {invalid && <span className="truncate text-danger">{t("fixErrors")}</span>}
-      </div>
+    <div className="flex shrink-0 animate-in flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-primary/40 bg-popover/95 py-2 pr-2 pl-4 shadow-lg backdrop-blur duration-300 slide-in-from-bottom-4 fade-in motion-reduce:animate-none max-md:sticky max-md:bottom-[calc(var(--dock)+0.5rem)] max-md:z-20">
+      <span role="status" className="text-sm font-medium tabular-nums">
+        {t("unsaved", { count: total })}
+      </span>
+      {invalid && <span className="text-sm text-danger">{t("fixErrors")}</span>}
       {error && (
-        <div className="flex items-center gap-2 text-sm text-danger @xl:max-w-sm" role="alert">
+        <span className="flex min-w-0 flex-1 basis-64 items-center gap-2 text-sm text-danger" role="alert">
           <span className="line-clamp-2">{error}</span>
           <Button size="sm" variant="ghost" onClick={onReload}>
             {t("reload")}
           </Button>
-        </div>
+        </span>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="ghost" className="flex-1 @xl:flex-none" onClick={onReset}>
-          <RotateCcw /> {t("reset")}
+      <span className="ml-auto flex gap-2">
+        <Button size="sm" variant="ghost" onClick={onReset}>
+          <RotateCcw /> <span className="max-sm:sr-only">{t("reset")}</span>
         </Button>
-        <Button size="sm" className="flex-1 @xl:flex-none @xl:rounded-full" onClick={onSave}>
+        <Button size="sm" onClick={onSave}>
           <Save /> {t("save")}
         </Button>
-      </div>
+      </span>
     </div>
   );
 }
