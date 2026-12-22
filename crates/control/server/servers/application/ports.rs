@@ -38,7 +38,7 @@ impl ServerService {
     pub(super) async fn port_conflict(&self, server: &Server, machine_id: &str) -> Result<Option<PortConflict>> {
         let mut others = self.servers.on_machine(machine_id).await?;
         others.retain(|other| other.id != server.id);
-        let (taken, bridged) = (ports_of(&others), self.bridge_ports(machine_id).await?);
+        let (taken, bridged) = (ports_of(&others), self.bridge_ports(machine_id, Some(server)).await?);
         Ok(server.ports().into_iter().find_map(|(port, source)| {
             let bridge = !taken.contains(&port);
             (!bridge || bridged.contains(&port)).then_some(PortConflict { port, source, bridge })
@@ -50,7 +50,7 @@ impl ServerService {
     pub async fn taken_ports(&self, owner_id: &str, machines: &MachineService) -> Result<HashSet<u16>> {
         let mut taken = ports_of(&self.owned_by(owner_id).await?);
         for state in machines.owned_by(owner_id).await? {
-            taken.extend(self.bridge_ports(&state.machine.id).await?);
+            taken.extend(self.bridge_ports(&state.machine.id, None).await?);
         }
         Ok(taken)
     }

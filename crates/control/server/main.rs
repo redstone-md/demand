@@ -20,6 +20,7 @@ mod machines;
 mod mail;
 mod mcp;
 mod modules;
+mod moves;
 mod overview;
 mod packs;
 mod plugins;

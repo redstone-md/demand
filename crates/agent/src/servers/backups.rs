@@ -50,7 +50,7 @@ impl Supervisor {
     pub(super) fn launch(&self, id: &str) -> Result<Launch> {
         let backups = lock(&self.inner.backups);
         if backups.contains(id) {
-            bail!("a backup or restore of this server is running; start it when it ends");
+            bail!("a backup, restore or copy of this server is running; start it when it ends");
         }
         lock(&self.inner.launching).insert(id.to_owned());
         Ok(Launch { supervisor: self.clone(), id: id.to_owned() })
@@ -74,25 +74,31 @@ impl Supervisor {
         if matches!(request.op, Some(backup_request::Op::Check(_) | backup_request::Op::List(_))) {
             return Ok(false);
         }
-        self.data(&request.server_id)?;
-        let mut backups = lock(&self.inner.backups);
-        if backups.contains(&request.server_id) {
-            bail!("another backup or restore of this server is running");
-        }
-        if lock(&self.inner.launching).contains(&request.server_id) {
-            bail!("the server is starting");
-        }
-        if matches!(
-            self.phase(&request.server_id),
-            Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online | ServerPhase::Stopping)
-        ) {
-            bail!("stop the server first");
-        }
-        backups.insert(request.server_id.clone());
+        self.claim_server(&request.server_id)?;
         if matches!(request.op, Some(backup_request::Op::Restore(_))) {
             self.revive(&request.server_id);
         }
         Ok(true)
+    }
+
+    /// Marks a server at rest as busy with a backup, a restore or a copy.
+    pub(super) fn claim_server(&self, id: &str) -> Result<()> {
+        self.data(id)?;
+        let mut backups = lock(&self.inner.backups);
+        if backups.contains(id) || lock(&self.inner.reading).contains(id) {
+            bail!("another backup, restore or copy of this server is running");
+        }
+        if lock(&self.inner.launching).contains(id) {
+            bail!("the server is starting");
+        }
+        if matches!(
+            self.phase(id),
+            Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online | ServerPhase::Stopping)
+        ) {
+            bail!("stop the server first");
+        }
+        backups.insert(id.to_owned());
+        Ok(())
     }
 
     async fn run_worker(&self, request: BackupRequest) -> Result<()> {

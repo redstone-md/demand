@@ -1,6 +1,7 @@
 //! Bridges on SQLite, PostgreSQL and MySQL.
 
 mod entity;
+mod entrance;
 mod migration;
 
 use async_trait::async_trait;
@@ -23,6 +24,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(migration::AddLinks),
         Box::new(migration::AddCreateMachine),
         Box::new(migration::AddPlayerTexts),
+        Box::new(migration::AddEntrances),
     ]
 }
 
@@ -52,6 +54,8 @@ impl From<entity::Model> for Bridge {
             public_host: row.public_host,
             language: Lang::from_locale(&row.language),
             start_seconds: u32::try_from(row.start_seconds).unwrap_or_default(),
+            entrance: row.entrance,
+            wakes: row.wakes,
             updated_at: row.updated_at,
         }
     }
@@ -77,6 +81,8 @@ impl BridgeRepository for SqlBridges {
             public_host: Set(bridge.public_host.clone()),
             language: Set(bridge.language.code().into()),
             start_seconds: Set(i32::try_from(bridge.start_seconds).unwrap_or_default()),
+            entrance: Set(bridge.entrance),
+            wakes: Set(bridge.wakes),
             updated_at: Set(bridge.updated_at),
         };
         let columns = [
@@ -89,6 +95,8 @@ impl BridgeRepository for SqlBridges {
             entity::Column::CreateMachine,
             entity::Column::PublicHost,
             entity::Column::Language,
+            entity::Column::Entrance,
+            entity::Column::Wakes,
             entity::Column::UpdatedAt,
         ];
         let upsert = OnConflict::column(entity::Column::ServerId).update_columns(columns).to_owned();
@@ -123,15 +131,5 @@ impl BridgeRepository for SqlBridges {
     async fn all(&self) -> Result<Vec<Bridge>> {
         let rows = entity::Entity::find().all(&self.db).await.or_internal("cannot list bridges")?;
         Ok(rows.into_iter().map(Bridge::from).collect())
-    }
-
-    async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>> {
-        let row = entity::Entity::find()
-            .filter(entity::Column::MachineId.eq(machine_id))
-            .filter(entity::Column::Port.eq(i32::from(port)))
-            .one(&self.db)
-            .await
-            .or_internal("cannot check the bridge port")?;
-        Ok(row.map(|row| row.server_id))
     }
 }

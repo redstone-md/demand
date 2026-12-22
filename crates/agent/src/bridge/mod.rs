@@ -15,12 +15,14 @@ mod wake;
 
 use std::collections::{HashMap, HashSet};
 use std::io;
+use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use demand_protocol::v1::{BridgeGame, BridgeSet, BridgeSpec, BridgeState, BridgeTraffic, BridgeTransport};
+use futures_util::future::BoxFuture;
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio_rustls::TlsAcceptor;
@@ -36,6 +38,11 @@ pub use wake::Wake;
 const LEARN_AFTER: Duration = Duration::from_secs(5);
 /// A large modpack can stay too busy to answer for a while after it says it is done.
 const LEARN_TRIES: u32 = 12;
+/// How often a taken port is tried again.
+const BIND_AGAIN: Duration = Duration::from_secs(1);
+
+/// Finds the address of a server's container, for games whose ports the bridge holds itself.
+pub type Games = Arc<dyn Fn(String) -> BoxFuture<'static, io::Result<IpAddr>> + Send + Sync>;
 
 /// What every connection handler shares.
 #[derive(Clone)]
@@ -43,6 +50,7 @@ pub struct Context {
     pub hub: LinkHub,
     pub statuses: LearnedStatuses,
     pub wake: Wake,
+    pub games: Games,
 }
 
 impl Context {
@@ -95,9 +103,10 @@ impl Bridges {
         ca_pem: String,
         proxied: ProxiedPorts,
         statuses: Option<PathBuf>,
+        games: Games,
     ) -> (Self, mpsc::UnboundedReceiver<String>) {
         let (wake, wakes) = Wake::new();
-        let context = Context { hub: LinkHub::default(), statuses: LearnedStatuses::open(statuses), wake };
+        let context = Context { hub: LinkHub::default(), statuses: LearnedStatuses::open(statuses), wake, games };
         let bridges = Self {
             context,
             ca_pem,
@@ -114,7 +123,9 @@ impl Bridges {
         let routes: Vec<Route> = set.bridges.iter().map(Route::of).collect();
         self.context.hub.allow(allowed(&routes));
         let proxied = routes.iter().filter_map(|route| match route.upstream {
-            Upstream::Loopback { port, proxy_protocol: true } => Some(port),
+            Upstream::Loopback { port, proxy_protocol: true } | Upstream::Inside { port, proxy_protocol: true } => {
+                Some(port)
+            }
             _ => None,
         });
         self.proxied.set("bridges", proxied.collect());
@@ -142,12 +153,7 @@ impl Bridges {
             let was_running = match listeners.get(&spec.server_id) {
                 Some(open) => open.routes.send_replace(route.clone()).state == BridgeState::Running,
                 None => {
-                    match self.listen(spec, port, route.clone()) {
-                        Ok(listener) => {
-                            listeners.insert(spec.server_id.clone(), listener);
-                        }
-                        Err(error) => log(&format!("bridge: cannot listen on port {port}: {error}")),
-                    }
+                    listeners.insert(spec.server_id.clone(), self.listen(spec, port, route.clone()));
                     false
                 }
             };
@@ -168,24 +174,28 @@ impl Bridges {
         self.serving.load(Ordering::Relaxed).then(|| self.context.hub.traffic())
     }
 
-    fn listen(&self, spec: &BridgeSpec, port: u16, route: Route) -> io::Result<Listener> {
+    fn listen(&self, spec: &BridgeSpec, port: u16, route: Route) -> Listener {
         let transport = spec.transport();
         let wants_tcp =
             matches!(transport, BridgeTransport::Tcp | BridgeTransport::TcpUdp | BridgeTransport::Unspecified);
         let wants_udp = matches!(transport, BridgeTransport::Udp | BridgeTransport::TcpUdp);
-        // Both are bound before anything is spawned, so a port taken for one protocol leaves no task behind.
-        let tcp_listener = wants_tcp.then(|| bind_tcp(port)).transpose()?;
-        let udp_socket = wants_udp.then(|| bind_udp(port)).transpose()?;
         let (routes, receiver) = watch::channel(route);
         let mut tasks = Vec::new();
-        if let Some(listener) = tcp_listener {
-            tasks.push(tokio::spawn(tcp::serve(listener, receiver.clone(), self.context.clone())));
+        // Bound at once when the port is free, so it is open when this returns.
+        if wants_tcp {
+            let (bound, receiver, context) = (bind_tcp(port), receiver.clone(), self.context.clone());
+            tasks.push(tokio::spawn(
+                async move { tcp::serve(held(bound, port, bind_tcp).await, receiver, context).await },
+            ));
         }
-        if let Some(socket) = udp_socket {
-            tasks.push(tokio::spawn(udp::serve(socket, receiver, self.context.clone())));
+        if wants_udp {
+            let (bound, context) = (bind_udp(port), self.context.clone());
+            tasks.push(tokio::spawn(
+                async move { udp::serve(held(bound, port, bind_udp).await, receiver, context).await },
+            ));
         }
         log(&format!("bridge: server {} on port {port}", spec.server_id));
-        Ok(Listener { port, transport, routes, tasks })
+        Listener { port, transport, routes, tasks }
     }
 
     /// Opens, moves or closes the port game machines dial for links.
@@ -218,7 +228,7 @@ impl Bridges {
 async fn learn(route: Route, context: Context) {
     for _ in 0..LEARN_TRIES {
         tokio::time::sleep(LEARN_AFTER).await;
-        if let Ok(stream) = route.dial(&context.hub, None).await
+        if let Ok(stream) = route.dial(&context, None).await
             && context.statuses.learn(&route.server_id, stream).await.is_ok()
         {
             return;
@@ -235,6 +245,22 @@ fn allowed(routes: &[Route]) -> HashMap<String, HashSet<String>> {
         }
     }
     allowed
+}
+
+/// What `bind` gives once the port is free: a server that started before its bridge holds the port itself until
+/// it stops, and players reach it there meanwhile.
+async fn held<T>(mut bound: io::Result<T>, port: u16, bind: fn(u16) -> io::Result<T>) -> T {
+    let mut told = false;
+    loop {
+        match bound {
+            Ok(socket) => return socket,
+            Err(error) if !told => log(&format!("bridge: cannot listen on port {port} yet: {error}")),
+            Err(_) => {}
+        }
+        told = true;
+        tokio::time::sleep(BIND_AGAIN).await;
+        bound = bind(port);
+    }
 }
 
 fn bind_tcp(port: u16) -> io::Result<tokio::net::TcpListener> {

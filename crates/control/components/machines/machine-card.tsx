@@ -5,6 +5,7 @@ import Link from "volt-rs/link";
 
 import { formatBytes, formatMoment } from "@/components/machines/format";
 import { OsIcon } from "@/components/machines/os-icon";
+import { EntranceBadge } from "@/components/machines/entrance-badge";
 import { BridgeBadge } from "@/components/machines/bridge-badge";
 import { MachineStatus } from "@/components/machines/status-badge";
 import { RoomBar } from "@/components/room/room-bar";
@@ -37,6 +38,7 @@ export function MachineCard({ machine }: { machine: MachineView }) {
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             <MachineStatus online={machine.online} />
             <OwnerBadge owner={machine.owner} />
+            <EntranceBadge machine={machine} />
             <BridgeBadge count={machine.bridgeFor} traffic={machine.bridgeTraffic} />
           </div>
         </div>

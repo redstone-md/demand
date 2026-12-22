@@ -35,9 +35,15 @@ pub enum Moment {
     Sleeping {
         expected: u32,
     },
+    /// Asleep, and only its owner starts it.
+    Off,
     Starting {
         elapsed: u32,
         expected: u32,
+    },
+    /// Its world goes to another machine; `percent` of it is there.
+    Moving {
+        percent: u32,
     },
     /// Stopping, backing up or restoring; `queued` once a player's join waits for the end.
     Saving {
@@ -70,6 +76,7 @@ impl Notice {
                 }
                 line
             }
+            Moment::Off => vec![part(say("Offline", "Выключен"), "gray")],
             Moment::Starting { elapsed, expected } => {
                 let starting = part(say("Starting ", "Запуск "), "yellow");
                 if expected == 0 {
@@ -86,6 +93,13 @@ impl Notice {
                     part(format!(" {}", self.progress(elapsed, expected)), "gray")
                 });
                 line
+            }
+            Moment::Moving { percent } => {
+                let moving = part(say("Moving the world ", "Перевозим мир "), "yellow");
+                let full = BAR * percent.min(100) / 100;
+                let bar = |count: u32| "|".repeat(count as usize);
+                let done = part(format!(" {percent}%"), "gray");
+                vec![moving, part(bar(full), "green"), part(bar(BAR - full), "dark_gray"), done]
             }
             Moment::Saving { queued } => {
                 let next = if queued {
@@ -107,6 +121,11 @@ impl Notice {
                 "yellow",
                 say("Join again in a minute or two.", "Зайдите снова через минуту-другую."),
             ),
+            Moment::Off => (
+                say("The server is off.", "Сервер выключен."),
+                "gray",
+                say("Ask its owner to start it.", "Попросите владельца его запустить."),
+            ),
             Moment::Starting { elapsed, expected } if elapsed >= expected => (
                 say("Almost ready.", "Почти готово."),
                 "green",
@@ -114,6 +133,14 @@ impl Notice {
             ),
             Moment::Sleeping { expected } => self.wait(expected),
             Moment::Starting { elapsed, expected } => self.wait(expected - elapsed),
+            Moment::Moving { percent } => (
+                self.language.pick(format!("Moving the world: {percent}%."), format!("Перевозим мир: {percent}%.")),
+                "yellow",
+                say(
+                    "The server starts right after. Join again in a few minutes.",
+                    "Сервер запустится сразу после. Зайдите снова через несколько минут.",
+                ),
+            ),
             Moment::Saving { .. } => (
                 say("Saving the world.", "Сохраняем мир."),
                 "gold",
@@ -202,6 +229,9 @@ mod tests {
         assert_eq!(texts(Language::En, sleeping).0, "Sleeping \u{2014} join to start (~90 s)");
         assert_eq!(texts(Language::Ru, sleeping).0, "Спит \u{2014} зайдите, чтобы запустить (~90 с)");
         assert_eq!(texts(Language::Ru, sleeping).1, "Запуск: осталось около 90 с.\n\nЗайдите снова через 2 мин.");
+        let moving = Moment::Moving { percent: 40 };
+        assert_eq!(texts(Language::Ru, moving).0, "Перевозим мир |||||||||||||||||||| 40%");
+        assert!(texts(Language::En, moving).1.starts_with("Moving the world: 40%."));
         let saving = |queued| texts(Language::En, Moment::Saving { queued });
         assert_eq!(saving(false).0, "Saving the world \u{2014} join, it starts after");
         assert_eq!(saving(true).0, "Saving the world \u{2014} starts right after");

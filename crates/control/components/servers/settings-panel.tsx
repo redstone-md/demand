@@ -9,6 +9,7 @@ import { ServerDomainField } from "@/components/domains/server-domain-field";
 import { FormSection } from "@/components/forms/form-section";
 import { ServerPack } from "@/components/packs/server-pack";
 import { BridgeSettingsForm } from "@/components/servers/bridge-form";
+import { EntranceSection } from "@/components/servers/entrance-section";
 import { DeleteServerForm } from "@/components/servers/delete-server-form";
 import { GeneralSettingsForm, generalGroups } from "@/components/servers/server-form";
 
@@ -60,7 +61,12 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
             </Pane>
           )}
           <Pane open={open === "bridge"}>
-            <BridgeSettingsForm server={server} panel={data.bridge} machines={data.machines} ports={data.ports} />
+            {data.bridge.entrance && <EntranceSection server={server} offer={data.bridge.entrance} />}
+            {!data.bridge.entrance?.used && (
+              <div className={data.bridge.entrance ? "mt-6 border-t pt-6" : undefined}>
+                <BridgeSettingsForm server={server} panel={data.bridge} machines={data.machines} ports={data.ports} />
+              </div>
+            )}
           </Pane>
           {removable && (
             <Pane open={open === "danger"}>

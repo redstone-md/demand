@@ -5,17 +5,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use demand_protocol::v1::{
-    AgentMessage, ControlMessage, EnrolRequest, EnrolResponse, Facts, Runtime, Welcome, agent_message, control_message,
-    gateway_server,
+    AgentMessage, ControlMessage, EnrolRequest, EnrolResponse, Facts, Runtime, TransferFrame, Welcome, agent_message,
+    control_message, gateway_server, transfer_frame,
 };
 use tokio::sync::mpsc;
-use tokio_stream::Stream;
 use tokio_stream::wrappers::ReceiverStream;
+use tokio_stream::{Stream, StreamExt};
 use tonic::{Request, Response, Status, Streaming};
 use voltrs::{StatusCode, log};
 
-use crate::machines::application::{Attached, HEARTBEAT_SECONDS, Heartbeat, MachineService, REMOVED};
-use crate::machines::domain::{BridgeTraffic, MachineFacts, MachineRuntime, ProcessUsage};
+use crate::machines::application::{Attached, HEARTBEAT_SECONDS, Heartbeat, MachineService, REMOVED, TransferSide};
+use crate::machines::domain::{BridgeTraffic, Machine, MachineFacts, MachineRuntime, ProcessUsage};
 
 /// How long a new connection may take to say Hello.
 const HELLO_WAIT: Duration = Duration::from_secs(10);
@@ -27,6 +27,7 @@ const REPORT_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_PROCESSES: usize = 8;
 const MAX_PROCESS_NAME: usize = 64;
 
+type Frames = Pin<Box<dyn Stream<Item = Result<TransferFrame, Status>> + Send>>;
 type Outbound = Pin<Box<dyn Stream<Item = Result<ControlMessage, Status>> + Send>>;
 
 pub struct Gateway {
@@ -52,16 +53,7 @@ impl gateway_server::Gateway for Gateway {
     type ConnectStream = Outbound;
 
     async fn connect(&self, request: Request<Streaming<AgentMessage>>) -> Result<Response<Outbound>, Status> {
-        let certificate = request
-            .peer_certs()
-            .and_then(|chain| chain.first().cloned())
-            .ok_or_else(|| Status::unauthenticated("connect with the machine certificate from enrolment"))?;
-        let machine = self
-            .service
-            .by_certificate(&certificate)
-            .await
-            .map_err(status)?
-            .ok_or_else(|| Status::permission_denied(REMOVED))?;
+        let machine = self.caller(&request).await?;
         let address = request.remote_addr().map(|address| address.ip().to_canonical());
         let mut inbound = request.into_inner();
         let hello = match tokio::time::timeout(HELLO_WAIT, inbound.message()).await {
@@ -85,6 +77,47 @@ impl gateway_server::Gateway for Gateway {
         self.service.ready(&machine.id);
         tokio::spawn(session(self.service.clone(), machine.id, attached, inbound, outbound));
         Ok(Response::new(Box::pin(ReceiverStream::new(receiver))))
+    }
+
+    type TransferStream = Frames;
+
+    async fn transfer(&self, request: Request<Streaming<TransferFrame>>) -> Result<Response<Frames>, Status> {
+        let machine = self.caller(&request).await?;
+        let mut frames = request.into_inner();
+        let transfer = match tokio::time::timeout(HELLO_WAIT, frames.message()).await {
+            Ok(Ok(Some(TransferFrame { body: Some(transfer_frame::Body::Hello(id)) }))) => id,
+            _ => return Err(Status::invalid_argument("the first frame must name the transfer")),
+        };
+        let side = self.service.join_transfer(&machine.id, &transfer);
+        let TransferSide { outbound, inbound, mut open } =
+            side.ok_or_else(|| Status::not_found("this transfer is over"))?;
+        tokio::spawn(async move {
+            let relay = async {
+                // Dropping the sender ends the other machine's stream, which tells it that this one is gone.
+                while let Ok(Some(frame)) = frames.message().await {
+                    if outbound.send(frame).await.is_err() {
+                        break;
+                    }
+                }
+            };
+            tokio::select! {
+                () = relay => {}
+                _ = open.changed() => {}
+            }
+        });
+        Ok(Response::new(Box::pin(ReceiverStream::new(inbound).map(Ok))))
+    }
+}
+
+impl Gateway {
+    /// The machine whose certificate the connection presented.
+    async fn caller<T>(&self, request: &Request<T>) -> Result<Machine, Status> {
+        let certificate = request
+            .peer_certs()
+            .and_then(|chain| chain.first().cloned())
+            .ok_or_else(|| Status::unauthenticated("connect with the machine certificate from enrolment"))?;
+        let machine = self.service.by_certificate(&certificate).await.map_err(status)?;
+        machine.ok_or_else(|| Status::permission_denied(REMOVED))
     }
 }
 
@@ -129,6 +162,12 @@ async fn session(
                 }
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::BackupUpdate(update)) })) => {
                     service.backup_answered(&id, update);
+                }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::CopyUpdate(update)) })) => {
+                    service.copy_answered(&id, update);
+                }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::SetAside(aside)) })) => {
+                    service.set_aside(&id, &aside);
                 }
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::ServerCrash(crash)) })) => {
                     service.crash_reported(&id, crash);
@@ -184,7 +223,9 @@ fn facts(facts: Facts, agent_version: String, watches_preemption: bool) -> Machi
         Runtime::Builtin => MachineRuntime::Builtin,
         Runtime::Unspecified => MachineRuntime::Unknown,
     };
+    let beside_panel = !facts.boot_id.is_empty() && demand_protocol::boot_id() == Some(facts.boot_id);
     MachineFacts {
+        beside_panel,
         hostname: facts.hostname,
         os: facts.os,
         distribution: facts.distribution,

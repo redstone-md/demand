@@ -19,6 +19,9 @@ impl Supervisor {
                     tokio::fs::remove_dir_all(&data).await?;
                 }
                 let _ = tokio::fs::remove_file(supervisor.marker(&id)?).await;
+                let (vault, server) = (supervisor.inner.vault.clone(), id.clone());
+                tokio::task::spawn_blocking(move || vault.forget(&server)).await??;
+                supervisor.inner.homes.forget(&id)?;
                 anyhow::Ok(())
             };
             match result.await {
@@ -41,7 +44,7 @@ impl Supervisor {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Arc, Mutex};
+    use std::sync::Arc;
 
     use demand_protocol::v1::{ServerPhase, ServerSpec, agent_message};
     use tokio::sync::mpsc;
@@ -54,23 +57,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("demand-removal-{}", std::process::id()));
         let (updates, mut receiver) = mpsc::unbounded_channel();
         let (console, _console) = mpsc::channel(1);
-        let inner = Inner {
-            runtime: None,
-            root: root.join("servers"),
-            cache: root.join("cache"),
-            statuses: Mutex::default(),
-            stops: Mutex::default(),
-            halted: Mutex::default(),
-            removed: Mutex::default(),
-            backups: Mutex::default(),
-            launching: Mutex::default(),
-            tokens: Mutex::default(),
-            output: Mutex::default(),
-            crashes: Mutex::default(),
-            updates,
-            console,
-            proxied: ProxiedPorts::default(),
-        };
+        let inner = Inner::new(None, &root, updates, console, ProxiedPorts::default());
         let supervisor = Supervisor { inner: Arc::new(inner) };
         supervisor.remove("s1".into());
         assert_eq!(next_phase(&mut receiver).await, ServerPhase::Removed);

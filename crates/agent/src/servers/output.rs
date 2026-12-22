@@ -21,10 +21,13 @@ struct Server {
     lines: VecDeque<String>,
     /// The end of the last chunk when it did not end a line.
     partial: String,
+    /// Lines printed since the agent runs; kept ones are the last of them.
+    printed: u64,
 }
 
 impl Server {
     fn keep(&mut self, lines: Vec<String>) -> Vec<String> {
+        self.printed += lines.len() as u64;
         for line in &lines {
             if self.lines.len() == KEPT {
                 self.lines.pop_front();
@@ -73,6 +76,18 @@ impl Output {
     pub fn last(&self, id: &str, count: usize) -> Vec<String> {
         let Some(server) = self.servers.get(id) else { return Vec::new() };
         server.lines.iter().skip(server.lines.len().saturating_sub(count)).cloned().collect()
+    }
+
+    /// How many lines the server printed so far, a mark for `said_since`.
+    pub fn mark(&self, id: &str) -> u64 {
+        self.servers.get(id).map_or(0, |server| server.printed)
+    }
+
+    /// Whether a line after `mark` has one of `texts` in it.
+    pub fn said_since(&self, id: &str, mark: u64, texts: &[&str]) -> bool {
+        let Some(server) = self.servers.get(id) else { return false };
+        let new = usize::try_from(server.printed.saturating_sub(mark)).unwrap_or(KEPT);
+        server.lines.iter().rev().take(new).any(|line| texts.iter().any(|text| line.contains(text)))
     }
 
     pub fn forget(&mut self, id: &str) {

@@ -1,5 +1,6 @@
 import { artRu } from "./art.ru";
 import { bridgeRu } from "./bridge.ru";
+import { entranceRu } from "./entrance.ru";
 import { joinRu } from "./join.ru";
 import { consoleRu } from "./console.ru";
 import { crashRu } from "./crash.ru";
@@ -135,9 +136,12 @@ export const serversRu: typeof serversEn = {
     noneYet: "Ещё не было",
   },
   onDemand: {
+    movingTo: "Перевозим мир на {machine}",
+    movingPercent: "Перевозим мир на {machine}: {percent}%",
     stage: {
       creating_machine: "Подготовка машины",
       restoring_backup: "Восстановление бэкапа",
+      moving_world: "Перевозим мир",
       installing: "Установка",
       starting: "Запуск",
       online: "В сети",
@@ -152,6 +156,7 @@ export const serversRu: typeof serversEn = {
   console: consoleRu,
   crash: crashRu,
   bridge: bridgeRu,
+  entrance: entranceRu,
   join: joinRu,
   players: playersRu,
   idle: {
@@ -202,7 +207,7 @@ export const serversRu: typeof serversEn = {
   sections: {
     domain: "Домен",
     pack: { title: "Сборка", text: "Сборка, из которой сделан сервер, и её версия." },
-    bridge: "Мост",
+    bridge: "Адрес",
     general: { title: "Основное", text: "Как называется сервер и в каком образе среды он работает." },
     resources: { title: "Ресурсы", text: "Память, которую сервер занимает на машине." },
     placement: { title: "Размещение", text: "При автоматическом размещении сервер остаётся там, где работал, а если места нет, переезжает вместе с бэкапом." },

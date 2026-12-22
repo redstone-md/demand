@@ -7,12 +7,25 @@ use voltrs::Result;
 
 use super::ServerService;
 use crate::machines::application::MachineService;
-use crate::servers::domain::{BridgeDirectory, PublicAddress, Server};
+use crate::servers::domain::{BridgeDirectory, HomeBook, PublicAddress, Server};
 
 impl ServerService {
     /// Lets bridges stand in front of servers; set once by the bridges module.
     pub fn set_bridges(&self, bridges: Arc<dyn BridgeDirectory>) {
         let _ = self.bridges.set(bridges);
+    }
+
+    /// Lets moves count the homes of servers; set once by the moves module.
+    pub fn set_home_book(&self, homes: Arc<dyn HomeBook>) {
+        let _ = self.homes.set(homes);
+    }
+
+    /// The epoch of the server's home; 0 without a home book, which agents take for any.
+    pub(super) async fn epoch(&self, server_id: &str) -> Result<u64> {
+        match self.homes.get() {
+            Some(homes) => homes.epoch(server_id).await,
+            None => Ok(0),
+        }
     }
 
     /// Where players connect: the bridge if the server has one, else the address its machine connects to
@@ -28,10 +41,16 @@ impl ServerService {
         Ok(Some(PublicAddress { host, port: server.port, bridged: false }))
     }
 
-    /// The ports bridges use on `machine_id`.
-    pub(super) async fn bridge_ports(&self, machine_id: &str) -> Result<Vec<u16>> {
+    /// The ports of the server that the entrance on its machine answers on.
+    pub(super) async fn fronted_ports(&self, server: &Server) -> Result<Vec<u32>> {
+        let Some(bridges) = self.bridges.get() else { return Ok(Vec::new()) };
+        Ok(bridges.fronted_ports(server).await?.into_iter().map(u32::from).collect())
+    }
+
+    /// The ports bridges hold on `machine_id`, without the ones `server` may share there.
+    pub(super) async fn bridge_ports(&self, machine_id: &str, server: Option<&Server>) -> Result<Vec<u16>> {
         match self.bridges.get() {
-            Some(bridges) => bridges.bridge_ports(machine_id).await,
+            Some(bridges) => bridges.bridge_ports(machine_id, server).await,
             None => Ok(Vec::new()),
         }
     }

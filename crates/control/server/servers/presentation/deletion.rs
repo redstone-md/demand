@@ -16,6 +16,7 @@ use crate::crashes::Crashes;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::RunPhase;
+use crate::moves::Moves;
 use crate::packs::Packs;
 use crate::room::Room;
 use crate::servers::Servers;
@@ -97,6 +98,9 @@ async fn delete(ctx: &Ctx, server: &Server) -> Result<()> {
     // The server is gone either way; a bridge left behind only keeps its port until the next change.
     if let Err(error) = ctx.state::<Bridges>().service.forget(&server.id, server.machine_id.as_deref()).await {
         voltrs::log::warn(&format!("server {}: bridge kept: {}", server.id, error.message()));
+    }
+    if let Err(error) = ctx.state::<Moves>().service.forget(&server.id).await {
+        voltrs::log::warn(&format!("server {}: copies kept: {}", server.id, error.message()));
     }
     if let Err(error) = ctx.state::<Art>().service.forget(ArtScope::Server, &server.id).await {
         voltrs::log::warn(&format!("server {}: pictures kept: {}", server.id, error.message()));

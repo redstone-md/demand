@@ -41,7 +41,7 @@ pub async fn serve(socket: UdpSocket, routes: watch::Receiver<Route>, context: C
         let route = routes.borrow().clone();
         if route.state != BridgeState::Running {
             // The first packet starts the server; the game's own retries get through once it runs.
-            if route.state == BridgeState::Sleeping {
+            if route.state == BridgeState::Sleeping && route.wakes {
                 context.wake.request(&route.server_id);
             }
             continue;
@@ -117,6 +117,12 @@ enum FlowUpstream {
 impl FlowUpstream {
     async fn open(route: &Route, context: &Context, peers: Peers) -> io::Result<Self> {
         let header = Peers::header(Some(peers), Transport::Datagram);
+        if let Some((game, proxy_protocol)) = route.local(&context.games).await? {
+            let here = if game.ip().is_loopback() { game.ip() } else { std::net::Ipv4Addr::UNSPECIFIED.into() };
+            let socket = UdpSocket::bind((here, 0)).await?;
+            socket.connect(game).await?;
+            return Ok(Self::Loopback { socket, header: if proxy_protocol { header } else { Vec::new() } });
+        }
         match &route.upstream {
             Upstream::Link { host_sha256 } => {
                 let opening = Opening {
@@ -126,12 +132,7 @@ impl FlowUpstream {
                 };
                 Ok(Self::Link(wire::datagrams(context.hub.open(host_sha256, &opening).await?)))
             }
-            Upstream::Loopback { port, proxy_protocol } => {
-                let socket = UdpSocket::bind(("127.0.0.1", 0)).await?;
-                socket.connect(("127.0.0.1", *port)).await?;
-                Ok(Self::Loopback { socket, header: if *proxy_protocol { header } else { Vec::new() } })
-            }
-            Upstream::Unknown => Err(io::Error::new(io::ErrorKind::NotConnected, "no upstream for this server")),
+            _ => Err(io::Error::new(io::ErrorKind::NotConnected, "no upstream for this server")),
         }
     }
 

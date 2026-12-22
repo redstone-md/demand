@@ -8,10 +8,10 @@ use demand_protocol::v1::{BridgeGame, BridgeSpec, BridgeState, bridge_spec};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-use super::link::LinkHub;
 use super::link::wire::Opening;
 use super::minecraft::{Language, Moment, Notice};
 use super::proxy::{self, Transport};
+use super::{Context, Games};
 
 /// A dial that takes longer than this is a game that is not there.
 const DIAL_TIMEOUT: Duration = Duration::from_secs(5);
@@ -28,6 +28,8 @@ impl<T: AsyncRead + AsyncWrite + Unpin + Send> Io for T {}
 pub enum Upstream {
     /// The game runs on this machine.
     Loopback { port: u16, proxy_protocol: bool },
+    /// The game runs on this machine, in a container that publishes nothing: the bridge has its ports.
+    Inside { port: u16, proxy_protocol: bool },
     /// Over the links of the game machine with this certificate.
     Link { host_sha256: String },
     /// Control knows no way yet, for example while the server has no machine.
@@ -54,6 +56,10 @@ pub struct Route {
     /// The server stops, or a backup or restore runs: a join starts it afterwards.
     pub saving: bool,
     pub start_queued: bool,
+    /// A knock starts the server.
+    pub wakes: bool,
+    /// How much of the world is at its new machine, while it moves there.
+    pub moving: Option<u32>,
 }
 
 /// The real player behind a connection: their address and the bridge address they reached.
@@ -77,6 +83,9 @@ impl Route {
     pub fn of(spec: &BridgeSpec) -> Self {
         let upstream = match &spec.upstream {
             Some(bridge_spec::Upstream::Loopback(loopback)) => match u16::try_from(loopback.port) {
+                Ok(port) if port > 0 && loopback.inside => {
+                    Upstream::Inside { port, proxy_protocol: loopback.proxy_protocol }
+                }
                 Ok(port) if port > 0 => Upstream::Loopback { port, proxy_protocol: loopback.proxy_protocol },
                 _ => Upstream::Unknown,
             },
@@ -100,6 +109,8 @@ impl Route {
             language: Language::of(&spec.language),
             saving: spec.saving,
             start_queued: spec.start_queued,
+            wakes: !spec.no_wake && !spec.server_id.contains(':'),
+            moving: spec.moving_percent.map(|percent| percent.min(100)),
         }
     }
 
@@ -112,8 +123,10 @@ impl Route {
             seconds => seconds,
         };
         let moment = match self.state {
+            BridgeState::Starting if let Some(percent) = self.moving => Moment::Moving { percent },
             BridgeState::Starting => Moment::Starting { elapsed, expected },
             _ if self.saving => Moment::Saving { queued: self.start_queued },
+            _ if !self.wakes => Moment::Off,
             _ => Moment::Sleeping { expected },
         };
         Notice { language: self.language, moment }
@@ -132,26 +145,40 @@ impl Route {
         u32::try_from(self.start_began.elapsed().as_secs()).unwrap_or(u32::MAX)
     }
 
-    /// Opens a TCP stream to the game for a player, or for the agent itself when `peers` is `None`.
-    pub async fn dial(&self, hub: &LinkHub, peers: Option<Peers>) -> io::Result<Box<dyn Io>> {
-        let header = Peers::header(peers, Transport::Stream);
-        match &self.upstream {
-            Upstream::Loopback { port, proxy_protocol } => {
-                let mut stream = tokio::time::timeout(DIAL_TIMEOUT, TcpStream::connect(("127.0.0.1", *port)))
-                    .await
-                    .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))??;
-                stream.set_nodelay(true)?;
-                if *proxy_protocol {
-                    stream.write_all(&header).await?;
-                }
-                Ok(Box::new(stream))
+    /// Where the game listens on this machine, and whether it reads a PROXY header; `None` when it is reached
+    /// some other way.
+    pub async fn local(&self, games: &Games) -> io::Result<Option<(SocketAddr, bool)>> {
+        Ok(match &self.upstream {
+            Upstream::Loopback { port, proxy_protocol } => Some((([127, 0, 0, 1], *port).into(), *proxy_protocol)),
+            Upstream::Inside { port, proxy_protocol } => {
+                let server_id = self.server_id.split(':').next().unwrap_or_default();
+                let address = games(server_id.to_owned()).await?;
+                Some((SocketAddr::new(address, *port), *proxy_protocol))
             }
+            Upstream::Link { .. } | Upstream::Unknown => None,
+        })
+    }
+
+    /// Opens a TCP stream to the game for a player, or for the agent itself when `peers` is `None`.
+    pub async fn dial(&self, context: &Context, peers: Option<Peers>) -> io::Result<Box<dyn Io>> {
+        let header = Peers::header(peers, Transport::Stream);
+        if let Some((address, proxy_protocol)) = self.local(&context.games).await? {
+            let mut stream = tokio::time::timeout(DIAL_TIMEOUT, TcpStream::connect(address))
+                .await
+                .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))??;
+            stream.set_nodelay(true)?;
+            if proxy_protocol {
+                stream.write_all(&header).await?;
+            }
+            return Ok(Box::new(stream));
+        }
+        match &self.upstream {
             Upstream::Link { host_sha256 } => {
                 let opening =
                     Opening { transport: Transport::Stream, server_id: self.server_id.clone(), proxy_header: header };
-                Ok(Box::new(hub.open(host_sha256, &opening).await?))
+                Ok(Box::new(context.hub.open(host_sha256, &opening).await?))
             }
-            Upstream::Unknown => Err(io::Error::new(io::ErrorKind::NotConnected, "no upstream for this server")),
+            _ => Err(io::Error::new(io::ErrorKind::NotConnected, "no upstream for this server")),
         }
     }
 }

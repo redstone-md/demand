@@ -4,6 +4,7 @@ pub mod backup;
 pub mod bridge;
 pub mod disks;
 pub mod preemption;
+pub mod transfer;
 
 /// Writes one line to the agent's log, standard error, which systemd keeps.
 pub fn log(message: &str) {

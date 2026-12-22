@@ -172,6 +172,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         has_backup_target,
         machine,
         activity: ondemand.activity(&server.id),
+        moving: crate::moves::presentation::moving(ctx, &server).await?,
         reclaimed_at: fleet.reclaimed_at(server.machine_id.as_deref()).await?,
     };
     let domain = domain_panel(ctx, &server).await;

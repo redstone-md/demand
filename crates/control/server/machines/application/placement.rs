@@ -19,7 +19,7 @@ impl MachineService {
             return Ok(true);
         }
         for machine in self.machines.list(owner_id).await? {
-            if machine.auto_placement && !self.is_cloud(&machine.id).await? {
+            if machine.auto_placement && machine.facts.hosts() && !self.is_cloud(&machine.id).await? {
                 return Ok(true);
             }
         }
@@ -32,16 +32,23 @@ impl MachineService {
             || self.placeable(owner_id).await?.iter().any(|state| state.machine.id != from))
     }
 
-    /// The owner's own machines that may take an automatic server now: offered, online, and not a cloud
-    /// machine, which Demand creates and deletes itself.
+    /// The owner's own machines that may take an automatic server now: offered, online, able to run servers,
+    /// and not a cloud machine, which Demand creates and deletes itself.
     pub async fn placeable(&self, owner_id: &str) -> Result<Vec<MachineState>> {
-        let mut placeable = Vec::new();
+        let mut placeable = self.offered(owner_id).await?;
+        placeable.retain(|state| state.machine.facts.hosts());
+        Ok(placeable)
+    }
+
+    /// As `placeable`, with the machines that cannot run servers.
+    pub async fn offered(&self, owner_id: &str) -> Result<Vec<MachineState>> {
+        let mut offered = Vec::new();
         for state in self.owned_by(owner_id).await? {
             if state.machine.auto_placement && state.live.is_some() && !self.is_cloud(&state.machine.id).await? {
-                placeable.push(state);
+                offered.push(state);
             }
         }
-        Ok(placeable)
+        Ok(offered)
     }
 
     /// Offers the machine to automatic placement, or takes it back. Servers already placed there stay.

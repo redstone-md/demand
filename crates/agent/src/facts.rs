@@ -47,6 +47,7 @@ impl Probe {
             runtime: 0,
             distribution: System::distribution_id(),
             boot_time: System::boot_time().unwrap_or_default(),
+            boot_id: demand_protocol::boot_id().unwrap_or_default(),
         };
         facts.set_runtime(runtime());
         facts

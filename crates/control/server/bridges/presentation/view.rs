@@ -2,6 +2,7 @@
 
 use voltrs::prelude::*;
 
+use super::entrance::EntranceOffer;
 use super::join::java;
 use crate::bridges::Bridges;
 use crate::bridges::application::JoinStart;
@@ -44,6 +45,8 @@ impl From<Bridge> for BridgeView {
 pub struct BridgePanel {
     /// `None` while the server has no bridge, which is the default.
     pub bridge: Option<BridgeView>,
+    /// The server's lasting address, or the one it could have; `None` while there is no entrance.
+    pub entrance: Option<EntranceOffer>,
     /// Where players connect: the bridge, else the server's machine.
     pub address: Option<PublicAddress>,
     /// The port a bridge opens for game machines to dial.
@@ -71,6 +74,7 @@ impl BridgePanel {
         };
         Ok(Self {
             bridge,
+            entrance: EntranceOffer::of(ctx, server).await?,
             address,
             tunnel_port: service.tunnel_port(),
             max_links: MAX_LINKS,

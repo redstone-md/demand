@@ -11,7 +11,8 @@ const EVERYWHERE: Ipv4Addr = Ipv4Addr::UNSPECIFIED;
 /// The server's port and the game's other ones, each for TCP and UDP. Another one that is in use is left out with
 /// a warning: the game runs without its entry in a server list, but not without its own port.
 pub fn published(spec: &ServerSpec) -> HashMap<String, Option<Vec<PortBinding>>> {
-    let extra = spec.extra_ports.iter().filter(|port| **port != spec.port).filter(|port| {
+    let fronted = |port: &&u32| spec.fronted_ports.contains(port);
+    let extra = spec.extra_ports.iter().filter(|port| **port != spec.port && !fronted(port)).filter(|port| {
         let free = u16::try_from(**port).is_ok_and(is_free);
         if !free {
             demand_agent::log(&format!(
@@ -22,6 +23,7 @@ pub fn published(spec: &ServerSpec) -> HashMap<String, Option<Vec<PortBinding>>>
         free
     });
     std::iter::once(&spec.port)
+        .filter(|port| !fronted(port))
         .chain(extra)
         .flat_map(|port| ["tcp", "udp"].map(|protocol| (format!("{port}/{protocol}"), Some(vec![binding(*port)]))))
         .collect()

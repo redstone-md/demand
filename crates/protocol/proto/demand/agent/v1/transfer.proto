@@ -1,0 +1,200 @@
+syntax = "proto3";
+
+package demand.agent.v1;
+
+// Copies of a server's data on other machines of its owner: moving a server, and the spare copy it starts
+// from when its machine is gone. Needs FEATURE_COPIES.
+//
+// A machine holds a server's data in one of three places: live, where it runs; as a spare, an exact copy of
+// how the data was at one moment; or set aside, data that lost its home and waits for the owner's decision.
+// Control says which; `epoch` grows each time a server's home changes, so an old order is told from a new one.
+
+// One step on one machine. The agent answers with CopyUpdate messages carrying the same request id: progress
+// while it runs, then one result. Steps of one server never overlap with its start, backup or restore.
+message CopyCommand {
+  // Unique among the control plane's open requests.
+  uint64 request_id = 1;
+  string server_id = 2;
+  oneof op {
+    SendCopy send = 3;
+    ReceiveCopy receive = 4;
+    AdoptCopy adopt = 5;
+    RetireServer retire = 6;
+    DropCopy drop = 7;
+  }
+}
+
+// Reads the server's live data and sends it over Gateway.Transfer to the machine that receives it.
+message SendCopy {
+  string transfer_id = 1;
+  // Glob patterns, relative to the data directory, left out of the copy.
+  repeated string exclude = 2;
+  // Unless set, a server that runs is refused.
+  LiveCopy live = 3;
+}
+
+// How a running server is copied.
+enum LiveCopy {
+  // It must be stopped.
+  LIVE_COPY_UNSPECIFIED = 0;
+  // The files are read as they are; one that changes meanwhile is taken again, or as it is.
+  LIVE_COPY_FILES = 1;
+  // Minecraft Java: saving is paused with `save-off` and `save-all flush` while the files are read.
+  LIVE_COPY_MINECRAFT = 2;
+}
+
+// Receives a copy as the server's spare on this machine. What the machine already holds is reused, and a
+// transfer that broke off goes on where it was. The previous spare stays whole until the new one is complete.
+message ReceiveCopy {
+  string transfer_id = 1;
+}
+
+// Makes the spare, or the data set aside, the server's live data here.
+message AdoptCopy {
+  uint64 epoch = 1;
+  bool aside = 2;
+}
+
+// The server lives elsewhere now: its live data here becomes the spare, or is set aside.
+message RetireServer {
+  uint64 epoch = 1;
+  bool aside = 2;
+}
+
+// Deletes the spare, or the data set aside.
+message DropCopy {
+  bool aside = 1;
+}
+
+message CopyUpdate {
+  uint64 request_id = 1;
+  oneof body {
+    CopyProgress progress = 2;
+    // Why the step failed, for the user.
+    string error = 3;
+    CopyDone done = 4;
+  }
+}
+
+message CopyProgress {
+  uint64 bytes_done = 1;
+  // What has to be sent; 0 while the machines compare what they hold.
+  uint64 bytes_total = 2;
+}
+
+message CopyDone {
+  // The whole copy.
+  uint64 files = 1;
+  uint64 bytes = 2;
+  // The part that had to be sent.
+  uint64 sent_bytes = 3;
+}
+
+// Which servers live on this machine as control knows it, sent after Welcome and when it changes. A server the
+// set does not name is left alone. One that lives elsewhere now is stopped here and its data put away.
+message ServerHomes {
+  repeated ServerHome homes = 1;
+}
+
+message ServerHome {
+  string server_id = 1;
+  uint64 epoch = 2;
+  HomePlace place = 3;
+}
+
+enum HomePlace {
+  HOME_PLACE_UNSPECIFIED = 0;
+  // The server lives here.
+  HOME_PLACE_HERE = 1;
+  // It moved away with everything this machine held: the data here is a spare.
+  HOME_PLACE_SPARE = 2;
+  // It was started elsewhere without what this machine held last: the data here is set aside.
+  HOME_PLACE_ASIDE = 3;
+}
+
+// The agent set a server's data aside because the server lives elsewhere now. Sent when it happens and after
+// every Welcome while the data is there.
+message SetAside {
+  string server_id = 1;
+  uint64 bytes = 2;
+  // Unix seconds of the newest file.
+  int64 modified_at = 3;
+}
+
+// What travels between the two machines of a transfer. The gateway pairs the streams by their hello and passes
+// every later frame on unread.
+message TransferFrame {
+  oneof body {
+    // First on each stream, for the gateway: the transfer this stream belongs to.
+    string hello = 1;
+    // Receiver: ready; `holds` when it has files to compare with.
+    TransferBegin begin = 2;
+    // Sender: every file, folder and link, parents before what they hold.
+    TransferEntries entries = 3;
+    // Receiver: the files it needs, by their place in the list; an empty last one ends the transfer.
+    TransferWants wants = 4;
+    // Sender: the next bytes of the file being sent.
+    bytes chunk = 5;
+    // Sender: that file's end.
+    TransferFileEnd end = 6;
+    // Receiver: the copy is complete and checked.
+    bool finished = 7;
+    // Either side: why it gives up.
+    string abort = 8;
+  }
+}
+
+message TransferBegin {
+  bool holds = 1;
+}
+
+message TransferEntries {
+  repeated TransferEntry entries = 1;
+  bool last = 2;
+  // The egg's installer ran for this data; sent with the last ones.
+  bool installed = 3;
+}
+
+message TransferEntry {
+  // Relative to the data directory, with `/` between parts.
+  bytes path = 1;
+  TransferKind kind = 2;
+  uint32 mode = 3;
+  uint32 uid = 4;
+  uint32 gid = 5;
+  uint64 size = 6;
+  // Unix nanoseconds.
+  int64 modified_ns = 7;
+  // SHA-256; empty when the receiver holds nothing to compare with.
+  bytes sha256 = 8;
+  // Where a link points, passed on as it is and never followed.
+  bytes link = 9;
+}
+
+enum TransferKind {
+  TRANSFER_KIND_UNSPECIFIED = 0;
+  TRANSFER_KIND_FILE = 1;
+  TRANSFER_KIND_FOLDER = 2;
+  TRANSFER_KIND_LINK = 3;
+}
+
+message TransferWants {
+  repeated TransferWant files = 1;
+  bool last = 2;
+}
+
+message TransferWant {
+  uint32 index = 1;
+  // The bytes already there from a transfer that broke off.
+  uint64 offset = 2;
+}
+
+message TransferFileEnd {
+  uint32 index = 1;
+  // Of the whole file as it was read, not of the sent part.
+  bytes sha256 = 2;
+  uint64 size = 3;
+  int64 modified_ns = 4;
+  // The file vanished while the server ran; it is left out of the copy.
+  bool gone = 5;
+}

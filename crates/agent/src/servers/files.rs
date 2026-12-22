@@ -1,5 +1,6 @@
 //! The server's files on the host: who owns them, and paths the agent may touch as root.
 
+use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
@@ -13,8 +14,12 @@ pub async fn own(data: &Path) -> Result<()> {
 }
 
 fn chown_tree(path: &Path) -> std::io::Result<()> {
-    std::os::unix::fs::lchown(path, Some(CONTAINER_USER), Some(CONTAINER_USER))?;
-    if path.symlink_metadata()?.is_dir() {
+    let meta = path.symlink_metadata()?;
+    // Even a chown that changes nothing marks the file as changed, and a copy would read it all again.
+    if (meta.uid(), meta.gid()) != (CONTAINER_USER, CONTAINER_USER) {
+        std::os::unix::fs::lchown(path, Some(CONTAINER_USER), Some(CONTAINER_USER))?;
+    }
+    if meta.is_dir() {
         for entry in std::fs::read_dir(path)? {
             chown_tree(&entry?.path())?;
         }

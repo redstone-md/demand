@@ -85,6 +85,9 @@ impl BridgeService {
         {
             return Ok(Standing::Saving);
         }
+        if !bridge.wakes {
+            return Ok(Standing::Refused("its owner starts it by hand"));
+        }
         let spends = self.app()?.state::<Room>().service.needs_cloud(server, starter(true)).await?;
         Ok(match knock(spends, bridge.create_machine) {
             Knock::Refuse => Standing::Refused("it needs a cloud machine and its bridge may not create one"),

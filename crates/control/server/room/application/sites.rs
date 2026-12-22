@@ -7,6 +7,7 @@ use voltrs::Result;
 use super::live::LiveFleet;
 use crate::access::domain::Capability;
 use crate::machines::domain::{OwnMachine, best, usable_mb};
+use crate::moves::Moves;
 use crate::room::domain::{Limit, Member, Site, Target};
 use crate::servers::application::Home;
 use crate::servers::domain::Server;
@@ -32,9 +33,12 @@ impl LiveFleet {
             Home::Offline { .. } => Ok(vec![self.elsewhere(look, Target::Placed).await?]),
             Home::Full { machine_id, .. } => {
                 let mut sites = vec![self.current(look).await?];
-                // A server leaves its files only with a backup of them.
-                if self.has_backup_target(server).await? {
-                    let own = self.candidates(server, Some(&machine_id)).await?;
+                // A server takes its files along: straight to a machine that can receive them, or in a backup.
+                let moves = &self.app.state::<Moves>().service;
+                let backed_up = self.has_backup_target(server).await?;
+                if backed_up || moves.can_carry(&machine_id, None) {
+                    let mut own = self.candidates(server, Some(&machine_id)).await?;
+                    own.retain(|own| backed_up || moves.can_carry(&machine_id, Some(&own.machine_id)));
                     if best(&own, server.memory_mb).is_some() {
                         sites.push(self.elsewhere(look, Target::Placed).await?);
                     } else if self.may_buy(server).await? {

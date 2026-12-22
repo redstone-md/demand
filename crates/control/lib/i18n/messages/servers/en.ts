@@ -1,5 +1,6 @@
 import { artEn } from "./art.en";
 import { bridgeEn } from "./bridge.en";
+import { entranceEn } from "./entrance.en";
 import { joinEn } from "./join.en";
 import { consoleEn } from "./console.en";
 import { crashEn } from "./crash.en";
@@ -134,9 +135,12 @@ export const serversEn = {
     noneYet: "None yet",
   },
   onDemand: {
+    movingTo: "Moving the world to {machine}",
+    movingPercent: "Moving the world to {machine}: {percent}%",
     stage: {
       creating_machine: "Preparing the machine",
       restoring_backup: "Restoring the backup",
+      moving_world: "Moving the world",
       installing: "Installing",
       starting: "Starting",
       online: "Online",
@@ -151,6 +155,7 @@ export const serversEn = {
   console: consoleEn,
   crash: crashEn,
   bridge: bridgeEn,
+  entrance: entranceEn,
   join: joinEn,
   players: playersEn,
   idle: {
@@ -201,7 +206,7 @@ export const serversEn = {
   sections: {
     domain: "Domain",
     pack: { title: "Modpack", text: "The pack this server was made from, and its version." },
-    bridge: "Bridge",
+    bridge: "Address",
     general: { title: "General", text: "How the server is called and which runtime image runs it." },
     resources: { title: "Resources", text: "Memory reserved for the server on its machine." },
     placement: { title: "Placement", text: "Automatic keeps the server where it last ran and moves it, with its backup, when there is no room." },

@@ -31,6 +31,8 @@ impl ServerService {
         if spec.pack.is_some() && machines.lacks(machine_id, Feature::Packs) {
             return Err(Error::bad_request(NO_PACKS));
         }
+        spec.epoch = self.epoch(&server.id).await?;
+        spec.fronted_ports = self.fronted_ports(server).await?;
         let start = StartServer { spec: Some(spec) };
         machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
     }

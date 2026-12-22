@@ -45,12 +45,25 @@ pub struct MachineFacts {
     pub boot_time: i64,
     /// The agent can watch for a spot machine being taken back; false from an older one.
     pub watches_preemption: bool,
+    /// The panel runs on this machine too.
+    pub beside_panel: bool,
 }
 
 impl MachineFacts {
     /// Memory in MiB; 0 before the first connection.
     pub fn memory_mb(&self) -> u32 {
         u32::try_from(self.memory_bytes / (1024 * 1024)).unwrap_or(u32::MAX)
+    }
+
+    /// Whether servers can run there: they are containers, and the agent starts those through Docker only.
+    pub fn hosts(&self) -> bool {
+        self.runtime == MachineRuntime::Docker
+    }
+
+    /// Whether a game in `image` runs on this processor. Java games run on any; the others download programs
+    /// built for x86, whatever their image was built for.
+    pub fn runs(&self, image: &str) -> bool {
+        matches!(self.arch.as_str(), "" | "x86_64") || image.contains("java")
     }
 }
 

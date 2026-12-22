@@ -2023,6 +2023,7 @@ dependencies = [
  "demand-backup-core",
  "demand-protocol",
  "futures-util",
+ "globset",
  "hex",
  "hyper-rustls",
  "hyper-util",

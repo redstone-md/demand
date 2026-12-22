@@ -5,6 +5,7 @@ mod authority;
 mod backing;
 mod backups;
 mod console;
+mod copies;
 mod crashes;
 mod enrolment;
 mod history;
@@ -15,6 +16,7 @@ mod preemption;
 mod reports;
 mod requests;
 mod stops;
+mod transfers;
 
 use std::sync::{Arc, OnceLock, RwLock, Weak};
 
@@ -25,6 +27,8 @@ use voltrs::{Error, Result};
 pub use authority::{Authority, sha256_hex};
 use backups::BackupStreams;
 pub use console::ConsoleSlice;
+pub use copies::CopyStream;
+use copies::CopyStreams;
 pub use crashes::CrashObserver;
 pub use history::{History, HistoryRange};
 pub use live::{Attached, Heartbeat, Live, LiveStatus, OnlineServer, Outbound};
@@ -32,6 +36,8 @@ pub use observer::AgentObserver;
 pub use preemption::PreemptionObserver;
 use requests::Requests;
 pub use stops::{Hold, StopObserver};
+pub use transfers::TransferSide;
+use transfers::Transfers;
 
 use crate::access::domain::{Actor, Capability};
 use crate::app::now;
@@ -73,6 +79,8 @@ pub struct MachineService {
     live: Live,
     requests: Requests,
     backups: BackupStreams,
+    copies: CopyStreams,
+    transfers: Transfers,
     history: History,
     gateway_url: String,
     /// Set once by the clouds module; without it every machine is one Demand cannot power.
@@ -80,7 +88,7 @@ pub struct MachineService {
     provisioner: OnceLock<Arc<dyn Provisioner>>,
     stop_observers: RwLock<Vec<Arc<dyn StopObserver>>>,
     crash_observer: OnceLock<Arc<dyn CrashObserver>>,
-    agent_observer: OnceLock<Arc<dyn AgentObserver>>,
+    agent_observers: RwLock<Vec<Arc<dyn AgentObserver>>>,
     preemption_observer: OnceLock<Arc<dyn PreemptionObserver>>,
     /// Machines kept awake, with how many holds each; see `hold`.
     holds: std::sync::Mutex<std::collections::HashMap<String, usize>>,
@@ -110,10 +118,12 @@ impl MachineService {
             provisioner: OnceLock::new(),
             stop_observers: RwLock::default(),
             crash_observer: OnceLock::new(),
-            agent_observer: OnceLock::new(),
+            agent_observers: RwLock::default(),
             preemption_observer: OnceLock::new(),
             holds: Default::default(),
             backups: BackupStreams::default(),
+            copies: CopyStreams::default(),
+            transfers: Transfers::default(),
             me: me.clone(),
         })
     }
@@ -249,9 +259,10 @@ impl MachineService {
         if self.live.detach(id, serial) {
             self.requests.abandon(id);
             self.backups.abandon(id);
+            self.copies.abandon(id);
             self.machines.seen(id, None, now()).await?;
             self.history.flush(id).await?;
-            if let Some(observer) = self.agent_observer.get() {
+            for observer in self.agent_observers().iter() {
                 observer.session_ended(id);
             }
         }

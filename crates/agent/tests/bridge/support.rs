@@ -32,6 +32,11 @@ pub fn free_port() -> u16 {
     }
 }
 
+/// Stands in for Docker: every server's container is this machine itself.
+pub fn no_containers() -> demand_agent::bridge::Games {
+    std::sync::Arc::new(|_| Box::pin(async { Ok(std::net::Ipv4Addr::LOCALHOST.into()) }))
+}
+
 /// A TCP echo server on a free local port, standing in for the game.
 pub async fn echo_game() -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -150,7 +155,7 @@ impl Pair {
             tunnel_certificate_pem: bridge_pem,
             tunnel_key_pem: bridge_key,
         };
-        let (bridges, _wakes) = Bridges::new(pki.ca_pem.clone(), ProxiedPorts::default(), None);
+        let (bridges, _wakes) = Bridges::new(pki.ca_pem.clone(), ProxiedPorts::default(), None, no_containers());
         bridges.apply(bridge_set.clone()).await;
         let credentials = Credentials { ca_pem: pki.ca_pem.clone(), certificate_pem: host_pem, key_pem: host_key };
         let links_kept = Links::new(credentials, ProxiedPorts::default());

@@ -1,5 +1,5 @@
 import { removeMachine, type PageProps } from "@volt/api";
-import { ArrowLeft, Bot, ChartLine, Clock, Cloud, Cpu, HardDrive, Info, ListTree, MemoryStick, PlugZap, Shuffle, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Bot, ChartLine, Clock, Cloud, Cpu, DoorOpen, HardDrive, Info, ListTree, MemoryStick, PlugZap, Shuffle, Trash2, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 import Link from "volt-rs/link";
@@ -13,12 +13,14 @@ import { InstanceBadge } from "@/components/clouds/instance-badge";
 import { InstanceDetails } from "@/components/clouds/instance-details";
 import { ReclaimedNotice } from "@/components/clouds/reclaimed-notice";
 import { FormSection } from "@/components/forms/form-section";
+import { EntranceForm } from "@/components/machines/entrance-form";
 import { formatBytes, formatDuration, formatMoment, formatShare } from "@/components/machines/format";
 import { HistorySection } from "@/components/machines/history-section";
 import { MetricTile } from "@/components/machines/metric-tile";
 import { OsIcon } from "@/components/machines/os-icon";
 import { PlacementForm } from "@/components/machines/placement-form";
 import { ProcessList } from "@/components/machines/process-list";
+import { EntranceBadge } from "@/components/machines/entrance-badge";
 import { BridgeBadge } from "@/components/machines/bridge-badge";
 import { MachineStatus } from "@/components/machines/status-badge";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
@@ -55,6 +57,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
     { id: "load", label: t("load"), icon: ChartLine },
     { id: "processes", label: t("processes"), icon: ListTree },
     { id: "system", label: t("system"), icon: Info },
+    ...(machine.entrance ? [{ id: "entrance", label: machines("entrance.title"), icon: DoorOpen }] : []),
     data.cloud ? { id: "cloud", label: clouds("tile.title"), icon: Cloud } : { id: "placement", label: machines("placement.title"), icon: Shuffle },
     { id: "danger", label: t("dangerTitle"), icon: TriangleAlert, danger: true },
   ];
@@ -66,6 +69,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="truncate text-2xl font-semibold tracking-tight">{machine.name}</h1>
             <MachineStatus online={machine.online} />
+            <EntranceBadge machine={machine} />
             <BridgeBadge count={machine.bridgeFor} traffic={machine.bridgeTraffic} />
           </div>
           <p className="truncate text-sm text-muted-foreground">
@@ -179,6 +183,13 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
               <Pane bare open={open === "placement"}>
                 <div className="rounded-2xl border bg-card p-5 @xl:p-6">
                   <PlacementForm machine={machine} />
+                </div>
+              </Pane>
+            )}
+            {machine.entrance && (
+              <Pane bare open={open === "entrance"}>
+                <div className="rounded-2xl border bg-card p-5 @xl:p-6">
+                  <EntranceForm machine={machine} entrance={machine.entrance} />
                 </div>
               </Pane>
             )}

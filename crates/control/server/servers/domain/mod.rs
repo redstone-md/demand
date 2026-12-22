@@ -1,10 +1,12 @@
 //! Servers: game worlds created from an egg, with the owner's choices for its image, memory and variables.
 
 mod address;
+mod home;
 mod idle;
 mod ports;
 
 pub use address::{BridgeDirectory, PublicAddress};
+pub use home::HomeBook;
 pub use idle::IdlePolicy;
 pub use ports::{MIN_PORT, PortSource, free_port, suggest as suggest_ports};
 

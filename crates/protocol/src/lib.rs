@@ -44,6 +44,17 @@ pub fn container_memory_mb(memory_mb: u32) -> u32 {
     memory_mb.saturating_add(headroom)
 }
 
+/// What an agent reports when a copy between two machines broke off with the connection, so control knows that
+/// trying again goes on where it was.
+pub const TRANSFER_LOST: &str = "the connection between the machines was lost";
+
+/// The kernel's random id of its current boot, the same in every container of a machine: two programs that read
+/// the same one run on the same machine.
+pub fn boot_id() -> Option<String> {
+    let id = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").ok()?;
+    Some(id.trim().to_owned()).filter(|id| !id.is_empty())
+}
+
 #[cfg(test)]
 mod tests {
     use super::container_memory_mb;

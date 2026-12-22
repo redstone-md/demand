@@ -1,174 +1,19 @@
 //! The release and wake flows over recorded fake steps: what runs, in which order, and what is kept.
 
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+mod fake;
 
-use async_trait::async_trait;
+use std::sync::Arc;
+
 use tokio::sync::Notify;
-use voltrs::{Error, Result};
+
+use fake::{Fake, server};
 
 use super::interruption::save;
 use super::journal::Journal;
-use super::release::{ReleaseSteps, release};
-use super::wake::{Follow, Placed, WakeSteps, wake};
+use super::release::release;
+use super::wake::wake;
 use crate::lifecycle::domain::Stage;
-use crate::machines::domain::RunPhase;
 use crate::servers::application::WakeClaims;
-use crate::servers::domain::{Server, ServerState};
-
-type Calls = Arc<Mutex<Vec<&'static str>>>;
-
-#[derive(Default)]
-struct Fake {
-    calls: Calls,
-    cloud: bool,
-    /// Another server uses the same cloud machine.
-    shared: bool,
-    /// The agent never reports the start.
-    silent: bool,
-    backup_fails: bool,
-    /// The server leaves the machine `home`.
-    moves: bool,
-    no_backup: bool,
-    /// Holds `place` until notified, so a second wake can try meanwhile.
-    gate: Option<Arc<Notify>>,
-}
-
-/// A machine hold that writes down when it ends.
-struct Guard(Calls);
-
-impl Drop for Guard {
-    fn drop(&mut self) {
-        self.0.lock().unwrap().push("unhold");
-    }
-}
-
-impl Fake {
-    fn guard(&self) -> Guard {
-        self.call("hold");
-        Guard(self.calls.clone())
-    }
-
-    fn call(&self, name: &'static str) {
-        self.calls.lock().unwrap().push(name);
-    }
-
-    fn calls(&self) -> Vec<&'static str> {
-        self.calls.lock().unwrap().clone()
-    }
-}
-
-#[async_trait]
-impl ReleaseSteps for Fake {
-    type Guard = ();
-    fn hold(&self, _: &str) {}
-    async fn stop(&self, _: &Server, _: &str) -> Result<()> {
-        self.call("stop");
-        Ok(())
-    }
-    async fn backup(&self, _: &Server, _: &str, _: ()) -> Result<()> {
-        self.call("backup");
-        if self.backup_fails { Err(Error::bad_request("Google Drive answered 429: rate limited")) } else { Ok(()) }
-    }
-    async fn may_delete(&self, _: &Server, _: &str) -> Result<bool> {
-        Ok(self.cloud && !self.shared)
-    }
-    async fn still_stopped(&self, _: &Server, _: &str) -> Result<bool> {
-        Ok(true)
-    }
-    async fn delete_machine(&self, _: &Server, _: &str) -> Result<()> {
-        self.call("delete_machine");
-        Ok(())
-    }
-    async fn free_slot(&self, _: &Server, _: &str) -> Result<()> {
-        self.call("free_slot");
-        Ok(())
-    }
-    async fn unassign(&self, _: &Server, _: &str) -> Result<()> {
-        self.call("unassign");
-        Ok(())
-    }
-    fn note(&self, _: &Server, _: &str, _: Stage, _: &str) {}
-}
-
-#[async_trait]
-impl WakeSteps for Fake {
-    type Guard = Guard;
-    fn hold(&self, _: &str) -> Guard {
-        self.guard()
-    }
-    async fn place(&self, _: &Server, _: &(dyn Fn(Stage) + Send + Sync)) -> Result<Placed> {
-        self.call("place");
-        if let Some(gate) = &self.gate {
-            gate.notified().await;
-        }
-        let from = self.moves.then(|| "home".to_owned());
-        Ok(Placed { machine_id: "new-vm".into(), created: true, reused: false, restore: true, from })
-    }
-    async fn wait_ready(&self, _: &str) -> Result<()> {
-        self.call("wait_ready");
-        Ok(())
-    }
-    async fn has_backup(&self, _: &Server) -> Result<bool> {
-        Ok(!self.no_backup)
-    }
-    async fn restore(&self, server: &Server, _: Guard) -> Result<()> {
-        assert_eq!(server.machine_id.as_deref(), Some("new-vm"), "the restore goes to the new machine");
-        self.call("restore");
-        Ok(())
-    }
-    async fn restored(&self, _: &Server) -> Result<()> {
-        self.call("restored");
-        Ok(())
-    }
-    async fn leave(&self, _: &Server, machine_id: &str) {
-        assert_eq!(machine_id, "home");
-        self.call("leave");
-    }
-    async fn undo(&self, _: &Server, placed: &Placed) -> Result<()> {
-        self.call(if placed.from.is_some() { "return_home" } else { "undo" });
-        Ok(())
-    }
-    fn rest(&self, _: &str) {
-        self.call("rest");
-    }
-    async fn start(&self, _: &Server) -> Result<()> {
-        self.call("start");
-        Ok(())
-    }
-    fn phase(&self, _: &Server) -> Option<RunPhase> {
-        (!self.silent && self.calls().contains(&"start")).then_some(RunPhase::Online)
-    }
-    fn follow(&self) -> Follow {
-        Follow { every: Duration::from_millis(1), limit: Duration::from_secs(5), silence: Duration::from_millis(50) }
-    }
-    fn note(&self, _: &Server, _: Stage, _: &str) {}
-}
-
-fn server(machine_id: Option<&str>) -> Server {
-    Server {
-        id: "s1".into(),
-        owner_id: "u1".into(),
-        name: "Survival".into(),
-        egg_id: "paper".into(),
-        egg_name: "Paper".into(),
-        image: "java".into(),
-        memory_mb: 2048,
-        machine_id: machine_id.map(str::to_owned),
-        auto_placed: true,
-        auto_spot: false,
-        port: 25565,
-        idle_after: 10,
-        idle_policy: None,
-        restore_pending: false,
-        eula_accepted: false,
-        auto_restart: false,
-        variables: Vec::new(),
-        state: ServerState::Archived,
-        created_at: 0,
-        updated_at: 0,
-    }
-}
 
 #[tokio::test]
 async fn a_failed_backup_keeps_the_machine_and_says_why() {
@@ -265,4 +110,25 @@ async fn a_move_without_a_backup_goes_back_home_instead_of_starting_empty() {
     wake(&fake, &Journal::default(), claim, &server(Some("home"))).await.unwrap_err();
     assert_eq!(fake.calls().last(), Some(&"return_home"));
     assert!(!fake.calls().contains(&"start"));
+}
+
+async fn carried(fake: Fake) -> Vec<&'static str> {
+    let fake = Fake { moves: true, carries: true, no_backup: true, ..fake };
+    let claim = WakeClaims::default().take("s1").unwrap();
+    let _ = wake(&fake, &Journal::default(), claim, &server(Some("home"))).await;
+    fake.calls().into_iter().filter(|call| !call.contains("hold")).collect()
+}
+
+#[tokio::test]
+async fn a_carried_server_leaves_its_old_machine_only_once_it_runs() {
+    let order = carried(Fake::default()).await;
+    assert_eq!(order, ["place", "wait_ready", "carry", "restored", "start", "leave"]);
+}
+
+#[tokio::test]
+async fn a_carried_server_that_cannot_arrive_or_start_goes_back_home() {
+    let order = carried(Fake { carry_fails: true, ..Fake::default() }).await;
+    assert_eq!(order, ["place", "wait_ready", "carry", "return_home"]);
+    let order = carried(Fake { crashes: true, ..Fake::default() }).await;
+    assert_eq!(order, ["place", "wait_ready", "carry", "restored", "start", "return_home"]);
 }

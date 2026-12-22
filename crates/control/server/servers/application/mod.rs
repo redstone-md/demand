@@ -42,7 +42,8 @@ use crate::app::now;
 use crate::auth::domain::User;
 use crate::machines::application::MachineService;
 use crate::servers::domain::{
-    BridgeDirectory, PackDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState, SettingsPart,
+    BridgeDirectory, HomeBook, PackDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState,
+    SettingsPart,
     suggest_ports,
 };
 
@@ -55,6 +56,7 @@ pub struct ServerService {
     bridges: OnceLock<Arc<dyn BridgeDirectory>>,
     player_queues: PlayerQueues,
     packs: OnceLock<Arc<dyn PackDirectory>>,
+    homes: OnceLock<Arc<dyn HomeBook>>,
 }
 
 impl ServerService {
@@ -64,6 +66,7 @@ impl ServerService {
             wakes: WakeClaims::default(),
             bridges: OnceLock::new(),
             packs: OnceLock::new(),
+            homes: OnceLock::new(),
             player_queues: PlayerQueues::default(),
         }
     }

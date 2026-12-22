@@ -17,6 +17,7 @@ message BridgeSet {
 // One server reachable through this machine. The bridge listens only on `listen_port`, and only forwards
 // to this server's upstream: it never relays to an address a player names.
 message BridgeSpec {
+  // For another port of the game: the server's id, a colon and that port. Such a port never starts the server.
   string server_id = 1;
   uint32 listen_port = 2;
   BridgeTransport transport = 3;
@@ -46,6 +47,11 @@ message BridgeSpec {
   bool saving = 14;
   // A player already asked for that start.
   bool start_queued = 15;
+  // While starting: the world is on its way to another machine, and how much of it is there, 0 to 100.
+  optional uint32 moving_percent = 40;
+  // A connection does not start the server: its owner wants to start it by hand. An older agent still tells
+  // players to join; control ignores the knock.
+  bool no_wake = 41;
 }
 
 enum BridgeTransport {
@@ -90,6 +96,9 @@ message LoopbackUpstream {
   uint32 port = 1;
   // Write a PROXY protocol v2 header to the game before the player's data.
   bool proxy_protocol = 2;
+  // The machine does not publish `port`, since the bridge itself listens on it: the bridge dials the
+  // server's container. Needs FEATURE_FRONT_DOOR.
+  bool inside = 3;
 }
 
 // Every server on this machine that players reach through a bridge on another machine; each message

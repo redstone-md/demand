@@ -1,4 +1,4 @@
-import type { Activity, BridgePanel, CrashPanel, OnDemandPanel, RoomPanel, ServerView } from "@volt/api";
+import type { Activity, BridgePanel, CrashPanel, MovingWorld, OnDemandPanel, RoomPanel, ServerView } from "@volt/api";
 import { Check, CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -22,9 +22,10 @@ function clock(ms: number): string {
 }
 
 /** The stages of a wake or release under way, with the time each one takes. */
-function Stages({ activity }: { activity: Activity }) {
-  const t = useTranslations("servers.onDemand.stage");
+function Stages({ activity, moving }: { activity: Activity; moving?: MovingWorld | null }) {
+  const t = useTranslations("servers.onDemand");
   const now = useNow(1_000);
+  const move = ({ machine, percent }: MovingWorld) => (percent == null ? t("movingTo", { machine }) : t("movingPercent", { machine, percent }));
   return (
     <ol className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
       {activity.stages.map((stage) => {
@@ -36,7 +37,7 @@ function Stages({ activity }: { activity: Activity }) {
             ) : (
               <CubeSpinner className="text-link" />
             )}
-            <span className="font-medium">{t(stage.stage)}</span>
+            <span className="font-medium">{!stage.endedAt && moving && stage.stage === "moving_world" ? move(moving) : t(`stage.${stage.stage}`)}</span>
             {end !== null && <span className="text-muted-foreground tabular-nums">{clock(end - stage.startedAt)}</span>}
           </li>
         );
@@ -107,7 +108,7 @@ export function OverviewNotice({ server, panel, bridge, crashes, machine, room }
       )}
     >
       {running ? (
-        <Stages activity={running} />
+        <Stages activity={running} moving={panel.moving} />
       ) : crash ? (
         <>
           <CircleAlert className={cn("size-4 shrink-0 @max-xl:hidden", crash === "failed" ? "self-start text-danger" : "text-muted-foreground")} aria-hidden="true" />

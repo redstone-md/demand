@@ -19,6 +19,7 @@ anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
 demand-backup-core = { path = "../backup-core" }
 demand-protocol = { path = "../protocol" }
+globset = { version = "0.4", default-features = false }
 hex = "0.4"
 hyper-rustls = { version = "0.27", default-features = false, features = ["http2", "ring", "tls12"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "http2", "tokio"] }

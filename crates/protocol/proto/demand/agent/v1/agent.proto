@@ -5,6 +5,7 @@ package demand.agent.v1;
 import "demand/agent/v1/backup.proto";
 import "demand/agent/v1/bridge.proto";
 import "demand/agent/v1/content.proto";
+import "demand/agent/v1/transfer.proto";
 
 // The control plane's side of agent connections. The agent always dials out.
 service Gateway {
@@ -13,6 +14,10 @@ service Gateway {
   rpc Enrol(EnrolRequest) returns (EnrolResponse);
   // The machine's long-lived session. Requires the client certificate issued by Enrol.
   rpc Connect(stream AgentMessage) returns (stream ControlMessage);
+  // One side of a copy between two machines, relayed by the gateway: machines behind NAT cannot dial each
+  // other, but both reach it. Requires the client certificate, and only the two machines control named for the
+  // transfer are paired.
+  rpc Transfer(stream TransferFrame) returns (stream TransferFrame);
 }
 
 message EnrolRequest {
@@ -43,6 +48,8 @@ message AgentMessage {
     WakeRequest wake_request = 8;
     Preempted preempted = 20;
     ServerCrash server_crash = 9;
+    CopyUpdate copy_update = 40;
+    SetAside set_aside = 41;
   }
 }
 
@@ -74,6 +81,10 @@ enum Feature {
   FEATURE_FILE_TREES = 5;
   // Installs ServerSpec.pack.
   FEATURE_PACKS = 6;
+  // Answers CopyCommand and honours ServerHomes.
+  FEATURE_COPIES = 10;
+  // Can hold the ports of games on this machine itself: ServerSpec.fronted_ports, LoopbackUpstream.inside.
+  FEATURE_FRONT_DOOR = 11;
 }
 
 // What does not change while the agent runs.
@@ -90,6 +101,8 @@ message Facts {
   string distribution = 9;
   // Unix seconds.
   uint64 boot_time = 10;
+  // The kernel's id of this boot: the panel on the same machine reads the same one. Empty when unknown.
+  string boot_id = 40;
 }
 
 // The container runtime the agent picked at start.
@@ -135,6 +148,8 @@ message ControlMessage {
     BridgeSet bridge_set = 8;
     TunnelSet tunnel_set = 9;
     BackupToken backup_token = 10;
+    CopyCommand copy_command = 40;
+    ServerHomes server_homes = 41;
   }
 }
 
@@ -196,6 +211,11 @@ message ServerSpec {
   repeated uint32 extra_ports = 21;
   // The modpack the server runs; absent for none.
   Pack pack = 22;
+  // Grows each time the server's home changes. An agent that knows of a later home refuses the start.
+  uint64 epoch = 40;
+  // Ports among `port` and `extra_ports` that a bridge on this machine answers on: not published, since the
+  // bridge reaches the container itself. Needs FEATURE_FRONT_DOOR.
+  repeated uint32 fronted_ports = 41;
 }
 
 enum PlayerQuery {

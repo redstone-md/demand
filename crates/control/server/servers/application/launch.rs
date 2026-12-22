@@ -70,6 +70,8 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
         query_ports,
         extra_ports: server.extra_ports().into_iter().map(u32::from).collect(),
         pack: None,
+        epoch: 0,
+        fronted_ports: Vec::new(),
     }
 }
 

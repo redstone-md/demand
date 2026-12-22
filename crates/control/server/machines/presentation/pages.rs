@@ -3,17 +3,18 @@
 use voltrs::prelude::*;
 
 use super::view::{MachineView, TokenView};
-use crate::access::domain::Capability;
+use crate::access::domain::{Actor, Capability};
 use crate::access::presentation::owners::{OwnerChoice, OwnerNames, owner_choices};
 use crate::app::{now, page_query};
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
+use crate::bridges::presentation::entrance::EntranceView;
 use crate::clouds::Clouds;
 use crate::clouds::presentation::view::CloudMachineView;
 use crate::machines::Machines;
 use crate::machines::application::{HistoryRange, TOKEN_TTL_SECONDS};
-use crate::machines::domain::HistoryPoint;
+use crate::machines::domain::{HistoryPoint, Machine};
 use crate::room::presentation::machine::MachineRoom;
 
 #[model]
@@ -51,7 +52,9 @@ async fn list(ctx: Ctx) -> Result<MachinesPage> {
     let mut machines = Vec::new();
     for state in service.list(&actor).await? {
         let owner = names.of(&ctx, &actor, &state.machine.owner_id).await?;
+        let entrance = entrance(&ctx, &actor, &state.machine).await?;
         let mut machine = MachineView::from(state);
+        machine.entrance = entrance;
         machine.bridge_for = bridge_count(&ctx, &machine.id).await?;
         machine.room = MachineRoom::of(&ctx, &actor, &machine.id).await?;
         machine.owner = owner;
@@ -79,7 +82,9 @@ async fn detail(ctx: Ctx) -> Result<MachinePage> {
     let service = &ctx.state::<Machines>().service;
     let state = service.authorize(&actor, &id).await?;
     let owner = OwnerNames::default().of(&ctx, &actor, &state.machine.owner_id).await?;
+    let entrance = entrance(&ctx, &actor, &state.machine).await?;
     let mut machine = MachineView::from(state);
+    machine.entrance = entrance;
     machine.owner = owner;
     machine.bridge_for = bridge_count(&ctx, &machine.id).await?;
     machine.room = MachineRoom::of(&ctx, &actor, &machine.id).await?;
@@ -96,6 +101,14 @@ async fn detail(ctx: Ctx) -> Result<MachinePage> {
         None => None,
     };
     Ok(MachinePage { viewer: actor.user, machine, range, history, cloud })
+}
+
+/// The machine as an entrance, for those who may set it.
+async fn entrance(ctx: &Ctx, actor: &Actor, machine: &Machine) -> Result<Option<EntranceView>> {
+    if !actor.can(&machine.owner_id, Capability::MachinesManage, None) {
+        return Ok(None);
+    }
+    EntranceView::of(ctx, machine).await
 }
 
 /// How many servers machine `id` is the bridge of.

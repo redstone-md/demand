@@ -11,7 +11,7 @@ use demand_protocol::v1::{
     BridgeGame, BridgeSet, BridgeSpec, BridgeState, BridgeTransport, LoopbackUpstream, bridge_spec,
 };
 use ppp::v2::{Addresses, Header};
-use support::{Bridged, Pair, echo_game, free_port, udp_echo_game};
+use support::{Bridged, Pair, echo_game, free_port, no_containers, udp_echo_game};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
 
@@ -37,12 +37,13 @@ async fn a_sleeping_server_is_woken_by_a_connection_that_is_forwarded_once_it_ru
         upstream: Some(bridge_spec::Upstream::Loopback(LoopbackUpstream {
             port: u32::from(game),
             proxy_protocol: false,
+            inside: false,
         })),
         state: state.into(),
         game: BridgeGame::Generic.into(),
         ..Default::default()
     };
-    let (bridges, mut wakes) = Bridges::new(String::new(), ProxiedPorts::default(), None);
+    let (bridges, mut wakes) = Bridges::new(String::new(), ProxiedPorts::default(), None, no_containers());
     bridges.apply(BridgeSet { bridges: vec![spec(BridgeState::Sleeping)], ..Default::default() }).await;
 
     let player = tokio::spawn(round_trip(port, b"ping"));
@@ -53,6 +54,33 @@ async fn a_sleeping_server_is_woken_by_a_connection_that_is_forwarded_once_it_ru
     bridges.apply(BridgeSet { bridges: vec![spec(BridgeState::Running)], ..Default::default() }).await;
     assert_eq!(player.await.unwrap(), b"ping");
     assert_eq!(round_trip(port, b"ping").await, b"ping");
+}
+
+#[tokio::test]
+async fn a_port_its_game_held_is_taken_over_once_that_stops_and_wakes_only_when_asked_to() {
+    let holder = TcpListener::bind("0.0.0.0:0").await.unwrap();
+    let port = holder.local_addr().unwrap().port();
+    let upstream = LoopbackUpstream { port: u32::from(echo_game().await), proxy_protocol: false, inside: true };
+    let spec = |state: BridgeState, no_wake| BridgeSpec {
+        server_id: "server-1".into(),
+        listen_port: u32::from(port),
+        transport: BridgeTransport::Tcp.into(),
+        upstream: Some(bridge_spec::Upstream::Loopback(upstream.clone())),
+        state: state.into(),
+        no_wake,
+        ..Default::default()
+    };
+    let (bridges, mut wakes) = Bridges::new(String::new(), ProxiedPorts::default(), None, no_containers());
+    let set = |spec| BridgeSet { bridges: vec![spec], ..Default::default() };
+    bridges.apply(set(spec(BridgeState::Running, false))).await;
+    drop(holder);
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert_eq!(round_trip(port, b"ping").await, b"ping", "the game's container is reached inside");
+
+    bridges.apply(set(spec(BridgeState::Sleeping, true))).await;
+    let mut player = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    assert_eq!(player.read(&mut [0; 1]).await.unwrap(), 0, "turned away");
+    assert!(wakes.try_recv().is_err());
 }
 
 #[tokio::test]

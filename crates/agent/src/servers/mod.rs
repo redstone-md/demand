@@ -6,6 +6,7 @@
 mod backups;
 mod browse;
 mod console;
+mod copies;
 mod crashes;
 mod digests;
 mod docker;
@@ -18,6 +19,7 @@ mod players;
 mod publish;
 mod removal;
 mod requests;
+mod saving;
 mod stopping;
 mod trees;
 mod watch;
@@ -29,7 +31,8 @@ use std::sync::Mutex;
 
 use anyhow::{Context, Result};
 use demand_agent::bridge::proxy::ProxiedPorts;
-use demand_protocol::v1::{ConsoleOutput, ServerPhase, ServerSpec, ServerStatus, agent_message};
+use demand_agent::transfer::{Homes, Vault};
+use demand_protocol::v1::{ConsoleOutput, HomePlace, ServerPhase, ServerSpec, ServerStatus, agent_message};
 use tokio::sync::mpsc;
 
 use crate::session::log;
@@ -62,8 +65,14 @@ struct Inner {
     halted: Mutex<HashSet<String>>,
     /// Deleted servers, whose late reports from a watcher or a start are dropped.
     removed: Mutex<HashSet<String>>,
-    /// Servers with a backup or restore running; they cannot start meanwhile.
+    /// Servers with a backup, restore or copy running; they cannot start meanwhile.
     backups: Mutex<HashSet<String>>,
+    /// Running servers whose files are being read for a copy.
+    reading: Mutex<HashSet<String>>,
+    /// Copies of servers beside the live data.
+    vault: Vault,
+    /// Where each server lives, as control last said.
+    homes: Homes,
     /// Servers whose start is under way; a backup cannot claim them until it ends.
     launching: Mutex<HashSet<String>>,
     /// Running backup workers by request id, for fresh drive tokens from the gateway.
@@ -76,6 +85,39 @@ struct Inner {
     console: mpsc::Sender<ConsoleOutput>,
     /// Game ports behind a bridge that sends PROXY headers; the player counter sends one too.
     proxied: ProxiedPorts,
+}
+
+impl Inner {
+    fn new(
+        runtime: Option<DockerRuntime>,
+        data_dir: &Path,
+        updates: mpsc::UnboundedSender<agent_message::Body>,
+        console: mpsc::Sender<ConsoleOutput>,
+        proxied: ProxiedPorts,
+    ) -> Self {
+        let root = data_dir.join("servers");
+        let vault = Vault::new(root.clone());
+        Self {
+            runtime,
+            homes: Homes::open(vault.root().join("homes.json")),
+            vault,
+            root,
+            cache: data_dir.join("cache"),
+            statuses: Mutex::default(),
+            stops: Mutex::default(),
+            halted: Mutex::default(),
+            removed: Mutex::default(),
+            backups: Mutex::default(),
+            reading: Mutex::default(),
+            launching: Mutex::default(),
+            tokens: Mutex::default(),
+            output: Mutex::default(),
+            crashes: Mutex::default(),
+            updates,
+            console,
+            proxied,
+        }
+    }
 }
 
 /// What the supervisor reports, for the gateway session.
@@ -93,23 +135,7 @@ impl Supervisor {
         if runtime.is_none() {
             log("no Docker daemon found; servers cannot start on this machine yet");
         }
-        let inner = Inner {
-            runtime,
-            root: data_dir.join("servers"),
-            cache: data_dir.join("cache"),
-            statuses: Mutex::default(),
-            stops: Mutex::default(),
-            halted: Mutex::default(),
-            removed: Mutex::default(),
-            backups: Mutex::default(),
-            launching: Mutex::default(),
-            tokens: Mutex::default(),
-            output: Mutex::default(),
-            crashes: Mutex::default(),
-            updates,
-            console,
-            proxied,
-        };
+        let inner = Inner::new(runtime, data_dir, updates, console, proxied);
         let supervisor = Self { inner: Arc::new(inner) };
         supervisor.adopt().await;
         (supervisor, Feeds { updates: receiver, console: console_receiver })
@@ -164,6 +190,10 @@ impl Supervisor {
         }
         lock(&self.inner.halted).remove(&spec.id);
         let data = self.data(&spec.id)?;
+        anyhow::ensure!(self.inner.homes.may_start(&spec.id, spec.epoch), "this server lives on another machine now");
+        if spec.epoch > 0 {
+            self.inner.homes.learn(&spec.id, spec.epoch, HomePlace::Here)?;
+        }
         tokio::fs::create_dir_all(&data).await.context("cannot create the data directory")?;
         let marker = self.marker(&spec.id)?;
         let needs = match &spec.pack {

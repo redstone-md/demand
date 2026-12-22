@@ -188,8 +188,8 @@ impl ServerService {
         self.servers.update(&released, SettingsPart::General).await
     }
 
-    /// The owner's own machines offered to automatic placement that are online and have the server's port
-    /// free, with how much memory each has left.
+    /// The owner's own machines offered to automatic placement that are online, can run it and have its
+    /// ports free, with how much memory each has left.
     pub async fn own_candidates(&self, server: &Server, machines: &MachineService) -> Result<Vec<OwnMachine>> {
         self.own_capacity(&server.owner_id, Some(server), machines).await
     }
@@ -207,7 +207,7 @@ impl ServerService {
             let placed = self.servers.on_machine(&machine.id).await?;
             let others: Vec<&Server> = placed.iter().filter(|other| server.is_none_or(|s| s.id != other.id)).collect();
             if let Some(server) = server
-                && self.port_conflict(server, &machine.id).await?.is_some()
+                && (!machine.facts.runs(&server.image) || self.port_conflict(server, &machine.id).await?.is_some())
             {
                 continue;
             }
