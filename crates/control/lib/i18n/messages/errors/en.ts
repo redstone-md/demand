@@ -1,4 +1,5 @@
 import { actionErrorsEn } from "./actions.en";
+import { savesErrorsEn } from "./saves.en";
 
 /**
  * English texts of the error pages, and the messages Rust actions and loaders send in English. Each `server`
@@ -149,5 +150,6 @@ export const errorsEn = {
     artPixels: "The picture is larger than {side} pixels a side",
     artDamaged: "The picture is damaged",
     ...actionErrorsEn,
+    ...savesErrorsEn,
   },
 };

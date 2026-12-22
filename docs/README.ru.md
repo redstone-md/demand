@@ -16,6 +16,7 @@
 | [roadmap.md](roadmap.md) | этапы разработки |
 | [domains/games.md](domains/games.md) | eggs, overlay, подсчёт игроков, голосовые серверы |
 | [domains/servers.md](domains/servers.md) | серверы, библиотеки, расчёт ресурсов, смена игры |
+| [domains/saves.md](domains/saves.md) | несколько миров на одном сервере, импорт, каталог карт |
 | [domains/lifecycle.md](domains/lifecycle.md) | состояния, режимы сна, реконсилер, планировщик, триггеры |
 | [domains/compute.md](domains/compute.md) | адаптеры облаков, машины, агент и его рантаймы |
 | [domains/storage.md](domains/storage.md) | снапшоты через rustic и OpenDAL |

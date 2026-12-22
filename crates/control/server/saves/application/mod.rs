@@ -18,7 +18,7 @@ use std::time::Duration;
 use voltrs::{AppHandle, Error, Result, log};
 
 pub use change::NewSave;
-pub use disk::{ArchiveSource, Disk};
+pub use disk::{ArchiveSource, Disk, unstarted};
 pub use import::{Import, Label};
 pub use jobs::{SaveJob, SaveJobKind};
 pub use maps::{downloadable, map};

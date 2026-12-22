@@ -14,7 +14,7 @@ use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::saves::Saves;
-use crate::saves::application::{Disk, NewSave, SaveJob, SaveService, Switcher};
+use crate::saves::application::{Disk, NewSave, SaveJob, SaveService, Switcher, unstarted};
 use crate::servers::application::clean_path;
 use crate::servers::domain::Server;
 use crate::servers::presentation::access::{audit, server_for};
@@ -109,8 +109,11 @@ pub(super) async fn switcher(ctx: &Ctx, id: &str, restart: bool) -> Result<Switc
 #[action(guard = signed_in)]
 async fn list_saves(ctx: Ctx, input: SavesOf) -> Result<SaveList> {
     let server = files_of(&ctx, &input.id).await?;
-    let (shelf, cards) = service(&ctx).list(&server).await?;
-    Ok(SaveList::new(&shelf, cards, service(&ctx).job(&server.id)))
+    match service(&ctx).list(&server).await {
+        Ok((shelf, cards)) => Ok(SaveList::new(&shelf, cards, service(&ctx).job(&server.id))),
+        Err(error) if unstarted(&error) => Ok(SaveList::unstarted()),
+        Err(error) => Err(error),
+    }
 }
 
 #[action(guard = signed_in)]

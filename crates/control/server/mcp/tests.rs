@@ -27,7 +27,7 @@ async fn panel_actions_and_page_reading_are_tools_but_sign_in_is_not() {
     let reply = ask(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" })).await;
     let names: Vec<&str> =
         reply["result"]["tools"].as_array().unwrap().iter().filter_map(|t| t["name"].as_str()).collect();
-    for name in ["power_server", "create_server", "list_pages", "read_page"] {
+    for name in ["power_server", "create_server", "list_saves", "switch_save", "list_pages", "read_page"] {
         assert!(names.contains(&name), "{name} is missing");
     }
     assert!(BROWSER_ONLY.iter().all(|name| !names.contains(name)));

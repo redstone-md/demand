@@ -12,7 +12,7 @@ use voltrs::{Error, Result};
 
 pub use games::{GameRule, LEVEL_NAME, NameRule, PartRule};
 pub use layout::{Layout, Part};
-pub use maps::MapFit;
+pub use maps::{MapFit, newest_first};
 
 pub const MAX_NAME: usize = 60;
 /// Stored saves of one server.

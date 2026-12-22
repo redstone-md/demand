@@ -10,10 +10,10 @@ use crate::auth::domain::Role;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::curseforge::CurseForge;
 use crate::curseforge::application::Found;
-use crate::curseforge::domain::{Class, File as MapFileRecord, Mod, Search, Sort};
+use crate::curseforge::domain::{Class, File as MapFileRecord, Image, Mod, Search, Sort};
 use crate::machines::domain::ConsoleEvent;
 use crate::saves::application::{SaveJob, downloadable, map};
-use crate::saves::domain::MapFit;
+use crate::saves::domain::{MapFit, newest_first};
 use crate::servers::presentation::access::audit;
 
 const PAGE: u32 = 24;
@@ -92,7 +92,7 @@ pub struct MapHit {
     pub picture: Option<String>,
     pub downloads: u64,
     pub categories: Vec<String>,
-    /// Minecraft versions of its newest files.
+    /// Minecraft versions of its newest files, the latest first.
     pub game_versions: Vec<String>,
     /// Its page on CurseForge.
     pub page: Option<String>,
@@ -119,6 +119,7 @@ pub struct MapFile {
     pub size: u64,
     /// ISO 8601.
     pub date: String,
+    /// The latest first.
     pub game_versions: Vec<String>,
     pub fit: MapFit,
     pub installable: bool,
@@ -226,7 +227,7 @@ async fn map_details(ctx: Ctx, input: MapRef) -> Result<MapDetails> {
     let screenshots = pictures
         .map(|image| MapPicture {
             title: image.title.clone(),
-            thumbnail: if https(&image.thumbnail_url) { image.thumbnail_url.clone() } else { image.url.clone() },
+            thumbnail: small(image).unwrap_or_default(),
             url: image.url.clone(),
         })
         .collect();
@@ -246,23 +247,22 @@ fn https(url: &str) -> bool {
     url.starts_with("https://")
 }
 
+/// The picture's small version, for a card.
+fn small(image: &Image) -> Option<String> {
+    [&image.thumbnail_url, &image.url].into_iter().find(|url| https(url)).cloned()
+}
+
 fn hit(project: &Mod) -> MapHit {
-    let mut game_versions: Vec<String> = Vec::new();
-    for index in &project.latest_files_indexes {
-        if !game_versions.contains(&index.game_version) {
-            game_versions.push(index.game_version.clone());
-        }
-    }
     MapHit {
         project: project.id,
         name: project.name.clone(),
         author: project.authors.first().map(|author| author.name.clone()).unwrap_or_default(),
         summary: project.summary.clone(),
-        picture: project.logo.as_ref().map(|logo| logo.url.clone()).filter(|url| https(url)),
+        picture: project.logo.as_ref().and_then(small),
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         downloads: project.download_count as u64,
         categories: project.categories.iter().map(|category| category.name.clone()).collect(),
-        game_versions,
+        game_versions: newest_first(project.latest_files_indexes.iter().map(|index| index.game_version.as_str())),
         page: project.page().map(str::to_owned),
         installable: project.distributable(),
     }
@@ -276,6 +276,6 @@ fn file(project: &Mod, record: MapFileRecord, server: Option<&str>) -> MapFile {
         name: if record.display_name.is_empty() { record.file_name.clone() } else { record.display_name.clone() },
         size: record.file_length,
         date: record.file_date.clone(),
-        game_versions: record.minecraft_versions().map(str::to_owned).collect(),
+        game_versions: newest_first(record.minecraft_versions()),
     }
 }

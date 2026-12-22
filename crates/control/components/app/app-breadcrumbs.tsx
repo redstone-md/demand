@@ -28,6 +28,7 @@ const WORDS: Record<string, CrumbLabel> = {
   players: "players",
   files: "files",
   properties: "properties",
+  saves: "saves",
   plugins: "plugins",
   backups: "backups",
   limits: "limits",

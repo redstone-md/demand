@@ -4,7 +4,7 @@ mod records;
 
 use voltrs::prelude::*;
 
-pub use records::{Category, File, GameVersion, Mod, Pagination};
+pub use records::{Category, File, GameVersion, Image, Mod, Pagination};
 
 /// Minecraft Java.
 pub const GAME_ID: u32 = 432;

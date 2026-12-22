@@ -19,6 +19,8 @@ use crate::servers::domain::Server;
 pub const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
 pub const OFFLINE: &str = "The server's machine is offline; its saves are on it.";
 pub const OUTDATED: &str = "The agent on this machine is too old for saves; update the agent.";
+/// The agent's answer about a server that never started.
+const NO_FILES: &str = "This server has no files yet: start it once.";
 /// How the agent's answer about a missing file ends.
 const MISSING: &str = "does not exist";
 /// Moves are renames, but a large folder is walked when it is measured or deleted.
@@ -170,6 +172,11 @@ pub enum ArchiveSource {
     /// A path in the data directory.
     Upload(String),
     Remote(RemoteFile),
+}
+
+/// Whether the server has no data folder, since it never started.
+pub fn unstarted(error: &Error) -> bool {
+    error.message() == NO_FILES
 }
 
 fn missing(error: &Error) -> bool {

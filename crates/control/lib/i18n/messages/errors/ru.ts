@@ -1,4 +1,5 @@
 import { actionErrorsRu } from "./actions.ru";
+import { savesErrorsRu } from "./saves.ru";
 import type { errorsEn } from "./en";
 
 /** Russian texts of the error pages and of the messages Rust sends in English. */
@@ -146,5 +147,6 @@ export const errorsRu: typeof errorsEn = {
     artPixels: "Сторона картинки больше {side} пикселей",
     artDamaged: "Картинка повреждена",
     ...actionErrorsRu,
+    ...savesErrorsRu,
   },
 };

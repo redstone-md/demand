@@ -51,6 +51,7 @@ pub struct SaveView {
 
 /// What the server's game allows.
 #[model]
+#[derive(Default)]
 pub struct SaveRules {
     /// The game is one Demand knows; for others the owner chooses the folders.
     pub known: bool,
@@ -71,6 +72,8 @@ pub struct SaveRules {
 
 #[model]
 pub struct SaveList {
+    /// False until the server has started once: it has no files yet, and everything else here is empty.
+    pub started: bool,
     pub rules: SaveRules,
     /// The save in play first.
     pub saves: Vec<SaveView>,
@@ -79,7 +82,16 @@ pub struct SaveList {
 
 impl SaveList {
     pub fn new(shelf: &Shelf, cards: Vec<SaveCard>, job: Option<SaveJob>) -> Self {
-        Self { rules: rules(shelf), saves: cards.into_iter().map(|card| view(shelf, card)).collect(), job }
+        Self {
+            started: true,
+            rules: rules(shelf),
+            saves: cards.into_iter().map(|card| view(shelf, card)).collect(),
+            job,
+        }
+    }
+
+    pub fn unstarted() -> Self {
+        Self { started: false, rules: SaveRules::default(), saves: Vec::new(), job: None }
     }
 }
 

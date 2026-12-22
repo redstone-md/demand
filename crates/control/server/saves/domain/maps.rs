@@ -37,6 +37,14 @@ impl MapFit {
     }
 }
 
+/// The releases among `versions`, the latest first.
+pub fn newest_first<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut known: Vec<_> = versions.filter_map(|version| Some((numbers(version)?, version.to_owned()))).collect();
+    known.sort_unstable_by(|a, b| b.cmp(a));
+    known.dedup();
+    known.into_iter().map(|(_, version)| version).collect()
+}
+
 /// `1.21` and `1.21.0` are the same release.
 fn numbers(version: &str) -> Option<Vec<u32>> {
     let mut parts: Vec<u32> = exact_game_version(version)?.split('.').map(str::parse).collect::<Result<_, _>>().ok()?;
@@ -59,5 +67,7 @@ mod tests {
         assert_eq!(fit(&["26.1", "1.21.10"], Some("1.21.4")), MapFit::Newer);
         assert_eq!(fit(&["26.1"], None), MapFit::Unknown);
         assert_eq!(fit(&[], Some("26.1")), MapFit::Unknown);
+        let versions = ["1.9", "26.1", "1.21.10", "1.21.4-Snapshot", "1.21.4", "1.9"];
+        assert_eq!(newest_first(versions.into_iter()), ["26.1", "1.21.10", "1.21.4", "1.9"]);
     }
 }
