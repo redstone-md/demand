@@ -9,7 +9,7 @@ mod sides;
 #[cfg(test)]
 mod tests;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Result, anyhow};
@@ -97,7 +97,7 @@ impl Supervisor {
     async fn download(&self, id: &str, data: &Path, queue: Queue) -> Result<bool, String> {
         let mib = |bytes: u64| bytes.div_ceil(1 << 20);
         let (count, bytes) = (queue.len(), queue.bytes);
-        self.tell(id, &format!("Downloading {count} files, {} MiB", mib(bytes)));
+        self.tell(id, &format!("Downloading {}, {} MiB", files_of(count), mib(bytes)));
         let (had, had_bytes) = download::progress(data);
         let running = queue.run(data);
         tokio::pin!(running);
@@ -115,7 +115,10 @@ impl Supervisor {
             let now = now.saturating_sub(had_bytes);
             if now != last {
                 let files = files.saturating_sub(had).min(count);
-                self.tell(id, &format!("Downloaded {files} of {count} files, {} of {} MiB", mib(now), mib(bytes)));
+                self.tell(
+                    id,
+                    &format!("Downloaded {files} of {}, {} of {} MiB", files_of(count), mib(now), mib(bytes)),
+                );
                 last = now;
             }
         }
@@ -135,8 +138,12 @@ impl Supervisor {
     }
 }
 
+fn files_of(count: usize) -> String {
+    format!("{count} file{}", if count == 1 { "" } else { "s" })
+}
+
 /// Changes the server's files to the downloaded pack; returns the client mods it left out.
-fn put_in_place(root: &PathBuf, pack: &Pack) -> Result<(Report, Vec<String>), String> {
+fn put_in_place(root: &Path, pack: &Pack) -> Result<(Report, Vec<String>), String> {
     let dir = open(root)?;
     let before = Installed::read(&dir);
     let change = Change { site: Site { dir: &dir }, before: &before, first: false };
