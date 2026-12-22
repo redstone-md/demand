@@ -107,6 +107,7 @@ agent's answer (see [Servers](domains/servers.md#files)). See [ADR 0001](adr/000
 | Control → clouds | provider HTTP APIs | create, start, stop and delete VMs |
 | Control → Modrinth | HTTPS, API v2, with a User-Agent, the rate limit and an in-memory cache | plugin and mod catalog, identifying jars by hash |
 | Control → Steam CDN | HTTPS, only the files listed in `eggs/art.json` | game icons, covers and banners, fetched once and served by the panel; off with `GAME_ART=off` |
+| Control → Mojang | HTTPS, only `api.mojang.com`, `sessionserver.mojang.com` and `textures.minecraft.net`, limited and cached on disk | heads of Minecraft players, served by the panel; off with `PLAYER_HEADS=off` |
 | Agent → Modrinth CDN | HTTPS, only `cdn.modrinth.com` | downloads of plugins and mods, checked against their SHA-512 |
 
 Agents enrol with a one-time token. A new cloud VM gets the token and the
