@@ -30,6 +30,8 @@ demand-providers = { path = "../providers" }
 aes-gcm = "0.10"
 base64 = "0.22"
 bytes = "1"
+fastnbt = "2"
+flate2 = "1"
 lettre = { version = "0.11", default-features = false, features = ["builder", "hostname", "smtp-transport", "tokio1-rustls-tls"] }
 # voltrs already builds it; `ico` reads the icons of Steam's games.
 image = { version = "0.25", default-features = false, features = ["ico", "jpeg", "png", "webp"] }

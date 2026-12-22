@@ -127,6 +127,12 @@ pub struct File {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameVersion {
+    pub version_string: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
 pub struct FileHash {
     pub value: String,
     /// 1 SHA-1, 2 MD5.

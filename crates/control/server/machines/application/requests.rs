@@ -89,7 +89,14 @@ impl MachineService {
         op: file_request::Op,
         timeout: Duration,
     ) -> Result<file_reply::Result> {
-        if matches!(op, file_request::Op::List(_) | file_request::Op::Read(_) | file_request::Op::Hash(_)) {
+        let reads = matches!(
+            op,
+            file_request::Op::List(_)
+                | file_request::Op::Read(_)
+                | file_request::Op::Hash(_)
+                | file_request::Op::Measure(_)
+        );
+        if reads {
             return self.ask(machine_id, server_id, op, timeout).await;
         }
         // Told on both sides of the change: a snapshot that began in between may have missed it.

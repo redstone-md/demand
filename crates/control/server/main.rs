@@ -23,6 +23,7 @@ mod modules;
 mod overview;
 mod plugins;
 mod room;
+mod saves;
 mod servers;
 mod storage;
 

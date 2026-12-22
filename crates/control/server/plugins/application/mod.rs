@@ -17,7 +17,7 @@ pub use install::InstallRequest;
 pub use installed::{Installed, InstalledList};
 pub use jobs::PluginJob;
 pub use manage::DependencyPreview;
-pub use target::Target;
+pub use target::{Target, configured_version};
 
 use crate::plugins::infrastructure::Modrinth;
 use jobs::Jobs;

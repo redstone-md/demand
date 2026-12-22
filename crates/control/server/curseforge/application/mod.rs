@@ -13,7 +13,9 @@ use voltrs::{Error, Result, StatusCode};
 
 use crate::auth::domain::SettingRepository;
 use crate::clouds::application::Sealer;
-use crate::curseforge::domain::{Category, Class, File, GAME_ID, MAX_PAGE_SIZE, MAX_RESULTS, Mod, ModLoader, Search};
+use crate::curseforge::domain::{
+    Category, Class, File, GAME_ID, GameVersion, MAX_PAGE_SIZE, MAX_RESULTS, Mod, ModLoader, Search,
+};
 use crate::curseforge::infrastructure::{Api, ApiError};
 
 /// Ids one bulk request carries.
@@ -141,6 +143,15 @@ impl CurseForgeService {
         let found: Vec<Category> =
             self.api.get(&self.key().await?, "/v1/categories", &query).await.map_err(failure)?.data;
         Ok(found.into_iter().filter(|category| category.is_class != Some(true)).collect())
+    }
+
+    /// Every Minecraft version a search can filter by, newest first; snapshots are left out.
+    pub async fn game_versions(&self) -> Result<Vec<String>> {
+        let query = [("sortDescending", "true".to_owned())];
+        let found: Vec<GameVersion> =
+            self.api.get(&self.key().await?, "/v1/minecraft/version", &query).await.map_err(failure)?.data;
+        let names = found.into_iter().map(|version| version.version_string);
+        Ok(names.filter(|name| name.bytes().all(|b| b.is_ascii_digit() || b == b'.')).collect())
     }
 
     /// An address an agent can download `url` (a `File::download_url`) from without the instance's key.

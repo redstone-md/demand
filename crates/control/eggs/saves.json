@@ -1,0 +1,82 @@
+[
+  {"game": "bedrock", "eggs": ["Vanilla Bedrock"], "seed": true, "parts": [
+    {"id": "world", "path": "worlds/{{WORLDNAME}}", "holds": "level.dat"}]},
+  {"game": "dst", "eggs": ["Don't Starve Together"], "parts": [
+    {"id": "master", "path": "DoNotStarveTogether/config/server/Master/save", "tail": "Master/save"},
+    {"id": "caves", "path": "DoNotStarveTogether/config/server/Caves/save", "tail": "Caves/save"}]},
+  {"game": "terraria", "eggs": ["Terraria Vanilla", "tModloader"], "folder": true, "variables": ["WORLD_NAME"], "parts": [
+    {"id": "worlds", "path": "saves/Worlds", "holds": "*.wld"}], "name": {"files": "*.wld", "variable": "WORLD_NAME"}},
+  {"game": "tshock", "eggs": ["tshock"], "archive": false, "parts": [
+    {"id": "world", "path": "{{WORLD_NAME}}.wld"}, {"id": "backup", "path": "{{WORLD_NAME}}.wld.bak"}]},
+  {"game": "valheim", "eggs": ["Valheim", "Valheim BepINex", "Valheim Plus Mod"], "variables": ["WORLD"], "parts": [
+    {"id": "worlds", "path": ".config/unity3d/IronGate/Valheim/worlds_local", "holds": "*.fwl"}],
+    "name": {"files": "*.fwl", "variable": "WORLD"}},
+  {"game": "factorio", "eggs": ["Factorio"], "folder": true, "variables": ["SAVE_NAME"], "archive": false, "parts": [
+    {"id": "saves", "path": "saves"}], "file": {"extension": "zip", "variable": "SAVE_NAME"}},
+  {"game": "zomboid", "eggs": ["Project Zomboid"], "parts": [
+    {"id": "world", "path": ".cache/Saves/Multiplayer/{{SERVER_NAME}}", "holds": "map_t.bin"}]},
+  {"game": "satisfactory", "eggs": ["Satisfactory"], "parts": [
+    {"id": "saves", "path": ".config/Epic/FactoryGame/Saved/SaveGames"}]},
+  {"game": "palworld", "eggs": ["Palworld"], "parts": [
+    {"id": "saves", "path": "Pal/Saved/SaveGames"},
+    {"id": "settings", "path": "Pal/Saved/Config/LinuxServer/GameUserSettings.ini"}]},
+  {"game": "7dtd", "eggs": ["7 Days To Die"], "keep": [".local/share/7DaysToDie/Saves/serveradmin.xml"], "parts": [
+    {"id": "saves", "path": ".local/share/7DaysToDie/Saves"},
+    {"id": "worlds", "path": ".local/share/7DaysToDie/GeneratedWorlds"}]},
+  {"game": "corekeeper", "eggs": ["Core Keeper"], "variables": ["WORLD_INDEX"], "parts": [
+    {"id": "worlds", "path": ".config/unity3d/Pugstorm/Core Keeper/DedicatedServer/worlds", "holds": "*.world.gzip"},
+    {"id": "worldinfos", "path": ".config/unity3d/Pugstorm/Core Keeper/DedicatedServer/worldinfos"}],
+    "name": {"files": "*.world.gzip", "variable": "WORLD_INDEX"}},
+  {"game": "enshrouded", "eggs": ["Enshrouded"], "parts": [{"id": "saves", "path": "savegame"}]},
+  {"game": "vrising", "eggs": ["V Rising"], "variables": ["VR_SAVE_NAME"], "parts": [
+    {"id": "saves", "path": "save-data/Saves"}]},
+  {"game": "vrising", "eggs": ["V Rising BepInEx"], "variables": ["SAVE_NAME"], "parts": [
+    {"id": "saves", "path": "save-data/Saves"}]},
+  {"game": "rust", "eggs": ["Rust"], "variables": ["LEVEL", "WORLD_SIZE", "WORLD_SEED", "MAP_URL"],
+    "keep": ["server/rust/cfg"], "parts": [{"id": "identity", "path": "server/rust", "holds": "*.sav"}]},
+  {"game": "ark", "eggs": ["ARK: Survival Ascended", "Ark: Survival Evolved"], "variables": ["SERVER_MAP"], "parts": [
+    {"id": "saves", "path": "ShooterGame/Saved/SavedArks"}]},
+  {"game": "vintagestory", "eggs": ["Vintage Story"], "parts": [
+    {"id": "saves", "path": "data/Saves", "holds": "*.vcdbs"}], "name": {"files": "*.vcdbs", "rename": "default"}},
+  {"game": "necesse", "eggs": ["Necesse"], "variables": ["SAVE_NAME"], "archive": false, "parts": [
+    {"id": "saves", "path": "saves"}], "file": {"extension": "zip", "variable": "SAVE_NAME"}},
+  {"game": "sonsoftheforest", "eggs": ["Sons Of The Forest"], "variables": ["SAVE_SLOT"], "parts": [
+    {"id": "saves", "path": "serverconfig/Saves"}]},
+  {"game": "spaceengineers", "eggs": ["Space Engineers"], "fresh": false, "parts": [
+    {"id": "world", "path": "config/Saves/World", "holds": "Sandbox.sbc"}]},
+  {"game": "spaceengineers", "eggs": ["Space Engineers - Torch Server"], "fresh": false, "parts": [
+    {"id": "world", "path": "Instance/Saves/{{WORLD_NAME}}", "holds": "Sandbox.sbc"}]},
+  {"game": "unturned", "eggs": ["Unturned"], "parts": [
+    {"id": "level", "path": "Servers/{{SRV_ID}}/Level"}, {"id": "players", "path": "Servers/{{SRV_ID}}/Players"}]},
+  {"game": "avorion", "eggs": ["Avorion"], "parts": [
+    {"id": "galaxy", "path": "galaxy/{{GALAXY_NAME}}", "holds": "server.ini"}]},
+  {"game": "astroneer", "eggs": ["Astroneer Dedicated Server"], "parts": [
+    {"id": "saves", "path": "Astro/Saved/SaveGames", "holds": "*.savegame"}]},
+  {"game": "abioticfactor", "eggs": ["Abiotic Factor"], "parts": [
+    {"id": "worlds", "path": "AbioticFactor/Saved/SaveGames/Server/Worlds"}]},
+  {"game": "soulmask", "eggs": ["Soulmask"], "variables": ["MAP"], "parts": [
+    {"id": "world", "path": "WS/Saved/Worlds/Dedicated"}]},
+  {"game": "humanitz", "eggs": ["HumanitZ"], "variables": ["SAVE_NAME"], "parts": [
+    {"id": "saves", "path": "TSSGame/Saved/SaveGames"}]},
+  {"game": "smalland", "eggs": ["Smalland: Survive the Wilds"], "variables": ["WORLDNAME"], "parts": [
+    {"id": "saves", "path": "SMALLAND/Saved/SaveGames"}]},
+  {"game": "eco", "eggs": ["Eco"], "parts": [{"id": "storage", "path": "Storage"}]},
+  {"game": "barotrauma", "eggs": ["Barotrauma"], "parts": [
+    {"id": "saves", "path": ".local/share/Daedalic Entertainment GmbH/Barotrauma/Multiplayer", "holds": "*.save"}]},
+  {"game": "luanti", "eggs": ["Minetest"], "parts": [
+    {"id": "world", "path": ".minetest/worlds/{{WORLD_NAME}}", "holds": "world.mt"}]},
+  {"game": "openrct2", "eggs": ["OpenRCT2"], "fresh": false, "parts": [
+    {"id": "save", "path": "ServerData/save"}]},
+  {"game": "starbound", "eggs": ["Starbound"], "parts": [
+    {"id": "universe", "path": "storage/universe", "holds": "universe.dat"}]},
+  {"game": "subnautica", "eggs": ["Subnautica"], "folder": true, "parts": [
+    {"id": "world", "path": "Nitrox/saves/{{SAVE_NAME}}"}]},
+  {"game": "empyrion", "eggs": ["Empyrion: Galactic Survival"], "variables": ["SEED"], "parts": [
+    {"id": "games", "path": "empyrion/Saves/Games", "tail": "Saves/Games"},
+    {"id": "cache", "path": "empyrion/Saves/Cache", "tail": "Saves/Cache"}]},
+  {"game": "colonysurvival", "eggs": ["Colony Survival"], "parts": [
+    {"id": "world", "path": "gamedata/savegames/{{WORLD_NAME}}"}]},
+  {"game": "moria", "eggs": ["The Lord of the Rings: Return to Moria"], "parts": [
+    {"id": "saves", "path": "Moria/Saved/SaveGamesDedicated"}]},
+  {"game": "kspdmp", "eggs": ["KSP DMP"], "parts": [{"id": "universe", "path": "Universe"}]}
+]
