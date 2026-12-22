@@ -32,6 +32,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- On phones and tablets every dialog, confirmation and the menu is a drawer that
+  follows the finger and closes with a pull down; with a mouse they stay windows.
+  The phone's menu shows all its sections without scrolling.
 - Minecraft is one game in the library. Paper, Purpur, Fabric, Forge, NeoForge,
   Vanilla, Bedrock and Velocity are picked inside it, as are Terraria and tModLoader.
   See [games.md](docs/domains/games.md#games-with-several-server-programs).

@@ -44,7 +44,7 @@ export function AppSidebar(props: AppSidebarProps) {
   );
 }
 
-/** Its own component: on a phone it mounts only when the sheet opens, and the pill is placed then. */
+/** Its own component: on a phone it mounts only when the drawer opens, and the pill is placed then. */
 function Menu({ groups, viewer }: AppSidebarProps) {
   const t = useTranslations("nav");
   const installable = useInstall() === "ready";
@@ -55,7 +55,7 @@ function Menu({ groups, viewer }: AppSidebarProps) {
   const pill = useGlide(list, "sidebar", groups.flatMap((group) => group.links).find((link) => active(link.href))?.href ?? "");
   return (
     <>
-      <SidebarHeader className="mt-[env(safe-area-inset-top)] h-14 justify-center px-4">
+      <SidebarHeader className="h-14 justify-center px-4 max-md:hidden">
         <Brand />
       </SidebarHeader>
       <SidebarContent ref={list} className="relative gap-1">
@@ -66,7 +66,7 @@ function Menu({ groups, viewer }: AppSidebarProps) {
               <SidebarGroupLabel className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{t(group.label)}</SidebarGroupLabel>
             )}
             <SidebarGroupContent>
-              <SidebarMenu>
+              <SidebarMenu className="max-md:grid max-md:grid-cols-2">
                 {group.links.map(({ href, label, icon: Icon }) => (
                   <SidebarMenuItem key={href}>
                     <SidebarMenuButton
