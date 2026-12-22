@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0-rc.6] - 2026-12-22
+
 ### Added
 
 - Limbo: a player who joins a sleeping Minecraft server is no longer sent away.
