@@ -48,8 +48,9 @@ export async function install() {
   const current = offer;
   if (!current) return;
   offer = null;
-  const { outcome } = await current.prompt();
-  if (outcome === "dismissed") set("unknown");
+  // `appinstalled` follows if the person agrees.
+  set("unknown");
+  await current.prompt();
 }
 
 function subscribe(listener: () => void) {

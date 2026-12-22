@@ -23,8 +23,8 @@
       <button type="button" data-ru="Попробовать снова">Try again</button>
     </main>
     <script>
-      const path = location.pathname;
-      if (path.startsWith("/ru") || (!path.startsWith("/en") && navigator.language.startsWith("ru"))) {
+      // English pages have no prefix.
+      if (/^\/ru(\/|$)/.test(location.pathname)) {
         document.documentElement.lang = "ru";
         for (const element of document.querySelectorAll("[data-ru]")) element.textContent = element.dataset.ru;
       }

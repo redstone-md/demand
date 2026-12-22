@@ -95,7 +95,8 @@ which is not an open-source one.
 The panel installs as an app (PWA) on phones and computers when it is opened
 over HTTPS or on `localhost`.
 
-- `app/manifest.ts` names the app, its icons and its start page.
+- `public/app.<locale>.webmanifest` name the app, its icons and its start page, one
+  for each language: the app opens in the language it was installed from.
 - `public/sw.js` shows `public/offline.html` when a page cannot be loaded. It
   caches nothing else, because pages hold account data and must be fresh. Raise
   the number in `CACHE` after changing `offline.html` or the 192 px icon.

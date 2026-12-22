@@ -24,9 +24,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#121212", colorScheme: "dark" };
 
 export default function RootLayout({ children }: LayoutProps) {
+  const locale = useLocale();
   return (
-    <html lang={useLocale()} className={`dark ${sans.variable} ${mono.variable}`}>
+    <html lang={locale} className={`dark ${sans.variable} ${mono.variable}`}>
       <body className="min-h-screen">
+        {/* One per language, so the installed app opens in the language it was installed from. */}
+        <link rel="manifest" href={`/app.${locale}.webmanifest`} />
         <I18nProvider>
           <TooltipProvider>{children}</TooltipProvider>
           <Pwa />

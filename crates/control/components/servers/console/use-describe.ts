@@ -40,7 +40,7 @@ export function useDescribe() {
       }
       const sentence = t(`event.${entry.event}`, { actor: entry.actor ?? "" });
       // The agent ends a crash with the last line the game printed, which may be none.
-      const detail = entry.plain.replace(/:\s*$/, "");
+      const detail = entry.event === "failed" ? entry.plain.replace(/:\s*$/, "") : entry.plain;
       return detail ? `${sentence}: ${detail}` : sentence;
     },
     [t, stages, serverText],
