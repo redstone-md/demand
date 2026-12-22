@@ -136,9 +136,11 @@ impl ServerService {
             return Err(conflict());
         };
         let written = PropertiesDocument::parse(&text).apply(&changes.changes, &changes.removed);
+        // The icon goes first: when either write fails, the file still has the hash the owner loaded, so saving
+        // again does both.
+        self.change_icon(server, machines, changes.icon).await?;
         // The agent replaces the file in place; it has no rename over an existing file to make this atomic.
-        self.write_file(server, machines, PROPERTIES_FILE, encode(written, latin1), super::MAX_TEXT).await?;
-        self.change_icon(server, machines, changes.icon).await
+        self.write_file(server, machines, PROPERTIES_FILE, encode(written, latin1), super::MAX_TEXT).await
     }
 }
 

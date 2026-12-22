@@ -119,6 +119,10 @@ impl ListDocument {
             if same {
                 kept.records += 1;
                 kept.level = kept.level.max(next.level);
+                if outlasts(next.expires.as_deref(), kept.expires.as_deref()) {
+                    kept.reason = next.reason.take();
+                    kept.expires = next.expires.take();
+                }
             }
             same
         });
@@ -140,6 +144,16 @@ impl ListDocument {
     /// The file's new text, indented as the game does it.
     pub fn text(&self) -> Result<Vec<u8>> {
         Ok(serde_json::to_vec_pretty(&self.0)?)
+    }
+}
+
+/// Whether a ban until `one` ends after a ban until `other`. The game writes `forever` or a date that sorts as text.
+fn outlasts(one: Option<&str>, other: Option<&str>) -> bool {
+    let until = |expires: Option<&str>| expires.filter(|date| *date != "forever").map(str::to_owned);
+    match (until(one), until(other)) {
+        (_, None) => false,
+        (None, Some(_)) => true,
+        (Some(one), Some(other)) => one > other,
     }
 }
 
@@ -194,5 +208,12 @@ mod tests {
         assert_eq!(list.entries()[1].id.as_deref(), Some("97260e33-7006-4116-8ec8-c3570a32d366"));
         assert!(list.remove("w_zrd"));
         assert_eq!((list.count("w_zrd"), list.count("sintra")), (0, 1));
+    }
+
+    #[test]
+    fn of_two_bans_of_a_name_the_one_that_lasts_longer_is_shown() {
+        let text = br#"[{"uuid":"97260e33-7006-4116-8ec8-c3570a32d366","name":"eve","reason":"spam","expires":"2026-01-02 10:00:00 +0000"},{"uuid":"8d1a5b53-6f0e-3d51-9b5c-2b8e7f6d1a11","name":"Eve","reason":"griefing","expires":"forever"}]"#;
+        let bans = ListDocument::parse("banned-players.json", text).unwrap().entries();
+        assert_eq!((bans[0].reason.as_deref(), bans[0].expires.as_deref()), (Some("griefing"), Some("forever")));
     }
 }

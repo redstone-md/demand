@@ -57,6 +57,7 @@ export const propertiesRu: typeof propertiesEn = {
     own: "Взять картинку из панели",
     remove: "Удалить",
     zoom: "Масштаб",
+    frame: "Кадр картинки; двигается стрелками",
     apply: "Поставить",
     cancel: "Отмена",
     unreadable: "Браузер не может открыть этот файл как картинку.",

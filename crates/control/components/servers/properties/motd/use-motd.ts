@@ -78,8 +78,10 @@ export function useMotd() {
     onPaste: (text: string) => {
       const [first, second] = text.split(/\r?\n|\\n/);
       if (index !== 0 || second === undefined) return false;
-      const taken = ([first, second] as const).map((part, at) => withRuns(motd.lines[at], readRuns(part.trim()).runs));
-      set(writeMotd(taken as [Line, Line]));
+      // As in the game, the second line goes on in the style the first one ends in.
+      const above = readRuns(first.trim());
+      const below = readRuns(second.trim(), above.end);
+      set(writeMotd([withRuns(motd.lines[0], above.runs), withRuns(motd.lines[1], below.runs)]));
       return true;
     },
   });

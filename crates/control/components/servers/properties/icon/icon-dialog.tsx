@@ -1,5 +1,5 @@
 import { ImageUp, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { cutIcon, fit, openPicture, START, type Crop } from "./crop";
 
 /** Pixels a side of the cutting frame on the screen. */
 const FRAME = 256;
+/** How far an arrow key moves the picture, in frames. */
+const STEPS: Record<string, [number, number]> = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] };
 
 interface IconDialogProps {
   open: boolean;
@@ -50,11 +52,18 @@ export function IconDialog({ open, file, current, onClose, onPick }: IconDialogP
     if (file) void load(file);
   }, [open, file, load]);
 
+  const pan = (x: number, y: number) => picture && setCrop((was) => fit(picture, { ...was, x: was.x + x, y: was.y + y }));
+  const nudge = (event: KeyboardEvent) => {
+    const step = STEPS[event.key];
+    if (!step) return;
+    event.preventDefault();
+    pan(...step);
+  };
   const move = (event: PointerEvent) => {
-    if (!grip.current || !picture) return;
+    if (!grip.current) return;
     const [x, y] = [event.clientX - grip.current.x, event.clientY - grip.current.y];
     grip.current = { x: event.clientX, y: event.clientY };
-    setCrop((was) => fit(picture, { ...was, x: was.x + x / FRAME, y: was.y + y / FRAME }));
+    pan(x / FRAME, y / FRAME);
   };
   const zoom = (value: number) => picture && setCrop((was) => fit(picture, { ...was, zoom: Math.min(6, Math.max(1, value)) }));
   const own = server.art.iconUrl;
@@ -72,6 +81,10 @@ export function IconDialog({ open, file, current, onClose, onPick }: IconDialogP
               <div
                 data-vaul-no-drag
                 data-no-drag
+                role="group"
+                tabIndex={0}
+                aria-label={t("frame")}
+                onKeyDown={nudge}
                 onPointerDown={(event) => {
                   event.currentTarget.setPointerCapture(event.pointerId);
                   grip.current = { x: event.clientX, y: event.clientY };
@@ -81,7 +94,7 @@ export function IconDialog({ open, file, current, onClose, onPick }: IconDialogP
                 onPointerCancel={() => (grip.current = null)}
                 onWheel={(event) => zoom(crop.zoom * (event.deltaY < 0 ? 1.08 : 0.92))}
                 style={{ width: FRAME, height: FRAME }}
-                className="relative cursor-grab touch-none overflow-hidden rounded-xl border bg-console active:cursor-grabbing"
+                className="relative cursor-grab touch-none overflow-hidden rounded-xl border bg-console outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
               >
                 <img
                   src={picture.src}

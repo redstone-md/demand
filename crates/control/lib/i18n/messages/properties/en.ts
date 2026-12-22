@@ -55,6 +55,7 @@ export const propertiesEn = {
     own: "Use the picture from the panel",
     remove: "Remove",
     zoom: "Zoom",
+    frame: "Crop of the picture; arrow keys move it",
     apply: "Use this icon",
     cancel: "Cancel",
     unreadable: "This file is not a picture the browser can open.",
