@@ -1,16 +1,15 @@
-# Servers and libraries
+# Servers and room
 
 ## Entities
 
 | Entity | What it is |
 |---|---|
 | `Server` | one game world: an egg, variables, chosen image, data, snapshots, schedule |
-| `Library` | a group of servers that share capacity, with a limit on how many run at once |
+| `Limit` | an optional "at most N of these at once" over some servers |
 | `Allocation` | a public port on the edge that a server answers on |
 | `Snapshot` | a point-in-time copy of a server's data in storage |
 
-Every server belongs to exactly one library. A server created on its own gets
-a library of one.
+Servers on one machine share its memory by themselves, see [Room](#room).
 
 ## In the console
 
@@ -398,88 +397,96 @@ The server keeps the egg's id. If an admin removes the egg from the catalogue,
 the server stays, and its settings are read-only until the egg is imported
 again.
 
-## Library
+## Room
 
-A library is a named group of one owner's servers of which at most
-`max_running` run at a time. A server is in one library at most; a server
-without a library starts as if libraries did not exist. The code is
-`crates/control/server/libraries`; the tables are `libraries` and
-`library_servers` (keyed by the server, which is what keeps it in one).
+The machines of an owner are one pool: any of them with the agent can host, and
+an automatic server runs wherever there is room. Every machine shares its memory
+between its servers by itself; there is nothing to set up. The code is `crates/control/server/room`.
+
+Every start goes through `RoomService::start`: the Start button, the HTTP API and
+MCP (the same action), a player's knock on a bridge, and the wake of an on-demand
+server. The machine is the implicit group. A [limit](#limits) is an optional
+extra count over it, and one plan (`domain/plan.rs`)
+answers both which machine it is and what must make room there.
+Decisions are made one at a time, and a start holds its place until the agent
+reports it, so two starts at once never take the same memory.
+
+### Admission on start
+
+A machine's room is its total memory less 512 MiB for the system. Each server
+counts with its container's limit, from waking until it is offline. A server that
+is alone always starts, however large. One whose machine is offline holds
+nothing: it cannot be seen or stopped.
+
+Where a start looks for room, in this order:
+
+1. The server's own machine, if it fits there beside what runs.
+2. For a server with automatic placement: another own machine with room, moved
+   as [lifecycle.md](lifecycle.md#where-a-server-starts) describes.
+3. The machine where the fewest empty servers have to sleep for it, its own
+   first. A server that is stopping already is waited for instead of moving.
+4. A new cloud machine, with the same rights and budgets as any other.
+
+Making room:
+
+- Empty means online with a known count of 0 players. A server with players, or
+  whose players nobody counts, is never stopped.
+- The smallest set goes, the least memory first. They stop as with the Stop
+  button: the game saves, and an after-stop backup follows when it is set up; it
+  is not waited for. Once they are offline the new server starts. This is a swap.
+- If that does not free enough, the start is refused, nothing is stopped, and the
+  answer names the servers holding the memory with their players.
+- A restart after a crash takes only free room.
+
+While a swap runs, the server shows as waking and its page says "X goes to sleep
+to make room for Y". The one that slept says "Fell asleep to make room for Y"
+until it starts again. Stop calls the start off; the servers already stopping
+still go down. If one of them is not offline within 5 minutes, nothing starts and
+the page keeps the reason until the next start.
+
+Swaps and those notes live in memory. After a restart of the panel in the middle
+of a swap, the old server finishes stopping, the new one is simply stopped, and
+Start works again at once.
+
+### Who may put a server to sleep
+
+| Start by | May put to sleep |
+|---|---|
+| a member, the API or MCP | empty servers they have `server.power` on, or any empty one under the same limit with `open_swap` |
+| a player's knock on a bridge | empty servers of the same owner: the owner set the bridge up |
+
+Friends who share a box usually have access to all its servers, so it simply
+works for them. Someone with access to one server only is told what is in the
+way; servers they may not see are counted but never named. Owners,
+admins and operators can stop a server that has players by hand. A start never does.
+
+### Where it shows
+
+| Place | What |
+|---|---|
+| Machines, a machine's page | a bar of who holds the memory, who has players and who can sleep |
+| Servers | all connected machines as one pool: what is free in total, then the same bar for each |
+| A server's page and card | what Start does to others, before it is pressed; the page names the machine it runs on now, or last ran on |
+
+### Limits
+
+A limit says "at most N of these servers at once", wherever they run. It is for
+those who want fewer servers than would fit, and lives at `/machines/limits`,
+behind a button on the Machines page. Limits were called libraries before; the
+tables `libraries` and `library_servers` (keyed by the server, which keeps it
+under one limit) stay, the old addresses redirect, and the machine a library
+could name is gone, since memory now counts on every machine.
 
 | Setting | Meaning |
 |---|---|
 | Name | up to 60 characters |
 | Running at once (`max_running`) | 1 to 100; lowering it stops nothing by itself, the next start makes the room it needs |
-| Machine | optional; all servers of the library must be on it, and its memory counts, see below. Moving one of them off it is refused while it is in the library |
-| Members may stop any empty server (`open_swap`) | off by default; see [Rights](#rights-in-a-library) |
-| Servers | any of the owner's servers that are in no other library |
+| Members may put any empty server to sleep (`open_swap`) | off by default |
+| Servers | any of the owner's servers that are under no other limit |
 
-Deleting a library keeps its servers.
-
-### Sizing
-
-The capacity a library needs is the heaviest set of servers that may run at
-the same time:
-
-- RAM and CPU: the sum of the `max_running` largest requirements;
-- disk: the sum over all servers whose data stays on the machine.
-
-Example with `max_running: 1`: Minecraft needs 4 GB, DST 2 GB, Valheim 3 GB →
-the library needs a 4 GB machine, not 9 GB.
-
-Without a fixed machine each server runs where its own settings put it. An
-automatic server creates a VM sized for itself, so DST starts on a smaller and
-cheaper VM than Minecraft.
-
-### Admission on start
-
-Every start goes through `LibraryService::start`: the Start button, the HTTP
-API and MCP (the same action), a player's knock on a bridge, and the wake of an
-on-demand server. Decisions are made one at a time. A start holds its place
-until the agent reports it, so two starts at once never exceed the limit.
-
-A server holds a place while it is waking, installing, starting, online or
-stopping. One whose machine is offline holds none: it cannot be seen or stopped.
-
-When there is no free place, or the library's machine has too little memory:
-
-1. Servers already stopping are waited for.
-2. Beyond them the smallest set of idle servers goes, the least memory first.
-   Idle means online with a known count of 0 players. A server with players, or
-   whose players nobody counts, is never stopped.
-3. They stop as with the Stop button: the game saves, and an after-stop backup
-   follows when it is set up. Once they are offline the new server starts. This
-   is a swap. The backup runs beside the new server; it is not waited for.
-4. If stopping every idle server does not free enough, the start is refused,
-   nothing is stopped, and the answer names the servers holding the places with
-   their players.
-
-Memory counts only with a machine chosen in the library: its total, less 512
-MiB for the system and less what running servers outside the library take. Each
-server counts with its container's limit. A server that is alone always starts,
-however large.
-
-While a swap runs, the server shows as waking and its page and the library's say
-"Stopping X, then starting Y". Stop calls the start off; the servers already
-stopping still go down. If one of them is not offline within 5 minutes, nothing
-starts and the page keeps the reason until the next start.
-
-Swaps live in memory. After a restart of the panel in the middle of one, the
-old server finishes stopping, the new one is simply stopped, and Start works
-again at once.
-
-### Rights in a library
-
-| Action | Needs |
-|---|---|
-| See a library | `server.view` on one of its servers; others show only as a number |
-| Create, change, delete | `server.settings` on all servers of the owner |
-| Start a server | `server.power` on it |
-| Swap an idle server out | `server.power` on that one too, or `open_swap` |
-| Swap through a bridge | nothing more: the owner set the bridge up, so a player's knock acts for them |
-
-Owners, admins and operators can stop a server that has players by hand. A
-start never does.
+Creating, changing and deleting one needs `server.settings` on all servers of the
+owner; `server.view` on one of its servers shows it, the others as a number.
+Deleting a limit keeps its servers.
 
 ### Data placement
 

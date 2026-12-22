@@ -7,7 +7,6 @@ import {
   Globe,
   HardDrive,
   LayoutDashboard,
-  Library,
   Settings,
   Users,
   UsersRound,
@@ -44,7 +43,6 @@ export const appNav: NavGroup[] = [
     links: [
       { href: "/servers", label: "servers", icon: Boxes },
       { href: "/games", label: "games", icon: Gamepad2 },
-      { href: "/libraries", label: "libraries", icon: Library },
     ],
   },
   {

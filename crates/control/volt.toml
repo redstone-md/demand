@@ -10,3 +10,20 @@ function_source = false
 [i18n]
 locales = ["en", "ru"]
 default_locale = "en"
+
+# Limits were called libraries before every machine shared its memory by itself.
+[[redirects]]
+source = "/libraries"
+destination = "/machines/limits"
+
+[[redirects]]
+source = "/libraries/new"
+destination = "/machines/limits/new"
+
+[[redirects]]
+source = "/libraries/[id]"
+destination = "/machines/limits"
+
+[[redirects]]
+source = "/libraries/[id]/settings"
+destination = "/machines/limits/[id]"

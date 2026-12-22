@@ -9,7 +9,7 @@ use async_trait::async_trait;
 use voltrs::prelude::*;
 
 pub use backing::{InterruptionNotice, Provisioner, SpotMachine, Waker};
-pub use capacity::{DEFAULT_OVERHEAD_MB, Load, OwnMachine, best, stays};
+pub use capacity::{DEFAULT_OVERHEAD_MB, Load, OwnMachine, best, stays, usable_mb};
 pub use console::{ConsoleEvent, ConsoleLine};
 pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
 
@@ -45,6 +45,13 @@ pub struct MachineFacts {
     pub boot_time: i64,
     /// The agent can watch for a spot machine being taken back; false from an older one.
     pub watches_preemption: bool,
+}
+
+impl MachineFacts {
+    /// Memory in MiB; 0 before the first connection.
+    pub fn memory_mb(&self) -> u32 {
+        u32::try_from(self.memory_bytes / (1024 * 1024)).unwrap_or(u32::MAX)
+    }
 }
 
 /// Every process of one program on a machine, summed.
@@ -95,6 +102,11 @@ pub struct ServerRun {
 }
 
 impl ServerRun {
+    /// Running or on its way up or down, so there is nothing to start.
+    pub fn is_up(&self) -> bool {
+        !matches!(self.phase, RunPhase::Offline | RunPhase::Failed)
+    }
+
     /// A server its connected machine never reported: not running.
     pub fn offline() -> Self {
         Self { phase: RunPhase::Offline, detail: String::new() }

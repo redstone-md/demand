@@ -38,7 +38,7 @@ export const crashEn = {
   restarting: "Demand starts it again in a moment, after its backup if it takes one: attempt {attempt} of {max}.",
   restarted: "Demand restarted it after a crash: attempt {attempt} of {max}.",
   gaveUp: "Demand restarted it {max} times in 10 minutes and it kept crashing, so it stays stopped until you start it.",
-  noRoom: "Demand did not restart it: every place in its library is taken.",
+  noRoom: "Demand did not restart it: there was no room for it, and nothing else stops for a restart.",
   cancel: "Do not restart",
   outdated: "The agent on this machine is too old to report why a server crashed. Update it to see the reason here and to back up after a crash.",
   autoRestart: "Restart after a crash",

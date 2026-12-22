@@ -13,10 +13,10 @@ use crate::art::domain::ArtScope;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::crashes::Crashes;
-use crate::libraries::Libraries;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::RunPhase;
+use crate::room::Room;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
 use crate::storage::Storage;
@@ -100,8 +100,8 @@ async fn delete(ctx: &Ctx, server: &Server) -> Result<()> {
     if let Err(error) = ctx.state::<Art>().service.forget(ArtScope::Server, &server.id).await {
         voltrs::log::warn(&format!("server {}: pictures kept: {}", server.id, error.message()));
     }
-    if let Err(error) = ctx.state::<Libraries>().service.forget_server(&server.id).await {
-        voltrs::log::warn(&format!("server {}: library entry kept: {}", server.id, error.message()));
+    if let Err(error) = ctx.state::<Room>().service.forget_server(&server.id).await {
+        voltrs::log::warn(&format!("server {}: limit entry kept: {}", server.id, error.message()));
     }
     if let Some(storage) = &ctx.state::<Storage>().service {
         // The server is already gone, so the delete stands; a row left behind is logged for the operator.

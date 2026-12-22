@@ -7,10 +7,8 @@ use voltrs::{Error, Result};
 use super::{ServerService, WakeClaim};
 use crate::app::now;
 use crate::machines::application::MachineService;
-use crate::machines::domain::{Load, OwnMachine, RunPhase, best, stays};
+use crate::machines::domain::{Load, OwnMachine, best, stays};
 use crate::servers::domain::{Server, SettingsPart};
-
-const MIB: u64 = 1024 * 1024;
 
 /// The machine an automatic server was last on, and whether it can start there now.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -74,7 +72,7 @@ impl ServerService {
         }
         let others: Vec<&Server> = placed.iter().filter(|other| other.id != server.id).collect();
         let load = self.load(&others, machine_id, machines);
-        let total = u32::try_from(machine.facts.memory_bytes / MIB).unwrap_or(u32::MAX);
+        let total = machine.facts.memory_mb();
         if total == 0 || stays(total, load.active_mb, server.memory_mb) {
             return Ok(Home::Stays);
         }
@@ -100,7 +98,7 @@ impl ServerService {
 
     fn active(&self, server: &Server, machine_id: &str, machines: &MachineService) -> bool {
         let run = machines.live().server_run(machine_id, &server.id).flatten();
-        run.is_some_and(|run| !matches!(run.phase, RunPhase::Offline | RunPhase::Failed))
+        run.is_some_and(|run| run.is_up())
     }
 
     fn load(&self, servers: &[&Server], machine_id: &str, machines: &MachineService) -> Load {

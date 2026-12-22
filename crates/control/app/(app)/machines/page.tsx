@@ -1,5 +1,5 @@
 import type { PageProps } from "@volt/api";
-import { Plus, Server } from "lucide-react";
+import { Gauge, Plus, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
@@ -15,6 +15,7 @@ export const metadata = { title: "Machines" };
 /** The viewer's machines and the join commands still waiting for an agent. */
 export default function MachinesPage({ data }: PageProps<"/machines">) {
   const t = useTranslations("machines");
+  const room = useTranslations("room.limits");
   useAutoRefresh(2 * HEARTBEAT_SECONDS);
   const add = (
     <Button asChild>
@@ -23,9 +24,19 @@ export default function MachinesPage({ data }: PageProps<"/machines">) {
       </Link>
     </Button>
   );
+  const actions = (
+    <>
+      <Button asChild variant="outline">
+        <Link href="/machines/limits">
+          <Gauge /> {room("open")}
+        </Link>
+      </Button>
+      {add}
+    </>
+  );
   const empty = data.machines.length === 0;
   return (
-    <Page title={t("title")} description={t("lead")} actions={empty ? undefined : add}>
+    <Page title={t("title")} description={t("lead")} actions={empty ? undefined : actions}>
       {empty ? (
         <Empty className="border border-dashed">
           <EmptyHeader>

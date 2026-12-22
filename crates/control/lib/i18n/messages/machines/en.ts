@@ -1,7 +1,7 @@
 /** English texts of the machine pages. */
 export const machinesEn = {
   title: "Machines",
-  lead: "Where servers run: cloud VMs created on demand, rented capacity and your own hardware.",
+  lead: "One pool for your servers: any computer or VPS with the agent can host them, and clouds add machines on demand.",
   emptyTitle: "No machines connected",
   emptyText: "Install the agent on a Linux host or a NAS. It connects out, so no ports need to be opened.",
   addMachine: "Add machine",

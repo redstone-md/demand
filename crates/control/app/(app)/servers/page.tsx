@@ -5,6 +5,7 @@ import Link from "volt-rs/link";
 
 import { Page } from "@/components/app/page";
 import { Pager } from "@/components/app/pager";
+import { RoomStrip } from "@/components/room/room-strip";
 import { ServerCard } from "@/components/servers/server-card";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -21,12 +22,14 @@ export default function ServersPage({ data }: PageProps<"/servers">) {
       </Link>
     </Button>
   );
+  const hints = new Map(data.hints.map((hint) => [hint.serverId, hint]));
   return (
     <Page title={t("title")} description={t("lead")} actions={data.servers.length > 0 ? newServer : undefined}>
+      <RoomStrip rooms={data.rooms} />
       {data.servers.length > 0 ? (
         <ul data-reveal-group className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
           {data.servers.map((server) => (
-            <ServerCard key={server.id} server={server} />
+            <ServerCard key={server.id} server={server} hint={hints.get(server.id)} />
           ))}
         </ul>
       ) : (

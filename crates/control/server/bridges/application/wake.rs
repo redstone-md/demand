@@ -13,10 +13,10 @@ use super::BridgeService;
 use super::knock::{KnockSteps, Outcome, Standing};
 use crate::app::now_ms;
 use crate::bridges::domain::{Bridge, Knock, bridge_state, knock};
-use crate::libraries::Libraries;
-use crate::libraries::application::{Launch, Started, Starter};
 use crate::lifecycle::Lifecycle;
 use crate::machines::domain::RunPhase;
+use crate::room::Room;
+use crate::room::application::{Launch, Started, Starter};
 use crate::servers::domain::Server;
 use crate::storage::Storage;
 
@@ -41,10 +41,10 @@ impl KnockSteps for Live<'_> {
 
     async fn start(&self) -> Result<()> {
         let (service, server) = (self.service, self.server);
-        // The owner set the bridge up, so a knock makes room in the server's library as they would.
-        let by = Starter { name: ACTOR.into(), actor: None, create_machine: self.bridge.create_machine, restart: None };
+        // The owner set the bridge up, so a knock makes room for the server as they would.
+        let by = starter(self.bridge.create_machine);
         let id = &server.id;
-        match service.app()?.state::<Libraries>().service.start(server, by).await? {
+        match service.app()?.state::<Room>().service.start(server, by).await? {
             Started::Now(Launch::Started) => log::info(&format!("server {id} woken by a player on its bridge")),
             Started::Now(Launch::Waking) => {
                 log::info(&format!("server {id}: a player on its bridge started its machine's creation"));
@@ -56,6 +56,11 @@ impl KnockSteps for Live<'_> {
         service.lock_joined().insert(server.id.clone());
         Ok(())
     }
+}
+
+/// A start a player's join causes.
+fn starter(create_machine: bool) -> Starter {
+    Starter { name: ACTOR.into(), actor: None, create_machine, restart: None }
 }
 
 impl BridgeService {
@@ -76,8 +81,7 @@ impl BridgeService {
         {
             return Ok(Standing::Saving);
         }
-        // One that has a machine may still get room there, once others in its library stop.
-        let spends = server.machine_id.is_none() && servers.needs_cloud(server, &machines).await?;
+        let spends = self.app()?.state::<Room>().service.needs_cloud(server, starter(true)).await?;
         Ok(match knock(spends, bridge.create_machine) {
             Knock::Refuse => Standing::Refused("it needs a cloud machine and its bridge may not create one"),
             Knock::Start | Knock::CreateMachine => Standing::Down,

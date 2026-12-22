@@ -14,6 +14,7 @@ use crate::clouds::presentation::view::CloudMachineView;
 use crate::machines::Machines;
 use crate::machines::application::{HistoryRange, TOKEN_TTL_SECONDS};
 use crate::machines::domain::HistoryPoint;
+use crate::room::presentation::machine::MachineRoom;
 
 #[model]
 struct MachinesPage {
@@ -52,6 +53,7 @@ async fn list(ctx: Ctx) -> Result<MachinesPage> {
         let owner = names.of(&ctx, &actor, &state.machine.owner_id).await?;
         let mut machine = MachineView::from(state);
         machine.bridge_for = bridge_count(&ctx, &machine.id).await?;
+        machine.room = MachineRoom::of(&ctx, &actor, &machine.id).await?;
         machine.owner = owner;
         machines.push(machine);
     }
@@ -80,6 +82,7 @@ async fn detail(ctx: Ctx) -> Result<MachinePage> {
     let mut machine = MachineView::from(state);
     machine.owner = owner;
     machine.bridge_for = bridge_count(&ctx, &machine.id).await?;
+    machine.room = MachineRoom::of(&ctx, &actor, &machine.id).await?;
     let range = HistoryRange::parse(page_query(&ctx, "range").as_deref());
     let history = service.history().read(&machine.id, range, now()).await?;
     let cloud = match &ctx.state::<Clouds>().service {

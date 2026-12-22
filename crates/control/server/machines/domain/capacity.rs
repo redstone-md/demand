@@ -67,11 +67,16 @@ pub struct Load {
     pub running_mb: u32,
 }
 
+/// What a machine has for its servers once the system took its part. The last heartbeat is left out: right after
+/// a stop it still counts the game that stopped.
+pub fn usable_mb(total_mb: u32) -> u32 {
+    total_mb.saturating_sub(DEFAULT_OVERHEAD_MB)
+}
+
 /// Whether a server can start where it already is, beside others whose limits take `active_mb`. Alone it
-/// always can. The last heartbeat is left out: right after a stop it still counts the game that stopped.
+/// always can.
 pub fn stays(total_mb: u32, active_mb: u32, memory_mb: u32) -> bool {
-    active_mb == 0
-        || total_mb.saturating_sub(DEFAULT_OVERHEAD_MB).saturating_sub(active_mb) >= container_memory_mb(memory_mb)
+    active_mb == 0 || usable_mb(total_mb).saturating_sub(active_mb) >= container_memory_mb(memory_mb)
 }
 
 /// The machine for a server of `memory_mb`: one with room beside every server placed there, else one with

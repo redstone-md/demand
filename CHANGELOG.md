@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Machines make room by themselves. Every start checks the memory of the machine it
+  goes to; when it does not fit, an empty server goes to sleep for it, and one with
+  players never does. The machine, server and server list pages show who holds the
+  memory, and Start says beforehand whom it puts to sleep. See
+  [servers.md](docs/domains/servers.md#room).
 - The catalogue grew from 25 to 175 built-in eggs: ARK, DayZ, Arma, Squad, Left 4
   Dead 2, Team Fortress 2, FiveM, Assetto Corsa, Euro Truck Simulator 2, Core Keeper,
   Vintage Story, OpenTTD and many more, with covers, icons and two new shelves
@@ -32,6 +37,14 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Libraries are now optional limits, "at most N of these at once", behind a button on
+  the Machines page. Existing ones keep their name, servers and number; the machine a
+  library could name is dropped, since memory counts on every machine. The actions and
+  MCP tools are `create_limit`, `update_limit` and `delete_limit`.
+- A machine that ran more servers than its memory holds is not overfilled any more: the
+  next start there puts an empty server to sleep or is refused.
+- A cloud machine is created for an automatic server only when putting empty servers to
+  sleep on your own machines does not make room.
 - On phones and tablets every dialog, confirmation and the menu is a drawer that
   follows the finger and closes with a pull down; with a mouse they stay windows.
   The phone's menu shows all its sections without scrolling.
@@ -93,7 +106,7 @@ and [Semantic Versioning](https://semver.org/).
   Starting a server in a full library stops an empty one first, then starts;
   with players on every running server the start is refused and names them. It
   applies to the Start button, the API and players waking a server through a
-  bridge. See [servers.md](docs/domains/servers.md#library).
+  bridge. See [servers.md](docs/domains/servers.md#limits).
 - A Players tab on every server: who plays now, with names where the game gives
   them, and why there is no count when there is none. Minecraft Java servers
   also show the whitelist, operators and bans there; on a running server players

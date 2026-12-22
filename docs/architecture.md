@@ -70,7 +70,7 @@ Inside `crates/control/server/` code is grouped by domain, each with
 |---|---|
 | `auth`, `access` | [domains/identity.md](domains/identity.md) |
 | `games`, `art` | [domains/games.md](domains/games.md) |
-| `servers`, `libraries`, `plugins`, `crashes` | [domains/servers.md](domains/servers.md) |
+| `servers`, `room`, `plugins`, `crashes` | [domains/servers.md](domains/servers.md) |
 | `lifecycle` | [domains/lifecycle.md](domains/lifecycle.md) |
 | `compute` | [domains/compute.md](domains/compute.md) |
 | `storage` | [domains/storage.md](domains/storage.md) |

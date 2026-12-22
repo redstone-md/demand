@@ -12,7 +12,7 @@ the scheduler and the job queue.
 | Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for Minecraft and Steam games with a player query, see below |
 | On demand: release on idle, wake on connect or Start | `lifecycle/application/ondemand` | done, see [On demand](#on-demand) |
 | Restart after a crash | `lifecycle/application/restart.rs` | done, off by default, see [Crashes](#crashes) |
-| Swap in a library | `libraries` | done, see [servers.md](servers.md#admission-on-start) |
+| Making room: putting an empty server to sleep for another | `room` | done, see [servers.md](servers.md#admission-on-start) |
 | Durable reconciler, job queue, scheduler | — | planned; the on-demand steps run as in-memory tasks |
 
 The phases the UI shows today are the agent's: `Offline`, `Installing`,
@@ -76,9 +76,9 @@ on PostgreSQL and a single worker on SQLite.
 The scheduler decides where and whether a server starts:
 
 1. Check permissions, budget and schedule.
-2. Check the library's capacity; swap an idle server or refuse
+2. Check the machine's memory and the server's limit; put an empty server to sleep or refuse
    ([servers.md](servers.md#admission-on-start)).
-3. Pick capacity: the library's machine, or a cloud offer that fits the
+3. Pick capacity: an own machine, or a cloud offer that fits the
    server's `machine` requirements at the lowest price in the chosen regions.
 4. Enqueue the steps.
 
@@ -93,7 +93,7 @@ The scheduler decides where and whether a server starts:
 | `max_session`, schedule window end | no | yes |
 | Budget limit reached | no | yes, all servers of the budget |
 | Spot preemption notice | no | yes, save and snapshot first |
-| Swap in a library | yes | yes, the idle server (done) |
+| Making room for another server | yes | yes, the idle server (done) |
 
 ## Sleep on idle
 
@@ -173,7 +173,7 @@ A server's setting, off by default. The rules are the pure function
 | Which crashes | a server that failed to start or crashed while running; not a failed install |
 | When | 10 seconds after the crash, or once the backup after it ends |
 | How often | 3 times in 10 minutes; the next crash leaves it stopped, and the page and console say so |
-| In a library | only into a free place: no other server stops for it. Without one it stays stopped and the notice says so |
+| Room | only what is free: no other server stops for it. Without room it stays stopped and the notice says so |
 | What cancels it | Start, Stop or Kill, a changed setting that turns it off, a release, deletion |
 
 The order after a crash is always the backup, then the restart: a snapshot
@@ -322,16 +322,17 @@ whenever it can:
 |---|---|
 | a cloud machine | wakes it |
 | own, online, with room | starts there, without a restore |
-| own, online, but servers running there leave no room | backs the server up, then moves it |
+| own, online, but servers running there leave no room | backs the server up and moves it to an own machine with room; without one, puts empty servers to sleep |
 | own, offline, and the last backup holds everything | moves it |
 | own, offline, with changes newer than the last backup, or without backups | refuses and names the machine to connect |
 | none yet, or deleted | places it and restores the latest backup, if any |
 
 There is room when the memory limits of the servers that run there now, plus
 512 MiB for the system, leave the server's own limit free. A server alone on
-its machine always starts. A move goes to an own machine with room, else to a
-cloud; with neither, or without a backup target, the start is refused with what
-to stop or add. The server's port has to be free on the new machine; when only
+its machine always starts. A move goes to an own machine with room. When there
+is none, empty servers go to sleep ([servers.md](servers.md#admission-on-start)),
+and only when that does not help either a cloud machine is created. With nothing
+left, the start is refused with who holds the memory or what to add. The server's port has to be free on the new machine; when only
 the port stands in the way, the refusal says so. A new server is offered a port
 that none of the owner's servers or bridges uses, so this is rare.
 

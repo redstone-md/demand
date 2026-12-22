@@ -12,7 +12,6 @@ mod crashes;
 mod db;
 mod domains;
 mod games;
-mod libraries;
 mod lifecycle;
 mod machines;
 mod mail;
@@ -20,6 +19,7 @@ mod mcp;
 mod modules;
 mod overview;
 mod plugins;
+mod room;
 mod servers;
 mod storage;
 

@@ -5,6 +5,7 @@ use voltrs::prelude::*;
 use crate::app::now;
 use crate::machines::application::MachineState;
 use crate::machines::domain::{BridgeTraffic, EnrolmentToken, MachineFacts, ProcessUsage};
+use crate::room::presentation::machine::MachineRoom;
 
 #[model]
 pub struct MachineView {
@@ -28,6 +29,8 @@ pub struct MachineView {
     pub uptime_seconds: Option<i64>,
     /// How many servers this machine is the bridge of.
     pub bridge_for: u32,
+    /// Who holds its memory; `None` while it is offline.
+    pub room: Option<MachineRoom>,
     /// What its links to game machines carry, from the last heartbeat, while it serves a bridge.
     pub bridge_traffic: Option<BridgeTraffic>,
     /// The owner's name when the machine is shared with the viewer; `None` on their own.
@@ -60,6 +63,7 @@ impl From<MachineState> for MachineView {
             processes: last.map(|beat| beat.processes).unwrap_or_default(),
             uptime_seconds,
             bridge_for: 0,
+            room: None,
             owner: None,
             auto_placement: machine.auto_placement,
         }

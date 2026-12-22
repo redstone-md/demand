@@ -44,7 +44,7 @@ export const consoleEn = {
     wake: "Waking",
     restart: "{actor} restarted the server after a crash",
     gaveup: "{actor} stopped restarting the server: it keeps crashing",
-    swap: "{actor} stopped the server to make room for {server}",
+    swap: "The server goes to sleep to make room for {server} ({actor})",
     release: "Releasing",
     reclaimed: "The cloud takes the spot machine back, so Demand stops the server",
   },
