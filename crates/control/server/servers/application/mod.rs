@@ -43,8 +43,7 @@ use crate::auth::domain::User;
 use crate::machines::application::MachineService;
 use crate::servers::domain::{
     BridgeDirectory, HomeBook, PackDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState,
-    SettingsPart,
-    suggest_ports,
+    SettingsPart, suggest_ports,
 };
 
 const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";

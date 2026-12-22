@@ -65,7 +65,7 @@ async fn a_port_its_game_held_is_taken_over_once_that_stops_and_wakes_only_when_
         server_id: "server-1".into(),
         listen_port: u32::from(port),
         transport: BridgeTransport::Tcp.into(),
-        upstream: Some(bridge_spec::Upstream::Loopback(upstream.clone())),
+        upstream: Some(bridge_spec::Upstream::Loopback(upstream)),
         state: state.into(),
         no_wake,
         ..Default::default()

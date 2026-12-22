@@ -20,6 +20,7 @@ mod publish;
 mod removal;
 mod requests;
 mod saving;
+mod status;
 mod stopping;
 mod trees;
 mod watch;
@@ -254,29 +255,6 @@ impl Supervisor {
         Ok(())
     }
 
-    /// Whether a stop or a removal came while `run` was installing or preparing; reports it stopped if so.
-    fn halted(&self, id: &str) -> bool {
-        let removed = lock(&self.inner.removed).contains(id);
-        let halted = lock(&self.inner.halted).remove(id);
-        if halted && !removed {
-            self.report(id, ServerPhase::Offline, "");
-        }
-        halted || removed
-    }
-
-    fn phase(&self, id: &str) -> Option<ServerPhase> {
-        lock(&self.inner.statuses).get(id).map(ServerStatus::phase)
-    }
-
-    fn report(&self, id: &str, phase: ServerPhase, detail: &str) {
-        if lock(&self.inner.removed).contains(id) {
-            return;
-        }
-        let update = ServerStatus { id: id.to_owned(), phase: phase.into(), detail: detail.to_owned() };
-        lock(&self.inner.statuses).insert(id.to_owned(), update.clone());
-        let _ = self.inner.updates.send(agent_message::Body::ServerStatus(update));
-    }
-
     /// The server's data directory; ids come from the control plane, so they are checked to be plain.
     fn data(&self, id: &str) -> Result<PathBuf> {
         anyhow::ensure!(
@@ -290,14 +268,6 @@ impl Supervisor {
     fn marker(&self, id: &str) -> Result<PathBuf> {
         Ok(self.data(id)?.with_extension("installed"))
     }
-}
-
-fn status(id: &str, phase: ServerPhase, detail: &str) -> agent_message::Body {
-    agent_message::Body::ServerStatus(ServerStatus {
-        id: id.to_owned(),
-        phase: phase.into(),
-        detail: detail.to_owned(),
-    })
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {

@@ -208,3 +208,17 @@ pub trait AuthorityRepository: Send + Sync {
     /// Stores the authority unless one exists; returns the one that is stored afterwards.
     async fn init(&self, authority: &StoredAuthority) -> Result<StoredAuthority>;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{MachineFacts, MachineRuntime};
+
+    #[test]
+    fn only_docker_machines_with_a_fitting_processor_are_offered() {
+        let machine = |runtime, arch: &str| MachineFacts { runtime, arch: arch.into(), ..MachineFacts::default() };
+        let (pc, board) = (machine(MachineRuntime::Docker, "x86_64"), machine(MachineRuntime::Docker, "aarch64"));
+        assert!(pc.hosts() && pc.runs("ghcr.io/games:source"));
+        assert!(board.runs("ghcr.io/yolks:java_21") && !board.runs("ghcr.io/games:source"));
+        assert!(!machine(MachineRuntime::default(), "x86_64").hosts());
+    }
+}

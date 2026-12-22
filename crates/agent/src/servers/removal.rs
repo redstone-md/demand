@@ -1,6 +1,7 @@
 //! Deleting a server from this machine: its container, its data and its install marker.
 
-use super::{Supervisor, lock, status};
+use super::status::status;
+use super::{Supervisor, lock};
 use crate::session::log;
 use demand_protocol::v1::ServerPhase;
 
