@@ -70,7 +70,7 @@ async fn an_update_replaces_what_nobody_changed_and_keeps_the_rest() {
     server.write("server.properties", "from the installer");
     let first = server.pack(
         "1",
-        &[("mods/a-1.jar", "a1"), ("mods/same.jar", "same")],
+        &[("mods/a-1.jar", "a1"), ("mods/same.jar", "same"), ("mods/twin-of-same.jar", "same")],
         &[
             ("overrides/config/kept.toml", "pack"),
             ("overrides/config/plain.toml", "pack"),
@@ -82,8 +82,9 @@ async fn an_update_replaces_what_nobody_changed_and_keeps_the_rest() {
         ],
     );
     let (report, _) = put_in_place(&server.0, &first).unwrap();
-    assert_eq!((report.written, report.kept.len()), (6, 0));
+    assert_eq!((report.written, report.kept.len()), (7, 0));
     assert_eq!(server.read("server.properties").unwrap(), "server");
+    assert_eq!(server.read("mods/same.jar"), server.read("mods/twin-of-same.jar"));
     assert!(server.read("start.sh").is_none() && server.read("options.txt").is_none());
     assert!(!needs(&server.0, &first).await.unwrap().files);
 

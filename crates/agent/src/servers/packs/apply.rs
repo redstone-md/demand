@@ -1,7 +1,7 @@
 //! Putting a pack in place of the one before: what nobody changed is replaced or removed, what the owner or the
 //! game changed stays, and worlds are never touched.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Read};
 use std::path::Path;
 
@@ -43,6 +43,12 @@ impl Change<'_> {
         let worlds = self.worlds()?;
         let in_world = |path: &str| path.split_once('/').is_some_and(|(folder, _)| worlds.contains(folder));
         let mut archive = contents.archive.take();
+        let mut uses = BTreeMap::new();
+        for item in contents.items.values() {
+            if let Source::Download(cached) = &item.source {
+                *uses.entry(cached.clone()).or_insert(0) += 1;
+            }
+        }
         for (path, item) in &contents.items {
             if matches!(item.source, Source::Present) || in_world(path) {
                 continue;
@@ -63,7 +69,8 @@ impl Change<'_> {
                 }
                 _ => {}
             }
-            self.write(path, &target, item, archive.as_mut())?;
+            let shared = matches!(&item.source, Source::Download(cached) if uses.get(cached) > Some(&1));
+            self.write(path, &target, item, archive.as_mut(), shared)?;
             report.written += 1;
         }
         let old = self.before.files.iter().chain(&self.before.pending);
@@ -96,23 +103,38 @@ impl Change<'_> {
         Ok(names.filter(|name| self.site.exists(&Path::new(name).join(WORLD))).collect())
     }
 
-    fn write(&self, path: &str, target: &Path, item: &Item, archive: Option<&mut Archive>) -> Result<(), String> {
+    /// A `shared` download is needed at another path too, so it is copied out of the cache.
+    fn write(
+        &self,
+        path: &str,
+        target: &Path,
+        item: &Item,
+        archive: Option<&mut Archive>,
+        shared: bool,
+    ) -> Result<(), String> {
         let failed = |error| explain(path, error);
         self.site.make_parents(target)?;
         match (&item.source, archive) {
-            (Source::Download(cached), _) => self.site.dir.rename(cached, self.site.dir, target).map_err(failed),
+            (Source::Download(cached), _) if !shared => {
+                self.site.dir.rename(cached, self.site.dir, target).map_err(failed)
+            }
+            (Source::Download(cached), _) => self.fill(target, open(self.site.dir, cached)?).map_err(failed),
             (Source::Entry(index), Some(archive)) => {
-                let temp = unfinished(target, "part");
-                self.site.clear(&temp).map_err(failed)?;
-                let mut file = self.site.make_file(&temp).map_err(failed)?;
                 let entry = archive.by_index(*index).map_err(broken)?;
                 let size = entry.size();
                 // The digest was taken from the same archive, so only its stated size bounds the copy again.
-                io::copy(&mut entry.take(size), &mut file).map_err(failed)?;
-                self.site.dir.rename(&temp, self.site.dir, target).map_err(failed)
+                self.fill(target, entry.take(size)).map_err(failed)
             }
             _ => Ok(()),
         }
+    }
+
+    /// Writes the file beside its place first, so a cut-short copy never stands there.
+    fn fill(&self, target: &Path, mut from: impl Read) -> io::Result<()> {
+        let temp = unfinished(target, "part");
+        self.site.clear(&temp)?;
+        io::copy(&mut from, &mut self.site.make_file(&temp)?)?;
+        self.site.dir.rename(&temp, self.site.dir, target)
     }
 }
 

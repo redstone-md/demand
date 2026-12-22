@@ -192,6 +192,7 @@ impl Supervisor {
         tokio::fs::write(&marker, b"").await?;
         if let Some(pack) = &spec.pack
             && needs.loader
+            && spec.installer.is_some()
         {
             packs::note_loader(&data, &pack.loader).await?;
         }
