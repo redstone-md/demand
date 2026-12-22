@@ -1,10 +1,13 @@
 # Built-in eggs
 
 These eggs ship with Demand and are copied unchanged from their upstream repositories,
-except the two marked "changed", whose installers no longer worked:
+except those marked "changed", whose installers no longer worked or could not install an exact loader version:
 
 - `dont-starve-together.json` takes its settings from `raw.githubusercontent.com`, not from GitHub's web page of them;
-- `minecraft-bungeecord.json` follows the redirect to the download (`curl -L`).
+- `minecraft-bungeecord.json` follows the redirect to the download (`curl -L`);
+- `minecraft-forge.json` and `minecraft-neoforge.json` know Minecraft versions numbered after the year and report an install that did not finish, and NeoForge also takes beta versions;
+- `minecraft-quilt.json` takes a loader version, can install over an older one, reports a failed download, and asks for the EULA.
+- `minecraft-fabric.json` can install over an older version and reports a failed download.
 
 Both repositories' eggs are MIT-licensed; the licence and copyright notices below apply to the files listed under them.
 An admin changes a built-in egg by duplicating it in the console.
@@ -76,17 +79,17 @@ An admin changes a built-in egg by duplicating it in the console.
 | `minecraft-bungeecord.json` | Bungeecord (changed) | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/database/Seeders/eggs/minecraft/egg-bungeecord.json) |
 | `minecraft-cuberite.json` | Cuberite | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/cuberite/egg-cuberite.json) |
 | `minecraft-curseforge-generic.json` | CurseForge Generic | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/curseforge/egg-pterodactyl-curse-forge-generic.json) |
-| `minecraft-fabric.json` | Fabric | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/fabric/egg-pterodactyl-fabric.json) |
-| `minecraft-forge.json` | Forge Minecraft | [pterodactyl/panel](https://github.com/pterodactyl/panel/blob/b75bb88/database/Seeders/eggs/minecraft/egg-forge-minecraft.json) |
+| `minecraft-fabric.json` | Fabric (changed) | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/fabric/egg-pterodactyl-fabric.json) |
+| `minecraft-forge.json` | Forge Minecraft (changed) | [pterodactyl/panel](https://github.com/pterodactyl/panel/blob/b75bb88/database/Seeders/eggs/minecraft/egg-forge-minecraft.json) |
 | `minecraft-ftb.json` | FTB Server | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/ftb/egg-f-t-b-server.json) |
 | `minecraft-ketting.json` | Ketting | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/ketting/egg-ketting.json) |
 | `minecraft-limbo.json` | Limbo | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/limbo/egg-limbo.json) |
 | `minecraft-modrinth-generic.json` | Modrinth Generic | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/modrinth/egg-modrinth-generic.json) |
-| `minecraft-neoforge.json` | NeoForge | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/neoforge/egg-neo-forge.json) |
+| `minecraft-neoforge.json` | NeoForge (changed) | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/neoforge/egg-neo-forge.json) |
 | `minecraft-paper.json` | Paper | [pterodactyl/panel](https://github.com/pterodactyl/panel/blob/b75bb88/database/Seeders/eggs/minecraft/egg-paper.json) |
 | `minecraft-purpur.json` | Purpur | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/purpur/egg-pterodactyl-purpur.json) |
 | `minecraft-purpur-geyser.json` | Purpur-Geyser-Floodgate | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/crossplay/purpur-geysermc-floodgate/egg-purpur--geyser--floodgate.json) |
-| `minecraft-quilt.json` | Quilt | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/quilt/egg-pterodactyl-quilt.json) |
+| `minecraft-quilt.json` | Quilt (changed) | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/quilt/egg-pterodactyl-quilt.json) |
 | `minecraft-spigot.json` | Spigot | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/spigot/egg-pterodactyl-spigot.json) |
 | `minecraft-tekkit.json` | Tekkit | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/technic/Tekkit/egg-tekkit.json) |
 | `minecraft-tekkit-2.json` | Tekkit 2 | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/technic/Tekkit-2/egg-tekkit2.json) |
