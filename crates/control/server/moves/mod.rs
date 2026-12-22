@@ -36,6 +36,7 @@ impl Module for MovesModule {
     fn register(&self, app: App, services: &Services) -> App {
         let service = MoveService::new(infrastructure::homes(services));
         let started = service.clone();
+        let app = app.task(infrastructure::run);
         app.state(Moves { service }).on_start(move |app| {
             let service = started.clone();
             async move {

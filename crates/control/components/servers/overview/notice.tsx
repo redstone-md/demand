@@ -78,7 +78,9 @@ export function OverviewNotice({ server, panel, bridge, crashes, machine, room }
   const serverText = useServerText();
   const hint = hintOf(server.name, room.hint, up);
   const join = useJoinNotice(server, bridge);
-  const urgent = useSentence(server, label, machine) ?? hint?.text ?? (panel.activity?.error ? serverText(panel.activity.error) : null);
+  // An error of an earlier try says nothing once the server runs.
+  const failure = up ? null : panel.activity?.error;
+  const urgent = useSentence(server, label, machine) ?? hint?.text ?? (failure ? serverText(failure) : null);
   const sentence = urgent ?? join?.text ?? null;
   // Until its next start, unless something newer needs saying.
   if (!running && !up && !crash && panel.reclaimedAt && label !== "failed" && !panel.activity?.error) {
@@ -97,7 +99,7 @@ export function OverviewNotice({ server, panel, bridge, crashes, machine, room }
       </Button>
     );
   }
-  const bad = !running && (label === "failed" || hint?.tone === "danger" || (!crash && Boolean(panel.activity?.error)));
+  const bad = !running && (label === "failed" || hint?.tone === "danger" || (!crash && Boolean(failure)));
   return (
     <div
       role="status"

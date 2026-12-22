@@ -102,7 +102,7 @@ async fn server_backup_password(ctx: Ctx, input: super::jobs::BackupServerId) ->
 /// The server `id` if the viewer may manage its backups, as backups need it.
 pub async fn backup_server(ctx: &Ctx, id: &str) -> Result<BackupServer> {
     let server = server_for(ctx, id, Capability::ServerBackups).await?;
-    Ok(BackupServer { id: server.id, owner_id: server.owner_id, machine_id: server.machine_id })
+    Ok(BackupServer::of(&server))
 }
 
 /// Whether the server is stopped on a connected machine, as a snapshot or restore needs.

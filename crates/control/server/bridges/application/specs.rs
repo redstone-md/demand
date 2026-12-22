@@ -60,7 +60,8 @@ impl BridgeService {
         };
         let saving = self.standing(server, bridge).await? == Standing::Saving;
         let times = self.start_times(server, bridge).await?;
-        let moving = self.app()?.state::<Moves>().service.progress(&server.id);
+        let moves = &self.app()?.state::<Moves>().service;
+        let moving = moves.progress(&server.id);
         Ok(BridgeSpec {
             server_id: server.id.clone(),
             listen_port: u32::from(bridge.port),
@@ -75,7 +76,7 @@ impl BridgeService {
             language: bridge.language.code().into(),
             saving,
             start_queued: self.knocks.waits(&server.id, now_ms()),
-            no_wake: !bridge.wakes,
+            no_wake: !bridge.wakes || moves.waits_for_owner(server).await?,
             moving_percent: moving.map(|progress| progress.percent().unwrap_or_default()),
         })
     }

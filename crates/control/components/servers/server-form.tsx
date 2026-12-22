@@ -117,7 +117,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
             { value: "auto", label: t("form.auto"), hint: t("form.autoHint") },
             ...machines.map((machine) => ({
               value: machine.id,
-              label: machine.online ? machine.name : t("form.offline", { name: machine.name }),
+              label: t("form.keepOn", { name: machine.online ? machine.name : t("form.offline", { name: machine.name }) }),
             })),
             ...(placement(props) ? [] : [{ value: "", label: t("form.noMachine") }]),
           ],

@@ -1,6 +1,7 @@
 //! The steps of a wake and a release, done through the other modules' services.
 
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -49,6 +50,8 @@ pub struct Live {
     pub may_create: bool,
     /// The owner's placement lock: two wakes must not both count the same free memory on an own machine.
     pub placing: Arc<tokio::sync::Mutex<()>>,
+    /// The owner agreed that the server goes on from a backup older than its last changes.
+    pub older: AtomicBool,
 }
 
 impl Live {
@@ -65,7 +68,7 @@ impl Live {
     }
 
     pub(super) fn backup_server(server: &Server) -> BackupServer {
-        BackupServer { id: server.id.clone(), owner_id: server.owner_id.clone(), machine_id: server.machine_id.clone() }
+        BackupServer::of(server)
     }
 
     /// Tells bridges and game machines where the server runs now.

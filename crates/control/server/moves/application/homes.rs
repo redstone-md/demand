@@ -1,10 +1,14 @@
 //! Telling agents which servers live on their machine. An agent that comes back after its servers went on
 //! elsewhere learns it here, stops them and puts their data away.
 
+use std::time::Instant;
+
 use demand_protocol::v1::{HomePlace, ServerHome, ServerHomes, SetAside};
 use voltrs::{Result, log};
 
-use super::MoveService;
+use super::resume::GONE_AFTER;
+use super::{MoveService, lock};
+use crate::bridges::Bridges;
 use crate::machines::application::{AgentObserver, Hold, StopObserver};
 use crate::machines::domain::RunPhase;
 use crate::moves::domain::{CopyKind, ServerCopy};
@@ -102,6 +106,21 @@ impl AgentObserver for MoveService {
         self.in_background(machine_id, "not told where its servers live", async move { me.tell(&id).await });
     }
 
+    fn session_ended(&self, machine_id: &str) {
+        lock(&self.left_at).insert(machine_id.to_owned(), Instant::now());
+        let Ok(me) = self.me() else { return };
+        let id = machine_id.to_owned();
+        self.in_background(machine_id, "bridges not told that it is gone", async move {
+            tokio::time::sleep(GONE_AFTER).await;
+            if me.machines()?.live().outbound(&id).is_none() {
+                for server in me.servers()?.placed_on(&id).await? {
+                    me.app()?.state::<Bridges>().service.server_changed(&server.id, None).await?;
+                }
+            }
+            Ok(())
+        });
+    }
+
     fn set_aside(&self, machine_id: &str, aside: &SetAside) {
         let Ok(me) = self.me() else { return };
         let (id, aside) = (machine_id.to_owned(), aside.clone());
@@ -111,11 +130,19 @@ impl AgentObserver for MoveService {
 }
 
 impl StopObserver for MoveService {
+    fn may_change(&self, server_id: &str) -> Result<()> {
+        self.not_carrying(server_id)
+    }
+
     fn touched(&self, server_id: &str) {
         self.changed(server_id);
     }
 
-    fn stopped(&self, _machine_id: &str, server_id: &str, _before: RunPhase, _after: RunPhase, _hold: Hold) {
+    fn stopped(&self, machine_id: &str, server_id: &str, before: RunPhase, _after: RunPhase, hold: Hold) {
         self.changed(server_id);
+        // A failed install has nothing worth keeping.
+        if matches!(before, RunPhase::Starting | RunPhase::Online | RunPhase::Stopping) {
+            self.spare_after_stop(machine_id, server_id, hold);
+        }
     }
 }

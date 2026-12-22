@@ -131,7 +131,7 @@ async fn running(ctx: &Ctx, server: &Server) -> Result<bool> {
 }
 
 fn backups_of(server: &Server) -> BackupServer {
-    BackupServer { id: server.id.clone(), owner_id: server.owner_id.clone(), machine_id: server.machine_id.clone() }
+    BackupServer::of(server)
 }
 
 const STILL_DELETING: &str =

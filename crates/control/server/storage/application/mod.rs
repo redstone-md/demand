@@ -40,6 +40,7 @@ use crate::access::domain::{Actor, Capability};
 use crate::clouds::application::Sealer;
 use crate::machines::application::MachineService;
 use crate::servers::application::WakeClaims;
+use crate::servers::domain::Server;
 use crate::storage::config::{ManagedBucket, StorageConfig};
 use crate::storage::domain::{PolicyRepository, StorageKind, StorageTarget, TargetRepository, UsageRepository};
 use crate::storage::oauth::DriveApps;
@@ -51,6 +52,12 @@ pub struct BackupServer {
     pub id: String,
     pub owner_id: String,
     pub machine_id: Option<String>,
+}
+
+impl BackupServer {
+    pub fn of(server: &Server) -> Self {
+        Self { id: server.id.clone(), owner_id: server.owner_id.clone(), machine_id: server.machine_id.clone() }
+    }
 }
 
 /// Where the storage service keeps its records.

@@ -3,19 +3,24 @@
 
 mod homes;
 mod moving;
+mod resume;
+mod spare;
 mod transfer;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
+use std::time::Instant;
 
 use async_trait::async_trait;
 use demand_protocol::v1::{RemoveServer, control_message};
 use voltrs::{AppHandle, Error, Result, log};
 
+use spare::Spares;
+
 use crate::app::now_ms;
 use crate::machines::Machines;
 use crate::machines::application::MachineService;
-use crate::moves::domain::{CopyKind, HomeRecord, HomeRepository};
+use crate::moves::domain::{COPY_MINUTES, CopyKind, HomeRecord, HomeRepository};
 use crate::servers::Servers;
 use crate::servers::application::ServerService;
 use crate::servers::domain::{HomeBook, Server};
@@ -38,6 +43,12 @@ pub struct MoveService {
     homes: Arc<dyn HomeRepository>,
     /// Servers on their way to another machine, with how far each is.
     moving: Mutex<HashMap<String, Progress>>,
+    spares: Spares,
+    /// Servers whose owner agreed to start from a backup older than their last changes.
+    permits: Mutex<HashSet<String>>,
+    /// When machines were last seen leaving, and when the panel started: agents need a moment to come back.
+    left_at: Mutex<HashMap<String, Instant>>,
+    since: Instant,
     /// Set at start: the other modules' services are read through it.
     app: OnceLock<AppHandle>,
     me: Weak<MoveService>,
@@ -45,7 +56,16 @@ pub struct MoveService {
 
 impl MoveService {
     pub fn new(homes: Arc<dyn HomeRepository>) -> Arc<Self> {
-        Arc::new_cyclic(|me| Self { homes, moving: Mutex::default(), app: OnceLock::new(), me: me.clone() })
+        Arc::new_cyclic(|me| Self {
+            homes,
+            moving: Mutex::default(),
+            spares: Spares::default(),
+            permits: Mutex::default(),
+            left_at: Mutex::default(),
+            since: Instant::now(),
+            app: OnceLock::new(),
+            me: me.clone(),
+        })
     }
 
     pub fn attach(&self, app: AppHandle) {
@@ -57,8 +77,23 @@ impl MoveService {
         lock(&self.moving).get(server_id).copied()
     }
 
+    /// Refuses what must wait for a move of the server's data to end.
+    pub fn not_carrying(&self, server_id: &str) -> Result<()> {
+        if lock(&self.moving).contains_key(server_id) {
+            return Err(Error::conflict("This server is moving to another machine; try again when it is there."));
+        }
+        Ok(())
+    }
+
     pub async fn home(&self, server_id: &str) -> Result<HomeRecord> {
         self.homes.get(server_id).await
+    }
+
+    pub async fn set_preferences(&self, server_id: &str, resume_alone: bool, copy_minutes: u32) -> Result<()> {
+        if !COPY_MINUTES.contains(&copy_minutes) {
+            return Err(Error::bad_request("Choose one of the listed times."));
+        }
+        self.homes.set_preferences(server_id, resume_alone, copy_minutes).await
     }
 
     /// Whether a server can go from machine `from` straight to `to` now. A cloud machine about to be made

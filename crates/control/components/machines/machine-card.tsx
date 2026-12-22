@@ -38,8 +38,11 @@ export function MachineCard({ machine }: { machine: MachineView }) {
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             <MachineStatus online={machine.online} />
             <OwnerBadge owner={machine.owner} />
-            <EntranceBadge machine={machine} />
-            <BridgeBadge count={machine.bridgeFor} traffic={machine.bridgeTraffic} />
+            {machine.entrance?.open ? (
+              <EntranceBadge />
+            ) : (
+              <BridgeBadge count={machine.bridgeFor} traffic={machine.bridgeTraffic} />
+            )}
           </div>
         </div>
         {connected && (

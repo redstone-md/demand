@@ -12,5 +12,6 @@ export const entranceRu: typeof entranceEn = {
   leave: "Больше не использовать",
   copy: "Скопировать адрес",
   copied: "Скопировано",
+  byHand: "Настроить мост вручную",
   copyFailed: "Скопируйте вручную",
 };

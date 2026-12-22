@@ -10,5 +10,6 @@ export const entranceEn = {
   leave: "Stop using it",
   copy: "Copy address",
   copied: "Copied",
+  byHand: "Set up a bridge by hand",
   copyFailed: "Copy it by hand",
 };

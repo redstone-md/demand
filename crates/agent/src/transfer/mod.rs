@@ -1,6 +1,6 @@
 //! Copies of a server's data between two machines. The sender lists its files, the receiver asks for those it
 //! does not hold, checks every one against its SHA-256 and puts the copy together only once all are there, so
-//! the copy it had before stays whole until then. See `docs/domains/copies.md`.
+//! the copy it had before stays whole until then. See `docs/domains/moves.md`.
 //!
 //! Everything here blocks on the disk and runs on a blocking thread; frames come and go through channels.
 //! The agent is root and the files are a game's: links are passed on as they are and never followed.

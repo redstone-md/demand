@@ -93,14 +93,14 @@ impl Supervisor {
         Ok(Summary::default())
     }
 
-    /// Reads the data of a running server; its own mark keeps a second reader away but not a restart.
+    /// Reads the data of a server that runs, or may start meanwhile: its mark keeps only a second reader away.
     async fn send_live(&self, request: u64, id: String, op: SendCopy, client: Client) -> Result<Summary> {
-        ensure!(self.phase(&id) == Some(ServerPhase::Online), "the server is not running");
+        let paused = op.live() == LiveCopy::Minecraft;
+        ensure!(!paused || self.phase(&id) == Some(ServerPhase::Online), "the server is not running");
         if !lock(&self.inner.reading).insert(id.clone()) {
             bail!("another copy of this server is being made");
         }
         let _reading = Mark { supervisor: self.clone(), id: id.clone(), reading: true };
-        let paused = op.live() == LiveCopy::Minecraft;
         if paused {
             self.pause_saving(&id).await?;
         }

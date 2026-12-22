@@ -2,6 +2,8 @@
 //! else on the cheapest cloud machine. A server that leaves a machine takes its files along in a backup, and
 //! never leaves changes behind that no backup holds.
 
+use std::sync::atomic::Ordering;
+
 use demand_protocol::container_memory_mb;
 use voltrs::{Error, Result, StatusCode, log};
 
@@ -13,6 +15,7 @@ use crate::clouds::application::{Placement, Quote, choose};
 use crate::clouds::domain::Market;
 use crate::lifecycle::domain::Stage;
 use crate::machines::domain::{OwnMachine, best};
+use crate::moves::application::MoveService;
 use crate::servers::application::Home;
 use crate::servers::domain::Server;
 use crate::storage::Storage;
@@ -46,6 +49,28 @@ impl Live {
             return Ok(Placed { created, carry: from.is_some(), from, ..Placed::kept(machine_id, true) });
         }
         let home = self.servers().home(server, self.machines()).await?;
+        if matches!(home, Home::Offline { .. })
+            && let Some(offer) = self.moves().offer(server).await?
+            && let Some(copy) = &offer.copy
+        {
+            // A backup that holds everything loses nothing; the copy may be older.
+            if !offer.freely && !self.is_saved(server).await? {
+                return Err(MoveService::ask_first(&offer.gone));
+            }
+            if offer.freely {
+                let server = self.moves().go_on(server, copy).await?;
+                // As any server whose files are on that machine: it stays, or moves on if the machine is full.
+                return Box::pin(self.find_place(&server, enter)).await;
+            }
+        }
+        if let Home::Offline { machine_id, name } = &home
+            && !self.moves().is_gone(machine_id)
+            && !self.is_saved(server).await?
+        {
+            return Err(Error::conflict(format!(
+                "{name} went offline a moment ago and may be back soon. Try again in a minute."
+            )));
+        }
         if home.left().is_some() {
             self.pack(server, &home, enter).await?;
         }
@@ -62,7 +87,7 @@ impl Live {
         let choice = choose(&options.own, &options.quotes, server.memory_mb, market(server));
         let carry = choice.as_ref().is_some_and(|choice| self.carries(&home, choice));
         // The home filled up, or a file changed, only after the check above: nothing may move without its data.
-        if home.left().is_some() && !carry && !self.is_saved(server).await? {
+        if home.left().is_some() && !carry && !self.older.load(Ordering::Relaxed) && !self.is_saved(server).await? {
             return Err(Error::conflict(
                 "The server's machine or files changed while it was starting. Start it again.",
             ));
@@ -129,8 +154,8 @@ impl Live {
         let Some(storage) = storage.filter(|_| has_target) else {
             return Err(Error::bad_request(match home {
                 Home::Offline { name, .. } => format!(
-                    "{name} is offline and holds the only copy of this server. Connect it again; with a storage under \
-                     Backups, the server could start elsewhere."
+                    "{name} is offline and holds the only copy of this server. Connect it again. With a second machine or \
+                     a storage under Backups, Demand keeps a copy to start from."
                 ),
                 _ => format!(
                     "{} is busy with other servers. Stop one of them, or update the agents of your machines so this \
@@ -143,9 +168,11 @@ impl Live {
             return Ok(());
         }
         match home {
-            Home::Offline { name, .. } => Err(Error::conflict(format!(
-                "{name} is offline and holds changes newer than the last backup. Connect it again to start this server."
-            ))),
+            Home::Offline { .. } if self.moves().may_restore_older(&server.id).await? => {
+                self.older.store(true, Ordering::Relaxed);
+                Ok(())
+            }
+            Home::Offline { name, .. } => Err(MoveService::ask_first(name)),
             Home::Full { machine_id, .. } => {
                 enter(Stage::BackingUp);
                 storage.backup_and_wait(&Self::backup_server(server), ReleaseSteps::hold(self, machine_id)).await?;

@@ -9,6 +9,9 @@ pub const FIRST_EPOCH: u64 = 1;
 /// How often a server people play on is copied, unless its owner says otherwise.
 pub const DEFAULT_COPY_MINUTES: u32 = 15;
 
+/// The times between copies an owner can choose from; 0 for none.
+pub const COPY_MINUTES: [u32; 5] = [0, 5, 15, 30, 60];
+
 /// What is known of a server's home beyond the machine in its settings. Times are Unix milliseconds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HomeRecord {
@@ -93,6 +96,17 @@ impl ServerCopy {
     }
 }
 
+/// Whether a server someone plays on needs a new copy at `now`.
+pub fn due(home: &HomeRecord, copies: &[ServerCopy], now: i64) -> bool {
+    let last = copies.iter().filter(|copy| copy.usable()).map(|copy| copy.taken_at).max().unwrap_or(0);
+    home.copy_minutes > 0 && now - last >= i64::from(home.copy_minutes) * 60_000
+}
+
+/// The copy a server would go on from.
+pub fn newest(copies: Vec<ServerCopy>) -> Option<ServerCopy> {
+    copies.into_iter().filter(ServerCopy::usable).max_by_key(|copy| copy.taken_at)
+}
+
 /// The copies that may go, so that `keep` of the newest stay. Data set aside is never among them.
 pub fn surplus(mut copies: Vec<ServerCopy>, keep: usize) -> Vec<ServerCopy> {
     copies.retain(|copy| copy.kind == CopyKind::Spare);
@@ -141,5 +155,15 @@ mod tests {
         assert!(!copy(CopyKind::Spare, 100).complete(&home));
         assert!(!ServerCopy { at_rest: false, ..copy(CopyKind::Spare, 200) }.complete(&home));
         assert!(!copy(CopyKind::Aside, 200).usable());
+    }
+
+    #[test]
+    fn a_copy_is_due_only_after_its_minutes_and_never_when_turned_off() {
+        let home = HomeRecord::new("s");
+        let minutes = |minutes: i64| 1 + minutes * 60_000;
+        assert!(due(&home, &[], minutes(15)));
+        assert!(!due(&home, &[copy(CopyKind::Spare, 1)], minutes(14)));
+        assert!(due(&home, &[copy(CopyKind::Spare, 1), copy(CopyKind::Aside, minutes(14))], minutes(15)));
+        assert!(!due(&HomeRecord { copy_minutes: 0, ..home }, &[], minutes(99)));
     }
 }

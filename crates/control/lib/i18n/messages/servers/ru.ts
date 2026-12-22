@@ -1,6 +1,7 @@
 import { artRu } from "./art.ru";
 import { bridgeRu } from "./bridge.ru";
 import { entranceRu } from "./entrance.ru";
+import { safetyRu } from "./safety.ru";
 import { joinRu } from "./join.ru";
 import { consoleRu } from "./console.ru";
 import { crashRu } from "./crash.ru";
@@ -57,6 +58,7 @@ export const serversRu: typeof serversEn = {
     marketHint: "Только для автоматического размещения. Spot дешевле, но облако может забрать машину: тогда сервер остановится и сделает бэкап.",
     marketNext: "Подействует на следующую машину, которую создаст Demand; текущая остаётся на своём тарифе.",
     auto: "Подобрать автоматически",
+    keepOn: "Оставить на {name}",
     autoHint: "Там, где сервер работал в прошлый раз; если места нет, на другой вашей машине, а потом в самом дешёвом облаке.",
     noMachine: "Пока не выбрана",
     offline: "{name} (не в сети)",
@@ -157,6 +159,7 @@ export const serversRu: typeof serversEn = {
   crash: crashRu,
   bridge: bridgeRu,
   entrance: entranceRu,
+  safety: safetyRu,
   join: joinRu,
   players: playersRu,
   idle: {
@@ -210,7 +213,7 @@ export const serversRu: typeof serversEn = {
     bridge: "Адрес",
     general: { title: "Основное", text: "Как называется сервер и в каком образе среды он работает." },
     resources: { title: "Ресурсы", text: "Память, которую сервер занимает на машине." },
-    placement: { title: "Размещение", text: "При автоматическом размещении сервер остаётся там, где работал, а если места нет, переезжает вместе с бэкапом." },
+    placement: { title: "Размещение", text: "При автоматическом размещении сервер остаётся там, где работал, а если места нет или машина выключена, переезжает вместе с миром. Выбирайте машину, только если сервер должен остаться на ней." },
     sleep: {
       title: "Сон",
       text: "Пустой сервер останавливается сам. Если игра не отвечает, сколько в ней игроков, сервер продолжает работать.",

@@ -72,9 +72,10 @@ impl MoveService {
     async fn carry_over(&self, server: &Server, from: &str, to: &str) -> Result<()> {
         let id = server.id.as_str();
         self.rest(server, from).await?;
+        self.call_off(id).await;
         // What an earlier try left there as live data is only a copy; it is told so before it is replaced.
         let epoch = self.homes.get(id).await?.epoch;
-        self.step(to, id, copy_command::Op::Retire(RetireServer { epoch, aside: false })).await?;
+        self.patiently(to, id, || copy_command::Op::Retire(RetireServer { epoch, aside: false })).await?;
         let taken_at = now_ms();
         let report = |done, total| self.advanced(id, Progress { done, total });
         let copied = self.copy(id, (from, to), LiveCopy::Unspecified, &report).await?;
@@ -113,7 +114,10 @@ impl MoveService {
     pub async fn left_saved(&self, server_id: &str, from: &str) -> Result<()> {
         self.homes.next_epoch(server_id).await?;
         let machines = self.machines()?;
-        if machines.live().outbound(from).is_some() && !machines.copies(from) {
+        if machines.live().outbound(from).is_none() {
+            return self.left_gone(server_id, from).await;
+        }
+        if !machines.copies(from) {
             let remove = control_message::Body::RemoveServer(RemoveServer { id: server_id.to_owned() });
             return machines.send(from, message(remove)).await;
         }

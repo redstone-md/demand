@@ -99,6 +99,7 @@ impl MachineService {
         if reads {
             return self.ask(machine_id, server_id, op, timeout).await;
         }
+        self.may_change(server_id)?;
         // Told on both sides of the change: a snapshot that began in between may have missed it.
         self.touched(server_id);
         let answer = self.ask(machine_id, server_id, op, timeout).await;

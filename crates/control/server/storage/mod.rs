@@ -30,6 +30,14 @@ impl Storage {
     pub fn service(&self) -> Result<&Arc<StorageService>> {
         self.service.as_ref().ok_or_else(|| Error::internal(DISABLED))
     }
+
+    /// Whether the server backs up somewhere; never while backups are off here.
+    pub async fn has_target(&self, server_id: &str) -> Result<bool> {
+        match &self.service {
+            Some(storage) => storage.has_target(server_id).await,
+            None => Ok(false),
+        }
+    }
 }
 
 const DISABLED: &str = "Backups are off on this instance: its master key cannot be loaded. See the server log.";

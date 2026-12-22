@@ -2,6 +2,7 @@
 
 #[cfg(feature = "sql")]
 mod sql;
+mod ticker;
 
 use std::sync::Arc;
 
@@ -11,6 +12,7 @@ use crate::moves::domain::HomeRepository;
 
 #[cfg(feature = "sql")]
 pub use sql::migrations;
+pub use ticker::run;
 
 /// The home repository for the configured database.
 pub fn homes(services: &Services) -> Arc<dyn HomeRepository> {
