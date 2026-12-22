@@ -15,14 +15,18 @@ interface OptionCardsProps {
   className?: string;
 }
 
+const alike = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
 /** A choice as cards with pictures. A value Demand does not know gets a card of its own, so it is never lost. */
 export function OptionCards({ name, locked, className }: OptionCardsProps) {
   const t = useTranslations("properties");
   const { properties: messages } = useMessages();
   const setting = useSetting(name);
   const { field, value, set, id } = setting;
-  const known = field.legacy?.includes(value) ? field.legacy : (field.options ?? []);
-  const options = known.includes(value) ? known : [...known, value];
+  // Old versions read these without regard to case and wrote some in capitals.
+  const has = (options: readonly string[] = []) => options.some((option) => alike(option, value));
+  const known = has(field.legacy) ? (field.legacy ?? []) : (field.options ?? []);
+  const options = has(known) ? known : [...known, value];
   const disabled = setting.locked || locked !== undefined;
   return (
     <fieldset className={cn("min-w-0", className)} disabled={disabled}>
@@ -44,12 +48,12 @@ export function OptionCards({ name, locked, className }: OptionCardsProps) {
                 isTerrain(message) ? "flex-col" : "items-center gap-2.5 p-2",
               )}
             >
-              <input type="radio" name={id} value={option} checked={option === value} onChange={() => set(option)} className="peer sr-only" />
+              <input type="radio" name={id} value={option} checked={alike(option, value)} onChange={() => set(option)} className="peer sr-only" />
               <span
                 aria-hidden="true"
                 className="block shrink-0 grayscale-70 opacity-70 transition-[filter,opacity,transform] duration-300 group-hover:opacity-100 peer-checked:opacity-100 peer-checked:grayscale-0 motion-safe:group-hover:-translate-y-0.5 motion-safe:peer-checked:scale-105"
               >
-                {isTerrain(message) ? <Terrain type={message} className="block h-12 w-full" /> : <PixelArt name={isPicture(message) ? message : "normal"} className="size-9" />}
+                {isTerrain(message) ? <Terrain type={message} className="block h-12 w-full" /> : isPicture(message) && <PixelArt name={message} className="size-9" />}
               </span>
               <span className={cn("min-w-0", isTerrain(message) && "px-3 py-2")}>
                 <span className="block truncate text-sm font-medium">{written ? t(`options.${message}`) : option}</span>
