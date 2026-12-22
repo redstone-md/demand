@@ -200,6 +200,7 @@ export const serversEn = {
   },
   sections: {
     domain: "Domain",
+    pack: { title: "Modpack", text: "The pack this server was made from, and its version." },
     bridge: "Bridge",
     general: { title: "General", text: "How the server is called and which runtime image runs it." },
     resources: { title: "Resources", text: "Memory reserved for the server on its machine." },

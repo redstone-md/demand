@@ -6,6 +6,7 @@ import { BannerHeader } from "@/components/games/banner-header";
 import { DeleteEgg } from "@/components/games/delete-egg";
 import { EditionPicker } from "@/components/games/edition-picker";
 import { OriginBadge } from "@/components/games/origin-badge";
+import { PackTeaser } from "@/components/packs/pack-teaser";
 
 export const metadata = { title: "Game" };
 
@@ -20,6 +21,7 @@ export default function GameFamilyPage({ data }: PageProps<"/games/in/[game]">) 
         title={game.name}
         subtitle={`${t("count", { count: game.editions.length })} · ${t("lead")}`}
       />
+      {game.id === "minecraft" && <PackTeaser game={game.id} />}
       <EditionPicker
         game={game}
         href={(edition) => `/games/${edition.egg.id}`}

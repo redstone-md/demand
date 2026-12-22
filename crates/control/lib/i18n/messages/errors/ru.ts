@@ -1,5 +1,6 @@
 import { actionErrorsRu } from "./actions.ru";
 import { savesErrorsRu } from "./saves.ru";
+import { packErrorsRu } from "./packs.ru";
 import type { errorsEn } from "./en";
 
 /** Russian texts of the error pages and of the messages Rust sends in English. */
@@ -148,5 +149,6 @@ export const errorsRu: typeof errorsEn = {
     artDamaged: "Картинка повреждена",
     ...actionErrorsRu,
     ...savesErrorsRu,
+    ...packErrorsRu,
   },
 };

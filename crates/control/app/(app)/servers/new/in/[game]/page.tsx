@@ -6,6 +6,7 @@ import { Stepper } from "@/components/forms/stepper";
 import { EditionPicker } from "@/components/games/edition-picker";
 import { GameIcon } from "@/components/games/game-art";
 import { OriginBadge } from "@/components/games/origin-badge";
+import { PackTeaser } from "@/components/packs/pack-teaser";
 import { useNewServerMarks } from "@/components/servers/use-new-server-marks";
 
 export const metadata = { title: "New server" };
@@ -31,6 +32,7 @@ export default function NewServerEditionPage({ data }: PageProps<"/servers/new/i
                 <p className="text-sm leading-relaxed text-muted-foreground">{t("pickLead")}</p>
               </div>
             </header>
+            {game.id === "minecraft" && <PackTeaser game={game.id} />}
             <EditionPicker
               game={game}
               href={(edition) => `/servers/new/${encodeURIComponent(edition.egg.id)}`}

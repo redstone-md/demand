@@ -30,6 +30,7 @@ const WORDS: Record<string, CrumbLabel> = {
   properties: "properties",
   saves: "saves",
   plugins: "plugins",
+  packs: "packs",
   backups: "backups",
   limits: "limits",
 };
