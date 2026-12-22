@@ -201,6 +201,7 @@ export const serversRu: typeof serversEn = {
   },
   sections: {
     domain: "Домен",
+    pack: { title: "Сборка", text: "Сборка, из которой сделан сервер, и её версия." },
     bridge: "Мост",
     general: { title: "Основное", text: "Как называется сервер и в каком образе среды он работает." },
     resources: { title: "Ресурсы", text: "Память, которую сервер занимает на машине." },

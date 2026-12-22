@@ -13,7 +13,7 @@ const STYLES: [&str; 5] = ["bold", "italic", "underlined", "strikethrough", "obf
 pub fn first_line(description: &Value) -> Option<Value> {
     let mut cutter = Cutter { chars: MAX_CHARS, parts: MAX_PARTS, ended: false, visible: false };
     let line = cutter.component(description, 0)?;
-    cutter.visible.then(|| Value::Object(line))
+    cutter.visible.then_some(Value::Object(line))
 }
 
 struct Cutter {

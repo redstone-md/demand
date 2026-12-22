@@ -4,11 +4,11 @@
 //! link, even one that stays inside the data directory.
 
 mod append;
-mod archive;
+pub(super) mod archive;
 mod copy;
 mod measure;
 mod moves;
-mod site;
+pub(super) mod site;
 #[cfg(test)]
 mod tests;
 mod unpack;
@@ -24,7 +24,7 @@ const MAX_DEPTH: usize = 128;
 const TOO_DEEP: &str = "The folders are nested too deep.";
 
 /// The name something is built under before it is put in place; hidden, so games and the panel skip it.
-fn unfinished(target: &std::path::Path, kind: &str) -> std::path::PathBuf {
+pub(super) fn unfinished(target: &std::path::Path, kind: &str) -> std::path::PathBuf {
     let name = target.file_name().unwrap_or_default().to_string_lossy();
     target.with_file_name(format!(".{name}.{kind}"))
 }

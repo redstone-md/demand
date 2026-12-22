@@ -39,7 +39,7 @@ pub fn hash(dir: &Dir, folder: &str, names: &[String]) -> Outcome {
     Ok(file_reply::Result::Hashes(FileHashes { files }))
 }
 
-fn digest(mut file: std::fs::File) -> io::Result<String> {
+pub(super) fn digest(mut file: impl Read) -> io::Result<String> {
     let mut hasher = Sha1::new();
     let mut buffer = vec![0; 64 * 1024];
     loop {

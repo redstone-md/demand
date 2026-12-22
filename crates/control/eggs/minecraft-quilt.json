@@ -8,7 +8,11 @@
     "name": "Quilt",
     "author": "diedyesterdaywashere@gmail.com",
     "description": "The Quilt project is an open-source, community-driven modding toolchain designed primarily for Minecraft. By focusing on speed, ease of use and modularity, Quilt aims to provide a sleek and modern modding toolchain with an open ecosystem.",
-    "features": null,
+    "features": [
+        "eula",
+        "java_version",
+        "pid_limit"
+    ],
     "docker_images": {
         "Java 8": "ghcr.io/pelican-eggs/yolks:java_8",
         "Java 11": "ghcr.io/pelican-eggs/yolks:java_11",
@@ -29,7 +33,7 @@
         "installation": {
             "container": "ghcr.io\/pelican-eggs\/installers:java_21",
             "entrypoint": "bash",
-            "script": "#!/bin/bash\r\n# Quilt Installation Script\r\n#\r\n# Server Files: /mnt/server\r\napt update\r\napt install -y wget\r\nmkdir -p /mnt/server\r\ncd /mnt/server\r\n\r\nwget -O quilt.jar https://quiltmc.org/api/v1/download-latest-installer/java-universal\r\njava -jar quilt.jar \\\r\n  install server $MC_VERSION \\\r\n  --download-server\r\ncd /mnt/server/server\r\nmv * /mnt/server\r\ncd ..\r\nrm quilt.jar\r\nrmdir /mnt/server/server\r\nmv server.jar minecraft.jar\r\nmv quilt-server-launch.jar server.jar\r\necho \"serverJar=minecraft.jar\" \u003e quilt-server-launcher.properties\r\necho -e \"Server is Ready!\""
+            "script": "#!/bin/bash\r\n# Quilt Installation Script\r\n#\r\n# Server Files: /mnt/server\r\napt update\r\napt install -y wget\r\nmkdir -p /mnt/server\r\ncd /mnt/server\r\n\r\nwget -O quilt.jar https://quiltmc.org/api/v1/download-latest-installer/java-universal\r\n[ \"$LOADER_VERSION\" == \"latest\" ] && LOADER_VERSION=\"\"\r\nrm -f server.jar minecraft.jar\r\njava -jar quilt.jar \\\r\n  install server $MC_VERSION $LOADER_VERSION \\\r\n  --download-server\r\ncp -a /mnt/server/server/. /mnt/server/\r\nrm -rf quilt.jar /mnt/server/server\r\nmv server.jar minecraft.jar\r\nmv quilt-server-launch.jar server.jar\r\n[ -f server.jar ] && [ -f minecraft.jar ] || { echo \"The server was not downloaded.\"; exit 1; }\r\necho \"serverJar=minecraft.jar\" \u003e quilt-server-launcher.properties\r\necho -e \"Server is Ready!\""
         }
     },
     "variables": [
@@ -41,6 +45,16 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|between:3,15",
+            "field_type": "text"
+        },
+        {
+            "name": "Quilt Loader Version",
+            "description": "The version of the loader, or latest.",
+            "env_variable": "LOADER_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:40",
             "field_type": "text"
         },
         {

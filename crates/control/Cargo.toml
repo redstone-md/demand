@@ -58,6 +58,7 @@ time = "0.3"
 rustls-pki-types = "1"
 ammonia = "4"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64"] }
 
 [dev-dependencies]
 wiremock = "0.6"

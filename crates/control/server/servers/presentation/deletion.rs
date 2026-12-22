@@ -16,6 +16,7 @@ use crate::crashes::Crashes;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::RunPhase;
+use crate::packs::Packs;
 use crate::room::Room;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
@@ -102,6 +103,9 @@ async fn delete(ctx: &Ctx, server: &Server) -> Result<()> {
     }
     if let Err(error) = ctx.state::<Room>().service.forget_server(&server.id).await {
         voltrs::log::warn(&format!("server {}: limit entry kept: {}", server.id, error.message()));
+    }
+    if let Err(error) = ctx.state::<Packs>().service().forget(&server.id).await {
+        voltrs::log::warn(&format!("server {}: modpack kept: {}", server.id, error.message()));
     }
     if let Some(storage) = &ctx.state::<Storage>().service {
         // The server is already gone, so the delete stands; a row left behind is logged for the operator.

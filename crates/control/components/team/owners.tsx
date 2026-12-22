@@ -50,7 +50,7 @@ export function OwnerSwitcher({ owners, current, path }: { owners: OwnerChoice[]
     <OwnerSelect
       owners={owners}
       value={current}
-      onChange={(owner) => router.push(`${path}?owner=${encodeURIComponent(owner)}`)}
+      onChange={(owner) => router.push(`${path}${path.includes("?") ? "&" : "?"}owner=${encodeURIComponent(owner)}`)}
     />
   );
 }

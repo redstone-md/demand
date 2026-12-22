@@ -56,6 +56,9 @@ pub struct SearchHit {
     #[serde(default)]
     pub server_side: String,
     pub color: Option<u32>,
+    pub featured_gallery: Option<String>,
+    #[serde(default)]
+    pub gallery: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

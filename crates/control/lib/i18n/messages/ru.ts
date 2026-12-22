@@ -8,6 +8,7 @@ import { domainsRu } from "./domains/ru";
 import { roomRu } from "./room/ru";
 import { machinesRu } from "./machines/ru";
 import { propertiesRu } from "./properties/ru";
+import { packsRu } from "./packs/ru";
 import { pluginsRu } from "./plugins/ru";
 import { savesRu } from "./saves/ru";
 import { serversRu } from "./servers/ru";
@@ -59,6 +60,7 @@ export const ru: Messages = {
     properties: "Свойства",
     plugins: "Дополнения",
     saves: "Сохранения",
+    packs: "Сборки",
     backups: "Бэкапы",
     server: "Сервер",
     machine: "Машина",
@@ -144,6 +146,7 @@ export const ru: Messages = {
   },
   servers: serversRu,
   properties: propertiesRu,
+  packs: packsRu,
   plugins: pluginsRu,
   room: roomRu,
   saves: savesRu,

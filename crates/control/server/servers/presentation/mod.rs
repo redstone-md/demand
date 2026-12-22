@@ -1,12 +1,13 @@
 //! HTTP side of the servers module.
 
 pub(crate) mod access;
-mod actions;
+pub(crate) mod actions;
 mod console;
 mod deletion;
 mod files;
 mod forms;
 pub(crate) mod list;
+pub(crate) mod new_server;
 pub(crate) mod pages;
 mod players;
 mod power;

@@ -1,5 +1,6 @@
 import { actionErrorsEn } from "./actions.en";
 import { savesErrorsEn } from "./saves.en";
+import { packErrorsEn } from "./packs.en";
 
 /**
  * English texts of the error pages, and the messages Rust actions and loaders send in English. Each `server`
@@ -151,5 +152,6 @@ export const errorsEn = {
     artDamaged: "The picture is damaged",
     ...actionErrorsEn,
     ...savesErrorsEn,
+    ...packErrorsEn,
   },
 };

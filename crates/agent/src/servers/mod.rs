@@ -12,6 +12,7 @@ mod docker;
 mod fetch;
 mod files;
 mod output;
+mod packs;
 mod patch;
 mod players;
 mod publish;
@@ -165,8 +166,20 @@ impl Supervisor {
         let data = self.data(&spec.id)?;
         tokio::fs::create_dir_all(&data).await.context("cannot create the data directory")?;
         let marker = self.marker(&spec.id)?;
-        if let Some(installer) = spec.installer.as_ref().filter(|_| !marker.exists()) {
+        let needs = match &spec.pack {
+            Some(pack) => packs::needs(&data, pack).await?,
+            None => packs::Needs::default(),
+        };
+        if needs.files && spec.pack.as_ref().is_some_and(|pack| pack.unresolved) {
+            // Reported as an install that failed, which has Demand look the files up at the next start.
             self.report(&spec.id, ServerPhase::Installing, "");
+            anyhow::bail!(packs::UNRESOLVED);
+        }
+        if let Some(installer) = spec.installer.as_ref().filter(|_| needs.loader || !marker.exists()) {
+            self.report(&spec.id, ServerPhase::Installing, "");
+            if needs.loader {
+                packs::note_loader(&data, "").await?;
+            }
             let script = self.inner.root.join(format!("{}.install.sh", spec.id));
             tokio::fs::write(&script, installer.script.replace("\r\n", "\n")).await?;
             let installed = runtime.install(&spec, installer, &data, &script).await;
@@ -177,8 +190,23 @@ impl Supervisor {
             }
         }
         tokio::fs::write(&marker, b"").await?;
+        if let Some(pack) = &spec.pack
+            && needs.loader
+            && spec.installer.is_some()
+        {
+            packs::note_loader(&data, &pack.loader).await?;
+        }
         if self.halted(&spec.id) {
             return Ok(());
+        }
+        if let Some(pack) = spec.pack.clone()
+            && needs.files
+        {
+            self.report(&spec.id, ServerPhase::Installing, "");
+            let installed = self.install_pack(&spec.id, &data, pack).await?;
+            if self.halted(&spec.id) || !installed {
+                return Ok(());
+            }
         }
         self.report(&spec.id, ServerPhase::Starting, "");
         let skipped = patch::apply(&data, &spec.files).await?;

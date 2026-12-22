@@ -9,7 +9,7 @@ mod cache;
 mod clouds;
 mod config;
 mod crashes;
-#[allow(dead_code)] // the modules that install modpacks and maps use it
+#[allow(dead_code)] // the maps catalogue uses the rest of it
 mod curseforge;
 mod db;
 mod domains;
@@ -21,6 +21,7 @@ mod mail;
 mod mcp;
 mod modules;
 mod overview;
+mod packs;
 mod plugins;
 mod room;
 mod saves;

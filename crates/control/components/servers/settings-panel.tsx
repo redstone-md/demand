@@ -1,5 +1,5 @@
 import type { ServerDetailPage } from "@volt/api";
-import { Globe, IdCard, MemoryStick, Moon, Network, RotateCcw, Server, TriangleAlert } from "lucide-react";
+import { Globe, IdCard, MemoryStick, Moon, Network, Package, RotateCcw, Server, TriangleAlert } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { TileEmpty } from "@/components/app/bento-tile";
@@ -7,6 +7,7 @@ import { Pane, SettingsPanes, type PaneMark } from "@/components/app/settings-pa
 import { useMarketOptions } from "@/components/clouds/market";
 import { ServerDomainField } from "@/components/domains/server-domain-field";
 import { FormSection } from "@/components/forms/form-section";
+import { ServerPack } from "@/components/packs/server-pack";
 import { BridgeSettingsForm } from "@/components/servers/bridge-form";
 import { DeleteServerForm } from "@/components/servers/delete-server-form";
 import { GeneralSettingsForm, generalGroups } from "@/components/servers/server-form";
@@ -28,6 +29,7 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
       label: t(`sections.${id}.title` as "sections.general.title"),
       icon: ICONS[id as keyof typeof ICONS] ?? Server,
     })),
+    ...(data.pack ? [{ id: "pack", label: t("sections.pack.title"), icon: Package }] : []),
     ...(data.domain ? [{ id: "domain", label: t("sections.domain"), icon: Globe }] : []),
     { id: "bridge", label: t("sections.bridge"), icon: Network },
     ...(removable ? [{ id: "danger", label: t("sections.danger.title"), icon: TriangleAlert, danger: true }] : []),
@@ -45,6 +47,13 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
               </Pane>
             )}
           </div>
+          {data.pack && (
+            <Pane open={open === "pack"}>
+              <FormSection title={t("sections.pack.title")} description={t("sections.pack.text")} icon={Package} stacked>
+                <ServerPack serverId={server.id} pack={data.pack} />
+              </FormSection>
+            </Pane>
+          )}
           {data.domain && (
             <Pane open={open === "domain"}>
               <ServerDomainField serverId={server.id} panel={data.domain} />
