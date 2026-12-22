@@ -14,7 +14,7 @@ impl BridgeDirectory for BridgeService {
         Ok(Some(PublicAddress { host, port: bridge.port, bridged: true }))
     }
 
-    async fn bridge_port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>> {
-        self.bridges.port_user(machine_id, port).await
+    async fn bridge_ports(&self, machine_id: &str) -> Result<Vec<u16>> {
+        Ok(self.bridges.on_machine(machine_id).await?.into_iter().map(|bridge| bridge.port).collect())
     }
 }

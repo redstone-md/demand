@@ -2,12 +2,11 @@
 
 use std::collections::HashSet;
 
-use demand_eggs::Egg;
 use voltrs::{Error, Result};
 
 use super::{ServerService, variable_field};
 use crate::machines::application::MachineService;
-use crate::servers::domain::{PortSource, Server, ServerVariable, free_port, suggest_ports};
+use crate::servers::domain::{PortSource, Server};
 
 /// A port of a server that something else on the machine uses.
 pub(super) struct PortConflict {
@@ -39,37 +38,21 @@ impl ServerService {
     pub(super) async fn port_conflict(&self, server: &Server, machine_id: &str) -> Result<Option<PortConflict>> {
         let mut others = self.servers.on_machine(machine_id).await?;
         others.retain(|other| other.id != server.id);
-        let taken = ports_of(&others);
-        for (port, source) in server.ports() {
+        let (taken, bridged) = (ports_of(&others), self.bridge_ports(machine_id).await?);
+        Ok(server.ports().into_iter().find_map(|(port, source)| {
             let bridge = !taken.contains(&port);
-            if !bridge || self.bridge_port_user(machine_id, port).await?.is_some() {
-                return Ok(Some(PortConflict { port, source, bridge }));
-            }
-        }
-        Ok(None)
+            (!bridge || bridged.contains(&port)).then_some(PortConflict { port, source, bridge })
+        }))
     }
 
-    /// The port a new server of the owner starts with, from `first` up: neither it nor the ports that follow it
-    /// are used by their servers or by a bridge on their machines, so it fits wherever it is placed.
-    pub async fn free_port(&self, owner_id: &str, egg: &Egg, first: u16, machines: &MachineService) -> Result<u16> {
+    /// Every port the owner's servers use, wherever they run, and the bridges on their machines: a new server
+    /// that avoids them fits wherever it is placed.
+    pub async fn taken_ports(&self, owner_id: &str, machines: &MachineService) -> Result<HashSet<u16>> {
         let mut taken = ports_of(&self.owned_by(owner_id).await?);
-        let fleet = machines.owned_by(owner_id).await?;
-        while let Some(port) = free_port(&egg.name, first, &taken) {
-            let mut bridged = false;
-            for state in &fleet {
-                bridged = bridged || self.bridge_port_user(&state.machine.id, port).await?.is_some();
-            }
-            if !bridged {
-                return Ok(port);
-            }
-            taken.insert(port);
+        for state in machines.owned_by(owner_id).await? {
+            taken.extend(self.bridge_ports(&state.machine.id).await?);
         }
-        Ok(first)
-    }
-
-    /// Values for the port variables of a new server on `port` that none of the owner's servers use.
-    pub async fn suggest_ports(&self, owner_id: &str, egg: &Egg, port: u16) -> Result<Vec<ServerVariable>> {
-        Ok(suggest_ports(egg, port, &ports_of(&self.owned_by(owner_id).await?)))
+        Ok(taken)
     }
 }
 

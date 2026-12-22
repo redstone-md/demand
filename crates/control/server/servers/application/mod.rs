@@ -39,7 +39,7 @@ use crate::auth::domain::User;
 use crate::machines::application::{MachineService, OFFLINE};
 use crate::machines::domain::{RunPhase, ServerRun};
 use crate::servers::domain::{
-    BridgeDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState, SettingsPart,
+    BridgeDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState, SettingsPart, suggest_ports,
 };
 
 pub struct ServerService {
@@ -63,7 +63,7 @@ impl ServerService {
     ) -> Result<Server> {
         // Ports the owner cannot set still have to be free.
         let port = draft.general.port.trim().parse().unwrap_or(DEFAULT_PORT);
-        let suggested = self.suggest_ports(&owner.id, egg, port).await?;
+        let suggested = suggest_ports(egg, port, &self.taken_ports(&owner.id, machines).await?);
         let Settings { general, variables } = draft.settle(egg, &suggested)?;
         let id = uuid::Uuid::now_v7().to_string();
         let created = now();
@@ -122,8 +122,7 @@ impl ServerService {
                 kept => kept,
             };
         }
-        // A server that stays where it is takes no new port.
-        let stays = (general.port, &general.machine_id) == (server.port, &server.machine_id);
+        let before = (server.ports(), server.machine_id.clone());
         let machine_id = general.machine_id;
         let server = Server {
             name: general.name,
@@ -143,7 +142,10 @@ impl ServerService {
             ..server
         };
         self.check_placement(&server, machines).await?;
-        if !stays && let Some(conflict) = self.conflict(&server).await? {
+        // A server that keeps its place and ports takes nothing new, even where it already overlaps another.
+        if (server.ports(), &server.machine_id) != (before.0, &before.1)
+            && let Some(conflict) = self.conflict(&server).await?
+        {
             return Err(conflict.error(false));
         }
         self.servers.update(&server, SettingsPart::General).await?;

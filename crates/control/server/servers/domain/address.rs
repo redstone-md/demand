@@ -34,6 +34,6 @@ impl PublicAddress {
 pub trait BridgeDirectory: Send + Sync {
     /// The address of the server's bridge; `None` when it has none.
     async fn bridge_address(&self, server: &Server) -> Result<Option<PublicAddress>>;
-    /// The server whose bridge listens on `port` of `machine_id`, if any.
-    async fn bridge_port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>>;
+    /// The ports bridges listen on at `machine_id`.
+    async fn bridge_ports(&self, machine_id: &str) -> Result<Vec<u16>>;
 }

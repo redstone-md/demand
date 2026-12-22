@@ -28,11 +28,11 @@ impl ServerService {
         Ok(Some(PublicAddress { host, port: server.port, bridged: false }))
     }
 
-    /// The server whose bridge uses `port` on `machine_id`.
-    pub(super) async fn bridge_port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>> {
+    /// The ports bridges use on `machine_id`.
+    pub(super) async fn bridge_ports(&self, machine_id: &str) -> Result<Vec<u16>> {
         match self.bridges.get() {
-            Some(bridges) => bridges.bridge_port_user(machine_id, port).await,
-            None => Ok(None),
+            Some(bridges) => bridges.bridge_ports(machine_id).await,
+            None => Ok(Vec::new()),
         }
     }
 }
