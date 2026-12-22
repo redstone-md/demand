@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./motion.css";
+@import "./heads.css";
 
 /* React Bits components are gitignored (their licence forbids redistribution), and Tailwind skips gitignored files. */
 @source "../components/*.tsx";

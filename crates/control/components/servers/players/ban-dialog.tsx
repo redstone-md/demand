@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PlayerHead } from "@/components/servers/players/player-head";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +37,7 @@ export function BanDialog({ name, pending, onClose, onConfirm }: BanDialogProps)
           }}
         >
           <AlertDialogHeader>
+            {name && <PlayerHead name={name} size={48} look="always" className="mb-1 max-sm:mx-auto" />}
             <AlertDialogTitle className="max-w-full truncate">{t("banTitle", { name: name ?? "" })}</AlertDialogTitle>
             <AlertDialogDescription>{t("banText")}</AlertDialogDescription>
           </AlertDialogHeader>

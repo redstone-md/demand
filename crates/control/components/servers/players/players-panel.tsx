@@ -30,7 +30,8 @@ export function PlayersPanel({ server, source, gap, lists: hasLists }: PlayersPa
   const { pending, manage } = lists;
   return (
     <>
-      <div className={cn("grid items-start gap-4", hasLists && "@4xl:grid-cols-2")}>
+      {/* Those who play look at the pointer wherever it is on the tab. */}
+      <div data-gaze className={cn("grid min-h-0 flex-1 gap-3.5 overflow-y-auto @4xl:overflow-visible", hasLists && "@max-4xl:content-start @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
         <OnlineTile
           players={server.players}
           label={label}

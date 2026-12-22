@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
 import { Ticker } from "@/components/motion/ticker";
-import { PlayerHead } from "@/components/servers/console/player-head";
+import { PlayerHead } from "@/components/servers/players/player-head";
 import { runLabel } from "@/components/servers/run-badge";
 import { SleepCountdown } from "@/components/servers/sleep-countdown";
 
@@ -35,8 +35,8 @@ export function PlayersCard({ server }: { server: ServerView }) {
       {names.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5">
           {names.slice(0, SHOWN).map((name) => (
-            <li key={name} className="flex max-w-full items-center gap-1.5 rounded-full border bg-muted/40 py-1 pr-2.5 pl-1.5 text-xs font-medium">
-              <PlayerHead name={name} />
+            <li key={name} data-gaze className="relative flex max-w-full items-center gap-2 rounded-lg border bg-muted/40 py-1 pr-2.5 pl-1 text-xs font-medium">
+              <PlayerHead name={name} size={24} look="hover" />
               <span className="truncate">{name}</span>
             </li>
           ))}
