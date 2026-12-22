@@ -21,7 +21,7 @@ use voltrs::{Error, Result};
 
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
 pub use players::{CountGap, ListEntry, PlayerChange, PlayerList, PlayerSource, count_gap, player_source};
-pub use properties::{PropertiesChanges, java_properties};
+pub use properties::{IconChange, PropertiesChanges, java_properties};
 pub use settings::{
     AUTO_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB,
     MIN_MEMORY_MB, ServerDraft, owner_editable, variable_field,
