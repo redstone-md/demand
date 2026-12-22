@@ -37,10 +37,21 @@ export function SettingsPanes({ label, name, panes, bare, children }: SettingsPa
     setOpen(id);
     window.history.replaceState(window.history.state, "", `#${id}`);
   }, []);
+  // On a phone the list is one line that scrolls: the open section stays in sight.
+  useEffect(() => {
+    const row = list.current;
+    const link = row?.querySelector<HTMLElement>("[aria-current=page]");
+    if (row && link) row.scrollTo({ left: link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2 });
+  }, [open]);
   const known = panes.map((pane) => pane.id).join(" ");
   useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (known.split(" ").includes(id)) setOpen(id);
+    const follow = () => {
+      const id = window.location.hash.slice(1);
+      if (known.split(" ").includes(id)) setOpen(id);
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
   }, [known]);
 
   useGSAP(

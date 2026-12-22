@@ -14,10 +14,3 @@ export function parentPath(path: string): string {
   const cut = path.lastIndexOf("/");
   return cut < 0 ? "" : path.slice(0, cut);
 }
-
-/** The message of a failed action: the first field error, else the error's text. */
-export function actionMessage(error: unknown, field?: string): string | undefined {
-  if (!(error instanceof Error)) return undefined;
-  const fields = (error as Error & { fieldErrors?: Record<string, string[]> }).fieldErrors;
-  return (field && fields?.[field]?.[0]) || Object.values(fields ?? {})[0]?.[0] || error.message;
-}

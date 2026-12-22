@@ -47,7 +47,7 @@ export function ConsolePeek({ server }: { server: ServerView }) {
         </div>
       ) : (
         <p className="grid flex-1 place-items-center px-6 text-center text-sm text-muted-foreground">
-          {!server.machineId ? t("noMachine") : online ? t("empty") : t("offline")}
+          {!server.machineId ? t(server.autoPlaced ? "placedAtStart" : "noMachine") : online ? t("empty") : t("offline")}
         </p>
       )}
     </section>

@@ -14,7 +14,7 @@ export interface StepMark {
 export function Stepper({ label, steps, current, onPick }: { label: string; steps: StepMark[]; current: number; onPick: (index: number) => void }) {
   return (
     <nav aria-label={label}>
-      <ol className="flex items-center gap-2 @2xl:gap-3">
+      <ol className="flex items-center gap-2 @max-xs:gap-1 @2xl:gap-3">
         {steps.map((step, index) => {
           const done = index < current;
           const active = index === current;
@@ -30,14 +30,14 @@ export function Stepper({ label, steps, current, onPick }: { label: string; step
               >
                 {done ? <Check className="size-3.5" aria-hidden="true" /> : index + 1}
               </span>
-              <span className={cn("text-sm whitespace-nowrap", active ? "font-semibold @max-md:sr-only" : "text-muted-foreground @max-2xl:sr-only")}>{step.label}</span>
+              <span className={cn("text-sm whitespace-nowrap", active ? "font-semibold @max-md:sr-only" : "text-muted-foreground @max-3xl:sr-only")}>{step.label}</span>
             </>
           );
-          const frame = "flex min-w-0 items-center gap-2 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+          const frame = "flex shrink-0 items-center gap-2 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
           return (
-            <li key={step.id} aria-current={active ? "step" : undefined} className={cn("flex min-w-0 items-center gap-2 @2xl:gap-3", index > 0 && "flex-1")}>
+            <li key={step.id} aria-current={active ? "step" : undefined} className={cn("flex min-w-0 items-center gap-2 @max-xs:gap-1 @3xl:gap-2.5", index > 0 && "flex-auto")}>
               {index > 0 && (
-                <span aria-hidden="true" className="h-0.5 min-w-2 flex-1 overflow-hidden rounded-full bg-border">
+                <span aria-hidden="true" className="h-0.5 min-w-1 flex-1 overflow-hidden rounded-full bg-border">
                   <span
                     className={cn(
                       "block h-full origin-left bg-primary transition-transform duration-500 ease-out motion-reduce:transition-none",

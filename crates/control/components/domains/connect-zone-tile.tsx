@@ -5,18 +5,19 @@ import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
 import { BentoTile } from "@/components/app/bento-tile";
-import { actionMessage } from "@/components/servers/files/paths";
 import { OwnerSelect } from "@/components/team/owners";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 const PROVIDER = "cloudflare";
 
 /** Connects a zone in two steps: the token is checked by listing the zones it can edit, then one is picked.
  * `owners` are the accounts the zone can go to, the viewer's first. */
 export function ConnectZoneTile({ owners }: { owners: OwnerChoice[] }) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("domains.connect");
   const providers = useTranslations("domains.providers");
   const router = useRouter();

@@ -47,7 +47,7 @@ export function LiveConsole({ server, egg }: LiveConsoleProps) {
   const label = runLabel({ ...server, run: feed.run });
   const running = label === "online";
   const reason = !server.machineId
-    ? t("noMachine")
+    ? t(server.autoPlaced ? "placedAtStart" : "noMachine")
     : !feed.online
       ? t("offline")
       : running

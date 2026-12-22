@@ -3,10 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
-import { actionMessage } from "@/components/servers/files/paths";
 import { useNotify } from "@/components/servers/plugins/toasts";
 import type { RunLabel } from "@/components/servers/run-badge";
 import { useServerText } from "@/lib/i18n/server-text";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 type DoneText = "kick" | `${"add" | "remove"}.${PlayerList}`;
 
@@ -16,6 +16,7 @@ const doneText = ({ action, list }: Omit<ManagePlayer, "id">): DoneText =>
 
 /** Loads the player lists while `enabled`, again in each `phase`, since a start may rewrite them, and applies changes one at a time, with a toast for each. */
 export function usePlayerLists(serverId: string, enabled: boolean, phase: RunLabel) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("servers.players");
   const text = useServerText();
   const notify = useNotify();

@@ -3,7 +3,6 @@ import { CheckCircle2, ExternalLink, Loader2, TriangleAlert } from "lucide-react
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "use-intl";
 
-import { actionMessage } from "@/components/servers/files/paths";
 import { MODRINTH, newestGameVersion } from "@/components/servers/plugins/format";
 import { ProjectIcon } from "@/components/servers/plugins/project-icon";
 import { VersionList } from "@/components/servers/plugins/version-list";
@@ -11,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 /** What the dialog opens on: a catalog hit, or an installed project to update. */
 export interface InstallTarget {
@@ -37,6 +37,7 @@ interface InstallDialogProps {
 
 /** Picks a version of a project, shows its compatibility, dependencies and changelog, and installs it. */
 export function InstallDialog({ serverId, platform, target, onClose, onSubmit }: InstallDialogProps) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("plugins.dialog");
   const dependenciesId = useId();
   const [data, setData] = useState<ProjectVersions>();

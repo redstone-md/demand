@@ -1,3 +1,5 @@
+import { actionErrorsEn } from "./actions.en";
+
 /**
  * English texts of the error pages, and the messages Rust actions and loaders send in English. Each `server`
  * text must equal the Rust string, with `{name}` for the parts Rust fills in: `useServerText` finds a message
@@ -148,5 +150,6 @@ export const errorsEn = {
     artSize: "The picture is larger than {limit} MB",
     artPixels: "The picture is larger than {side} pixels a side",
     artDamaged: "The picture is damaged",
+    ...actionErrorsEn,
   },
 };

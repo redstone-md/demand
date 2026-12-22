@@ -2,8 +2,8 @@ import { readProperties, saveProperties, type PropertiesView, type ServerView } 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 
-import { actionMessage } from "@/components/servers/files/paths";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 import { counts, diff, EMPTY_DRAFT, invalidKeys, removeKey, restoreKey, setValue, valueOf, type Draft, type Saved } from "./draft";
 import { MotdPreview } from "./motd-preview";
@@ -31,6 +31,7 @@ interface PropertiesEditorProps {
 
 /** `server.properties` as typed fields in sub-tabs, edited as a draft and written after a diff. */
 export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("properties");
   const [saved, setSaved] = useState<Saved | null>(null);
   const [loadError, setLoadError] = useState<string>();

@@ -12,6 +12,7 @@ export const consoleEn = {
   emptyStopped: "Start the server to see its output here.",
   noMatch: "No matching lines.",
   offline: "The machine is offline, so there is no console.",
+  placedAtStart: "Demand picks a machine when the server starts.",
   noMachine: "Choose a machine for this server in its settings first.",
   newLines: "{count, plural, one {# new line} other {# new lines}}",
   follow: "Jump to the latest line",

@@ -2,14 +2,15 @@ import { removePlugin, togglePlugin, type CatalogHit, type InstalledItem, type P
 import { useCallback, useState } from "react";
 import { useTranslations } from "use-intl";
 
-import { actionMessage } from "@/components/servers/files/paths";
 import { jarTitle } from "@/components/servers/plugins/format";
 import type { InstallChoice, InstallTarget } from "@/components/servers/plugins/install-dialog";
 import { useNotify } from "@/components/servers/plugins/toasts";
 import { usePluginJobs } from "@/components/servers/plugins/use-plugin-jobs";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 /** Installs, updates, toggles and removals of the plugins tab, with their toasts. */
 export function usePluginActions(serverId: string, refresh: () => Promise<void>) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("plugins");
   const notify = useNotify();
   const [dialog, setDialog] = useState<InstallTarget | null>(null);

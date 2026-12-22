@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 - Personal API tokens for scripts and AI agents (Settings → API tokens). A
@@ -56,6 +58,10 @@ and [Semantic Versioning](https://semver.org/).
   Rust, Valheim without crossplay, Counter-Strike 2, Garry's Mod and other
   Source games, 7 Days to Die, V Rising, Enshrouded, Unturned, Project Zomboid
   and ARK: Survival Evolved. It needs the new agent and a restart of the server.
+
+- The panel installs as an app on phones and computers (Settings → App, or the
+  sidebar), with its own icon and window and a page for when there is no
+  connection. It needs HTTPS. See [frontend.md](docs/frontend.md#installable-app).
 - Games have icons, covers and banners. The panel fetches them from Steam for 35
   known games, keeps them on disk and serves them itself; `GAME_ART=off` turns it
   off. See [games.md](docs/domains/games.md#artwork).
@@ -139,6 +145,12 @@ and [Semantic Versioning](https://semver.org/).
   saw the agent at Docker's bridge address and showed players `172.18.0.1` as
   the server's address. To fix an existing agent, set `gateway` in
   `/var/lib/demand-agent/agent.json` to `https://<domain>:8443` and restart it.
+- Errors of files, plugins, players, properties and domains are shown in the
+  page's language.
+- The overview of a game without a version variable showed its port as the
+  version.
+- The console of a server that Demand places by itself asked for a machine to
+  be chosen.
 
 ## [0.1.0-rc.4] - 2026-12-21
 

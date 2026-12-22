@@ -4,17 +4,18 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
-import { actionMessage } from "@/components/servers/files/paths";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { OwnerBadge } from "@/components/team/owner-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 import { ReplaceTokenDialog } from "./replace-token-dialog";
 
 /** One connected zone: its provider, how many servers are named in it, its token and removal. A zone servers use is removed
  * only together with their records, which the dialog says. */
 export function ZoneCard({ zone }: { zone: ZoneView }) {
+  const actionMessage = useActionMessage();
   const t = useTranslations("domains");
   const locale = useLocale();
   const router = useRouter();
