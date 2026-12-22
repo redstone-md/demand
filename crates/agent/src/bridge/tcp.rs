@@ -1,9 +1,10 @@
 //! TCP on a bridge port: running servers get the player's bytes relayed both ways; sleeping ones are
-//! woken, with the Minecraft status and disconnect answered by the bridge itself.
+//! woken, with the Minecraft status answered and players kept waiting by the bridge itself.
 
 use std::time::Duration;
 
 use demand_protocol::v1::{BridgeGame, BridgeState};
+use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
 
@@ -38,8 +39,14 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
             context.wake.request(&route.server_id);
         }
         let learned = context.statuses.get(&route.server_id);
+        if handshake.intent == Intent::Login
+            && let Some(manner) = context.limbo.manner(&route, &handshake, learned.as_ref())
+        {
+            let _ = context.limbo.clone().wait(player, handshake, manner, routes, &context).await;
+            return;
+        }
         let absent = Absent { name: route.name.clone(), learned, notice: route.notice() };
-        let _ = minecraft::answer(&mut player, handshake, &absent).await;
+        let _ = minecraft::answer(&mut player, &handshake, &absent).await;
         return;
     }
     if route.state != BridgeState::Starting {
@@ -64,11 +71,20 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
 /// Relays the player to the game until either side closes.
 async fn forward(mut player: TcpStream, route: &Route, context: &Context) {
     let peers = match (player.peer_addr(), player.local_addr()) {
-        (Ok(player), Ok(bridge)) => Some(Peers { player, bridge }),
+        (Ok(player), Ok(bridge)) => Peers { player, bridge },
         _ => return,
     };
-    match route.dial(context, peers).await {
+    // Read only while a player the limbo sent on is still to come; everybody else is passed on untouched.
+    let mut hello = Vec::new();
+    if route.game == BridgeGame::MinecraftJava && context.limbo.expects(&peers) {
+        let Ok(handshake) = minecraft::handshake(&mut player).await else { return };
+        hello = handshake.framed(context.limbo.returns(&peers, &handshake));
+    }
+    match route.dial(context, Some(peers)).await {
         Ok(mut game) => {
+            if game.write_all(&hello).await.is_err() {
+                return;
+            }
             let _ = tokio::io::copy_bidirectional(&mut player, &mut game).await;
         }
         Err(error) => context.note_unreachable(&route.server_id, &error),

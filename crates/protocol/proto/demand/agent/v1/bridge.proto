@@ -52,6 +52,18 @@ message BridgeSpec {
   // A connection does not start the server: its owner wants to start it by hand. An older agent still tells
   // players to join; control ignores the knock.
   bool no_wake = 41;
+  // Where Minecraft Java players stay until the server runs.
+  BridgeWaiting waiting = 42;
+}
+
+enum BridgeWaiting {
+  // Turned away with a message, as every agent before this field does.
+  BRIDGE_WAITING_UNSPECIFIED = 0;
+  // In a small world of the bridge, from where they move to the server by themselves. Clients whose version
+  // the bridge has no world for wait as below.
+  BRIDGE_WAITING_ROOM = 1;
+  // On the login screen: for servers whose players need mods, since a modded client may refuse the world.
+  BRIDGE_WAITING_LOGIN = 2;
 }
 
 enum BridgeTransport {

@@ -30,6 +30,7 @@ use tokio_rustls::TlsAcceptor;
 use crate::log;
 use link::LinkHub;
 use minecraft::LearnedStatuses;
+use minecraft::limbo::Limbo;
 use proxy::ProxiedPorts;
 pub use route::{Route, Upstream};
 pub use wake::Wake;
@@ -51,6 +52,7 @@ pub struct Context {
     pub statuses: LearnedStatuses,
     pub wake: Wake,
     pub games: Games,
+    pub limbo: Limbo,
 }
 
 impl Context {
@@ -106,7 +108,8 @@ impl Bridges {
         games: Games,
     ) -> (Self, mpsc::UnboundedReceiver<String>) {
         let (wake, wakes) = Wake::new();
-        let context = Context { hub: LinkHub::default(), statuses: LearnedStatuses::open(statuses), wake, games };
+        let statuses = LearnedStatuses::open(statuses);
+        let context = Context { hub: LinkHub::default(), statuses, wake, games, limbo: Limbo::default() };
         let bridges = Self {
             context,
             ca_pem,

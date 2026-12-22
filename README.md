@@ -28,7 +28,7 @@ or use the hosted version.
 
 - **Any game from an egg:** 175 are built in (Minecraft vanilla and modded, SteamCMD games, TeamSpeak, Mumble), and any other Pterodactyl or Pelican egg can be imported.
 - **Pay only for play time:** the server sleeps after the last player leaves, or backs up to your drive and deletes its cloud VM; the next player who connects creates a VM, restores the backup and plays.
-- **Wake on join:** Minecraft players see "Sleeping — join to start" and the server starts when they connect.
+- **Wake on join:** Minecraft players see "Sleeping — join to start"; when they connect the server starts, and they wait on a small island that takes them there by itself.
 - **Bridges:** an always-on machine such as an Oracle Always Free VM gives a server a stable public address, relays to a home machine over a few multiplexed mTLS links with PROXY protocol v2, and wakes the server when a player connects.
 - **Your clouds and your machines:** GCP, Azure, AWS, Yandex Cloud, Hetzner and others with your own credits, or a home PC, NAS or VPS; your own machines are used first, for free.
 - **Your machines are one pool:** a server runs wherever there is room and takes its world along, from the panel's own host to a laptop; friends keep one address, and a spare copy takes over when a machine is off.

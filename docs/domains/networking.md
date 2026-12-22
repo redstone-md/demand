@@ -30,7 +30,7 @@ the edge's port range.
 
 | Handler | Sleeping server | Player joins |
 |---|---|---|
-| `minecraft` | answers Server List Ping itself: MOTD "Sleeping — join to start", or "Busy: DST is running, 3 players" when its machine is full | starts the server, disconnects the player with "Starting, rejoin in about N s" |
+| `minecraft` | answers Server List Ping itself: MOTD "Sleeping — join to start", or "Busy: DST is running, 3 players" when its machine is full | starts the server and keeps the player in the [limbo](bridges.md#limbo) until it runs |
 | `bedrock` | answers the RakNet ping with the same MOTD | starts the server |
 | `first-contact` (TeamSpeak, Mumble) | no answer | the first UDP packet or TCP connection on the allocation starts the server; the client's next attempt connects |
 | none (other UDP games) | no answer | start from the UI, the bot or a share link |

@@ -21,7 +21,7 @@ impl Language {
         if code == "ru" { Self::Ru } else { Self::En }
     }
 
-    fn pick<T>(self, en: T, ru: T) -> T {
+    pub fn pick<T>(self, en: T, ru: T) -> T {
         match self {
             Self::En => en,
             Self::Ru => ru,
@@ -180,7 +180,7 @@ impl Notice {
         format!("{done} {} ~{total} {unit}", self.language.pick("of", "из"))
     }
 
-    fn length(self, seconds: u32) -> String {
+    pub fn length(self, seconds: u32) -> String {
         if seconds < LONG {
             format!("{seconds} {}", self.language.pick("s", "с"))
         } else {

@@ -2022,6 +2022,7 @@ dependencies = [
  "craftping",
  "demand-backup-core",
  "demand-protocol",
+ "flate2",
  "futures-util",
  "globset",
  "hex",
