@@ -119,6 +119,7 @@ export const serversEn = {
     limitPlaces: "{name}, {running} of {max} running",
     players: "Players",
     nobody: "Nobody is playing",
+    nameless: "The game does not say who.",
     asleep: "The server is stopped",
     uncounted: "The game does not report its players",
     facts: "About the server",
