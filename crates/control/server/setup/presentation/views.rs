@@ -11,6 +11,7 @@ use crate::clouds::Clouds;
 use crate::clouds::presentation::pages::{CloudChoice, cloud_choices};
 use crate::clouds::presentation::plan::{CloudPlan, plan};
 use crate::clouds::presentation::view::AccountView;
+use crate::curseforge::CurseForge;
 use crate::domains::Domains;
 use crate::domains::presentation::views::ZoneView;
 use crate::games::Games;
@@ -44,6 +45,8 @@ pub struct WizardView {
     pub targets: Vec<TargetView>,
     pub drives: Vec<DriveOption>,
     pub zones: Vec<ZoneView>,
+    /// Modpacks and maps of CurseForge can be installed.
+    pub curseforge: bool,
     pub games: Vec<GameChoice>,
     /// The newest server, once there is one.
     pub server: Option<FirstServer>,
@@ -121,6 +124,7 @@ pub async fn wizard(ctx: &Ctx, actor: Actor, step: SetupStep) -> Result<WizardVi
         targets: targets.into_iter().map(TargetView::from).collect(),
         drives,
         zones,
+        curseforge: ctx.state::<CurseForge>().service.ready().await?,
         games: games.into_iter().filter_map(GameChoice::of).collect(),
         server,
         viewer: actor.user,

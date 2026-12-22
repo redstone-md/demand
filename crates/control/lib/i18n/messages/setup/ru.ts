@@ -104,6 +104,7 @@ export const setupRu: typeof setupEn = {
     title: "Приятные мелочи",
     text: "Для игры ничего из этого не нужно. Можно сделать в любой момент позже.",
     domain: { title: "Свой домен", text: "Друзья вводят play.ваше-имя.com, и адрес не меняется, когда сервер переезжает на другую машину.", done: "Подключён" },
+    curseforge: { title: "Сборки с CurseForge", text: "Сборки и карты для Minecraft. Нужен свой ключ, он бесплатный.", where: "Войдите там, откройте API Keys и скопируйте ключ.", open: "Открыть CurseForge" },
     domainNote: "Домен должен быть на Cloudflare, это бесплатно.",
     connect: {
       where: "Создайте ключ в Cloudflare: Create Token, затем Edit zone DNS, затем ваш домен.",

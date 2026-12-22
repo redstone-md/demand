@@ -1,12 +1,13 @@
-import { addStorageTarget, type DriveOption, type Notice } from "@volt/api";
+import { addStorageTarget, type DriveOption } from "@volt/api";
 import { ExternalLink } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { ActionForm } from "@/components/forms/action-form";
 import { PasteDrivePanel } from "@/components/storage/paste-drive-panel";
 import { Button } from "@/components/ui/button";
 
+import { added } from "../added";
 import { Footer } from "../footer";
 import { Frame, type SceneLook } from "../frame";
 
@@ -21,13 +22,6 @@ interface AddProps {
 
 /** A folder the agent keeps on its own disk; it survives an update of the agent. */
 const FOLDER = "/var/lib/demand-agent/backups";
-
-function Added({ onDone }: { onDone: () => void }) {
-  // onDone may return a promise, which an effect must not.
-  useEffect(() => void onDone(), []);
-  return null;
-}
-const added = (onDone: () => void) => (_: Notice) => <Added onDone={onDone} />;
 
 export function AddFolder({ onBack, onDone, ...frame }: AddProps) {
   const t = useTranslations("setup.backups");

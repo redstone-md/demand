@@ -102,6 +102,7 @@ export const setupEn = {
     title: "Nice to have",
     text: "Nothing here is needed to play. You can do it any time later.",
     domain: { title: "Your own domain", text: "Friends type play.your-name.com, and it stays the same when a server moves to another machine.", done: "Connected" },
+    curseforge: { title: "CurseForge modpacks", text: "Modpacks and maps for Minecraft, with a free key of your own.", where: "Sign in there, open API Keys and copy the key.", open: "Open CurseForge" },
     domainNote: "Your domain has to be on Cloudflare, which is free.",
     connect: {
       where: "Create a key at Cloudflare: Create Token, then Edit zone DNS, then your domain.",

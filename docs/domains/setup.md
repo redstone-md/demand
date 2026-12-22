@@ -33,7 +33,7 @@ takes it over, also when it connects a little later.
 | account | `found_instance`, or OAuth with `?setup=1` |
 | your machines | `add_machine`, `add_cloud_account` |
 | backups | `add_storage_target` and the drives' OAuth |
-| extras | `connect_domain_zone` |
+| extras: domain, CurseForge key | `connect_dns_zone`, `save_curseforge_key` |
 | first server | `create_server` with automatic placement |
 | done | `finish_setup` |
 
