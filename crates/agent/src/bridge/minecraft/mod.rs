@@ -1,8 +1,9 @@
 //! What a bridge tells Minecraft Java clients while the server is not running: the multiplayer screen
-//! gets the server's own icon and first MOTD line with its state below, and a join is turned away with a
-//! message after it started the server.
+//! gets the server's own icon and first MOTD line with its state below. A join starts the server; the player
+//! waits for it in [`limbo`], or is turned away with a message.
 
 mod learned;
+pub mod limbo;
 mod motd;
 mod notice;
 mod packets;
@@ -70,7 +71,7 @@ impl Absent {
 }
 
 /// Answers one connection whose handshake was already read: the status exchange, or a login disconnect.
-pub async fn answer<S>(stream: &mut S, handshake: Handshake, absent: &Absent) -> io::Result<()>
+pub async fn answer<S>(stream: &mut S, handshake: &Handshake, absent: &Absent) -> io::Result<()>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -138,7 +139,7 @@ mod tests {
         let (mut client, mut server) = tokio::io::duplex(4096);
         client.write_all(&client_sends).await.unwrap();
         let handshake = handshake(&mut server).await.unwrap();
-        answer(&mut server, handshake, absent).await.unwrap();
+        answer(&mut server, &handshake, absent).await.unwrap();
         drop(server);
         let mut received = Vec::new();
         client.read_to_end(&mut received).await.unwrap();

@@ -5,6 +5,14 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Limbo: a player who joins a sleeping Minecraft server is no longer sent away.
+  They wait on a small island with the progress of the start and get to the server
+  by themselves (1.20.5 and later). With Forge, NeoForge and older clients they wait
+  on the login screen instead. Needs agents of this version. See
+  [bridges.md](docs/domains/bridges.md#limbo).
+
 ## [0.1.0-rc.5] - 2026-12-22
 
 ### Added

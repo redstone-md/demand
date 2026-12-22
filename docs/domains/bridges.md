@@ -159,13 +159,14 @@ The bridge knows each server's state from control:
 | Server | Bridge state | TCP connection | UDP packet |
 |---|---|---|---|
 | online | running | relayed | relayed |
-| creating or waking machine, restoring, installing, starting | starting | Minecraft: status and disconnect answered; others: held until running, up to 2 minutes, or dropped while more than a minute is left | dropped |
-| stopped, failed, machine offline | sleeping | Minecraft: status answered, a join starts the server; others: starts the server, then held as above | starts the server, dropped |
+| creating or waking machine, restoring, installing, starting | starting | Minecraft: status answered, a join waits in the limbo; others: held until running, up to 2 minutes, or dropped while more than a minute is left | dropped |
+| stopped, failed, machine offline | sleeping | Minecraft: status answered, a join starts the server and waits in the limbo; others: starts the server, then held as above | starts the server, dropped |
 
 For Minecraft Java the bridge answers the Server List Ping itself. The entry
 looks like the server: its icon, the first line of its MOTD, its player limit
 and its version, as last learned by pinging it through the bridge after it came
-online. The second line and the disconnect message of a join tell the state:
+online. The second line tells the state, and so does the message of a join that
+cannot wait in the [limbo](#limbo):
 
 | Server | Second line of the list | Join |
 |---|---|---|
@@ -198,6 +199,39 @@ server.
 The packets (handshake, status request and response, ping and pong, login
 disconnect) are implemented in `crates/agent/src/bridge/minecraft`, with tests
 of the exact bytes and JSON; no crate covers the server side of these alone.
+
+### Limbo
+
+A player who joins a Minecraft server that does not run yet waits at the bridge
+and gets to the server without joining again. Control names the way in
+`BridgeSpec.waiting`:
+
+| Server | Client | Where the player waits | How they get to the server |
+|---|---|---|---|
+| vanilla, plugin servers, Fabric, Quilt | 1.20.5 and later, of the server's version | a small island, with the progress of the start as a boss bar | the client is told to connect again (the game's transfer packet) to the address it joined by |
+| Forge, NeoForge, modpack eggs, unknown programs; or a client of another version | 1.13 and later | the login screen | the bridge replays the login to the server on the same connection |
+| any | older | turned away with the message above | joins again |
+
+- **The island** is part of the agent; no other program runs for it. For each
+  version `crates/agent/tools/record_limbo.py` builds it in Mojang's own server,
+  joins, and keeps the packets that server sent (17 to 24 KB a version, in
+  `limbo/rooms`). The agent sends them as they are and writes only the boss bar,
+  title, keep-alive, transfer and disconnect itself. A new Minecraft version
+  needs one run of the script and its protocol number in `rooms.rs`; until then
+  its players wait on the login screen.
+- **The login screen** is kept by asking the client a login question it does not
+  know every 10 seconds, which it answers with "unknown". The login has not
+  begun, so mods, Mojang's check and the server's own rules work as always.
+- **Transfers.** The game refuses a transferred player unless
+  `accepts-transfers` is on. The bridge turns the transfer into a plain login,
+  but only for an address it sent on in the last minute. The setting need not be
+  changed, and other transfers are refused as before.
+- **Who waits is not checked:** the bridge has no Mojang session. The server
+  checks the player when they reach it. A machine holds up to 200 waiting
+  players, the next are turned away with the message.
+- **The end of the wait.** A player leaves with "The server did not start" when
+  the server still sleeps 45 seconds after the knock, does not take the
+  connection within 5 seconds of being online, or after 30 minutes.
 
 A knock sends `WakeRequest{server_id}`, at most once in 5 seconds. Control acts
 only if the requesting machine is that server's bridge:
@@ -322,9 +356,10 @@ times.
 | Settings, sets, wake, address | `crates/control/server/bridges/` |
 | Public address of a server | `ServerService::public_address` in `crates/control/server/servers/application/address.rs` |
 | Listeners, UDP flows, Minecraft answers | `crates/agent/src/bridge/` |
+| Limbo | `crates/agent/src/bridge/minecraft/limbo/`, `crates/agent/tools/` |
 | Links: hub, game machine side, wire format | `crates/agent/src/bridge/link/` |
 | PROXY protocol v2 | `crates/agent/src/bridge/proxy/` |
-| Tests | `crates/agent/tests/bridge/`, `crates/agent/src/bridge/minecraft/mod.rs` |
+| Tests | `crates/agent/tests/bridge/`, `crates/agent/tests/limbo.rs`, `crates/agent/src/bridge/minecraft/mod.rs` |
 
 ## Limits
 

@@ -4,7 +4,7 @@ use std::io;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
-use demand_protocol::v1::{BridgeGame, BridgeSpec, BridgeState, bridge_spec};
+use demand_protocol::v1::{BridgeGame, BridgeSpec, BridgeState, BridgeWaiting, bridge_spec};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 
@@ -60,6 +60,8 @@ pub struct Route {
     pub wakes: bool,
     /// How much of the world is at its new machine, while it moves there.
     pub moving: Option<u32>,
+    /// Where Minecraft players stay until the server runs.
+    pub waiting: BridgeWaiting,
 }
 
 /// The real player behind a connection: their address and the bridge address they reached.
@@ -111,6 +113,7 @@ impl Route {
             start_queued: spec.start_queued,
             wakes: !spec.no_wake && !spec.server_id.contains(':'),
             moving: spec.moving_percent.map(|percent| percent.min(100)),
+            waiting: spec.waiting(),
         }
     }
 

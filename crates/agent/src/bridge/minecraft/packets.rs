@@ -21,14 +21,31 @@ pub enum Intent {
 }
 
 /// The first packet of every connection.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Handshake {
     /// The client's protocol version number.
     pub protocol: i32,
     pub intent: Intent,
+    /// The address and port the player joined by.
+    pub address: String,
+    pub port: u16,
+    /// The packet's data, to pass on.
+    data: Vec<u8>,
 }
 
-fn invalid(what: &str) -> io::Error {
+impl Handshake {
+    /// The packet as the game should read it: `as_plain_login` turns a transfer into a login. Of a player this bridge sent back to itself the game must not
+    /// hear that they were transferred: it refuses those unless its owner allowed them.
+    pub fn framed(&self, as_plain_login: bool) -> Vec<u8> {
+        let mut data = self.data.clone();
+        if as_plain_login && let Some(intent @ 3) = data.last_mut() {
+            *intent = 2;
+        }
+        packet(0, &data)
+    }
+}
+
+pub fn invalid(what: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, what.to_owned())
 }
 
@@ -53,7 +70,7 @@ pub async fn read_packet<R: AsyncRead + Unpin>(reader: &mut R) -> io::Result<(i3
     }
     let mut body = vec![0; length];
     reader.read_exact(&mut body).await?;
-    let mut cursor = Cursor { bytes: &body, at: 0 };
+    let mut cursor = Cursor::new(&body);
     let id = cursor.varint()?;
     Ok((id, body[cursor.at..].to_vec()))
 }
@@ -90,20 +107,20 @@ pub async fn read_handshake<R: AsyncRead + Unpin>(reader: &mut R) -> io::Result<
     if id != 0 {
         return Err(invalid("expected a handshake"));
     }
-    let mut cursor = Cursor { bytes: &data, at: 0 };
+    let mut cursor = Cursor::new(&data);
     let protocol = cursor.varint()?;
     let address = usize::try_from(cursor.varint()?).map_err(|_| invalid("negative address length"))?;
     if address > MAX_ADDRESS {
         return Err(invalid("address too long"));
     }
-    // Address and port name the server the player typed; the bridge serves one server per port.
-    cursor.skip(address + 2)?;
+    let address = String::from_utf8_lossy(cursor.take(address)?).into_owned();
+    let port = cursor.take(2)?.iter().fold(0, |port, byte| port << 8 | u16::from(*byte));
     let intent = match cursor.varint()? {
         1 => Intent::Status,
         2 | 3 => Intent::Login,
         _ => return Err(invalid("unknown next state")),
     };
-    Ok(Handshake { protocol, intent })
+    Ok(Handshake { protocol, intent, address, port, data })
 }
 
 /// A packet with `id` and `data`, framed with its length.
@@ -137,13 +154,17 @@ pub fn write_varint(value: i32, out: &mut Vec<u8>) {
     }
 }
 
-struct Cursor<'a> {
+pub struct Cursor<'a> {
     bytes: &'a [u8],
     at: usize,
 }
 
-impl Cursor<'_> {
-    fn varint(&mut self) -> io::Result<i32> {
+impl<'a> Cursor<'a> {
+    pub fn new(bytes: &'a [u8]) -> Self {
+        Self { bytes, at: 0 }
+    }
+
+    pub fn varint(&mut self) -> io::Result<i32> {
         let mut value: u32 = 0;
         for index in 0..5 {
             let byte = *self.bytes.get(self.at).ok_or_else(|| invalid("packet ends inside a VarInt"))?;
@@ -156,11 +177,16 @@ impl Cursor<'_> {
         Err(invalid("VarInt longer than 5 bytes"))
     }
 
-    fn skip(&mut self, count: usize) -> io::Result<()> {
-        if self.at + count > self.bytes.len() {
-            return Err(invalid("packet too short"));
-        }
+    pub fn take(&mut self, count: usize) -> io::Result<&'a [u8]> {
+        let end = self.at.checked_add(count).filter(|end| *end <= self.bytes.len());
+        let taken = &self.bytes[self.at..end.ok_or_else(|| invalid("packet too short"))?];
         self.at += count;
-        Ok(())
+        Ok(taken)
+    }
+
+    /// The bytes of a length-prefixed string or array.
+    pub fn prefixed(&mut self) -> io::Result<&'a [u8]> {
+        let length = usize::try_from(self.varint()?).map_err(|_| invalid("negative length"))?;
+        self.take(length)
     }
 }

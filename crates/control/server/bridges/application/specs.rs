@@ -3,7 +3,8 @@
 
 use demand_protocol::bridge_server_name;
 use demand_protocol::v1::{
-    BridgeGame, BridgeSet, BridgeSpec, LoopbackUpstream, TunnelSet, TunnelSpec, TunnelUpstream, bridge_spec,
+    BridgeGame, BridgeSet, BridgeSpec, BridgeWaiting, LoopbackUpstream, TunnelSet, TunnelSpec, TunnelUpstream,
+    bridge_spec,
 };
 use voltrs::Result;
 
@@ -11,6 +12,7 @@ use super::BridgeService;
 use super::knock::Standing;
 use crate::app::now_ms;
 use crate::bridges::domain::{Bridge, BridgeTransport, StartTimes, bridge_state};
+use crate::games::domain::{Edition, EditionKind};
 use crate::lifecycle::Lifecycle;
 use crate::moves::Moves;
 use crate::servers::application::java_properties;
@@ -77,6 +79,7 @@ impl BridgeService {
             saving,
             start_queued: self.knocks.waits(&server.id, now_ms()),
             no_wake: !bridge.wakes || moves.waits_for_owner(server).await?,
+            waiting: waiting(&server.egg_name).into(),
             moving_percent: moving.map(|progress| progress.percent().unwrap_or_default()),
         })
     }
@@ -146,6 +149,16 @@ impl BridgeService {
     }
 }
 
+/// Where players wait while the server starts. Clients of Forge and its kin may refuse a world without their
+/// mods, so they wait on the login screen; so do those of programs Demand does not know.
+fn waiting(egg_name: &str) -> BridgeWaiting {
+    let edition = Edition::of(egg_name);
+    match edition.map(|edition| (edition.kind, edition.software)) {
+        Some((EditionKind::Vanilla | EditionKind::Plugins, _) | (_, Some("fabric" | "quilt"))) => BridgeWaiting::Room,
+        _ => BridgeWaiting::Login,
+    }
+}
+
 /// The name agents know another port of the game by; the same id with a port never starts the server.
 fn extra_id(server_id: &str, port: u16) -> String {
     format!("{server_id}:{port}")
@@ -175,4 +188,19 @@ fn extra_spec(main: &BridgeSpec, port: u16) -> BridgeSpec {
 /// `host:port`, with brackets around an IPv6 address.
 fn join_host_port(host: &str, port: u16) -> String {
     if host.contains(':') { format!("[{host}]:{port}") } else { format!("{host}:{port}") }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_players_without_forge_like_mods_wait_in_the_world() {
+        for name in ["Vanilla Minecraft", "Paper", "Fabric"] {
+            assert_eq!(waiting(name), BridgeWaiting::Room, "{name}");
+        }
+        for name in ["NeoForge", "Forge Minecraft", "Modrinth Generic", "FTB Modpack"] {
+            assert_eq!(waiting(name), BridgeWaiting::Login, "{name}");
+        }
+    }
 }
