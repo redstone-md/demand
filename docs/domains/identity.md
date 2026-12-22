@@ -17,7 +17,9 @@ access never moves ownership: it lets another account act on the owner's
 resources.
 
 The first account of an instance becomes its admin and can never be removed or
-demoted by anyone, including other admins.
+demoted by anyone, including other admins. It is made in the setup wizard with
+the instance's one-time code ([setup.md](setup.md#the-code)), by password or
+OAuth; until then every other way to register is refused.
 
 ## Registration
 
@@ -25,7 +27,7 @@ The admin page sets who can create an account:
 
 | Mode | Who can sign up |
 |---|---|
-| Invite only (default) | people with a valid invite link, and the first account of an empty instance |
+| Invite only (default) | people with a valid invite link |
 | Open | anyone, with email and password or OAuth |
 
 In invite-only mode the sign-up page shows a notice instead of the form, and an

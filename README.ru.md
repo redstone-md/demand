@@ -40,7 +40,7 @@ Demand запускает игровые и голосовые серверы т
 - **Свой домен, по желанию:** подключите зону Cloudflare и задайте каждому серверу имя в его настройках, например `smp.example.com`, с SRV-записью для Minecraft Java; записи обновляются, когда у машины меняется IP.
 - **Несколько игр на одной машине:** все миры хранятся, запущена одна игра, и можно переключиться на другую, когда в текущей никого нет.
 - **Минимум ресурсов:** на выделенных машинах нет Docker, агент рассчитан на 15 МБ памяти, поэтому хватает машины 1 vCPU / 1 ГБ.
-- **Установка в один клик:** Unraid, TrueNAS, CasaOS, Umbrel, Proxmox и Docker Compose.
+- **Настройка за минуты:** одна команда и мастер в браузере, опыт с серверами не нужен; ещё Unraid, TrueNAS, CasaOS, Umbrel, Proxmox и Docker Compose.
 
 ## Статус
 
@@ -54,31 +54,19 @@ Demand запускает игровые и голосовые серверы т
 
 ## Быстрый старт
 
-### На сервере с доменом
-
-Направьте домен на сервер, откройте порты 80, 443 и 8443, затем:
+На Linux-машине, которая всегда включена (небольшой VPS, домашний сервер, NAS):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/panel.sh \
-  | sudo sh -s -- --domain demand.example.com
+curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/panel.sh | sudo sh
 ```
 
-Скрипт ставит панель через Docker Compose и Caddy с HTTPS. Зарегистрируйтесь
-на `https://demand.example.com` (первый аккаунт становится администратором),
-откройте «Машины» → «Добавить машину» и выполните показанную команду на каждой
-машине, где будут работать игры.
+Скрипт задаст два вопроса, проверит машину, поставит недостающее и покажет
+ссылку. Она открывает мастер настройки: он расскажет, как устроен Demand, и
+поможет с аккаунтом, машинами, бэкапами и первым сервером. Домен не
+обязателен. Та же команда обновляет Demand.
 
-### Docker Compose
-
-```bash
-git clone https://github.com/redstone-md/demand.git
-cd demand/deploy
-cp .env.example .env    # в VOLT_SECRET вставьте вывод openssl rand -base64 48
-docker compose up -d
-```
-
-Откройте http://localhost:8080. HTTPS, агенты, PostgreSQL, Unraid и релизы
-описаны в [docs/deployment.md](docs/deployment.md).
+Docker Compose вручную, Unraid, установка без вопросов, PostgreSQL и релизы:
+[docs/deployment.md](docs/deployment.md).
 
 ### Из исходников
 

@@ -23,5 +23,6 @@
 | [domains/domains.md](domains/domains.md) | optional DNS records for servers, Cloudflare |
 | [domains/bridges.md](domains/bridges.md) | bridges on owner machines: relay, reverse tunnels, wake on connect |
 | [domains/identity.md](domains/identity.md) | users, organisations, roles, share links |
+| [domains/setup.md](domains/setup.md) | the first visit: setup code, wizard, checklist, welcome of members |
 | [domains/billing.md](domains/billing.md) | budgets, SaaS billing, turtle.ac pool, partners |
 | [adr/](adr/) | architecture decision records |
