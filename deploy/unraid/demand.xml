@@ -9,7 +9,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/redstone-md/demand/issues</Support>
   <Project>https://github.com/redstone-md/demand</Project>
-  <Overview>Demand runs game and voice servers only while people play. A server sleeps when nobody is online and wakes when a friend connects. This container is the control plane: the web console, the database and the gateway that agents connect to. Install the Demand Agent template on every machine that should run games, including this one. Set VOLT_SECRET to the output of: openssl rand -base64 48. The first account you create is the admin.</Overview>
+  <Overview>Demand runs game and voice servers only while people play. A server sleeps when nobody is online and wakes when a friend connects. This container is the control plane: the web console, the database and the gateway that agents connect to. Install the Demand Agent template on every machine that should run games, including this one. Set VOLT_SECRET to the output of: openssl rand -base64 48. On the first start, open the link that the container's log shows: it leads to the setup wizard.</Overview>
   <Category>GameServers: Tools:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/redstone-md/demand/main/deploy/unraid/demand.xml</TemplateURL>

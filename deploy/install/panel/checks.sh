@@ -52,6 +52,8 @@ check_machine() {
         *) fail 'This processor (%s) is not supported: Demand runs on x86_64 and arm64.' \
             'Этот процессор (%s) не поддерживается: Demand работает на x86_64 и arm64.' "$(uname -m)" ;;
     esac
+    # An installed panel has shown that it fits.
+    [ "$fresh" = 1 ] || return 0
     memory=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo)
     disk=$(df -Pm "$dir" | awk 'NR == 2 { print int($4 / 1024) }')
     need_memory=700 need_disk=3

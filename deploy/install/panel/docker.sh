@@ -45,8 +45,10 @@ ensure_docker() {
                     'Установите Docker и запустите снова: https://docs.docker.com/engine/install/'
         fi
         tell 'Installing Docker, this takes a minute or two…' 'Устанавливаю Docker, это минута-две…'
-        docker_by_distribution >"$dir/docker-install.log" 2>&1 ||
+        docker_by_distribution >"$dir/docker-install.log" 2>&1 || {
+            tail -n 5 "$dir/docker-install.log" >&2
             fail 'Docker could not be installed; the log is %s' 'Docker не установился, журнал: %s' "$dir/docker-install.log"
+        }
         rm -f "$dir/docker-install.log"
     fi
     docker info >/dev/null 2>&1 || start_docker
