@@ -26,6 +26,7 @@ pub use overview::SaveCard;
 pub use shelf::{Saves, Shelf};
 pub use switch::Switcher;
 
+use crate::bridges::Bridges;
 use crate::games::Games;
 use crate::machines::Machines;
 use crate::saves::domain::layout::UPLOADS;
@@ -206,6 +207,11 @@ impl SaveService {
             }
             drop(claim);
             self.jobs.finish(&server_id, outcome);
+            // A player may have knocked while the save was held.
+            let Ok(app) = self.app() else { return };
+            if let Err(error) = app.state::<Bridges>().service.server_changed(&server_id, None).await {
+                log::error(&format!("server {server_id}: its bridge missed a change of saves: {}", error.message()));
+            }
         });
     }
 

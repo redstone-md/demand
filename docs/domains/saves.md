@@ -33,14 +33,18 @@ Nothing is ever written over.
 
 1. A running server is stopped as with the Stop button, after the page asked. The
    switch waits until the machine reports it stopped and an after-stop backup ended.
+   If other servers already hold the room its restart needs, nothing is stopped and
+   the switch fails with their names.
 2. The save's egg variables (`WORLD`, `SERVER_MAP` and others) are set, and for a
    Minecraft world that is yet to be generated its seed in `server.properties`.
 3. The folders change places.
 4. The server starts again if it ran. If the start fails, the switch stays done and
    the page says why the server is off.
 
-One change of a server's saves runs at a time. Starts are refused while files move,
-and a change is refused while a backup or a restore runs. Long changes are
+One change of a server's saves runs at a time. Starts are refused while files move;
+a player who knocks on the bridge then is remembered, and the server starts once the
+change ends. A change is refused while a start is on its way, a backup or a restore
+runs. Long changes are
 background jobs of the control plane that the page polls (`save_job`).
 
 ## Where games keep their saves
