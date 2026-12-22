@@ -7,12 +7,12 @@ use crate::access::domain::Capability;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
-use crate::libraries::Libraries;
-use crate::libraries::application::{Launch, Started, Starter};
-use crate::libraries::presentation::view::visible_names;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
+use crate::room::Room;
+use crate::room::application::{Launch, Started, Starter};
+use crate::room::presentation::hint::visible_names;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
 
@@ -38,7 +38,7 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     let server = server_for(&ctx, &input.id, Capability::ServerPower).await?;
     let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
-    let libraries = &ctx.state::<Libraries>().service;
+    let room = &ctx.state::<Room>().service;
     let actor = current_actor(&ctx)?;
     let viewer = actor.user.clone();
     // Whatever is decided here replaces an automatic restart on its way.
@@ -53,12 +53,12 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     let (message, event) = match input.action {
         Power::Start => {
             let by = Starter { name: viewer.name, actor: Some(actor), create_machine: false, restart: None };
-            let started = libraries.start(&server, by).await?;
+            let started = room.start(&server, by).await?;
             ctx.state::<Bridges>().service.owner_decided(&server.id);
             ctx.revalidate_path(&format!("/servers/{}", server.id));
             return Ok(Notice { message: started_message(&ctx, &server, started).await? });
         }
-        Power::Stop | Power::Kill if libraries.cancel(&server.id) => {
+        Power::Stop | Power::Kill if room.cancel(&server.id) => {
             ctx.state::<Bridges>().service.owner_decided(&server.id);
             ctx.revalidate_path(&format!("/servers/{}", server.id));
             return Ok(Notice { message: "The start was called off.".into() });
@@ -89,7 +89,7 @@ async fn started_message(ctx: &Ctx, server: &Server, started: Started) -> Result
     };
     let names = visible_names(ctx, &leaving).await?;
     Ok(match names.is_empty() {
-        true => format!("Stopping another server, then starting {}.", server.name),
-        false => format!("Stopping {}, then starting {}.", names.join(", "), server.name),
+        true => format!("Another server goes to sleep to make room for {}.", server.name),
+        false => format!("Going to sleep to make room for {}: {}.", server.name, names.join(", ")),
     })
 }

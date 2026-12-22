@@ -18,9 +18,12 @@ use crate::crashes::presentation::CrashPanel;
 use crate::domains::presentation::{DomainPanel, panel as domain_panel};
 use crate::games::Games;
 use crate::games::domain::GameEntry;
-use crate::libraries::presentation::view::LibraryPanel;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
+use crate::machines::domain::ServerRun;
+use crate::room::presentation::hint::{RoomPanel, StartHint};
+use crate::room::presentation::machine::MachineRoom;
+use crate::room::presentation::servers::room_of;
 use crate::servers::Servers;
 use crate::servers::application::{
     DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB,
@@ -80,6 +83,10 @@ pub(crate) async fn machine_choices(ctx: &Ctx, owner_id: &str) -> Result<Vec<Mac
 struct ServersPage {
     viewer: User,
     servers: Vec<ServerView>,
+    /// What starting each of them would do, in the same order.
+    hints: Vec<StartHint>,
+    /// The connected machines they can run on, and who holds their memory.
+    rooms: Vec<MachineRoom>,
     total: u64,
     page: u64,
     pages: u64,
@@ -134,8 +141,8 @@ pub(crate) struct ServerDetailPage {
     crashes: CrashPanel,
     /// The server's name in a DNS zone; `None` when domains are off on this instance.
     domain: Option<DomainPanel>,
-    /// The library the server shares running places with.
-    library: Option<LibraryPanel>,
+    /// Who holds the machine's memory, what a start would do, and the server's limit.
+    room: RoomPanel,
 }
 
 #[model]
@@ -162,7 +169,8 @@ async fn list(ctx: Ctx) -> Result<ServersPage> {
         page = pages;
         (servers, _) = server_views(&ctx, &actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
     }
-    Ok(ServersPage { viewer: actor.user, servers, total, page, pages })
+    let (hints, rooms) = room_of(&ctx, &actor, &servers).await?;
+    Ok(ServersPage { viewer: actor.user, servers, hints, rooms, total, page, pages })
 }
 
 #[loader("/servers/new", guard = signed_in)]
@@ -250,7 +258,8 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
     let named = domain.as_ref().and_then(|panel| panel.connect.clone());
     let address = named.or_else(|| bridge.address.as_ref().and_then(PublicAddress::joined));
     let domain = domain.filter(|_| settings);
-    let library = LibraryPanel::of(ctx, &actor, &server).await?;
+    let up = run.as_ref().is_some_and(ServerRun::is_up);
+    let room = RoomPanel::of(ctx, &actor, &server, up).await?;
     let crashes = CrashPanel::of(ctx, &server, run.as_ref(), &capabilities).await?;
     let server = ServerView::new(server, run, players, art).for_viewer(owner, capabilities).at(address);
     let viewer = actor.user;
@@ -267,7 +276,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         on_demand,
         crashes,
         domain,
-        library,
+        room,
     })
 }
 

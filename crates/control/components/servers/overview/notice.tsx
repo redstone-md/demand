@@ -1,4 +1,4 @@
-import type { Activity, BridgePanel, CrashPanel, LibraryPanel, OnDemandPanel, ServerView } from "@volt/api";
+import type { Activity, BridgePanel, CrashPanel, OnDemandPanel, RoomPanel, ServerView } from "@volt/api";
 import { Check, CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -6,7 +6,7 @@ import Link from "volt-rs/link";
 
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { ReclaimedNotice } from "@/components/clouds/reclaimed-notice";
-import { useStartHint } from "@/components/libraries/use-start-hint";
+import { useStartHint } from "@/components/room/use-start-hint";
 import { useNow } from "@/components/servers/console/use-now";
 import { useJoinNotice } from "@/components/servers/join-start";
 import { CrashNotice, crashNews, RestartedNotice } from "@/components/servers/overview/crash-notice";
@@ -62,11 +62,11 @@ interface NoticeProps {
   crashes: CrashPanel;
   /** The name of the server's machine. */
   machine: string;
-  library?: LibraryPanel | null;
+  room: RoomPanel;
 }
 
 /** One line above the overview for what needs attention; nothing while all is well. */
-export function OverviewNotice({ server, panel, bridge, crashes, machine, library }: NoticeProps) {
+export function OverviewNotice({ server, panel, bridge, crashes, machine, room }: NoticeProps) {
   const t = useTranslations("servers.detail");
   const tCrash = useTranslations("servers.crash");
   const label = runLabel(server);
@@ -75,7 +75,7 @@ export function OverviewNotice({ server, panel, bridge, crashes, machine, librar
   const up = label === "online" || isTransitional(label);
   const hintOf = useStartHint();
   const serverText = useServerText();
-  const hint = library ? hintOf(server.name, library.start, library.swap, up) : null;
+  const hint = hintOf(server.name, room.hint, up);
   const join = useJoinNotice(server, bridge);
   const urgent = useSentence(server, label, machine) ?? hint?.text ?? (panel.activity?.error ? serverText(panel.activity.error) : null);
   const sentence = urgent ?? join?.text ?? null;

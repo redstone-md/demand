@@ -4,6 +4,7 @@ package demand.agent.v1;
 
 import "demand/agent/v1/backup.proto";
 import "demand/agent/v1/bridge.proto";
+import "demand/agent/v1/content.proto";
 
 // The control plane's side of agent connections. The agent always dials out.
 service Gateway {
@@ -69,6 +70,10 @@ enum Feature {
   FEATURE_DELETE_REPOSITORY = 3;
   // Checks the room for a snapshot itself; see TakeSnapshot.free_bytes.
   FEATURE_ROOM_CHECK = 4;
+  // Moves, copies, measures, unpacks and appends: the FileRequest operations from MovePaths on.
+  FEATURE_FILE_TREES = 5;
+  // Installs ServerSpec.pack.
+  FEATURE_PACKS = 6;
 }
 
 // What does not change while the agent runs.
@@ -189,6 +194,8 @@ message ServerSpec {
   // Ports the game uses beside `port`, such as one for its server list; published like it. One that another
   // program holds is left out, so it never keeps the server from starting.
   repeated uint32 extra_ports = 21;
+  // The modpack the server runs; absent for none.
+  Pack pack = 22;
 }
 
 enum PlayerQuery {
@@ -316,6 +323,11 @@ message FileRequest {
     DeleteFile delete = 8;
     DownloadFile download = 9;
     HashFiles hash = 10;
+    MovePaths move = 11;
+    CopyPath copy = 12;
+    UnpackArchive unpack = 13;
+    MeasurePaths measure = 14;
+    AppendFile append = 15;
   }
 }
 
@@ -382,6 +394,7 @@ message FileReply {
     // Write, MakeFolder, Rename, Delete and Download succeeded.
     bool done = 5;
     FileHashes hashes = 6;
+    PathSizes sizes = 7;
   }
 }
 

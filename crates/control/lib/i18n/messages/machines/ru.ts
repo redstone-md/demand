@@ -3,7 +3,7 @@ import type { machinesEn } from "./en";
 /** Russian texts of the machine pages; the same shape as the English ones. */
 export const machinesRu: typeof machinesEn = {
   title: "Машины",
-  lead: "Где работают серверы: облачные VM по требованию, арендованные мощности и своё железо.",
+  lead: "Общее место для ваших серверов: подойдёт любой компьютер или VPS с агентом, а облака добавят машины по запросу.",
   emptyTitle: "Машины не подключены",
   emptyText: "Поставьте агент на Linux или NAS. Он подключается наружу сам, открывать порты не нужно.",
   addMachine: "Добавить машину",

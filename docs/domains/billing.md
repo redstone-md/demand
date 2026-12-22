@@ -34,7 +34,7 @@ capacity per hour. turtle.ac locations: Germany, Poland, Canada, Netherlands,
 Estonia and Finland.
 
 - Nodes form a pool per location. The scheduler packs servers onto nodes by
-  memory, the same way it sizes libraries.
+  memory, the largest sum that may run at once.
 - Game traffic goes through Demand's edge behind TurtleGuard protection.
 - If turtle.ac exposes an API for creating VPS, the pool grows and shrinks
   through a `ComputeProvider` adapter; until then nodes are added by hand.

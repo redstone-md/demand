@@ -30,7 +30,7 @@ pub enum ConsoleEvent {
     Kill,
     /// Demand stopped the server after it had no players for the minutes in the line's text.
     Idle,
-    /// The server stopped to make room for another one of its library, which the text names.
+    /// The server stopped to make room for another one, which the text names.
     Swap,
     Installing,
     Starting,

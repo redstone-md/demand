@@ -9,7 +9,7 @@ plus the `saas` crate and services that only Demand can run.
 | Every egg, overlays, voice companions | yes | yes |
 | Own cloud accounts and own machines | yes | yes |
 | Snapshots to any storage, sleep and wake | yes | yes |
-| Libraries, budgets, roles, share links | yes | yes |
+| Making room by itself, limits, budgets, roles, share links | yes | yes |
 | English and Russian UI | yes | yes |
 | Database | SQLite, PostgreSQL optional | PostgreSQL |
 | Edge | on the owner's machine | Demand's edge nodes behind TurtleGuard |

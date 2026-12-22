@@ -30,6 +30,7 @@ const WORDS: Record<string, CrumbLabel> = {
   properties: "properties",
   plugins: "plugins",
   backups: "backups",
+  limits: "limits",
 };
 
 /** What an id segment stands for, by the section it is under. */
@@ -37,7 +38,7 @@ const ITEMS: Record<string, CrumbLabel> = {
   "/servers": "server",
   "/machines": "machine",
   "/games": "gameItem",
-  "/libraries": "library",
+  "/machines/limits": "limit",
   "/servers/new": "gameItem",
   "/servers/new/in": "gameItem",
   "/games/in": "gameItem",
@@ -56,14 +57,14 @@ interface PageItem {
   server?: Named;
   detail?: { server?: Named };
   machine?: Named;
-  library?: Named;
+  limit?: Named;
   game?: Named;
   egg?: Named;
 }
 
 function useItemName(): string | undefined {
   const data = useData<PageItem | undefined>();
-  return (data?.server ?? data?.detail?.server ?? data?.machine ?? data?.library ?? data?.game ?? data?.egg)?.name;
+  return (data?.server ?? data?.detail?.server ?? data?.machine ?? data?.limit ?? data?.game ?? data?.egg)?.name;
 }
 
 /** The current page as a trail: the sidebar section it belongs to, then the pages below it. */

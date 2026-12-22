@@ -15,7 +15,6 @@ use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::bridges::presentation::join;
 use crate::games::Games;
-use crate::libraries::Libraries;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
@@ -150,7 +149,6 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
             )]));
         }
     }
-    ctx.state::<Libraries>().service.check_move(&server, &draft.machine).await?;
     let machines = &ctx.state::<Machines>().service;
     let previous_host = server.machine_id.clone();
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;

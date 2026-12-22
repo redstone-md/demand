@@ -1,10 +1,12 @@
-import { powerServer, type ServerView } from "@volt/api";
+import { powerServer, type ServerView, type StartHint } from "@volt/api";
 import { ArrowRight, MemoryStick, Play, Users } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 import Link from "volt-rs/link";
 
 import { GameBanner, GameIcon } from "@/components/games/game-art";
+import { StartHintLine } from "@/components/room/start-hint-line";
+import { useStartHint } from "@/components/room/use-start-hint";
 import { formatMemory } from "@/components/servers/memory";
 import { RunBadge, runLabel } from "@/components/servers/run-badge";
 import { SleepCountdown } from "@/components/servers/sleep-countdown";
@@ -12,11 +14,13 @@ import { OwnerBadge } from "@/components/team/owner-badge";
 import { Button } from "@/components/ui/button";
 
 /** One server in the list: its artwork with the name on it, who plays, and a Start button while it sleeps. The card opens it. */
-export function ServerCard({ server }: { server: ServerView }) {
+export function ServerCard({ server, hint }: { server: ServerView; hint?: StartHint }) {
   const t = useTranslations("servers");
   const label = runLabel(server);
   const game = { name: server.eggName, seed: server.eggId, art: server.art };
   const startable = (label === "offline" || label === "failed") && server.capabilities.includes("server.power");
+  const line = useStartHint();
+  const said = hint && (startable || label === "waking") ? line(server.name, hint, label === "waking") : null;
   return (
     <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-[border-color,box-shadow,translate] duration-300 focus-within:ring-[3px] focus-within:ring-ring/50 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <GameBanner
@@ -66,6 +70,7 @@ export function ServerCard({ server }: { server: ServerView }) {
           <ArrowRight className="ml-auto size-4 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
         )}
       </div>
+      {said && <StartHintLine hint={said} className="border-t px-4 py-2.5" />}
     </li>
   );
 }

@@ -78,6 +78,9 @@ fn apply(root: &Path, op: file_request::Op) -> Outcome {
         Op::Delete(delete) => self::delete(&dir, &delete.path),
         Op::Hash(hash) => digests::hash(&dir, &hash.folder, &hash.names),
         Op::Download(_) => Err("downloads are not run here".into()),
+        Op::Move(_) | Op::Copy(_) | Op::Unpack(_) | Op::Measure(_) | Op::Append(_) => {
+            Err("this agent cannot do that yet; update it".into())
+        }
     }
 }
 

@@ -7,6 +7,8 @@ import { formatBytes, formatMoment } from "@/components/machines/format";
 import { OsIcon } from "@/components/machines/os-icon";
 import { BridgeBadge } from "@/components/machines/bridge-badge";
 import { MachineStatus } from "@/components/machines/status-badge";
+import { RoomBar } from "@/components/room/room-bar";
+import { RoomNames } from "@/components/room/room-strip";
 import { OwnerBadge } from "@/components/team/owner-badge";
 
 /** One machine in the list: name, host, status, hardware and when it was last online; the card opens it. */
@@ -44,6 +46,12 @@ export function MachineCard({ machine }: { machine: MachineView }) {
             <Fact icon={MemoryStick} label={t("detail.memory")} value={formatBytes(facts.memoryBytes)} />
             <Fact icon={HardDrive} label={t("detail.disk")} value={formatBytes(facts.diskBytes)} />
           </dl>
+        )}
+        {machine.room && (
+          <div className="grid gap-2">
+            <RoomBar room={machine.room} />
+            <RoomNames room={machine.room} />
+          </div>
         )}
         <p className="mt-auto border-t pt-3 text-xs text-muted-foreground">{seen}</p>
       </Link>

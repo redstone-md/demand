@@ -5,7 +5,7 @@ import { errorsRu } from "./errors/ru";
 import { settingsRu } from "./settings/ru";
 import { cloudsRu } from "./clouds/ru";
 import { domainsRu } from "./domains/ru";
-import { librariesRu } from "./libraries/ru";
+import { roomRu } from "./room/ru";
 import { machinesRu } from "./machines/ru";
 import { propertiesRu } from "./properties/ru";
 import { pluginsRu } from "./plugins/ru";
@@ -22,7 +22,6 @@ export const ru: Messages = {
     overview: "Обзор",
     servers: "Серверы",
     games: "Игры",
-    libraries: "Библиотеки",
     machines: "Машины",
     clouds: "Облака",
     storage: "Хранилища",
@@ -62,7 +61,8 @@ export const ru: Messages = {
     server: "Сервер",
     machine: "Машина",
     gameItem: "Игра",
-    library: "Библиотека",
+    limits: "Лимиты",
+    limit: "Лимит",
   },
   landing: {
     badge: "Open source · у себя или в облаке",
@@ -78,7 +78,7 @@ export const ru: Messages = {
       sleep: { title: "Сон без игроков", text: "Пустой сервер останавливается по таймауту; режимы cold, warm и resident меняют время старта на цену." },
       backup: { title: "Бэкапы вне машины", text: "При каждой остановке мир уходит снапшотом в S3, Google Drive, Dropbox или любой бэкенд rustic, с дедупликацией." },
       eggs: { title: "Любая игра как egg", text: "Eggs из Pterodactyl и Pelican работают без переделки: Minecraft, игры Steam и голосовые серверы." },
-      libraries: { title: "Библиотеки", text: "Несколько игр на одной машине, рассчитанной на одну запущенную; переключение занимает секунды." },
+      room: { title: "Сам находит место", text: "Держите на машине больше игр, чем помещается сразу. Запустите одну, и сервер, где никто не играет, уснёт ради неё." },
       light: { title: "Хватает 1 vCPU / 1 ГБ", text: "Runtime без демона и без Docker: память уходит игре, а не хосту." },
     },
     howTitle: "Мощности откуда угодно",
@@ -143,7 +143,7 @@ export const ru: Messages = {
   servers: serversRu,
   properties: propertiesRu,
   plugins: pluginsRu,
-  libraries: librariesRu,
+  room: roomRu,
   machines: machinesRu,
   clouds: cloudsRu,
   storage: storageRu,

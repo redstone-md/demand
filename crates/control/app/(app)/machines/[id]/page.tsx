@@ -22,6 +22,7 @@ import { ProcessList } from "@/components/machines/process-list";
 import { BridgeBadge } from "@/components/machines/bridge-badge";
 import { MachineStatus } from "@/components/machines/status-badge";
 import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-auto-refresh";
+import { RoomTile } from "@/components/room/room-tile";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Machine" };
@@ -119,6 +120,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
                     detail={facts.bootTime > 0 ? t("booted", { time: formatMoment(facts.bootTime, locale) }) : undefined}
                   />
                 </div>
+                {machine.room && <RoomTile room={machine.room} />}
                 <HistorySection machineId={machine.id} facts={facts} range={data.range} points={data.history} />
               </div>
             </Pane>

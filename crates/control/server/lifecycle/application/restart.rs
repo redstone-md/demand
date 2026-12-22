@@ -1,5 +1,5 @@
 //! Starting a crashed server again, when its owner asked for it: after its backup, if it takes one, and only
-//! while it is still failed. In a library it takes only a free place: nothing else stops for it. Any
+//! while it is still failed. It takes only free room: nothing else stops for it. Any
 //! power button, a deleted server or a release cancels it.
 
 use std::collections::HashMap;
@@ -11,13 +11,13 @@ use voltrs::prelude::*;
 use voltrs::{AppHandle, log};
 
 use crate::app::now_ms;
-use crate::libraries::Libraries;
-use crate::libraries::application::Starter;
 use crate::lifecycle::Lifecycle;
 use crate::lifecycle::domain::{MAX_RESTARTS, WINDOW_MS, next_restart};
 use crate::machines::Machines;
 use crate::machines::application::{Hold, StopObserver};
 use crate::machines::domain::{ConsoleEvent, RunPhase};
+use crate::room::Room;
+use crate::room::application::Starter;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
 use crate::storage::Storage;
@@ -40,7 +40,7 @@ pub struct RestartView {
     pub max: u32,
     /// It crashed again after the last attempt, so it stays failed.
     pub gave_up: bool,
-    /// Its library had no free place, so it was not restarted.
+    /// Other servers took its memory or its place, so it was not restarted.
     pub no_room: bool,
 }
 
@@ -130,13 +130,13 @@ impl RestartService {
             create_machine: false,
             restart: Some(format!("{attempt}/{MAX_RESTARTS}")),
         };
-        let libraries = &app.state::<Libraries>().service;
-        if !libraries.has_room(&server, by.clone()).await? {
+        let room = &app.state::<Room>().service;
+        if !room.has_room(&server, by.clone()).await? {
             self.no_room(server_id);
-            log::info(&format!("server {server_id} not restarted after a crash: its library is full"));
+            log::info(&format!("server {server_id} not restarted after a crash: there is no room for it"));
             return Ok(());
         }
-        libraries.start(&server, by).await?;
+        room.start(&server, by).await?;
         log::info(&format!("server {server_id} restarted after a crash ({attempt}/{MAX_RESTARTS})"));
         tokio::time::sleep(SETTLE).await;
         Ok(())
@@ -162,7 +162,7 @@ impl RestartService {
         Some(hold)
     }
 
-    /// The restart just taken was not made: another server has the place.
+    /// The restart just taken was not made: other servers have the room.
     fn no_room(&self, server_id: &str) {
         if let Some(track) = self.lock().get_mut(server_id) {
             track.made.pop();

@@ -208,8 +208,8 @@ only if the requesting machine is that server's bridge:
   stops the server by hand or removes the bridge.
 
 The console shows "A player joined and started the server", and the overview's
-facts say so while it runs. A server of a full library makes room first, as with
-the Start button ([servers.md](servers.md#library)).
+facts say so while it runs. On a full machine it makes room first, as with the
+Start button ([servers.md](servers.md#room)).
 
 ### Create a machine when a player connects
 

@@ -273,7 +273,7 @@ import from `pelican-eggs/voice`. They are small, so they fit two ways:
   handler starts the server on the first UDP packet or TCP connection; the
   client's first attempt fails and the next one connects.
 - **As a companion** of a game server: it starts and sleeps together with the
-  game, on the same machine, and does not count towards the library's
+  game, on the same machine, and does not count towards a limit's
   `max_running`.
 
 ```yaml
@@ -287,7 +287,7 @@ The UI warns when the chosen machine has less memory than `machine.min_ram`
 plus the agent's budget. `SERVER_MEMORY` equals the server's own allocation,
 never the whole machine; the container's memory limit adds headroom for what
 the JVM needs beyond the heap: 15 % up to 2 GiB, 10 % up to 4 GiB, 5 % above,
-as in Pterodactyl Wings, but never less than the tier below gives at its top. Placement counts the limit, not the allocation. When a library
+as in Pterodactyl Wings, but never less than the tier below gives at its top. Placement counts the limit, not the allocation. When a machine
 runs one server, the allocation is the machine's memory minus the agent and
 OS reserve; with more, each server gets its configured share. Java eggs size
 the heap from the container limit (`-XX:MaxRAMPercentage=95`), so without

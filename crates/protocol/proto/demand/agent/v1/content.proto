@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package demand.agent.v1;
+
+// Changes to whole folders of a server's data, and the content packs a server is made of. Paths follow the
+// rules of FileRequest: relative to the data directory, and never out of it.
+
+// Moves files and folders, all of them or none: a step that fails undoes those before it. Missing parent
+// folders of a target are created. A target that exists is an error, and so is a source that does not,
+// unless `skip_missing` is set. Needs FEATURE_FILE_TREES, as all messages up to AppendFile do.
+message MovePaths {
+  repeated PathMove moves = 1;
+  bool skip_missing = 2;
+}
+
+message PathMove {
+  string from = 1;
+  string to = 2;
+}
+
+// Copies a file, or a folder with everything in it, under a temporary name and puts it in place at the end.
+// Links are left out. Fails before it starts when the disk has no room.
+message CopyPath {
+  string from = 1;
+  string to = 2;
+}
+
+// Unpacks a ZIP into a folder that does not exist yet; a failure leaves nothing behind.
+message UnpackArchive {
+  oneof source {
+    // An archive in the data directory, deleted once it is unpacked.
+    string path = 1;
+    RemoteFile remote = 2;
+  }
+  string to = 3;
+  // Takes only the folder that holds a file of this name, the one nearest the archive's root, and drops the
+  // folders above it: `level.dat` finds a Minecraft world however deep its author packed it.
+  string holding = 4;
+  // Limits on the unpacked size and the number of files, against archives made to fill the disk.
+  uint64 max_bytes = 5;
+  uint32 max_files = 6;
+}
+
+// A file the agent downloads over HTTPS, only from hosts it allows, and keeps only if the digest matches.
+message RemoteFile {
+  string url = 1;
+  // Lowercase hex digests; at least one is required, and sha512 wins when both are set.
+  string sha512 = 2;
+  string sha1 = 3;
+  uint64 size = 4;
+}
+
+// Size and age of files or folders; those that do not exist are left out of the answer.
+message MeasurePaths {
+  repeated string paths = 1;
+}
+
+message PathSizes {
+  repeated PathSize paths = 1;
+}
+
+message PathSize {
+  string path = 1;
+  uint64 bytes = 2;
+  // Unix seconds of the newest file inside.
+  uint64 modified = 3;
+}
+
+// Adds to the end of a file that must be `offset` bytes long, so a large upload arrives in parts; offset 0
+// starts the file anew.
+message AppendFile {
+  string path = 1;
+  uint64 offset = 2;
+  bytes content = 3;
+}
+
+// A modpack the server's data must hold. The agent compares `id` with what it installed last and, when it
+// differs, installs the pack after the egg's installer and before the start: files of the previous pack that
+// nobody changed go, worlds and settings stay. Needs FEATURE_PACKS.
+message Pack {
+  // Source, project and version, such as `modrinth:AANobbMI:x1y2z3`.
+  string id = 1;
+  // For the console: "Installing Better MC 4 v32".
+  string title = 2;
+  // The pack's own archive; absent when it has none.
+  RemoteFile archive = 3;
+  // Folders of the archive whose content goes into the data directory, later ones over earlier ones; an
+  // empty string is the archive's root.
+  repeated string overrides = 4;
+  repeated PackFile files = 5;
+}
+
+message PackFile {
+  string path = 1;
+  RemoteFile file = 2;
+}

@@ -5,7 +5,7 @@ import { errorsEn } from "./errors/en";
 import { settingsEn } from "./settings/en";
 import { cloudsEn } from "./clouds/en";
 import { domainsEn } from "./domains/en";
-import { librariesEn } from "./libraries/en";
+import { roomEn } from "./room/en";
 import { machinesEn } from "./machines/en";
 import { propertiesEn } from "./properties/en";
 import { pluginsEn } from "./plugins/en";
@@ -20,7 +20,6 @@ export const en = {
     overview: "Overview",
     servers: "Servers",
     games: "Games",
-    libraries: "Libraries",
     machines: "Machines",
     clouds: "Clouds",
     storage: "Storage",
@@ -60,7 +59,8 @@ export const en = {
     server: "Server",
     machine: "Machine",
     gameItem: "Game",
-    library: "Library",
+    limits: "Limits",
+    limit: "Limit",
   },
   landing: {
     badge: "Open source · self-hosted or cloud",
@@ -76,7 +76,7 @@ export const en = {
       sleep: { title: "Sleep when empty", text: "Idle servers stop after the timeout you set; cold, warm and resident modes trade start time for cost." },
       backup: { title: "Backups off the machine", text: "Each stop snapshots the world to S3, Google Drive, Dropbox or any rustic backend, deduplicated." },
       eggs: { title: "Any game as an egg", text: "Pterodactyl and Pelican eggs work as they are: Minecraft, Steam games and voice servers." },
-      libraries: { title: "Libraries", text: "Keep several games on one machine sized for the one you run; switching swaps them in seconds." },
+      room: { title: "Makes room by itself", text: "Keep more games on a machine than fit at once. Start one, and a server nobody plays on goes to sleep for it." },
       light: { title: "Fits on 1 vCPU / 1 GB", text: "A daemonless runtime without Docker, so the memory goes to the game, not the host." },
     },
     howTitle: "Bring compute from anywhere",
@@ -141,7 +141,7 @@ export const en = {
   servers: serversEn,
   properties: propertiesEn,
   plugins: pluginsEn,
-  libraries: librariesEn,
+  room: roomEn,
   machines: machinesEn,
   clouds: cloudsEn,
   storage: storageEn,

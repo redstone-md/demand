@@ -3,12 +3,12 @@ import { useTranslations } from "use-intl";
 
 import SpotlightCard from "@/components/SpotlightCard";
 
-const features: { key: "wake" | "sleep" | "backup" | "eggs" | "libraries" | "light"; icon: LucideIcon }[] = [
+const features: { key: "wake" | "sleep" | "backup" | "eggs" | "room" | "light"; icon: LucideIcon }[] = [
   { key: "wake", icon: Zap },
   { key: "sleep", icon: MoonStar },
   { key: "backup", icon: Archive },
   { key: "eggs", icon: Puzzle },
-  { key: "libraries", icon: Layers },
+  { key: "room", icon: Layers },
   { key: "light", icon: Feather },
 ];
 

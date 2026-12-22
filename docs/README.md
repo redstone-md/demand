@@ -13,7 +13,7 @@
 | [api.md](api.md) | API tokens, the HTTP API and the MCP endpoint for AI agents |
 | [roadmap.md](roadmap.md) | delivery phases |
 | [domains/games.md](domains/games.md) | eggs, overlays, player queries, voice servers |
-| [domains/servers.md](domains/servers.md) | servers, libraries, sizing, swap |
+| [domains/servers.md](domains/servers.md) | servers, room on machines, limits |
 | [domains/lifecycle.md](domains/lifecycle.md) | states, sleep modes, reconciler, scheduler, triggers |
 | [domains/compute.md](domains/compute.md) | cloud adapters, machines, the agent and its runtimes |
 | [domains/storage.md](domains/storage.md) | snapshots with rustic and OpenDAL |
