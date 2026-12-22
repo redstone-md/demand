@@ -19,8 +19,18 @@ use digest::Expected;
 pub use install::download;
 
 /// Hosts files may come from: Modrinth's CDN, then CurseForge's, whose first host redirects to the second.
-const ALLOWED_HOSTS: &[&str] =
-    &["cdn.modrinth.com", "cdn-raw.modrinth.com", "edge.forgecdn.net", "mediafilez.forgecdn.net"];
+/// At the end those Modrinth lets its packs name besides, with the hosts GitHub redirects releases to.
+const ALLOWED_HOSTS: &[&str] = &[
+    "cdn.modrinth.com",
+    "cdn-raw.modrinth.com",
+    "edge.forgecdn.net",
+    "mediafilez.forgecdn.net",
+    "github.com",
+    "raw.githubusercontent.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+    "gitlab.com",
+];
 const MAX_REDIRECTS: usize = 5;
 /// The control plane sets a lower cap per download; this bounds a misbehaving one.
 const HARD_LIMIT: u64 = 4 << 30;

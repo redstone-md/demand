@@ -50,6 +50,7 @@ prost = "0.14"
 ppp = "2"
 rand = "0.9"
 libc = "0.2"
+toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }
 
 [dev-dependencies]
 wiremock = "0.6"

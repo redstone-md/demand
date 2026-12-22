@@ -88,6 +88,15 @@ message Pack {
   // empty string is the archive's root.
   repeated string overrides = 4;
   repeated PackFile files = 5;
+  // The mod loader the installer sets up with its version and the game's, such as `neoforge 21.1.95 1.21.1`;
+  // the installer runs again when it changes.
+  string loader = 6;
+  // Leave out mods whose own metadata says they run only in the player's game.
+  bool drop_client_mods = 7;
+  // Names of files the control plane already left out, for the console.
+  repeated string left_out = 8;
+  // The list of files could not be loaded: only an agent that has this pack installed can start.
+  bool unresolved = 9;
 }
 
 message PackFile {
