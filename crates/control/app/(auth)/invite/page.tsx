@@ -61,7 +61,7 @@ export default function InvitePage({ data }: PageProps<"/invite">) {
       ) : (
         <div className="space-y-4">
           <h2 className="font-semibold">{t("signUp")}</h2>
-          <OAuthButtons providers={data.providers} next="/servers" invite={data.token} />
+          <OAuthButtons providers={data.providers} next="/welcome" invite={data.token} />
           <ActionForm
             action={registerWithInvite}
             hidden={{ token: data.token }}

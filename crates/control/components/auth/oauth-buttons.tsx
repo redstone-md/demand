@@ -6,14 +6,15 @@ import { Button } from "@/components/ui/button";
 
 /** One button per configured provider; plain links, since the Rust route redirects to the provider. An `invite`
  * token lets the provider's account join, and be created on an invite-only instance. The page's locale comes back
- * with the callback, so the next page opens in the same language. */
-export function OAuthButtons({ providers, next, invite }: { providers: ProviderInfo[]; next?: string; invite?: string }) {
+ * with the callback, so the next page opens in the same language. `setup` makes the first account of the instance. */
+export function OAuthButtons({ providers, next, invite, setup }: { providers: ProviderInfo[]; next?: string; invite?: string; setup?: boolean }) {
   const t = useTranslations("auth");
   const { locale, defaultLocale } = useI18n();
   if (providers.length === 0) return null;
   const params = new URLSearchParams();
   if (next) params.set("next", next);
   if (invite) params.set("invite", invite);
+  if (setup) params.set("setup", "1");
   if (locale !== defaultLocale) params.set("locale", locale);
   const query = params.size > 0 ? `?${params}` : "";
   return (

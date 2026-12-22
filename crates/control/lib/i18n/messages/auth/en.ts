@@ -17,7 +17,7 @@ export const authEn = {
   },
   signUp: {
     title: "Create an account",
-    lead: "The first account becomes the admin.",
+    lead: "One account for all servers shared with you.",
     submit: "Create account",
     inviteOnly: "This Demand is invite only. Ask its owner for an invite link; it opens a sign-up form for your address.",
     registered: "Already registered?",

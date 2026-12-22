@@ -20,9 +20,13 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/welcome",
+    "/tour",
     "/settings/:path*",
     "/admin/:path*",
     "/:locale(ru)/dashboard/:path*",
+    "/:locale(ru)/welcome",
+    "/:locale(ru)/tour",
     "/:locale(ru)/settings/:path*",
     "/:locale(ru)/admin/:path*",
   ],

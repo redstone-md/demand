@@ -16,6 +16,7 @@ import { serversRu } from "./servers/ru";
 import type { Messages } from "./en";
 import { storageRu } from "./storage/ru";
 import { teamRu } from "./team/ru";
+import { setupRu } from "./setup/ru";
 
 /** Русский каталог; форму задаёт английский. */
 export const ru: Messages = {
@@ -154,6 +155,7 @@ export const ru: Messages = {
   clouds: cloudsRu,
   storage: storageRu,
   team: teamRu,
+  setup: setupRu,
   domains: domainsRu,
   auth: authRu,
   settings: settingsRu,

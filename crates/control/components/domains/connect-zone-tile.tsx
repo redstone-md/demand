@@ -1,76 +1,25 @@
-import { connectDnsZone, listDnsZones, type OwnerChoice, type ZoneChoice } from "@volt/api";
+import type { OwnerChoice } from "@volt/api";
 import { Globe, Search } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
-import { useRouter } from "volt-rs/navigation";
 
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { BentoTile } from "@/components/app/bento-tile";
+import { PROVIDER, useConnectZone } from "@/components/domains/use-connect-zone";
 import { OwnerSelect } from "@/components/team/owners";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
-const PROVIDER = "cloudflare";
-
-/** Connects a zone in two steps: the token is checked by listing the zones it can edit, then one is picked.
- * `owners` are the accounts the zone can go to, the viewer's first. */
+/** Connects a zone. `owners` are the accounts the zone can go to, the viewer's first. */
 export function ConnectZoneTile({ owners }: { owners: OwnerChoice[] }) {
-  const actionMessage = useActionMessage();
   const t = useTranslations("domains.connect");
   const providers = useTranslations("domains.providers");
-  const router = useRouter();
   const id = useId();
-  const [token, setToken] = useState("");
-  const [zones, setZones] = useState<ZoneChoice[] | null>(null);
-  const [zoneId, setZoneId] = useState("");
   const [owner, setOwner] = useState(owners[0]?.id ?? "");
-  const [busy, setBusy] = useState<"verify" | "connect" | null>(null);
-  const [error, setError] = useState<string>();
-  const zoneSelect = useRef<HTMLSelectElement>(null);
-  // The token as typed now, so an answer for a token that was edited meanwhile is dropped.
-  const current = useRef(token);
-  current.current = token;
+  const { token, type, zones, zoneId, setZoneId, busy, error, verify, connect, zoneSelect } = useConnectZone(owner);
   const errorId = `${id}-error`;
-  // After the check, keyboard and screen reader users land on the picker that just appeared.
-  useEffect(() => {
-    if (zones && zones.length > 0) zoneSelect.current?.focus();
-  }, [zones]);
-
-  const verify = async () => {
-    const sent = token;
-    setBusy("verify");
-    setError(undefined);
-    try {
-      const result = await listDnsZones({ provider: PROVIDER, token: sent });
-      if (current.current !== sent) return;
-      setZones(result.zones);
-      setZoneId(result.zones[0]?.id ?? "");
-    } catch (failure) {
-      if (current.current !== sent) return;
-      setZones(null);
-      setError(actionMessage(failure, "token"));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const connect = async () => {
-    setBusy("connect");
-    setError(undefined);
-    try {
-      await connectDnsZone({ owner, provider: PROVIDER, token, zoneId });
-      setToken("");
-      setZones(null);
-      router.refresh();
-    } catch (failure) {
-      setError(actionMessage(failure, "zoneId"));
-    } finally {
-      setBusy(null);
-    }
-  };
 
   return (
     <BentoTile title={t("title")} icon={Globe}>
@@ -92,10 +41,7 @@ export function ConnectZoneTile({ owners }: { owners: OwnerChoice[] }) {
           readOnly={busy !== null}
           aria-invalid={error && zones === null ? true : undefined}
           aria-describedby={[`${id}-token-hint`, error && zones === null ? errorId : ""].filter(Boolean).join(" ")}
-          onChange={(event) => {
-            setToken(event.target.value);
-            setZones(null);
-          }}
+          onChange={(event) => type(event.target.value)}
         />
         <p id={`${id}-token-hint`} className="text-xs leading-relaxed text-muted-foreground">
           {t("tokenHint")}
