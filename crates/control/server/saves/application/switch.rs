@@ -15,11 +15,13 @@ use crate::machines::Machines;
 use crate::machines::domain::{ConsoleEvent, RunPhase};
 use crate::room::Room;
 use crate::room::application::Starter;
+use crate::room::domain::Decision;
 use crate::servers::Servers;
 use crate::servers::application::WakeClaim;
 use crate::servers::domain::Server;
 use crate::storage::Storage;
 
+const PREPARED: &str = "The server is being prepared; try again when it runs.";
 const POLL: Duration = Duration::from_millis(500);
 /// A stop sends the egg's command, then kills after its grace period.
 const STOP_LIMIT: Duration = Duration::from_secs(5 * 60);
@@ -40,16 +42,18 @@ pub enum Rest {
     Running,
 }
 
-/// Whether the server's files may change now; `Running` when it would have to stop for that.
+/// Whether the server's files may change now; `Running` when it would have to stop for that. A start checks for a
+/// change after taking its place, and a change looks for that place after its claim, so one of them always gives way.
 pub async fn rest(app: &AppHandle, server: &Server) -> Result<Rest> {
     app.state::<Lifecycle>().ondemand.not_releasing(&server.id)?;
+    if app.state::<Room>().service.starting(&server.id) {
+        return Err(Error::conflict(PREPARED));
+    }
     let run = app.state::<Servers>().service.run(server, &app.state::<Machines>().service).await?;
     match run.map(|run| run.phase) {
         Some(RunPhase::Offline | RunPhase::Failed) => Ok(Rest::Stopped),
         Some(RunPhase::Online | RunPhase::Starting | RunPhase::Stopping) => Ok(Rest::Running),
-        Some(RunPhase::Installing | RunPhase::Waking) => {
-            Err(Error::conflict("The server is being prepared; try again when it runs."))
-        }
+        Some(RunPhase::Installing | RunPhase::Waking) => Err(Error::conflict(PREPARED)),
         None => Err(Error::bad_request(super::disk::OFFLINE)),
     }
 }
@@ -80,6 +84,11 @@ impl SaveService {
         if running {
             if !by.restart {
                 return Err(Error::conflict("The server is running; it has to restart to change its save."));
+            }
+            // Others may hold what it needs by now: better to keep it running than to leave it stopped.
+            let plan = app.state::<Room>().service.plan(server, starter(by)).await?;
+            if let Decision::Refuse(refusal) = plan.decision {
+                return Err(refusal.error());
             }
             self.jobs.stage(&server.id, SaveStage::Stopping);
             self.stop(app, server, by).await?;
@@ -152,13 +161,14 @@ impl SaveService {
     async fn start(&self, app: &AppHandle, server_id: &str, by: &Switcher) -> Result<()> {
         // Read again: the switch may have changed its variables.
         let server = app.state::<Servers>().service.find(server_id).await?.ok_or_else(Error::not_found)?;
-        let starter = Starter {
-            name: by.actor.user.name.clone(),
-            actor: Some(by.actor.clone()),
-            create_machine: false,
-            restart: None,
-        };
-        app.state::<Room>().service.start(&server, starter).await?;
+        let room = &app.state::<Room>().service;
+        if let Err(error) = room.start(&server, starter(by)).await {
+            // Someone else may have started it as soon as its files were in place.
+            let run = app.state::<Servers>().service.run(&server, &app.state::<Machines>().service).await?;
+            if !room.starting(server_id) && !run.is_some_and(|run| run.is_up()) {
+                return Err(error);
+            }
+        }
         if let Some(machine) = server.machine_id.as_deref() {
             let hold = app.state::<Machines>().service.hold(machine);
             tokio::spawn(async move {
@@ -168,4 +178,8 @@ impl SaveService {
         }
         Ok(())
     }
+}
+
+fn starter(by: &Switcher) -> Starter {
+    Starter { name: by.actor.user.name.clone(), actor: Some(by.actor.clone()), create_machine: false, restart: None }
 }
