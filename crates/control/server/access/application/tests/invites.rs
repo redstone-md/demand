@@ -69,8 +69,7 @@ async fn another_signed_in_account_cannot_accept_an_invite() {
 #[tokio::test]
 async fn sign_up_without_an_invite_is_refused_in_invite_only_mode() {
     let world = World::new().await;
-    // The first account sets the instance up, so it may always register.
-    world.accounts.register("Admin", "admin@example.com", "correct horse".into(), Lang::En).await.unwrap();
+    world.user("Admin").await;
     let refused = world.accounts.register("Stranger", "stranger@example.com", "correct horse".into(), Lang::En).await;
     assert_eq!(refused.unwrap_err().status(), voltrs::StatusCode::FORBIDDEN);
 }

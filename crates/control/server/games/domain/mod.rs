@@ -7,7 +7,7 @@ use voltrs::prelude::*;
 
 use crate::art::domain::ArtView;
 
-pub use family::{Edition, Family, GameEntry};
+pub use family::{Edition, EditionKind, Family, GameEntry};
 
 /// Where an egg came from, which decides who may change it.
 #[model]

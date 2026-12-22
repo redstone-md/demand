@@ -10,6 +10,8 @@ use crate::machines::Machines;
 use crate::machines::presentation::view::MachineView;
 use crate::servers::presentation::list::server_views;
 use crate::servers::presentation::view::ServerView;
+use crate::setup::Setup;
+use crate::setup::presentation::{ChecklistView, checklist};
 use crate::storage::Storage;
 
 /// Servers the summary counts; the page lists the first few of them.
@@ -33,6 +35,8 @@ struct DashboardPage {
     total: u64,
     machines: Vec<MachineView>,
     backups: BackupSummary,
+    /// The first things to do, for whoever set the instance up; `None` once closed, and for everyone else.
+    checklist: Option<ChecklistView>,
     /// The viewer's own cloud spending; `None` without a cloud account.
     spending: Option<SpendingView>,
 }
@@ -40,6 +44,10 @@ struct DashboardPage {
 #[loader("/dashboard", guard = signed_in)]
 async fn dashboard(ctx: Ctx) -> Result<DashboardPage> {
     let actor = current_actor(&ctx)?;
+    if ctx.state::<Setup>().service.progress(actor.id()).await?.is_some() {
+        return Err(redirect("/setup"));
+    }
+    let checklist = checklist(&ctx, &actor).await?;
     let (servers, total) = server_views(&ctx, &actor, 0, COUNTED_SERVERS).await?;
     let machines = ctx.state::<Machines>().service.list(&actor).await?.into_iter().map(MachineView::from).collect();
     let mut backups = BackupSummary { targets: 0, protected: 0, unprotected: 0 };
@@ -57,5 +65,5 @@ async fn dashboard(ctx: Ctx) -> Result<DashboardPage> {
         Some(clouds) if !clouds.accounts(&actor).await?.is_empty() => Some(clouds.spending(actor.id()).await?.into()),
         _ => None,
     };
-    Ok(DashboardPage { viewer: actor.user, servers, total, machines, backups, spending })
+    Ok(DashboardPage { viewer: actor.user, servers, total, machines, backups, checklist, spending })
 }

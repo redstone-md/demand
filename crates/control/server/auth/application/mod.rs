@@ -8,8 +8,10 @@ mod sessions;
 mod tokens;
 pub mod validation;
 
+#[cfg(test)]
+pub use accounts::NewAccount;
 pub use accounts::{AccountService, INVITE_ONLY};
-pub use oauth::{OAuthLinker, OAuthProfile};
+pub use oauth::{Newcomer, OAuthLinker, OAuthProfile};
 pub use recovery::RecoveryService;
 pub use sessions::{SESSION_TTL, SessionService};
 pub use tokens::ApiTokenService;

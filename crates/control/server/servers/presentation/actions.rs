@@ -12,6 +12,7 @@ use crate::access::domain::Capability;
 use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, signed_in};
+use crate::auth::presentation::local_path;
 use crate::bridges::Bridges;
 use crate::bridges::presentation::join;
 use crate::games::Games;
@@ -51,6 +52,9 @@ pub struct CreateServer {
     /// `on` when Demand restarts the server after a crash.
     #[serde(default)]
     pub auto_restart: String,
+    /// Local path to open afterwards instead of the server, for the setup wizard.
+    #[serde(default)]
+    pub next: String,
     /// Egg variables, as `var.<ENV>` fields.
     #[serde(flatten)]
     pub fields: BTreeMap<String, String>,
@@ -91,8 +95,12 @@ pub struct UpdateServerVariables {
 
 #[action(guard = signed_in)]
 async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
+    let next = input.next.clone();
     let server = create(&ctx, input).await?;
-    Err(redirect(format!("/servers/{}", server.id)))
+    let next = local_path(Some(&next), &format!("/servers/{}", server.id));
+    // The wizard returns to the page the form is on, which the browser would show as it was.
+    ctx.revalidate_path(&next);
+    Err(redirect(next))
 }
 
 /// Creates a server for the viewer, or for an account they may create servers in.

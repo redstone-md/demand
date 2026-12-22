@@ -6,6 +6,7 @@ use crate::access::domain::Capability;
 use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, signed_in};
+use crate::auth::presentation::local_path;
 use crate::clouds::Clouds;
 use crate::clouds::application::{AccountDraft, BudgetDraft, CloudService, MachineDraft};
 use crate::clouds::domain::Market;
@@ -20,6 +21,8 @@ pub struct AddCloudAccount {
     /// The public half of an AWS key; Google's key file holds its own.
     pub key_id: Option<String>,
     pub secret: String,
+    /// Local path to open afterwards instead of the Clouds page.
+    pub next: Option<String>,
 }
 
 #[model]
@@ -81,7 +84,9 @@ async fn add_cloud_account(ctx: Ctx, input: AddCloudAccount) -> Result<()> {
     };
     service(&ctx)?.add_account(&owner, draft).await?;
     ctx.revalidate_path("/clouds");
-    Err(redirect("/clouds"))
+    let next = local_path(input.next.as_deref(), "/clouds");
+    ctx.revalidate_path(&next);
+    Err(redirect(next))
 }
 
 #[action(guard = signed_in)]

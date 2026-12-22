@@ -105,7 +105,10 @@ mod tests {
         let services = Services { config, db, cache: Cache::connect(None).await.unwrap(), mailer };
         let accounts = crate::auth::accounts(&services);
         let tokens = ApiTokenService::new(Arc::new(Repositories::new(&services)));
-        let user = accounts.create("Ada", "ada@example.com", true, None, None).await.unwrap();
+        let user = accounts
+            .register_founder(crate::auth::domain::Founder::proven(), "Ada", "ada@example.com", "correct horse".into())
+            .await
+            .unwrap();
 
         let (token, secret) = tokens.create(&user, "CI").await.unwrap();
         assert!(secret.ends_with(&token.hint));

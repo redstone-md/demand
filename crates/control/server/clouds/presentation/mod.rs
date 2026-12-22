@@ -2,6 +2,6 @@
 //! machine, and their actions.
 
 mod actions;
-mod pages;
+pub(crate) mod pages;
 pub mod plan;
 pub mod view;

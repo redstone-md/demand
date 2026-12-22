@@ -4,4 +4,4 @@ mod backups;
 mod jobs;
 mod kit;
 mod targets;
-mod views;
+pub(crate) mod views;

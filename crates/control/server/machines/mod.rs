@@ -20,6 +20,13 @@ pub struct Machines {
     pub port: u16,
 }
 
+/// The service on its own, for the command line of a running instance: it knows no connections.
+pub(crate) fn service(services: &Services) -> Arc<MachineService> {
+    let stores = infrastructure::repositories(services);
+    let gateway_url = services.config.gateway_url.clone();
+    MachineService::new(stores.machines, stores.tokens, stores.authorities, stores.samples, gateway_url)
+}
+
 pub struct MachinesModule;
 
 #[async_trait::async_trait]
@@ -36,14 +43,7 @@ impl Module for MachinesModule {
     }
 
     fn register(&self, app: App, services: &Services) -> App {
-        let stores = infrastructure::repositories(services);
-        let service = MachineService::new(
-            stores.machines,
-            stores.tokens,
-            stores.authorities,
-            stores.samples,
-            services.config.gateway_url.clone(),
-        );
+        let service = service(services);
         // Clouds power machines, so they are wired here: the fleet wakes cloud machines through them.
         let app = crate::clouds::register(app, services, service.clone());
         app.state(Machines { service, port: services.config.gateway_port })

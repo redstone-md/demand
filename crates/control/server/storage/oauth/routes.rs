@@ -10,8 +10,9 @@ use super::paste::{Consent, Problem};
 
 use crate::access::domain::Capability;
 use crate::access::presentation::owners::owner_for;
-use crate::app::{ResultExt, localized, plain_locale};
+use crate::app::{ResultExt, Services, localized, plain_locale};
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
+use crate::auth::presentation::local_path;
 use crate::storage::Storage;
 
 const PENDING_COOKIE: &str = "storage_oauth_pending";
@@ -31,13 +32,16 @@ pub(super) struct Pending {
     #[serde(default)]
     owner_id: String,
     name: String,
+    /// The page to come back to: the Storage page, or the setup wizard.
+    #[serde(default)]
+    next: String,
     /// The page's locale, to come back to the same language; empty for the default.
     #[serde(default)]
     locale: String,
 }
 
-/// `?owner=` adds the drive to an account that lets the viewer manage its storage. `?name=` names the new target; the provider's own name is used when it is empty. `?locale=` is the page's
-/// locale, so the callback returns to the Storage page in the same language.
+/// `?owner=` adds the drive to an account that lets the viewer manage its storage. `?name=` names the new target; the provider's own name is used when it is empty. `?next=` is the page to come
+/// back to, the Storage page when it is empty, and `?locale=` its language.
 #[get("/storage/oauth/[drive]", guard = signed_in)]
 async fn connect(ctx: Ctx) -> Result<Response> {
     let storage = ctx.state::<Storage>().service()?;
@@ -50,13 +54,14 @@ async fn connect(ctx: Ctx) -> Result<Response> {
         user_id: current_user(&ctx)?.id,
         owner_id: owner_for(&ctx, &current_actor(&ctx)?, ctx.query_param("owner").as_deref(), STORAGE).await?.id,
         name: ctx.query_param("name").unwrap_or_default().chars().take(120).collect(),
+        next: ctx.query_param("next").unwrap_or_default(),
         locale: plain_locale(ctx.query_param("locale").as_deref()),
     };
     let value = serde_json::to_string(&pending).or_internal("cannot encode the OAuth state")?;
     // Lax, not Strict: the provider sends the browser back with a cross-site top-level GET.
     let cookie = Cookie::new(PENDING_COOKIE, value)
         .max_age(PENDING_TTL)
-        .secure(!cfg!(debug_assertions))
+        .secure(ctx.state::<Services>().config.secure_cookies())
         .same_site(SameSite::Lax);
     ctx.set_private_cookie(cookie)?;
     Ok(Response::redirect(StatusCode::FOUND, &authorization.url))
@@ -66,7 +71,8 @@ async fn connect(ctx: Ctx) -> Result<Response> {
 async fn callback(ctx: Ctx) -> Result<Response> {
     let pending = pending(&ctx);
     ctx.remove_cookie(PENDING_COOKIE);
-    let page = localized(pending.as_ref().map_or("", |pending| pending.locale.as_str()), "/storage");
+    let (locale, next) = pending.as_ref().map_or(("", ""), |pending| (&pending.locale, &pending.next));
+    let page = localized(locale, &local_path(Some(next), "/storage"));
     let consent = Consent::from_query(&ctx);
     let location = match finish(&ctx, pending, ctx.param("drive").unwrap_or_default(), None, consent).await {
         Ok(name) => format!("{page}?connected={}", encode(&name)),

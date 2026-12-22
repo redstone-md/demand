@@ -26,8 +26,13 @@ mod plugins;
 mod room;
 mod saves;
 mod servers;
+mod setup;
 mod storage;
 
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(command) = setup::command::Command::parse(&args) {
+        std::process::exit(command.run());
+    }
     app::Bootstrap::new(modules::modules()).run();
 }

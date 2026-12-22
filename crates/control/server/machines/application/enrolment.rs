@@ -15,7 +15,7 @@ pub const AGENT_INSTALL_URL: &str = "https://raw.githubusercontent.com/redstone-
 impl IssuedToken {
     /// One line that installs the agent with the install script, joins and starts it as a service.
     pub fn install_command(&self) -> String {
-        format!("curl -fsSL {AGENT_INSTALL_URL} | sh -s -- --join {}", self.join)
+        format!("curl -fsSL {AGENT_INSTALL_URL} | sudo sh -s -- --join {}", self.join)
     }
 }
 
@@ -49,6 +49,12 @@ impl MachineService {
             tokens.extend(self.tokens.pending(&grant.grantor_id, now()).await?);
         }
         Ok(tokens)
+    }
+
+    /// Gives the machines and unspent tokens of owner `from` to owner `to`.
+    pub async fn hand_over(&self, from: &str, to: &str) -> Result<()> {
+        self.tokens.hand_over(from, to).await?;
+        self.machines.hand_over(from, to).await
     }
 
     /// Deletes an unspent token, and what was made to use it, such as a cloud instance still booting.

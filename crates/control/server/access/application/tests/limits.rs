@@ -66,7 +66,7 @@ async fn a_member_cannot_invite_themselves_or_overwrite_a_grant() {
 async fn an_unverified_account_cannot_accept_an_invite() {
     let world = World::new().await;
     let owner = world.user("Owner").await;
-    let unverified = world.accounts.create("Late", "late@example.com", false, None, None).await.unwrap();
+    let unverified = world.account("Late", "late@example.com", false).await;
     let issued = world.invite(&owner, &owner, &unverified.email, preset_rights(Preset::Player)).await.unwrap();
     assert!(world.access.accept(token(&issued), &unverified).await.is_err());
 }
