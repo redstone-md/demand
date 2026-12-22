@@ -19,3 +19,4 @@ crates/control/public/downloads/
 
 # Compose settings with secrets.
 deploy/.env
+__pycache__/
