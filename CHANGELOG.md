@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0-rc.5] - 2026-12-22
+
 ### Added
 
 - Servers move between machines with their files, with no backup storage: they are
@@ -73,53 +75,6 @@ and [Semantic Versioning](https://semver.org/).
   that shows night, energy, daylight or embers with the state of the server. Both
   stand still when the system asks for less motion.
 - A bar with the main places at the lower edge on phones.
-
-### Changed
-
-- Libraries are now optional limits, "at most N of these at once", behind a button on
-  the Machines page. Existing ones keep their name, servers and number; the machine a
-  library could name is dropped, since memory counts on every machine. The actions and
-  MCP tools are `create_limit`, `update_limit` and `delete_limit`.
-- A machine that ran more servers than its memory holds is not overfilled any more: the
-  next start there puts an empty server to sleep or is refused.
-- A cloud machine is created for an automatic server only when putting empty servers to
-  sleep on your own machines does not make room.
-- The Properties page is new: the message is typed in its colours in the server
-  list entry, difficulty, mode and terrain are chosen by picture, the distances show
-  on a chunk map, and a search finds any setting.
-- The Players tab shows those who play as cards; one field finds a player in a list
-  or adds them.
-- The first account needs the one-time setup code from the installer's link or the
-  log, so nobody can claim a fresh instance. Instances with an account do not
-  change.
-- Cookies are marked secure only when `APP_URL` is https, so signing in works on a
-  panel opened by its address in the local network.
-- On phones and tablets every dialog, confirmation and the menu is a drawer that
-  follows the finger and closes with a pull down; with a mouse they stay windows.
-  The phone's menu shows all its sections without scrolling.
-- Minecraft is one game in the library. Paper, Purpur, Fabric, Forge, NeoForge,
-  Vanilla, Bedrock and Velocity are picked inside it, as are Terraria and tModLoader.
-  See [games.md](docs/domains/games.md#games-with-several-server-programs).
-
-- The tabs of a server share one header that stays the same, and keep what was
-  opened, filtered or typed in them. Leaving a server with unsaved changes asks first.
-- The admin area uses the same menu as the rest of the panel.
-- Loading shows as moving blocks, in buttons, panels and between pages.
-
-### Fixed
-
-- Automatic placement skips machines without Docker, and ARM machines for games that
-  need x86.
-- A player listed twice after a change of the online mode is shown once, and
-  removing them removes both entries.
-- On a phone a page could be cut off half-way and refuse to scroll. Pages there now
-  scroll as a whole.
-- Panels keep a usable height on low windows; the page scrolls instead.
-
-## [0.1.0] - 2026-12-22
-
-### Added
-
 - Personal API tokens for scripts and AI agents (Settings → API tokens). A
   request with `Authorization: Bearer dmd_pat_...` acts as the token's owner;
   managing tokens, the password, devices and the account still needs a browser
@@ -192,6 +147,35 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Libraries are now optional limits, "at most N of these at once", behind a button on
+  the Machines page. Existing ones keep their name, servers and number; the machine a
+  library could name is dropped, since memory counts on every machine. The actions and
+  MCP tools are `create_limit`, `update_limit` and `delete_limit`.
+- A machine that ran more servers than its memory holds is not overfilled any more: the
+  next start there puts an empty server to sleep or is refused.
+- A cloud machine is created for an automatic server only when putting empty servers to
+  sleep on your own machines does not make room.
+- The Properties page is new: the message is typed in its colours in the server
+  list entry, difficulty, mode and terrain are chosen by picture, the distances show
+  on a chunk map, and a search finds any setting.
+- The Players tab shows those who play as cards; one field finds a player in a list
+  or adds them.
+- The first account needs the one-time setup code from the installer's link or the
+  log, so nobody can claim a fresh instance. Instances with an account do not
+  change.
+- Cookies are marked secure only when `APP_URL` is https, so signing in works on a
+  panel opened by its address in the local network.
+- On phones and tablets every dialog, confirmation and the menu is a drawer that
+  follows the finger and closes with a pull down; with a mouse they stay windows.
+  The phone's menu shows all its sections without scrolling.
+- Minecraft is one game in the library. Paper, Purpur, Fabric, Forge, NeoForge,
+  Vanilla, Bedrock and Velocity are picked inside it, as are Terraria and tModLoader.
+  See [games.md](docs/domains/games.md#games-with-several-server-programs).
+
+- The tabs of a server share one header that stays the same, and keep what was
+  opened, filtered or typed in them. Leaving a server with unsaved changes asks first.
+- The admin area uses the same menu as the rest of the panel.
+- Loading shows as moving blocks, in buttons, panels and between pages.
 - The panel no longer needs scrolling to reach a setting; only tables, catalogues
   and logs scroll. A server, a library and a game open in one window, and the
   settings of a server, a machine, a library and the account are a list of
@@ -231,6 +215,15 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The overview no longer says that nobody is playing when a game counts its players
+  without naming them.
+- Automatic placement skips machines without Docker, and ARM machines for games that
+  need x86.
+- A player listed twice after a change of the online mode is shown once, and
+  removing them removes both entries.
+- On a phone a page could be cut off half-way and refuse to scroll. Pages there now
+  scroll as a whole.
+- Panels keep a usable height on low windows; the page scrolls instead.
 - Server settings can be saved again for games other than Minecraft Java; the
   form was refused with "missing field `idleAfter`".
 - A refused start, stop or delete, such as a cloud with no free machine, is

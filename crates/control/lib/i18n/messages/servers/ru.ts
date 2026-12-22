@@ -120,6 +120,7 @@ export const serversRu: typeof serversEn = {
     limitPlaces: "{name}, работают {running} из {max}",
     players: "Игроки",
     nobody: "Никто не играет",
+    nameless: "Игра не говорит, кто именно.",
     asleep: "Сервер остановлен",
     uncounted: "Игра не сообщает число игроков",
     facts: "О сервере",

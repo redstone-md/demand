@@ -48,7 +48,7 @@ export function PlayersCard({ server }: { server: ServerView }) {
       ) : online && players?.sleepsAt ? (
         <SleepCountdown sleepsAt={players.sleepsAt} />
       ) : (
-        <p className="text-sm text-muted-foreground">{online ? (players ? t("nobody") : t("uncounted")) : t("asleep")}</p>
+        <p className="text-sm text-muted-foreground">{online ? (players ? t(players.online ? "nameless" : "nobody") : t("uncounted")) : t("asleep")}</p>
       )}
     </section>
   );
