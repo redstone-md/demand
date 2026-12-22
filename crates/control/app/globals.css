@@ -250,4 +250,10 @@
   [data-motion="decorative"] {
     display: none;
   }
+
+  [data-vaul-drawer],
+  [data-vaul-overlay] {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

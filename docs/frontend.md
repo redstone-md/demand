@@ -106,12 +106,24 @@ have their back gesture. The innermost element that can use a drag gets it.
 | --- | --- |
 | Swipe sideways to the next or previous one | server tabs, settings sections (`SettingsPanes`), steps of a `StepForm` |
 | Pull down to reload | every page of the installed app (`PullToRefresh`); a browser has its own |
-| Pull a sheet down | `Dialog`, a sheet at the lower edge on phones |
-| Push the menu to the left | the sidebar |
+| Pull a drawer down | every `Dialog`, `AlertDialog` and `Sheet` on phones and tablets, the menu too |
 
 Every gesture has a button that does the same. On phones the `Dock` at the lower
 edge leads to the main places; `--bar` and `--dock` are the heights of the bars
 with the safe areas of the screen.
+
+### Drawers
+
+`Dialog`, `AlertDialog` and `Sheet` from `components/ui` turn into shadcn's drawer
+(Vaul) by themselves on a screen narrower than 768 px or used with a finger
+(`hooks/use-touch-screen.ts`). Write the dialog once; its `className` lays out the
+content in both forms, and a width such as `sm:max-w-xl` centres it on a tablet.
+
+- An open one keeps its form when the window is resized.
+- A drawer opened by mistake closes with a tap beside it; an `AlertDialog` waits
+  for an answer or a pull down, which counts as cancel.
+- A scroller whose first line is at the bottom (`flex-col-reverse`) needs
+  `data-vaul-no-drag`.
 
 ## Loading
 

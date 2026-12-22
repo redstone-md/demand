@@ -48,7 +48,7 @@ function Crash({ server, crash, open }: { server: ServerView; crash: CrashView; 
         <details className="min-w-0 text-sm" open={open}>
           <summary className="w-fit cursor-pointer text-link underline-offset-4 hover:underline">{t("log", { count: crash.lines.length })}</summary>
           {/* Reversed, so it opens at the last line: that is where the reason is. */}
-          <div tabIndex={0} className="mt-2 flex max-h-72 flex-col-reverse overflow-auto rounded-lg border bg-console p-3 text-console-foreground">
+          <div tabIndex={0} data-vaul-no-drag className="mt-2 flex max-h-72 flex-col-reverse overflow-auto rounded-lg border bg-console p-3 text-console-foreground">
             <pre className="font-mono text-xs whitespace-pre-wrap break-words">{crash.lines.join("\n")}</pre>
           </div>
         </details>

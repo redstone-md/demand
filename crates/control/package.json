@@ -26,6 +26,7 @@
     "simple-icons": "^16.41.0",
     "tailwind-merge": "^3.3.0",
     "use-intl": "^4.16.2",
+    "vaul": "^1.1.2",
     "volt-rs": "^0.0.6"
   },
   "devDependencies": {
