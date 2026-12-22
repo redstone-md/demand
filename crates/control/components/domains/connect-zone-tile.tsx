@@ -1,9 +1,10 @@
 import { connectDnsZone, listDnsZones, type OwnerChoice, type ZoneChoice } from "@volt/api";
-import { Globe, Loader2, Search } from "lucide-react";
+import { Globe, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { BentoTile } from "@/components/app/bento-tile";
 import { OwnerSelect } from "@/components/team/owners";
 import { Button } from "@/components/ui/button";
@@ -102,7 +103,7 @@ export function ConnectZoneTile({ owners }: { owners: OwnerChoice[] }) {
       </div>
       {zones === null ? (
         <Button variant="outline" onClick={verify} disabled={!token.trim() || busy !== null}>
-          {busy === "verify" ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Search />}
+          {busy === "verify" ? <CubeSpinner /> : <Search />}
           {busy === "verify" ? t("verifying") : t("verify")}
         </Button>
       ) : zones.length === 0 ? (
@@ -129,7 +130,7 @@ export function ConnectZoneTile({ owners }: { owners: OwnerChoice[] }) {
             </NativeSelect>
           </div>
           <Button onClick={connect} disabled={!zoneId || busy !== null}>
-            {busy === "connect" && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {busy === "connect" && <CubeSpinner />}
             {busy === "connect" ? t("connecting") : t("submit")}
           </Button>
         </>

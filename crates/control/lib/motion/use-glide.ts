@@ -43,11 +43,15 @@ export function useGlide(list: RefObject<HTMLElement | null>, key: string, activ
     }
     const observer = new ResizeObserver(() => {
       const now = measure();
-      if (!now || gsap.isTweening(mark)) return;
+      const stood = places.get(key);
+      if (!now || (stood && (["x", "y", "width", "height"] as const).every((side) => Math.abs(now[side] - stood[side]) < 0.5))) return;
       places.set(key, now);
-      gsap.set(mark, { ...now });
+      gsap.killTweensOf(mark);
+      gsap.set(mark, { ...now, autoAlpha: 1 });
     });
+    // The links too: their width changes when the font arrives, which moves those after them.
     observer.observe(root);
+    for (const link of root.querySelectorAll("a, button")) observer.observe(link);
     return () => {
       observer.disconnect();
       gsap.killTweensOf(mark);

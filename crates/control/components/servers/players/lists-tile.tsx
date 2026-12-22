@@ -1,8 +1,9 @@
 import type { ListEntry, ManagePlayer, PlayerList, PlayerListsView } from "@volt/api";
-import { ClipboardList, Loader2, Plus, Search, X } from "lucide-react";
+import { ClipboardList, Plus, Search, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
 import { PlayerHead } from "@/components/servers/console/player-head";
 import { isTransitional, type RunLabel } from "@/components/servers/run-badge";
@@ -101,7 +102,7 @@ function AddPlayer({ list, pending, manage, onBan }: ListsTileProps & { list: Pl
           className="min-w-0 flex-1 basis-40"
         />
         <Button type="submit" disabled={pending || !name.trim()}>
-          {pending ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Plus aria-hidden="true" />}
+          {pending ? <CubeSpinner /> : <Plus aria-hidden="true" />}
           {t(`add.${list}`)}
         </Button>
       </div>

@@ -1,10 +1,11 @@
 import { removeServerDomain, saveServerDomain, type DomainPanel, type DomainStatus } from "@volt/api";
-import { Globe, Loader2, Trash2 } from "lucide-react";
+import { Globe, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 import { useRouter } from "volt-rs/navigation";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { TileEmpty } from "@/components/app/bento-tile";
 import { previewRecords } from "@/components/domains/records";
 import { FormSection } from "@/components/forms/form-section";
@@ -132,12 +133,12 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
           )}
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => run("save")} disabled={!zoneId || !name.trim() || busy !== null}>
-              {busy === "save" && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+              {busy === "save" && <CubeSpinner />}
               {busy === "save" ? t("saving") : t("save")}
             </Button>
             {current && (
               <Button variant="outline" className="text-danger hover:bg-destructive/15" onClick={() => run("remove")} disabled={busy !== null}>
-                {busy === "remove" ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Trash2 />}
+                {busy === "remove" ? <CubeSpinner /> : <Trash2 />}
                 {busy === "remove" ? t("removing") : t("remove")}
               </Button>
             )}

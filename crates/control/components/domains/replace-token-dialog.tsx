@@ -1,9 +1,9 @@
 import { replaceDnsToken, type ZoneView } from "@volt/api";
-import { Loader2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -91,7 +91,7 @@ export function ReplaceTokenDialog({ zone, children }: ReplaceTokenDialogProps) 
               {t("cancel")}
             </Button>
             <Button type="submit" disabled={pending || !token.trim()}>
-              {pending && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+              {pending && <CubeSpinner />}
               {pending ? t("saving") : t("submit")}
             </Button>
           </DialogFooter>

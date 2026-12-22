@@ -44,8 +44,14 @@ export function useCatalogSearch(serverId: string, filters: CatalogFilters) {
     [serverId, query, category, sort, incompatible],
   );
 
+  // The found pages stay while the tab is out of sight; only another search starts over.
+  const searched = useRef<typeof load>(undefined);
   useEffect(() => {
-    const timer = setTimeout(() => void load(0), DEBOUNCE_MS);
+    if (searched.current === load) return;
+    const timer = setTimeout(() => {
+      searched.current = load;
+      void load(0);
+    }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [load]);
 

@@ -1,7 +1,8 @@
+import { ChevronLeft } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
-import { useI18n, usePathname } from "volt-rs/navigation";
+import { useData, useI18n, usePathname } from "volt-rs/navigation";
 
 import {
   Breadcrumb,
@@ -48,11 +49,29 @@ interface Crumb {
   icon?: NavLink["icon"];
 }
 
+type Named = { name: string } | null | undefined;
+
+/** What the shown page is about, by the fields the loaders use for it. */
+interface PageItem {
+  server?: Named;
+  detail?: { server?: Named };
+  machine?: Named;
+  library?: Named;
+  game?: Named;
+  egg?: Named;
+}
+
+function useItemName(): string | undefined {
+  const data = useData<PageItem | undefined>();
+  return (data?.server ?? data?.detail?.server ?? data?.machine ?? data?.library ?? data?.game ?? data?.egg)?.name;
+}
+
 /** The current page as a trail: the sidebar section it belongs to, then the pages below it. */
 export function AppBreadcrumbs({ groups }: { groups: NavGroup[] }) {
   const nav = useTranslations("nav");
   const t = useTranslations("crumbs");
   const { locales } = useI18n();
+  const name = useItemName();
   const segments = usePathname().split("/").filter(Boolean);
   if (locales.includes(segments[0] ?? "")) segments.shift();
   const path = `/${segments.join("/")}`;
@@ -72,13 +91,25 @@ export function AppBreadcrumbs({ groups }: { groups: NavGroup[] }) {
     if (segment === "in") continue;
     const word = WORDS[segment];
     const item = ITEMS[parent];
+    // The tabs of a server are one page: the trail stays the same between them.
+    if (word && ITEMS[parent.slice(0, parent.lastIndexOf("/"))] === "server") continue;
     if (word) crumbs.push({ href, label: t(word) });
-    else if (item) crumbs.push({ href, label: t(item) });
+    else if (item) crumbs.push({ href, label: name ?? t(item) });
   }
 
+  const above = crumbs.at(-2);
   return (
-    <Breadcrumb className="min-w-0">
-      <BreadcrumbList className="flex-nowrap">
+    <Breadcrumb className="flex min-w-0 flex-1 items-center gap-1">
+      {above && (
+        <Link
+          href={above.href}
+          aria-label={nav("backTo", { page: above.label })}
+          className="-ml-2.5 grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-[color,scale] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-90 md:hidden"
+        >
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </Link>
+      )}
+      <BreadcrumbList className="min-w-0 flex-nowrap">
         {crumbs.map((crumb, index) => {
           const last = index === crumbs.length - 1;
           const Icon = crumb.icon;

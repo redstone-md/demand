@@ -1,8 +1,8 @@
 import { serverDeletion, type StoredBackups } from "@volt/api";
-import { Loader2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { formatBytes } from "@/components/machines/format";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -37,7 +37,7 @@ export function BackupsChoice({ serverId, checked, disabled, onChange }: Backups
   if (backups === undefined) {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> {t("looking")}
+        <CubeSpinner /> {t("looking")}
       </p>
     );
   }

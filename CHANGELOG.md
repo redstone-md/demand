@@ -8,12 +8,20 @@ and [Semantic Versioning](https://semver.org/).
 ### Added
 
 - NeoForge is a built-in egg.
+- Touch gestures: swipe between a server's tabs, settings sections and the steps of
+  a form, pull down to reload in the installed app, pull a dialog down to close it.
+- A bar with the main places at the lower edge on phones.
 
 ### Changed
 
 - Minecraft is one game in the library. Paper, Purpur, Fabric, Forge, NeoForge,
   Vanilla, Bedrock and Velocity are picked inside it, as are Terraria and tModLoader.
   See [games.md](docs/domains/games.md#games-with-several-server-programs).
+
+- The tabs of a server share one header that stays the same, and keep what was
+  opened, filtered or typed in them. Leaving a server with unsaved changes asks first.
+- The admin area uses the same menu as the rest of the panel.
+- Loading shows as moving blocks, in buttons, panels and between pages.
 
 ### Fixed
 

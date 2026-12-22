@@ -1,18 +1,28 @@
 import { useRef, type ReactNode } from "react";
 
+import { useSwipe } from "@/lib/gestures/use-swipe";
 import { gsap, motionAllowed, useGSAP } from "@/lib/motion/gsap";
 import { cn } from "@/lib/utils";
 
 /** Seconds a step takes to leave; the next one starts before it is gone. */
 const LEAVE = 0.3;
 
+interface StepTrackProps {
+  step: number;
+  panels: { id: string; content: ReactNode }[];
+  /** Asks for another step, after a swipe; it may be refused. */
+  onStep: (step: number) => void;
+  className?: string;
+}
+
 /**
  * One panel at a time in a frame of a fixed size; the next slides in from the right, the previous from the left.
  * All panels stay mounted, so a form holds the values of every step; hidden ones cannot be focused.
  */
-export function StepTrack({ step, panels, className }: { step: number; panels: { id: string; content: ReactNode }[]; className?: string }) {
+export function StepTrack({ step, panels, onStep, className }: StepTrackProps) {
   const frame = useRef<HTMLDivElement>(null);
   const shown = useRef(step);
+  useSwipe(frame, { has: (way) => panels[step + way] !== undefined, onSwipe: (way) => onStep(step + way) });
   useGSAP(
     () => {
       const views = Array.from(frame.current?.children ?? []);

@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { useSwipe } from "@/lib/gestures/use-swipe";
 import { gsap, motionAllowed, useGSAP } from "@/lib/motion/gsap";
 import { useGlide } from "@/lib/motion/use-glide";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,10 @@ export function SettingsPanes({ label, name, panes, bare, children }: SettingsPa
     const link = row?.querySelector<HTMLElement>("[aria-current=page]");
     if (row && link) row.scrollTo({ left: link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2 });
   }, [open]);
+  useSwipe(body, {
+    has: (step) => panes[index + step] !== undefined,
+    onSwipe: (step) => show(panes[index + step].id),
+  });
   const known = panes.map((pane) => pane.id).join(" ");
   useEffect(() => {
     const follow = () => {

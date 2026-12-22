@@ -2,6 +2,7 @@ import { readProperties, saveProperties, type PropertiesView, type ServerView } 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { useUnsaved } from "@/components/servers/frame/unsaved";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
@@ -12,7 +13,7 @@ import { EditorStates, SaveBar } from "./editor-chrome";
 import { PropertyGroup, type GroupContext } from "./property-group";
 import { DiffDialog, RestartDialog } from "./save-dialogs";
 import { GROUPS, TAB_IDS, tabOf, type TabId } from "./schema";
-import { useLeaveGuard, useRestart } from "./use-guards";
+import { useRestart } from "./use-restart";
 
 const toSaved = (view: PropertiesView): Saved => ({
   exists: view.exists,
@@ -46,7 +47,7 @@ export function PropertiesEditor({ server, managed }: PropertiesEditorProps) {
   const restart = useRestart(server);
   const managedKeys = useMemo(() => new Set(managed), [managed]);
   const { tabs, total } = counts(draft);
-  useLeaveGuard(total > 0, t("leave"));
+  useUnsaved(total > 0);
 
   const load = useCallback(async () => {
     setLoadError(undefined);

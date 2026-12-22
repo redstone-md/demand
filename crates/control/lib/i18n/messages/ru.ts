@@ -42,6 +42,10 @@ export const ru: Messages = {
     signOut: "Выйти",
     toggleSidebar: "Показать или скрыть меню",
     language: "Язык",
+    menu: "Меню",
+    dock: "Главные разделы",
+    newServer: "Новый сервер",
+    backTo: "Назад: {page}",
   },
   crumbs: {
     new: "Новый",
@@ -223,6 +227,7 @@ export const ru: Messages = {
     copy: "Копировать",
     copied: "Скопировано",
     copyFailed: "Не удалось скопировать. Выделите текст и скопируйте его.",
+    loading: "Загружаем",
     close: "Закрыть",
     cancel: "Отмена",
   },

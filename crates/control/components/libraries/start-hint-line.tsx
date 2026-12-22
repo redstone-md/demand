@@ -1,5 +1,6 @@
-import { Loader2, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import type { StartHint } from "@/components/libraries/use-start-hint";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,7 @@ export function StartHintLine({ hint, className }: { hint: StartHint; className?
         className,
       )}
     >
-      {hint.tone === "busy" && <Loader2 className="mt-1 size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+      {hint.tone === "busy" && <CubeSpinner className="mt-1 shrink-0" />}
       {hint.tone === "danger" && <TriangleAlert className="mt-1 size-3.5 shrink-0" aria-hidden="true" />}
       <span className="min-w-0">{hint.text}</span>
     </p>

@@ -1,7 +1,8 @@
 import type { BackupJob } from "@volt/api";
-import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
+import { CircleAlert, CircleCheck } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { formatBytes } from "@/components/machines/format";
 import { Progress } from "@/components/ui/progress";
 import { useServerText } from "@/lib/i18n/server-text";
@@ -34,7 +35,7 @@ export function JobStatus({ job }: { job: BackupJob }) {
     <div className="grid gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="flex items-center gap-2 font-medium">
-          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          <CubeSpinner />
           {label}
           <span className="font-normal text-muted-foreground">
             {job.state === "queued" ? t("jobs.queued") : stage ? t(`stages.${stage}`) : ""}

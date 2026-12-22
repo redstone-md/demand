@@ -107,8 +107,9 @@ export const serversRu: typeof serversEn = {
     copy: "Скопировать адрес",
     copied: "Скопировано",
     copyFailed: "Не удалось скопировать",
+    leave: "На этом сервере есть несохранённые изменения. Уйти без сохранения?",
   },
-  tabs: { label: "Разделы сервера", overview: "Обзор", console: "Консоль", players: "Игроки", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды", backups: "Бэкапы" },
+  tabs: { label: "Разделы сервера", unsaved: "Есть несохранённые изменения", overview: "Обзор", console: "Консоль", players: "Игроки", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды", backups: "Бэкапы" },
   overview: {
     lastCrash: "Последний сбой",
     library: "Библиотека",

@@ -1,7 +1,8 @@
 import type { CatalogHit } from "@volt/api";
-import { CheckCircle2, Download, Info, Loader2, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Download, Info, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { compactNumber, shortDate, versionBadges } from "@/components/servers/plugins/format";
 import { ProjectIcon } from "@/components/servers/plugins/project-icon";
 import { ToneBadge } from "@/components/servers/plugins/tone-badge";
@@ -134,7 +135,7 @@ function HitAction({ hit, state, onInstall, onDetails }: HitProps) {
   if (state.installing) {
     return (
       <Button size="sm" disabled>
-        <Loader2 className="animate-spin motion-reduce:animate-none" /> {t("installing")}
+        <CubeSpinner /> {t("installing")}
       </Button>
     );
   }

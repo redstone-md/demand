@@ -1,6 +1,6 @@
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -48,7 +48,7 @@ export function BanDialog({ name, pending, onClose, onConfirm }: BanDialogProps)
               {t("cancel")}
             </AlertDialogCancel>
             <Button type="submit" variant="destructive" disabled={pending}>
-              {pending && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+              {pending && <CubeSpinner />}
               {t("ban")}
             </Button>
           </AlertDialogFooter>

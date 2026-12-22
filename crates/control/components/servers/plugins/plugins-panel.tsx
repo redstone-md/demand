@@ -1,8 +1,9 @@
 import type { PlatformView, PluginJob } from "@volt/api";
-import { Info, Loader2, RefreshCw, Upload, UploadCloud } from "lucide-react";
+import { Info, RefreshCw, Upload, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { CatalogPanel } from "@/components/servers/plugins/catalog-panel";
 import { InstallDialog } from "@/components/servers/plugins/install-dialog";
 import { InstalledList } from "@/components/servers/plugins/installed-list";
@@ -151,7 +152,7 @@ function JobStrip({ job }: { job: PluginJob }) {
   const t = useTranslations("plugins.jobs");
   return (
     <div role="status" className="flex items-center gap-3 border-b bg-primary/5 px-4 py-2 text-sm">
-      <Loader2 className="size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+      <CubeSpinner className="shrink-0 text-primary" />
       <span className="min-w-0 flex-1 truncate">
         {t("running", { project: job.title })} · <span className="text-muted-foreground">{job.message}</span>
       </span>

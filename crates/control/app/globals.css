@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./motion.css";
 
 /* React Bits components are gitignored (their licence forbids redistribution), and Tailwind skips gitignored files. */
 @source "../components/*.tsx";
@@ -212,6 +213,14 @@
   --shadow-lg: 0px 1px 3px 0px hsl(0 0% 0% / 0.17), 0px 4px 6px -1px hsl(0 0% 0% / 0.17);
   --shadow-xl: 0px 1px 3px 0px hsl(0 0% 0% / 0.17), 0px 8px 10px -1px hsl(0 0% 0% / 0.17);
   --shadow-2xl: 0px 1px 3px 0px hsl(0 0% 0% / 0.43);
+}
+
+/* Heights of the shell's bars, with the parts of the screen a phone keeps for itself. */
+:root {
+  --bar: calc(3.5rem + env(safe-area-inset-top));
+  --dock: calc(3.75rem + env(safe-area-inset-bottom));
+  /* What a phone shows between the row of tabs and the dock. */
+  --below-tabs: calc(100dvh - var(--bar) - var(--dock) - 5.25rem);
 }
 
 @layer base {
