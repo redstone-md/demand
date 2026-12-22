@@ -170,16 +170,6 @@ impl ServerRepository for SqlServers {
         Ok(ServerPage { servers: rows.into_iter().map(Server::from).collect(), total })
     }
 
-    async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>> {
-        let row = entity::Entity::find()
-            .filter(entity::Column::MachineId.eq(machine_id))
-            .filter(entity::Column::Port.eq(i32::from(port)))
-            .one(&self.db)
-            .await
-            .or_internal("cannot check the port")?;
-        Ok(row.map(|row| row.id))
-    }
-
     async fn count_on(&self, machine_id: &str) -> Result<u64> {
         entity::Entity::find()
             .filter(entity::Column::MachineId.eq(machine_id))

@@ -8,6 +8,7 @@ mod files;
 mod launch;
 mod placement;
 mod players;
+mod ports;
 mod properties;
 mod settings;
 
@@ -23,13 +24,14 @@ pub use players::{CountGap, ListEntry, PlayerChange, PlayerList, PlayerSource, c
 pub use properties::{PropertiesChanges, java_properties};
 pub use settings::{
     AUTO_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB,
-    MIN_MEMORY_MB, MIN_PORT, ServerDraft, owner_editable, variable_field,
+    MIN_MEMORY_MB, ServerDraft, owner_editable, variable_field,
 };
 
 pub use claim::{WakeClaim, WakeClaims};
 pub use launch::{check_eula, needs_eula};
 pub use placement::Home;
-use settings::{General, Settings};
+use ports::PortConflict;
+use settings::Settings;
 
 use crate::access::domain::{Actor, Capability, Scope};
 use crate::app::now;
@@ -59,9 +61,11 @@ impl ServerService {
         draft: ServerDraft,
         machines: &MachineService,
     ) -> Result<Server> {
-        let Settings { general, variables } = draft.settle(egg)?;
+        // Ports the owner cannot set still have to be free.
+        let port = draft.general.port.trim().parse().unwrap_or(DEFAULT_PORT);
+        let suggested = self.suggest_ports(&owner.id, egg, port).await?;
+        let Settings { general, variables } = draft.settle(egg, &suggested)?;
         let id = uuid::Uuid::now_v7().to_string();
-        self.check_placement(&owner.id, &id, &general, machines).await?;
         let created = now();
         let server = Server {
             id,
@@ -85,6 +89,10 @@ impl ServerService {
             created_at: created,
             updated_at: created,
         };
+        self.check_placement(&server, machines).await?;
+        if let Some(conflict) = self.conflict(&server).await? {
+            return Err(conflict.error(true));
+        }
         self.servers.insert(&server).await?;
         Ok(server)
     }
@@ -114,7 +122,8 @@ impl ServerService {
                 kept => kept,
             };
         }
-        self.check_placement(&server.owner_id, &server.id, &general, machines).await?;
+        // A server that stays where it is takes no new port.
+        let stays = (general.port, &general.machine_id) == (server.port, &server.machine_id);
         let machine_id = general.machine_id;
         let server = Server {
             name: general.name,
@@ -133,6 +142,10 @@ impl ServerService {
             updated_at: now(),
             ..server
         };
+        self.check_placement(&server, machines).await?;
+        if !stays && let Some(conflict) = self.conflict(&server).await? {
+            return Err(conflict.error(false));
+        }
         self.servers.update(&server, SettingsPart::General).await?;
         Ok(server)
     }
@@ -146,7 +159,13 @@ impl ServerService {
     ) -> Result<Server> {
         let egg = present(egg)?;
         let variables = settings::settle_variables(egg, fields, &server.variables)?;
+        let previous = server.ports();
         let server = Server { egg_name: egg.name.clone(), variables, updated_at: now(), ..server };
+        if server.ports() != previous
+            && let Some(conflict) = self.conflict(&server).await?
+        {
+            return Err(conflict.error(true));
+        }
         self.servers.update(&server, SettingsPart::Variables).await?;
         Ok(server)
     }
@@ -251,28 +270,21 @@ impl ServerService {
         Ok((movable || machines.can_wake(machine_id).await?).then(ServerRun::offline))
     }
 
-    /// The machine must be the owner's, and the port free on it.
-    async fn check_placement(
-        &self,
-        owner_id: &str,
-        id: &str,
-        general: &General,
-        machines: &MachineService,
-    ) -> Result<()> {
-        let Some(machine_id) = &general.machine_id else { return Ok(()) };
-        if !machines.get(machine_id).await?.is_some_and(|machine| machine.owner_id == owner_id) {
+    /// The machine must be the owner's.
+    async fn check_placement(&self, server: &Server, machines: &MachineService) -> Result<()> {
+        let Some(machine_id) = &server.machine_id else { return Ok(()) };
+        if !machines.get(machine_id).await?.is_some_and(|machine| machine.owner_id == server.owner_id) {
             return Err(Error::validation([("machine", "Choose one of your machines")]));
         }
-        match self.servers.port_user(machine_id, general.port).await? {
-            Some(user) if user != id => {
-                return Err(Error::validation([("port", "Another server on this machine uses this port")]));
-            }
-            _ => {}
-        }
-        if self.bridge_port_user(machine_id, general.port).await?.is_some() {
-            return Err(Error::validation([("port", "A bridge on this machine uses this port")]));
-        }
         Ok(())
+    }
+
+    /// A port of `server` that is taken on the machine it is on.
+    async fn conflict(&self, server: &Server) -> Result<Option<PortConflict>> {
+        match &server.machine_id {
+            Some(machine_id) => self.port_conflict(server, machine_id).await,
+            None => Ok(None),
+        }
     }
 }
 

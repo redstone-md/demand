@@ -7,7 +7,7 @@ use super::BridgeService;
 use crate::app::now;
 use crate::bridges::domain::{Bridge, BridgeTransport, DEFAULT_LINKS, MAX_LINKS};
 use crate::mail::Lang;
-use crate::servers::application::MIN_PORT;
+use crate::servers::domain::MIN_PORT;
 use crate::servers::domain::Server;
 
 /// Longest DNS name.
@@ -140,7 +140,7 @@ impl BridgeService {
             return Ok(Some("Bridges keep this port for links from game machines"));
         }
         // Includes this server itself when it runs on the bridge machine: game and bridge cannot share it.
-        if self.servers()?.port_user(machine_id, port).await?.is_some() {
+        if self.servers()?.ports_on(machine_id).await?.contains(&port) {
             return Ok(Some("A server on this machine uses this port"));
         }
         match self.bridges.port_user(machine_id, port).await? {

@@ -14,6 +14,7 @@ mod files;
 mod output;
 mod patch;
 mod players;
+mod publish;
 mod removal;
 mod stopping;
 mod watch;

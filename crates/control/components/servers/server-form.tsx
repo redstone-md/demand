@@ -47,6 +47,7 @@ type Translate = ReturnType<typeof useTranslations<"servers">>;
 
 export function generalGroups(t: Translate, markets: MarketChoice[], props: ServerFormProps): FieldGroup[] {
   const { egg, memory, ports, idle, machines, cloud, server, bridge } = props;
+  const extra = server?.extraPorts.join(", ");
   const choose = egg.images.length > 1;
   const groups: FieldGroup[] = [
     {
@@ -131,7 +132,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
           hint:
             bridge?.joinStart === "on"
               ? t("join.gamePortHint", { port: String(bridge.bridge?.port ?? "") })
-              : t("form.portHint", { min: ports.min }),
+              : [t("form.portHint", { min: ports.min }), extra && t("form.extraPorts", { ports: extra })].filter(Boolean).join(" "),
           defaultValue: String(server?.port ?? ports.default),
         },
         ...(cloud?.quotes.length || server?.autoSpot

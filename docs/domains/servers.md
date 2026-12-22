@@ -47,10 +47,35 @@ Settings are checked on the server, whatever the form sends:
 | Image | one of the egg's `docker_images`; an egg with one image needs no choice |
 | Memory | 256 to 262144 MiB; becomes `SERVER_MEMORY`; the container limit adds headroom (see [Memory sizing](games.md#memory-sizing)) |
 | Machine | *Pick automatically* (default), or one of the owner's machines |
-| Port | 1024 to 65535, free among the servers on the same machine; becomes `SERVER_PORT` |
+| Port | 1024 to 65535, free among the servers on the same machine; becomes `SERVER_PORT`. Games that need more ports get them too, see [Ports](#ports) |
 | Sleep after | 0 to 1440 minutes without players, default 10; 0 never stops the server |
 | Restart after a crash | off; see [Lifecycle](lifecycle.md#restart-after-a-crash) |
 | Variables | the egg's Laravel `rules`, checked by `Variable::check` in `demand-eggs` |
+
+### Ports
+
+Many games need more than one port: Steam's server list, voice, a companion app
+or downloads. `servers/domain/ports.rs` works them out, and the agent publishes
+them on the machine for TCP and UDP beside the server's own:
+
+| Source | Example |
+|---|---|
+| egg variables that end in `PORT` | `QUERY_PORT` of Rust, `RELIABLE_PORT` of Satisfactory |
+| a fixed distance from the server's port, for a few games | Valheim +1 and +2, ARK +1, Multi Theft Auto +123 |
+
+Ports for administration (RCON, telnet, SSH, metrics, TeamSpeak's ServerQuery)
+stay inside the container, because their eggs often come with a known password.
+
+- A new server gets numbers none of the owner's servers use: the form proposes
+  the egg's defaults, moved up where one is taken, and fills in a required port
+  the egg leaves empty.
+- Saving a port that another server or a bridge on the machine uses is refused
+  under the field that sets it. Automatic placement skips such a machine.
+- An extra port that another program on the machine holds is left out with a
+  line in the agent's log; the server still starts.
+- The settings name the extra ports next to the server's, since a firewall in
+  front of the machine has to let them in too. Clouds open 1024 to 65535.
+- A bridge relays only the server's own port.
 
 ### Power
 

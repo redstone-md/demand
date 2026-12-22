@@ -23,9 +23,9 @@ use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::application::{
-    DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB, MIN_PORT,
+    DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB,
 };
-use crate::servers::domain::PublicAddress;
+use crate::servers::domain::{MIN_PORT, PublicAddress};
 use crate::storage::Storage;
 
 const PER_PAGE: u64 = 24;
@@ -187,11 +187,12 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let owner = owner_for(&ctx, &actor, page_query(&ctx, "owner").as_deref(), Capability::ServerCreateDelete).await?;
     let machines = machine_choices(&ctx, &owner.id).await?;
     let fleet = &ctx.state::<Machines>().service;
-    let port = ctx.state::<Servers>().service.free_port(&owner.id, DEFAULT_PORT, fleet).await?;
+    let port = ctx.state::<Servers>().service.free_port(&owner.id, &egg, DEFAULT_PORT, fleet).await?;
+    let suggested = ctx.state::<Servers>().service.suggest_ports(&owner.id, &egg, port).await?;
     let cloud = plan(&ctx, &owner.id).await?;
     let subject = Subject { server_id: None, egg_id: &id, egg_name: &egg.name };
     let art = ctx.state::<Art>().service.view(subject).await?;
-    let egg = EggForm::new(&egg, &[], art);
+    let egg = EggForm::new(&egg, &suggested, art);
     let owners = owner_choices(&ctx, &actor, Capability::ServerCreateDelete).await?;
     let viewer = actor.user;
     Ok(NewServerPage {

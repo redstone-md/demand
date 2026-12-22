@@ -186,6 +186,9 @@ message ServerSpec {
   // UDP ports the game may answer player queries on, tried in order inside the server's container; empty
   // means `port`. Only PLAYER_QUERY_A2S uses them.
   repeated uint32 query_ports = 20;
+  // Ports the game uses beside `port`, such as one for its server list; published like it. One that another
+  // program holds is left out, so it never keeps the server from starting.
+  repeated uint32 extra_ports = 21;
 }
 
 enum PlayerQuery {
