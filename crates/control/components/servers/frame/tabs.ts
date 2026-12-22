@@ -1,0 +1,26 @@
+import type { Capability } from "@volt/api";
+import { DatabaseBackup, FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, SlidersHorizontal, SquareTerminal, Users } from "lucide-react";
+
+export type ServerTab = "overview" | "console" | "players" | "files" | "properties" | "plugins" | "backups" | "settings" | "game";
+
+/** Each tab with the capability its page needs. */
+const TABS = [
+  { id: "overview", path: "", icon: LayoutDashboard, needs: "server.view" },
+  { id: "console", path: "/console", icon: SquareTerminal, needs: "server.console" },
+  { id: "players", path: "/players", icon: Users, needs: "server.view" },
+  { id: "files", path: "/files", icon: FolderOpen, needs: "server.files" },
+  { id: "properties", path: "/properties", icon: FileCog, needs: "server.settings" },
+  { id: "plugins", path: "/plugins", icon: Puzzle, needs: "server.files" },
+  { id: "backups", path: "/backups", icon: DatabaseBackup, needs: "server.backups" },
+  { id: "settings", path: "/settings", icon: SlidersHorizontal, needs: "server.settings" },
+  { id: "game", path: "/game", icon: Gamepad2, needs: "server.settings" },
+] as const satisfies readonly { id: ServerTab; path: string; icon: unknown; needs: Capability }[];
+
+export type TabLink = (typeof TABS)[number];
+
+/** The tabs a viewer sees; Properties is there only for Minecraft Java servers. */
+export const visibleTabs = (properties: boolean, capabilities: Capability[]): TabLink[] =>
+  TABS.filter((tab) => (properties || tab.id !== "properties") && capabilities.includes(tab.needs));
+
+/** The tab a route segment below `/servers/<id>` opens. */
+export const tabOfSegment = (segment: string | null): ServerTab => TABS.find((tab) => tab.path === `/${segment}`)?.id ?? "overview";

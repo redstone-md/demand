@@ -1,8 +1,9 @@
 import type { CatalogHit, PlatformView } from "@volt/api";
-import { LayoutGrid, Loader2, Rows3, Search, SearchX } from "lucide-react";
+import { LayoutGrid, Rows3, Search, SearchX } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { CatalogCard, CatalogRow, categoryLabel, type HitHandlers, type HitState } from "@/components/servers/plugins/catalog-card";
 import { SelectionBar } from "@/components/servers/plugins/selection-bar";
 import { useCatalogSearch } from "@/components/servers/plugins/use-catalog-search";
@@ -181,7 +182,7 @@ export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, on
       )}
       <div ref={sentinel} className="flex min-h-10 items-center justify-center text-sm text-muted-foreground">
         {search.loading ? (
-          <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-label={t("loading")} />
+          <span role="status" className="flex items-center gap-2"><CubeSpinner /> {t("loading")}</span>
         ) : search.error && search.hits.length > 0 ? (
           <Button variant="outline" size="sm" onClick={search.retry}>
             {t("loadMore")}

@@ -1,0 +1,85 @@
+/* Loading marks built of blocks. `--edge` is a block's edge. */
+.cube-stage {
+  --edge: 0.6em;
+  font-size: 1rem;
+  perspective: 6em;
+}
+.cube {
+  position: relative;
+  display: block;
+  width: var(--edge);
+  height: var(--edge);
+  transform-style: preserve-3d;
+}
+.cube > i {
+  position: absolute;
+  inset: 0;
+  background: var(--face, currentColor);
+  backface-visibility: hidden;
+}
+.cube > i:nth-child(1) { transform: translateZ(calc(var(--edge) / 2)); filter: brightness(0.8); }
+.cube > i:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--edge) / 2)); filter: brightness(0.7); }
+.cube > i:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--edge) / 2)); filter: brightness(0.55); }
+.cube > i:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--edge) / 2)); filter: brightness(0.6); }
+.cube > i:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--edge) / 2)); }
+.cube > i:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--edge) / 2)); filter: brightness(0.4); }
+.cube-tumble { animation: cube-tumble 1.5s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes cube-tumble {
+  0% { transform: rotateX(-32deg) rotateY(45deg); }
+  50% { transform: rotateX(-32deg) rotateY(225deg) scale(0.86); }
+  100% { transform: rotateX(-32deg) rotateY(405deg); }
+}
+
+.cube-floor {
+  --edge: 1.5rem;
+  --face: var(--link);
+  position: relative;
+  display: block;
+  width: calc(var(--edge) * 3);
+  height: calc(var(--edge) * 2);
+  margin-block: calc(var(--edge) * 1.1);
+  transform: rotateX(60deg) rotateZ(45deg);
+  transform-style: preserve-3d;
+}
+.cube-floor > .cube { position: absolute; top: 0; left: 0; }
+/* The floor is tilted, so the side that faces up is the front one here. */
+.cube-floor > .cube > i:nth-child(1) { filter: none; }
+.cube-floor > .cube > i:nth-child(6) { filter: brightness(0.72); }
+.cube-floor > .cube > i:nth-child(3) { filter: brightness(0.5); }
+.cube-walk-1 { animation: cube-walk-1 1s linear infinite; }
+.cube-walk-2 { animation: cube-walk-2 1s linear infinite; }
+.cube-walk-3 { animation: cube-walk-3 1s linear infinite; }
+.cube-walk-4 { animation: cube-walk-4 1s linear infinite; }
+@keyframes cube-walk-1 { 0%, 50% { transform: translate(100%, 0); } 100% { transform: translate(200%, 0); } }
+@keyframes cube-walk-2 { 0% { transform: translate(0, 100%); } 50% { transform: translate(0, 0); } 100% { transform: translate(100%, 0); } }
+@keyframes cube-walk-3 { 0%, 50% { transform: translate(100%, 100%); } 100% { transform: translate(0, 100%); } }
+@keyframes cube-walk-4 { 0% { transform: translate(200%, 0); } 50% { transform: translate(200%, 100%); } 100% { transform: translate(100%, 100%); } }
+
+/* A light that passes over the blocks of content still on their way, in step on the whole page. */
+.shimmer {
+  background: linear-gradient(100deg, var(--accent) 35%, color-mix(in oklab, var(--accent), var(--link) 14%) 50%, var(--accent) 65%) fixed;
+  background-size: 200vw 100vh;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from { background-position-x: 150vw; }
+  to { background-position-x: -50vw; }
+}
+
+/* The line under the top bar while the next page loads. */
+.nav-beam {
+  background: linear-gradient(90deg, transparent, var(--link), transparent);
+  box-shadow: 0 0 12px var(--link);
+  animation: nav-beam 1.1s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+@keyframes nav-beam {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cube-tumble { animation-duration: 6s; animation-timing-function: steps(4); }
+  .cube-walk-1, .cube-walk-2, .cube-walk-3, .cube-walk-4 { animation-duration: 4s; animation-timing-function: steps(1); }
+  .shimmer { animation: none; }
+  .nav-beam { animation: none; width: 100%; opacity: 0.7; }
+}

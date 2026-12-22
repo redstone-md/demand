@@ -2,6 +2,9 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { useFormPending } from "volt-rs/form";
+
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -35,10 +38,32 @@ function Button({
   variant,
   size,
   asChild = false,
+  pending = false,
+  disabled,
+  children,
   ...props
-}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot : "button";
-  return <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+}: React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean;
+    /** What the button started still runs. A submit button knows this of its form by itself. */
+    pending?: boolean;
+  }) {
+  const submitting = useFormPending();
+  const classes = cn(buttonVariants({ variant, size, className }));
+  if (asChild) {
+    return (
+      <Slot data-slot="button" className={classes} {...props}>
+        {children}
+      </Slot>
+    );
+  }
+  const busy = pending || (props.type === "submit" && submitting);
+  return (
+    <button data-slot="button" className={cn(classes, busy && "[&>svg]:hidden")} disabled={disabled || busy} aria-busy={busy || undefined} {...props}>
+      {busy && <CubeSpinner />}
+      {children}
+    </button>
+  );
 }
 
 export { Button, buttonVariants };

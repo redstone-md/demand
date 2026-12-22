@@ -48,7 +48,11 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
   const rename = useAction(renameFile, { refresh: true });
   const remove = useAction(deleteFile, { refresh: true });
 
+  // Only another folder closes the file; the tab coming back into sight runs this again and must not.
+  const shownFolder = useRef(folder.path);
   useEffect(() => {
+    if (shownFolder.current === folder.path) return;
+    shownFolder.current = folder.path;
     setOpened(null);
     setNotice(undefined);
   }, [folder.path]);

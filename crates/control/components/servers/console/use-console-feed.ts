@@ -1,5 +1,5 @@
 import { readConsole, type PlayersView, type ServerRun } from "@volt/api";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ConsoleBuffer } from "./console-buffer";
 
@@ -29,27 +29,32 @@ const sameRun = (a: ServerRun | null | undefined, b: ServerRun | null | undefine
 const samePlayers = (a: PlayersView | null | undefined, b: PlayersView | null | undefined) =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-/** Polls a server's console once a second into a buffer of its own; a new server gets a new buffer. */
+/** Where a feed stopped, so one that comes back into sight goes on from there. */
+interface Cursor {
+  session: number;
+  next: number;
+}
+
+/** Polls a server's console once a second into a buffer of its own; `serverId` must not change while mounted. */
 export function useConsoleFeed(serverId: string, initialRun: ServerRun | null | undefined) {
-  const [buffer, setBuffer] = useState(() => new ConsoleBuffer());
+  const [buffer] = useState(() => new ConsoleBuffer());
+  const cursorRef = useRef<Cursor | null>(null);
   const [state, setState] = useState<FeedState>({ online: true, reconnecting: false, run: initialRun });
 
   useEffect(() => {
-    const own = new ConsoleBuffer();
-    setBuffer(own);
-    let cursor: { session: number; next: number } | null = null;
     let failures = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     const poll = async () => {
       if (document.visibilityState === "visible") {
         try {
+          const cursor = cursorRef.current;
           const view = await readConsole({ id: serverId, session: cursor?.session, next: cursor?.next });
           if (stopped) return;
-          cursor = { session: view.session, next: view.next };
+          cursorRef.current = { session: view.session, next: view.next };
           failures = 0;
-          if (view.reset) own.replace(view.lines);
-          else own.append(view.lines);
+          if (view.reset) buffer.replace(view.lines);
+          else buffer.append(view.lines);
           setState((shown) => {
             const next: FeedState = {
               online: view.online,
@@ -65,7 +70,7 @@ export function useConsoleFeed(serverId: string, initialRun: ServerRun | null | 
         } catch {
           if (stopped) return;
           // The next answer replaces the buffer, so lines missed meanwhile are not stitched in wrongly.
-          cursor = null;
+          cursorRef.current = null;
           failures++;
           setState((shown) => (shown.reconnecting ? shown : { ...shown, reconnecting: true }));
         }
@@ -78,7 +83,7 @@ export function useConsoleFeed(serverId: string, initialRun: ServerRun | null | 
       stopped = true;
       clearTimeout(timer);
     };
-  }, [serverId]);
+  }, [serverId, buffer]);
 
   return { buffer, ...state };
 }

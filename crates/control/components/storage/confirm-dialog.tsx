@@ -1,6 +1,6 @@
-import { Loader2 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -54,7 +54,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{cancel}</AlertDialogCancel>
           <Button variant={destructive ? "destructive" : "default"} disabled={pending} onClick={onConfirm}>
-            {pending && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {pending && <CubeSpinner />}
             {confirm}
           </Button>
         </AlertDialogFooter>

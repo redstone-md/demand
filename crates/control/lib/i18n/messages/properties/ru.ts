@@ -14,7 +14,6 @@ export const propertiesRu: typeof propertiesEn = {
   seedRandom: "Пусто: случайный при генерации",
   reveal: "Показать значение",
   hide: "Скрыть значение",
-  leave: "В server.properties есть несохранённые изменения. Уйти без сохранения?",
   unsaved: "{count, plural, one {# несохранённое изменение} few {# несохранённых изменения} many {# несохранённых изменений} other {# несохранённого изменения}}",
   tabChanges: "{count, plural, one {# изменение} few {# изменения} many {# изменений} other {# изменения}}",
   fixErrors: "Сначала исправьте отмеченные поля.",

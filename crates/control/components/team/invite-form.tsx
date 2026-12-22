@@ -1,9 +1,9 @@
 import { inviteMember, type InviteLink, type ServerOption } from "@volt/api";
-import { Loader2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,7 +65,7 @@ export function InviteForm({ owner, servers, canGrantOwnership }: InviteFormProp
         </p>
       )}
       <Button type="submit" disabled={pending} className="justify-self-start">
-        {pending && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+        {pending && <CubeSpinner />}
         {t("invite.submit")}
       </Button>
       {link && <InviteLinkBox link={link} />}

@@ -83,6 +83,7 @@ export function StepForm<Input, Output>({ action, steps, marks, hidden = {}, sub
         </div>
         <StepTrack
           step={step}
+          onStep={go}
           className="flex-1"
           panels={steps.map((item) => ({ id: item.id, content: <Panel step={item} field={field} part={partOf(steps, item)} /> }))}
         />

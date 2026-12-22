@@ -4,6 +4,7 @@ import { useState, type KeyboardEvent } from "react";
 import { useTranslations } from "use-intl";
 import { useAction } from "volt-rs/actions";
 
+import { useUnsaved } from "@/components/servers/frame/unsaved";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
@@ -23,6 +24,7 @@ export function FileEditor({ serverId, path, content, onClose }: FileEditorProps
   const [stored, setStored] = useState(content);
   const save = useAction(saveFile, { refresh: true });
   const changed = text !== stored;
+  useUnsaved(changed);
   const name = path.split("/").pop() ?? path;
 
   const write = async () => {

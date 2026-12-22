@@ -30,8 +30,22 @@ import type { NavGroup } from "@/lib/nav";
 const link =
   "relative z-10 h-9 rounded-full px-3 transition-colors data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-transparent data-[active=true]:hover:text-primary-foreground";
 
+interface AppSidebarProps {
+  groups: NavGroup[];
+  viewer?: User;
+}
+
 /** Adapted from @shadcnstore/app-1: grouped domain links over the Sidebar primitive, the user in the footer. */
-export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: User }) {
+export function AppSidebar(props: AppSidebarProps) {
+  return (
+    <Sidebar>
+      <Menu {...props} />
+    </Sidebar>
+  );
+}
+
+/** Its own component: on a phone it mounts only when the sheet opens, and the pill is placed then. */
+function Menu({ groups, viewer }: AppSidebarProps) {
   const t = useTranslations("nav");
   const installable = useInstall() === "ready";
   const pathname = usePathname();
@@ -40,8 +54,8 @@ export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: Us
   const list = useRef<HTMLDivElement>(null);
   const pill = useGlide(list, "sidebar", groups.flatMap((group) => group.links).find((link) => active(link.href))?.href ?? "");
   return (
-    <Sidebar>
-      <SidebarHeader className="h-14 justify-center px-4">
+    <>
+      <SidebarHeader className="mt-[env(safe-area-inset-top)] h-14 justify-center px-4">
         <Brand />
       </SidebarHeader>
       <SidebarContent ref={list} className="relative gap-1">
@@ -78,7 +92,7 @@ export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: Us
         ))}
       </SidebarContent>
       {viewer && (
-        <SidebarFooter className="gap-3 p-3">
+        <SidebarFooter className="gap-3 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <SidebarMenu>
             {installable && (
               <SidebarMenuItem>
@@ -107,6 +121,6 @@ export function AppSidebar({ groups, viewer }: { groups: NavGroup[]; viewer?: Us
           </SidebarMenu>
         </SidebarFooter>
       )}
-    </Sidebar>
+    </>
   );
 }

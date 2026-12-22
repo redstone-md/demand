@@ -63,12 +63,12 @@ Rules that keep every page on one grid:
 
 | Area | Files | Source |
 |---|---|---|
-| App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx`, `sidebar-capacity.tsx`, `app-breadcrumbs.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar`; the active link is a brand-coloured pill, a Machines shortcut sits above the user. The top bar is opaque with a bottom rule, as tall as the sidebar's logo row, and shows the page as breadcrumbs (shadcn `breadcrumb`, Origin UI layout): the sidebar section with its icon, then the pages below it from `crumbs` in the catalogue; phones show only the last crumb |
+| App shell | `components/app/app-shell.tsx`, `app-sidebar.tsx`, `sidebar-capacity.tsx`, `app-breadcrumbs.tsx` | adapted from `@shadcnstore/app-1` over the shadcn `sidebar`; the active link is a brand-coloured pill, a Machines shortcut sits above the user. The top bar is opaque with a bottom rule, as tall as the sidebar's logo row, and shows the page as breadcrumbs (shadcn `breadcrumb`, Origin UI layout): the sidebar section with its icon, then the pages below it from `crumbs` in the catalogue; phones show only the last crumb, with a way back. An item is called by its name, and the tabs of a server count as one page |
 | Overview | `app/(app)/dashboard/page.tsx`, `components/dashboard/*`, `components/app/bento-tile.tsx` | variant 09 "Bento" of the console design canvas; the loader in `server/overview` sums up servers, players, machines, backups and 30-day cloud spend, and a new account sees three set-up steps with done marks |
 | Navigation | `lib/nav.ts` | groups by domain; labels are catalogue keys |
 | Libraries | `app/(app)/libraries/**`, `components/libraries/*` | cards and the server list with `PlacesBar` (one segment per running place); `useStartHint` words what a start would do from the loader's `StartPreview` and `SwapView`, on the library page and in the server overview's notice; texts in `lib/i18n/messages/libraries/`. `DeleteForm` (`components/forms`) is the danger-zone button of servers and libraries |
 | Storage | `app/(app)/storage`, `servers/[id]/backups` | targets as Bento cards; Backups tab polls jobs |
-| Server pages | `app/(app)/servers/**`, `components/servers/*`, `components/games/game-art.tsx` | texts in `lib/i18n/messages/servers/`; header with game banner and icon, route-based tabs; the overview (`components/servers/overview/*`) is one window: a notice for what needs attention (`notice.tsx`, a crash in `crash-notice.tsx` with its log in `crash-dialog.tsx`), address, console tail, players and facts; settings are `SettingsPanes` over one `ActionForm` whose `groups` are `FormSection`s; a new server is a `StepForm` with a live `ServerPreview` beside it; `RunBadge` and `PowerButtons` (one small `Form` per action) sit in the header of every tab, and `ServerShell` reloads every tab through `useAutoRefresh` faster while a phase is changing |
+| Server pages | `app/(app)/servers/**`, `components/servers/*`, `components/games/game-art.tsx` | texts in `lib/i18n/messages/servers/`; header with game banner and icon, route-based tabs; the overview (`components/servers/overview/*`) is one window: a notice for what needs attention (`notice.tsx`, a crash in `crash-notice.tsx` with its log in `crash-dialog.tsx`), address, console tail, players and facts; settings are `SettingsPanes` over one `ActionForm` whose `groups` are `FormSection`s; a new server is a `StepForm` with a live `ServerPreview` beside it; `RunBadge` and `PowerButtons` (one small `Form` per action) sit in the header of every tab, and `ServerFrame` (`components/servers/frame/*`, mounted by `servers/[id]/layout.tsx`) reloads the open tab through `useAutoRefresh`, faster while a phase is changing |
 | Server console | `components/servers/console/*` | log panel and side rail; header layout (search, level chips, line count) after 21st.dev's Log Viewer by klyv-ui; console tokens `--console`, `--console-foreground`, `--info`, `--warning`, `--event` in `app/globals.css`; `npm test` runs the line parser test with Node's test runner |
 | Properties editor | `app/(app)/servers/[id]/properties`, `components/servers/properties/*` | typed `server.properties` fields in shadcn `tabs` with a change count per tab; field kinds, groups and defaults in `schema.ts`, the draft and diff as pure functions in `draft.ts`; a floating unsaved-changes bar (structure after 21st "Unsaved changes"), a diff `dialog`, and a MOTD preview drawn with Minecraft's 16 colours as inline styles, since they are game data rather than theme colours; texts in `lib/i18n/messages/properties/` |
 | Players tab | `app/(app)/servers/[id]/players`, `components/servers/players/*` | texts in `lib/i18n/messages/servers/players.*.ts`; the count comes with the loader and its auto refresh, the lists from an action, and changes answer in the toasts of the plugins tab |
@@ -76,6 +76,64 @@ Rules that keep every page on one grid:
 | Game pages | `app/(app)/games/**`, `components/games/*` | `BannerHeader` (game banner, overlapping icon, title row) is shared by server and game pages; `FactList` (pills) and `ValueGrid` (name and value cells) live in `components/app`; the egg editor is a monospace shadcn `textarea` field of `ActionForm` |
 | Machine pages | `app/(app)/machines/**`, `components/machines/*` | cards with the OS logo (`OsIcon`, glyphs from `simple-icons`, CC0), status and hardware; the detail page has CPU, memory, disk and uptime tiles (`MetricTile`), usage charts with a period switch (`HistorySection`, `HistoryChart` on the shadcn `chart` block over Recharts), the busiest programs (`ProcessList`) and System and Agent lists (`DetailList`, `components/app`); machine texts live in `lib/i18n/messages/machines/`; the add page shows the join command through `ActionForm`'s `result` render prop; `CopyButton` (`components/app`) after Origin UI's copy button with tooltip (21st) |
 | Landing | `components/site/landing/*` | hero structure from the upstash.com hero (21st Sites), React Bits `ShinyText` and `SpotlightCard` |
+
+## Pages that share a frame
+
+What stays on screen between two pages belongs in a `layout.tsx`: the router keeps a
+layout mounted, while a header inside the pages is thrown away and built again,
+which restarts its pictures and animations. A page never draws a frame that its
+neighbour draws too.
+
+`servers/[id]/layout.tsx` is the model. `TabPanels` also keeps every opened tab
+in a hidden React `Activity`, so filters, drafts, scroll places and lists are
+still there on return, and the tab shows at once while its data is loaded again.
+Three rules follow for a tab's components:
+
+- effects stop when the tab is hidden and run again when it is shown: a poll goes
+  on from where it was, and an effect that resets something compares with what it
+  saw last;
+- `useUnsaved(changed)` reports a draft: the tab gets a dot, and leaving the
+  server asks first;
+- the server header looks the same on every tab.
+
+## Touch
+
+`lib/gestures/use-drag.ts` follows one finger along one axis and leaves alone
+what scrolls by itself, sliders, and the 24 px at the sides where iOS and Android
+have their back gesture. The innermost element that can use a drag gets it.
+
+| Gesture | Where |
+| --- | --- |
+| Swipe sideways to the next or previous one | server tabs, settings sections (`SettingsPanes`), steps of a `StepForm` |
+| Pull down to reload | every page of the installed app (`PullToRefresh`); a browser has its own |
+| Pull a sheet down | `Dialog`, a sheet at the lower edge on phones |
+| Push the menu to the left | the sidebar |
+
+Every gesture has a button that does the same. On phones the `Dock` at the lower
+edge leads to the main places; `--bar` and `--dock` are the heights of the bars
+with the safe areas of the screen.
+
+## Loading
+
+- A submit `Button` shows a tumbling cube by itself while its form is sent; other
+  buttons take `pending`. Beside text it is `CubeSpinner`.
+- `CubeLoader` stands for a panel that is on its way, `Skeleton` for content whose
+  shape is known.
+- `NavBeam` runs under the top bar when the next page takes longer than 140 ms.
+
+## Game wall and live banners
+
+`components/scene` draws two things with WebGL and no 3D library:
+
+- `GameWall`: a curved wall of game covers that turns around the viewer, on the
+  landing and sign-in pages. A game sleeps at the sides and wakes up in the
+  middle; a mouse or a finger can turn it. The covers come from `/art/steam`; an
+  instance without them shows the scenes that ship with Demand.
+- `LiveBanner`: the picture in a server's header under a shader that follows its
+  state (`sceneState()`): night, energy, daylight or embers.
+
+Both are decoration: hidden from assistive technology, paused off screen and in
+hidden windows, still under reduced motion, and absent without WebGL.
 
 ## Motion
 

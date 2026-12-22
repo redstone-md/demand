@@ -1,21 +1,31 @@
 import type { ServerView } from "@volt/api";
-import { ImagePlus } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { GameIcon } from "@/components/games/game-art";
 import { ArtPicker } from "@/components/servers/art/art-picker";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-/** Opens the choice of a server's banner and icon: the game's own, one of Demand's scenes, or an own picture. */
+/** The server's icon. For those who may change settings it opens the choice of its banner and icon. */
 export function ArtButton({ server }: { server: ServerView }) {
   const t = useTranslations("servers.art");
+  const icon = <GameIcon name={server.eggName} seed={server.eggId} art={server.art} className="size-14 rounded-2xl shadow-lg ring-1 ring-white/10 @3xl:size-16" />;
+  if (!server.capabilities.includes("server.settings")) return icon;
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="sm" className="bg-black/55 text-white backdrop-blur hover:bg-black/75">
-          <ImagePlus /> {t("change")}
-        </Button>
+        <button
+          type="button"
+          aria-label={t("change")}
+          title={t("change")}
+          className="group/art relative shrink-0 rounded-2xl transition-transform outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-95 motion-reduce:transition-none"
+        >
+          {icon}
+          <span className="absolute -right-1.5 -bottom-1.5 grid size-6 place-items-center rounded-full border bg-popover text-muted-foreground shadow-md transition-colors group-hover/art:bg-primary group-hover/art:text-primary-foreground">
+            <Pencil className="size-3" aria-hidden="true" />
+          </span>
+        </button>
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>

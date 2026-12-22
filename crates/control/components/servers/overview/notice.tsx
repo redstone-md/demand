@@ -1,9 +1,10 @@
 import type { Activity, BridgePanel, CrashPanel, LibraryPanel, OnDemandPanel, ServerView } from "@volt/api";
-import { Check, CircleAlert, LoaderCircle } from "lucide-react";
+import { Check, CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { ReclaimedNotice } from "@/components/clouds/reclaimed-notice";
 import { useStartHint } from "@/components/libraries/use-start-hint";
 import { useNow } from "@/components/servers/console/use-now";
@@ -33,7 +34,7 @@ function Stages({ activity }: { activity: Activity }) {
             {stage.endedAt ? (
               <Check className="size-4 text-link" aria-hidden="true" />
             ) : (
-              <LoaderCircle className="size-4 animate-spin text-link motion-reduce:animate-none" aria-hidden="true" />
+              <CubeSpinner className="text-link" />
             )}
             <span className="font-medium">{t(stage.stage)}</span>
             {end !== null && <span className="text-muted-foreground tabular-nums">{clock(end - stage.startedAt)}</span>}

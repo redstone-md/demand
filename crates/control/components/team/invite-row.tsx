@@ -1,9 +1,10 @@
 import { renewInvite, revokeInvite, type InviteLink, type InviteView } from "@volt/api";
-import { Loader2, RefreshCw, X } from "lucide-react";
+import { RefreshCw, X } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { Button } from "@/components/ui/button";
 import { useServerText } from "@/lib/i18n/server-text";
 
@@ -59,7 +60,7 @@ export function InviteRow({ invite }: { invite: InviteView }) {
             onClick={() => run("renew")}
           >
             {busy === "renew" ? (
-              <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              <CubeSpinner />
             ) : (
               <RefreshCw aria-hidden="true" />
             )}
@@ -67,7 +68,7 @@ export function InviteRow({ invite }: { invite: InviteView }) {
           </Button>
           <Button variant="outline" size="sm" disabled={!!busy} onClick={() => run("revoke")}>
             {busy === "revoke" ? (
-              <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              <CubeSpinner />
             ) : (
               <X aria-hidden="true" />
             )}

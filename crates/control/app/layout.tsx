@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   other: { "apple-mobile-web-app-capable": "yes", "apple-mobile-web-app-title": "Demand", "apple-mobile-web-app-status-bar-style": "black" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#121212", colorScheme: "dark" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#121212", colorScheme: "dark" };
 
 export default function RootLayout({ children }: LayoutProps) {
   const locale = useLocale();

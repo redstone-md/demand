@@ -1,7 +1,7 @@
 import type { InstalledItem } from "@volt/api";
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { jarTitle } from "@/components/servers/plugins/format";
 import { ProjectIcon } from "@/components/servers/plugins/project-icon";
 import {
@@ -44,7 +44,7 @@ export function RemoveDialog({ item, pending, error, onClose, onConfirm }: Remov
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("cancel")}</AlertDialogCancel>
           <Button variant="destructive" disabled={pending} onClick={() => item && onConfirm(item)}>
-            {pending && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {pending && <CubeSpinner />}
             {pending ? t("removing") : t("confirm")}
           </Button>
         </AlertDialogFooter>

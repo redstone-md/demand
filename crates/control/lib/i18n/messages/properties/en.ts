@@ -12,7 +12,6 @@ export const propertiesEn = {
   seedRandom: "Empty: random at generation",
   reveal: "Show value",
   hide: "Hide value",
-  leave: "You have unsaved changes to server.properties. Leave without saving?",
   unsaved: "{count, plural, one {# unsaved change} other {# unsaved changes}}",
   tabChanges: "{count, plural, one {# change} other {# changes}}",
   fixErrors: "Fix the highlighted fields first.",

@@ -1,9 +1,10 @@
 import { setServerArt, type ServerView } from "@volt/api";
-import { Check, LoaderCircle, Upload } from "lucide-react";
+import { Check, Upload } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { useAction } from "volt-rs/actions";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { GameBanner, GameIcon } from "@/components/games/game-art";
 import { PRESETS, presetBanner, presetIcon } from "@/components/games/presets";
 import { formatBytes } from "@/components/machines/format";
@@ -101,7 +102,7 @@ export function ArtPicker({ server, slot }: { server: ServerView; slot: "banner"
             <img src={(banner ? server.art.bannerUrl : server.art.iconUrl) ?? ""} alt="" className="size-full object-cover" />
           ) : (
             <span className="grid size-full place-items-center text-muted-foreground">
-              {save.pending ? <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> : <Upload className="size-5" aria-hidden="true" />}
+              {save.pending ? <CubeSpinner /> : <Upload className="size-5" aria-hidden="true" />}
             </span>
           ),
         )}

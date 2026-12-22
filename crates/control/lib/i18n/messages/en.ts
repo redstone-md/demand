@@ -40,6 +40,10 @@ export const en = {
     signOut: "Sign out",
     toggleSidebar: "Toggle navigation",
     language: "Language",
+    menu: "Menu",
+    dock: "Main places",
+    newServer: "New server",
+    backTo: "Back to {page}",
   },
   crumbs: {
     new: "New",
@@ -221,6 +225,7 @@ export const en = {
     copy: "Copy",
     copied: "Copied",
     copyFailed: "Copy failed. Select the text and copy it.",
+    loading: "Loading",
     close: "Close",
     cancel: "Cancel",
   },

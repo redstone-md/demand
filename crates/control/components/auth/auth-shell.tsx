@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
-import Grainient from "@/components/Grainient";
 import { Brand } from "@/components/site/brand";
 import { LocaleSwitcher } from "@/components/site/locale-switcher";
+import { GameWall } from "@/components/scene/game-wall";
 
-/** Split screen of the sign-in pages: the form on the left, a slow gradient on the right. */
+/** Split screen of the sign-in pages: the form on the left, a turning wall of games on the right. */
 export function AuthShell({ children }: { children: ReactNode }) {
   const t = useTranslations("auth");
   return (
@@ -20,12 +20,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <aside className="relative hidden overflow-hidden border-l lg:block">
-        <div className="absolute inset-0" data-motion="decorative">
-          <Grainient colors={["#2e1065", "#7c3aed", "#c4b5fd"]} speed={0.25} grainAmount={0.08} />
-        </div>
-        <blockquote className="absolute inset-x-12 bottom-12 space-y-2 text-white">
+        <GameWall className="absolute inset-x-0 top-[12%] h-[58%]" />
+        <blockquote className="absolute inset-x-12 bottom-12 space-y-2">
           <p className="text-2xl font-medium tracking-tight text-balance">{t("quote")}</p>
-          <footer className="text-sm text-white/70">{t("quoteFooter")}</footer>
+          <footer className="text-sm text-muted-foreground">{t("quoteFooter")}</footer>
         </blockquote>
       </aside>
     </div>

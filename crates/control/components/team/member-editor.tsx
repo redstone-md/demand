@@ -1,9 +1,9 @@
 import { updateMember, type MemberView, type ServerOption } from "@volt/api";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -67,7 +67,7 @@ export function MemberEditor({ member, servers, canGrantOwnership, open, onClose
             {t("members.cancel")}
           </Button>
           <Button onClick={save} disabled={pending}>
-            {pending && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {pending && <CubeSpinner />}
             {t("members.save")}
           </Button>
         </DialogFooter>

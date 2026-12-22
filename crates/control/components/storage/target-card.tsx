@@ -1,9 +1,10 @@
 import { checkStorageTarget, deleteStorageTarget, type TargetView } from "@volt/api";
-import { Cloud, HardDrive, Loader2, PlugZap, ShieldCheck, Trash2 } from "lucide-react";
+import { Cloud, HardDrive, PlugZap, ShieldCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
@@ -81,7 +82,7 @@ export function TargetCard({ target }: { target: TargetView }) {
         <span className="text-xs text-muted-foreground">{t("added", { date: added })}</span>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={check} disabled={checking}>
-            {checking ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlugZap />}
+            {checking ? <CubeSpinner /> : <PlugZap />}
             {checking ? t("checking") : t("check")}
           </Button>
           {!managed && (

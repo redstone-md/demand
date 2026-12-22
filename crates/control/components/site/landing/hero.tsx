@@ -4,11 +4,12 @@ import Link from "volt-rs/link";
 
 import ShinyText from "@/components/ShinyText";
 import { Button } from "@/components/ui/button";
+import { GameWall } from "@/components/scene/game-wall";
 import { deploymentDocsUrl } from "@/lib/site";
 
 /**
  * Structure from the upstash.com hero (21st Sites): a centered oversized gradient headline, a lead,
- * a solid primary action and a gradient-bordered secondary one. Colours come from theme tokens.
+ * a solid primary action and a gradient-bordered secondary one, with a turning wall of games below. Colours come from theme tokens.
  */
 export function Hero() {
   const t = useTranslations("landing");
@@ -18,11 +19,11 @@ export function Hero() {
         aria-hidden
         className="absolute inset-x-0 top-0 -z-10 h-[36rem] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,color-mix(in_oklch,var(--primary)_28%,transparent),transparent)]"
       />
-      <div className="mx-auto flex max-w-5xl flex-col items-center px-6 pt-24 pb-28 text-center sm:pt-32">
+      <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 pt-16 text-center sm:pt-20">
         <span className="mb-8 rounded-full border border-border bg-background/60 px-3 py-1 text-xs backdrop-blur">
           <ShinyText text={t("badge")} speed={3} />
         </span>
-        <h1 className="bg-gradient-to-b from-foreground to-foreground/55 bg-clip-text text-5xl font-semibold tracking-tight text-balance text-transparent sm:text-7xl">
+        <h1 className="bg-gradient-to-b from-foreground to-foreground/55 bg-clip-text pb-2 text-5xl font-semibold tracking-tight text-balance text-transparent sm:text-7xl">
           {t("title")}
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-pretty text-muted-foreground">{t("subtitle")}</p>
@@ -41,6 +42,7 @@ export function Hero() {
           </span>
         </div>
       </div>
+      <GameWall className="mt-6 h-80 sm:h-[26rem]" />
     </section>
   );
 }

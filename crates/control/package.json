@@ -8,7 +8,7 @@
     "start": "volt start",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"components/**/*.test.ts\" \"lib/**/*.test.ts\"",
-    "ui": "shadcn add --yes --overwrite @react-bits/Grainient-TS-TW @react-bits/DarkVeil-TS-TW @react-bits/BlurText-TS-TW @react-bits/ShinyText-TS-TW @react-bits/SpotlightCard-TS-TW @react-bits/FuzzyText-TS-TW"
+    "ui": "shadcn add --yes --overwrite @react-bits/DarkVeil-TS-TW @react-bits/BlurText-TS-TW @react-bits/ShinyText-TS-TW @react-bits/SpotlightCard-TS-TW @react-bits/FuzzyText-TS-TW"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

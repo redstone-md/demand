@@ -1,8 +1,9 @@
 import { pluginDependencies, pluginVersions, type DependencyView, type PlatformView, type ProjectVersions } from "@volt/api";
-import { CheckCircle2, ExternalLink, Loader2, TriangleAlert } from "lucide-react";
+import { CheckCircle2, ExternalLink, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { MODRINTH, newestGameVersion } from "@/components/servers/plugins/format";
 import { ProjectIcon } from "@/components/servers/plugins/project-icon";
 import { VersionList } from "@/components/servers/plugins/version-list";
@@ -102,7 +103,7 @@ export function InstallDialog({ serverId, platform, target, onClose, onSubmit }:
             <p className="text-sm text-danger">{error}</p>
           ) : !data ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> {t("loading")}
+              <CubeSpinner /> {t("loading")}
             </p>
           ) : data.versions.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("noVersions", { software: platform.software })}</p>
@@ -128,7 +129,7 @@ export function InstallDialog({ serverId, platform, target, onClose, onSubmit }:
               <section className="flex flex-col gap-2">
                 <h3 className="text-sm font-medium">{t("dependencies")}</h3>
                 {!dependencies ? (
-                  <Loader2 className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none" aria-label={t("loading")} />
+                  <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><CubeSpinner /> {t("loading")}</p>
                 ) : dependencies.items.length === 0 && dependencies.manual.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t("noDependencies")}</p>
                 ) : (
