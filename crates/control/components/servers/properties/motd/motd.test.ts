@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { PLAIN, padFor, readMotd, restyle, textOf, withAlign, withRuns, writeMotd } from "./motd.ts";
+import { PLAIN, padFor, pasteLines, readMotd, restyle, textOf, withAlign, withRuns, writeMotd } from "./motd.ts";
 
 const FTB = "          §3§l≈ §b§lFTB §f§lOCEANBLOCK §b§l2 §3§l≈\n    §7Глубже, чем кажется §8• §aавтобэкапы §8• §e1.23.2";
 
@@ -30,4 +30,13 @@ test("colour and centring change only what they should", () => {
   assert.equal(centred.pad, padFor(coloured.runs, "center"));
   assert.ok(centred.pad > 20);
   assert.equal(writeMotd([withAlign(centred, "left"), empty]), "Hello §c§lworld");
+});
+
+test("two lines pasted into a text keep what was there", () => {
+  const paste = (motd: string, from: number, to: number) => {
+    const { lines, at } = pasteLines(readMotd(motd).lines, from, to, ["§aA", "B"]);
+    return [writeMotd(lines), at];
+  };
+  assert.deepEqual(paste("Hello", 2, 3), ["He§aA\nB§rlo", 1]);
+  assert.deepEqual(paste("Hello\nWorld", 5, 5), ["Hello§aA\nB§r World", 1]);
 });

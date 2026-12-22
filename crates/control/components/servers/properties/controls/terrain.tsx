@@ -9,7 +9,7 @@ const GROUND: Record<string, (x: number) => number> = {
   amplified: (x) => 9 + Math.sin(x / 3.1) * 5 + Math.sin(x / 1.7 + 2) * 3.4,
 };
 
-export const isTerrain = (type: string) => type in GROUND;
+export const isTerrain = (type: string) => Object.hasOwn(GROUND, type);
 
 /** A slice through a world: grass on earth on stone, water below its level. */
 export function Terrain({ type, className }: { type: string; className?: string }) {

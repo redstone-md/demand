@@ -32,10 +32,12 @@ impl Shelf {
     pub async fn put(&self, key: &str, bytes: &[u8]) -> std::io::Result<()> {
         tokio::fs::create_dir_all(&self.folder).await?;
         // Written under another name first, so a read never sees half a file.
-        let part = self.folder.join(format!("{key}.part"));
+        // The name is this write's own: two requests can bring the same head at once.
+        let write = self.writes.fetch_add(1, Ordering::Relaxed);
+        let part = self.folder.join(format!("{key}.{write}.part"));
         tokio::fs::write(&part, bytes).await?;
         tokio::fs::rename(&part, self.folder.join(key)).await?;
-        if self.writes.fetch_add(1, Ordering::Relaxed).is_multiple_of(COUNT_EVERY) {
+        if write.is_multiple_of(COUNT_EVERY) {
             let folder = self.folder.clone();
             tokio::task::spawn_blocking(move || trim(&folder, MAX_FILES)).await.map_err(std::io::Error::other)??;
         }

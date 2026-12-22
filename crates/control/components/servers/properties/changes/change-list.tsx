@@ -4,7 +4,7 @@ import { useMessages, useTranslations } from "use-intl";
 import { cn } from "@/lib/utils";
 
 import { named, toInput, type DiffLine } from "../draft";
-import { hexOf, readMotd } from "../motd/motd";
+import { cssOf, readMotd } from "../motd/motd";
 import { FIELDS, isSecret, messageId, optionId } from "../schema";
 
 const MASK = "••••••";
@@ -20,7 +20,7 @@ function Value({ name, value, old }: { name: string; value: string | undefined; 
   if (field?.kind === "motd") return <Message text={value} />;
   if (field?.kind === "switch") return <span className={look}>{t(value.trim().toLowerCase() === "true" ? "values.on" : "values.off")}</span>;
   const option = optionId(named(name, value));
-  if (field?.kind === "select" && option in messages.options) return <span className={look}>{t(`options.${option}`)}</span>;
+  if (field?.kind === "select" && Object.hasOwn(messages.options, option)) return <span className={look}>{t(`options.${option}`)}</span>;
   return <span className={cn(look, !field && "font-mono text-xs")}>{toInput(value)}</span>;
 }
 
@@ -31,7 +31,7 @@ function Message({ text }: { text: string }) {
       {readMotd(text).lines.map((line, index) => (
         <span key={index} className={cn("block truncate", line.align === "center" && "text-center", line.align === "right" && "text-right")}>
           {line.runs.map((run, at) => (
-            <span key={at} style={{ color: hexOf(run.style), fontWeight: run.style.bold ? 700 : undefined, fontStyle: run.style.italic ? "italic" : undefined }}>
+            <span key={at} className="motd-run" data-obfuscated={run.style.obfuscated ? "" : undefined} style={cssOf(run.style)}>
               {run.text}
             </span>
           ))}

@@ -37,7 +37,7 @@ export function OptionCards({ name, locked, className }: OptionCardsProps) {
       <div className={cn("grid grid-cols-2 gap-2 @2xl:grid-cols-4", disabled && "opacity-60")}>
         {options.map((option) => {
           const message = optionId(option);
-          const written = message in messages.options;
+          const written = Object.hasOwn(messages.options, message);
           const hint = written ? messages.optionHints[message] : "";
           return (
             <label

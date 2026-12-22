@@ -46,6 +46,14 @@ export const isColorCode = (code: string): code is ColorCode => code in MOTD_COL
 export const sameStyle = (a: Style, b: Style) => a.color === b.color && FLAG_NAMES.every((flag) => a[flag] === b[flag]);
 export const hexOf = ({ color }: Style) => (color === null ? PLAIN_COLOR : isColorCode(color) ? MOTD_COLORS[color] : color);
 
+/** How a style looks in the panel; obfuscated text also flickers, by `motd-run`. */
+export const cssOf = (style: Style) => ({
+  color: hexOf(style),
+  fontWeight: style.bold ? "800" : "",
+  fontStyle: style.italic ? "italic" : "",
+  textDecorationLine: [style.underline && "underline", style.strike && "line-through"].filter(Boolean).join(" "),
+});
+
 /** Joins runs of one style and drops empty ones, so equal texts have equal runs. */
 export function tidy(runs: readonly Run[]): Run[] {
   const result: Run[] = [];
@@ -224,4 +232,29 @@ export function styleAt(runs: readonly Run[], at: number): Style {
     if (at <= end) return run.style;
   }
   return runs.at(-1)?.style ?? PLAIN;
+}
+
+/** The characters from `from` to `to`. */
+const slice = (runs: readonly Run[], from: number, to: number): Run[] => {
+  let at = 0;
+  return tidy(
+    runs.map(({ text, style }) => {
+      const start = at;
+      at += text.length;
+      return { text: text.slice(Math.max(0, from - start), Math.max(0, to - start)), style };
+    }),
+  );
+};
+
+/** Two pasted lines put in place of the characters from `from` to `to` of the first line. What stood behind them
+ * moves down with the second one, in front of what is there. `at` is where the pasted text ends. */
+export function pasteLines([first, second]: readonly [Line, Line], from: number, to: number, pasted: readonly [string, string]): { lines: [Line, Line]; at: number } {
+  const above = readRuns(pasted[0], styleAt(first.runs, from));
+  const below = readRuns(pasted[1], above.end).runs;
+  const rest = slice(first.runs, to, textOf(first.runs).length);
+  const gap = second.runs.length > 0 && below.length + rest.length > 0 ? [{ text: " ", style: PLAIN }] : [];
+  return {
+    lines: [withRuns(first, [...slice(first.runs, 0, from), ...above.runs]), withRuns(second, [...below, ...rest, ...gap, ...second.runs])],
+    at: textOf(below).length,
+  };
 }

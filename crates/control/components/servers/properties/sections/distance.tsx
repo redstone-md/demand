@@ -20,7 +20,7 @@ const area = (distance: number) => (2 * distance + 1) ** 2;
 
 /** Sent chunks cost memory and traffic, active ones processor time, which runs out first. */
 const loadOf = (view: number, simulation: number) => {
-  const work = area(view) * 0.35 + area(Math.min(simulation, view));
+  const work = area(view) * 0.35 + area(simulation);
   return LIMITS.filter((limit) => work > limit).length;
 };
 

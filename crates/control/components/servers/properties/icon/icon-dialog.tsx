@@ -35,22 +35,30 @@ export function IconDialog({ open, file, current, onClose, onPick }: IconDialogP
   const input = useRef<HTMLInputElement>(null);
   const grip = useRef<{ x: number; y: number } | null>(null);
 
-  const load = useCallback(async (source: Blob | string) => {
-    setFailed(false);
-    try {
-      setPicture(await openPicture(source));
-      setCrop(START);
-    } catch {
-      setPicture(undefined);
-      setFailed(true);
-    }
-  }, []);
-  useEffect(() => {
-    if (!open) return;
+  /** Counts the pictures asked for: one that opens late must not replace a later one. */
+  const asked = useRef(0);
+
+  const clear = useCallback(() => {
+    asked.current++;
     setPicture(undefined);
     setFailed(false);
-    if (file) void load(file);
-  }, [open, file, load]);
+  }, []);
+  const load = useCallback(
+    async (source: Blob | string) => {
+      clear();
+      const turn = asked.current;
+      const next = await openPicture(source).catch(() => undefined);
+      if (turn !== asked.current) return;
+      setPicture(next);
+      setCrop(START);
+      setFailed(!next);
+    },
+    [clear],
+  );
+  useEffect(() => {
+    clear();
+    if (open && file) void load(file);
+  }, [open, file, clear, load]);
 
   const pan = (x: number, y: number) => picture && setCrop((was) => fit(picture, { ...was, x: was.x + x, y: was.y + y }));
   const nudge = (event: KeyboardEvent) => {

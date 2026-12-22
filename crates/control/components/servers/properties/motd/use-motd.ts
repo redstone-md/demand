@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 
 import { useSetting } from "../editor-context";
-import { selected, type Selected } from "./dom";
-import { LINE_WIDTH, PLAIN, readMotd, readRuns, restyle, sameStyle, styleAt, textOf, widthOf, withAlign, withRuns, writeMotd, type Align, type Line, type Run, type Style } from "./motd";
+import { selected, type Edited, type Selected } from "./dom";
+import { LINE_WIDTH, pasteLines, PLAIN, readMotd, readRuns, restyle, sameStyle, styleAt, textOf, widthOf, withAlign, withRuns, writeMotd, type Align, type Line, type Style } from "./motd";
 
 /** Spaces in front that fit beside a full line are the game's rounding, not a mistake. */
 const SLACK = 4;
@@ -11,18 +11,25 @@ const SLACK = 4;
 export function useMotd() {
   const setting = useSetting("motd");
   const { value, set } = setting;
-  const motd = useMemo(() => readMotd(value), [value]);
+  // Alignment is spaces in front of text, so what was chosen for an empty line waits here.
+  const [aligned, setAligned] = useState<readonly [Align, Align]>(["left", "left"]);
+  const motd = useMemo(() => {
+    const { lines, extra } = readMotd(value);
+    const place = (line: Line, align: Align) => (line.runs.length === 0 ? withAlign(line, align) : line);
+    return { lines: [place(lines[0], aligned[0]), place(lines[1], aligned[1])] as [Line, Line], extra };
+  }, [value, aligned]);
   const roots = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)] as const;
   const typing = useRef<Style | null>(null);
-  const caret = useRef<Selected | null>(null);
+  const carets = [useRef<Selected | null>(null), useRef<Selected | null>(null)] as const;
   // The place the caret was last at; a button also works after the focus moved to it.
   const [place, setPlace] = useState<{ line: 0 | 1; at: Selected } | null>(null);
   const [picked, setPicked] = useState<Style | null>(null);
 
-  const write = (index: 0 | 1, line: Line) => {
-    const lines: [Line, Line] = index === 0 ? [line, motd.lines[1]] : [motd.lines[0], line];
+  const save = (lines: readonly [Line, Line]) => {
+    if (lines.some((line, index) => line.align !== aligned[index])) setAligned([lines[0].align, lines[1].align]);
     set(writeMotd(lines));
   };
+  const write = (index: 0 | 1, line: Line) => save(index === 0 ? [line, motd.lines[1]] : [motd.lines[0], line]);
   const now = (): { line: 0 | 1; at: Selected } | null => {
     for (const line of [0, 1] as const) {
       const root = roots[line].current;
@@ -38,7 +45,7 @@ export function useMotd() {
   const restyleWith = (change: (style: Style) => Style) => {
     const target = now();
     if (!target) {
-      set(writeMotd(motd.lines.map((line) => withRuns(line, line.runs.map((run) => ({ ...run, style: change(run.style) })))) as [Line, Line]));
+      save(motd.lines.map((line) => withRuns(line, line.runs.map((run) => ({ ...run, style: change(run.style) })))) as [Line, Line]);
       return;
     }
     const { line, at } = target;
@@ -48,7 +55,7 @@ export function useMotd() {
       roots[line].current?.focus();
       return;
     }
-    caret.current = at;
+    carets[line].current = at;
     write(line, withRuns(motd.lines[line], restyle(motd.lines[line].runs, at.from, at.to, change)));
   };
 
@@ -56,13 +63,14 @@ export function useMotd() {
     root: roots[index],
     line: motd.lines[index],
     typing,
-    caret,
+    caret: carets[index],
     disabled: setting.locked,
-    onRuns: (runs: Run[]) => {
+    onEdit: ({ runs, at, next }: Edited) => {
       write(index, withRuns(motd.lines[index], runs));
-      const root = roots[index].current;
-      const at = root && selected(root);
-      if (at) setPlace({ line: index, at });
+      if (at !== null) setPlace({ line: index, at: { from: at, to: at } });
+      // Without a code the text just typed carries the style on.
+      typing.current = next;
+      setPicked(next);
     },
     onSelect: (at: Selected) => {
       const moved = place?.line !== index || place.at.from !== at.from || place.at.to !== at.to;
@@ -77,11 +85,22 @@ export function useMotd() {
     },
     onPaste: (text: string) => {
       const [first, second] = text.split(/\r?\n|\\n/);
-      if (index !== 0 || second === undefined) return false;
+      const root = roots[index].current;
+      const at = root && selected(root);
+      if (index !== 0 || second === undefined || !at) return false;
+      const all = at.from === 0 && at.to === textOf(motd.lines[0].runs).length;
+      if (!all) {
+        const pasted = pasteLines(motd.lines, at.from, at.to, [first, second]);
+        save(pasted.lines);
+        carets[1].current = { from: pasted.at, to: pasted.at };
+        roots[1].current?.focus();
+        return true;
+      }
+      // A message copied whole takes the place of the old one.
       // As in the game, the second line goes on in the style the first one ends in.
       const above = readRuns(first.trim());
       const below = readRuns(second.trim(), above.end);
-      set(writeMotd([withRuns(motd.lines[0], above.runs), withRuns(motd.lines[1], below.runs)]));
+      save([withRuns(motd.lines[0], above.runs), withRuns(motd.lines[1], below.runs)]);
       return true;
     },
   });
@@ -103,7 +122,7 @@ export function useMotd() {
       onAlign: (align: Align) => {
         const at = now();
         if (at) write(at.line, withAlign(motd.lines[at.line], align));
-        else set(writeMotd(motd.lines.map((one) => withAlign(one, align)) as [Line, Line]));
+        else save(motd.lines.map((one) => withAlign(one, align)) as [Line, Line]);
       },
     },
     empty: motd.lines.every((one) => textOf(one.runs) === ""),

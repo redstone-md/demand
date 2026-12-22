@@ -11,6 +11,8 @@ export function NetworkSection() {
   const port = useSetting("server-port");
   const query = useSetting("enable-query");
   const rcon = useSetting("enable-rcon");
+  const queryPort = useSetting("query.port");
+  const rconPort = useSetting("rcon.port");
   const low = !port.locked && port.number < 1024 ? t("warnings.lowPort") : undefined;
   return (
     <div className="grid gap-3.5">
@@ -24,14 +26,15 @@ export function NetworkSection() {
         <div className="grid gap-x-8 gap-y-4 @2xl:grid-cols-2">
           <div className="grid content-start gap-3">
             <ToggleTile name="enable-query" />
-            {query.on && <TextSetting name="query.port" className="animate-in fade-in slide-in-from-top-1" />}
+            {/* A port changed in this draft stays in sight, since it may be what a save refuses. */}
+            {(query.on || queryPort.changed) && <TextSetting name="query.port" className="animate-in fade-in slide-in-from-top-1" />}
           </div>
           <div className="grid content-start gap-3">
             <ToggleTile name="enable-rcon" tone="warning" />
-            {rcon.on && (
+            {(rcon.on || rconPort.changed) && (
               <div className="grid animate-in gap-3 fade-in slide-in-from-top-1">
                 <TextSetting name="rcon.port" />
-                <TextSetting name="rcon.password" />
+                {rcon.on && <TextSetting name="rcon.password" />}
               </div>
             )}
           </div>

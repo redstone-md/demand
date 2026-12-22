@@ -24,8 +24,11 @@ pub enum IconChange {
 impl IconChange {
     /// Refuses what the game would not load. The browser cuts and scales the picture before it sends it.
     pub fn png(bytes: Vec<u8>) -> Result<Self> {
-        let picture = ImageReader::with_format(Cursor::new(&bytes), ImageFormat::Png);
-        let fits = bytes.len() as u64 <= MAX_ICON && picture.into_dimensions().is_ok_and(|size| size == (SIDE, SIDE));
+        let picture = || ImageReader::with_format(Cursor::new(&bytes), ImageFormat::Png);
+        // The size comes first, so a small file cannot unpack into a huge picture.
+        let fits = bytes.len() as u64 <= MAX_ICON
+            && picture().into_dimensions().is_ok_and(|size| size == (SIDE, SIDE))
+            && picture().decode().is_ok();
         if fits { Ok(Self::Set(bytes)) } else { Err(Error::bad_request("The icon must be a PNG of 64x64 pixels.")) }
     }
 }
@@ -61,5 +64,8 @@ mod tests {
         assert!(IconChange::png(png(64, 64)).is_ok());
         assert!(IconChange::png(png(128, 128)).is_err());
         assert!(IconChange::png(b"<svg/>".to_vec()).is_err());
+        let mut torn = png(64, 64);
+        torn.truncate(torn.len() / 2);
+        assert!(IconChange::png(torn).is_err());
     }
 }

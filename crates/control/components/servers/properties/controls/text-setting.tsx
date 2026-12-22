@@ -28,6 +28,8 @@ export function TextSetting({ name, placeholder, warning, children, className }:
   const { field, id, value, locked, absent, error, set } = setting;
   if (absent) return null;
   const secret = field.kind === "secret";
+  // In a password or seed a typed `\n` is two characters, unless the value has a line break, which shows so.
+  const typed = (text: string) => set(field.kind === "text" || value.includes("\n") ? fromInput(text) : text);
   if (field.kind === "number") {
     return (
       <div className={cn("grid min-w-0 content-start gap-0.5", className)}>
@@ -56,7 +58,7 @@ export function TextSetting({ name, placeholder, warning, children, className }:
           placeholder={placeholder}
           disabled={locked}
           aria-describedby={`${id}-hint`}
-          onChange={(event) => set(fromInput(event.target.value))}
+          onChange={(event) => typed(event.target.value)}
           className={cn("min-w-0 flex-1", field.kind !== "text" && "font-mono")}
         />
         {secret && (

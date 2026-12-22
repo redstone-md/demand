@@ -32,7 +32,7 @@ const same = (key: string, a: string | undefined, b: string) => a === b || (a !=
 
 /** The value a key has with the draft applied; `undefined` for an untyped key the file lacks. */
 export function valueOf(draft: Draft, saved: Saved, key: string): string | undefined {
-  return key in draft.changes ? draft.changes[key] : baseline(saved, key);
+  return Object.hasOwn(draft.changes, key) ? draft.changes[key] : baseline(saved, key);
 }
 
 /** Sets `key`; setting it back to the saved value drops it from the draft. A removed key comes back. */
@@ -56,7 +56,7 @@ export function restoreKey(draft: Draft, key: string): Draft {
   return { ...draft, removed: draft.removed.filter((item) => item !== key) };
 }
 
-export const isChanged = (draft: Draft, key: string) => key in draft.changes || draft.removed.includes(key);
+export const isChanged = (draft: Draft, key: string) => Object.hasOwn(draft.changes, key) || draft.removed.includes(key);
 
 /** Puts in another icon; the saved one, or none when there is none, is no change. */
 export function setIcon(draft: Draft, saved: Saved, icon: string | null): Draft {

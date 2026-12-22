@@ -32,7 +32,7 @@ const PICTURES = {
 } as const;
 
 export type PictureName = keyof typeof PICTURES;
-export const isPicture = (name: string): name is PictureName => name in PICTURES;
+export const isPicture = (name: string): name is PictureName => Object.hasOwn(PICTURES, name);
 
 export function PixelArt({ name, className }: { name: PictureName; className?: string }) {
   return (
