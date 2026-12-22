@@ -39,6 +39,9 @@ impl BridgeService {
     /// Where the switch stands, for a server that is `java` or not.
     pub async fn join_start(&self, server: &Server, java: bool) -> Result<JoinStart> {
         if let Some(bridge) = self.bridges.get(&server.id).await? {
+            if bridge.entrance {
+                return Ok(if bridge.wakes { JoinStart::On } else { JoinStart::Off });
+            }
             let here = server.machine_id.as_deref() == Some(&bridge.machine_id);
             return Ok(if here { JoinStart::On } else { JoinStart::Bridged });
         }
@@ -52,6 +55,9 @@ impl BridgeService {
 
     /// The port the switch would open for players on the server's machine; `None` without such a machine.
     pub async fn join_port(&self, server: &Server) -> Result<Option<u16>> {
+        if let Some(bridge) = self.bridges.get(&server.id).await?.filter(|bridge| bridge.entrance) {
+            return Ok(Some(bridge.port));
+        }
         let Some(machine_id) = self.waiting_machine(server).await? else { return Ok(None) };
         Ok(first_free(PLAYERS_FROM, &self.taken(machine_id).await?))
     }
@@ -60,6 +66,12 @@ impl BridgeService {
     pub async fn set_join_start(&self, server: &Server, on: bool, language: Lang) -> Result<Option<Bridge>> {
         let current = self.bridges.get(&server.id).await?;
         if let Some(bridge) = current {
+            if bridge.entrance {
+                let bridge = Bridge { wakes: on, ..bridge };
+                self.bridges.save(&bridge).await?;
+                self.push_bridges(&bridge.machine_id).await;
+                return Ok(Some(bridge));
+            }
             if server.machine_id.as_deref() != Some(&bridge.machine_id) {
                 return Err(Error::bad_request(ELSEWHERE));
             }
@@ -74,7 +86,8 @@ impl BridgeService {
     }
 
     /// The server moved from `previous` to another own machine: its switch goes with it, on the same port if
-    /// that is free there. A bridge that must relay to a machine that sleeps stays where it is.
+    /// that is free there. A bridge that must relay to a machine that sleeps stays where it is, and an address at
+    /// the entrance always does.
     pub async fn follow_server(&self, server: &Server, previous: Option<&str>) {
         if let Err(error) = self.move_bridge(server, previous).await {
             // It stays where it is and relays from there.
@@ -84,6 +97,9 @@ impl BridgeService {
 
     async fn move_bridge(&self, server: &Server, previous: Option<&str>) -> Result<()> {
         let Some(bridge) = self.bridges.get(&server.id).await? else { return Ok(()) };
+        if bridge.entrance {
+            return Ok(());
+        }
         let moved = previous == Some(bridge.machine_id.as_str()) && server.machine_id.as_deref() != previous;
         let Some(machine_id) = self.waiting_machine(server).await?.filter(|_| moved) else { return Ok(()) };
         let taken = self.taken(machine_id).await?;
@@ -127,7 +143,7 @@ impl BridgeService {
     /// Every port games and bridges use on the machine, and the one game machines dial.
     async fn taken(&self, machine_id: &str) -> Result<HashSet<u16>> {
         let mut taken = self.servers()?.ports_on(machine_id).await?;
-        taken.extend(self.bridges.on_machine(machine_id).await?.iter().map(|bridge| bridge.port));
+        taken.extend(self.ports_at(machine_id, None).await?);
         taken.insert(self.tunnel_port);
         Ok(taken)
     }

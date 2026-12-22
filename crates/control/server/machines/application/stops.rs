@@ -31,6 +31,10 @@ impl Drop for Hold {
 pub trait StopObserver: Send + Sync {
     /// The server's files are being changed: it runs, or someone edits them.
     fn touched(&self, _server_id: &str) {}
+    /// Refuses a change of the server's files that would be lost now.
+    fn may_change(&self, _server_id: &str) -> Result<()> {
+        Ok(())
+    }
     fn stopped(&self, machine_id: &str, server_id: &str, before: RunPhase, after: RunPhase, hold: Hold);
 }
 
@@ -55,6 +59,11 @@ impl MachineService {
         for observer in self.stop_observers.read().unwrap_or_else(PoisonError::into_inner).iter() {
             observer.touched(server_id);
         }
+    }
+
+    pub(super) fn may_change(&self, server_id: &str) -> Result<()> {
+        let observers = self.stop_observers.read().unwrap_or_else(PoisonError::into_inner);
+        observers.iter().try_for_each(|observer| observer.may_change(server_id))
     }
 
     fn unhold(&self, id: &str) {

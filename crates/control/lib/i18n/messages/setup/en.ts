@@ -29,7 +29,7 @@ export const setupEn = {
       wake: { title: "Someone wants to play", text: "They join or press Start, and the server wakes up on one of your machines." },
       play: { title: "Everybody is in", text: "It works like any game server: one address, your world, your rules." },
       save: { title: "The last one leaves", text: "The world is saved and the server falls asleep. An empty server costs nothing." },
-      move: { title: "Tomorrow, another machine", text: "Demand picks a free one each time. The world comes along, and with your own domain the address stays the same." },
+      move: { title: "Tomorrow, another machine", text: "Demand picks a free one each time. The world comes along, and friends can keep the same address." },
     },
   },
   locked: {
@@ -87,11 +87,11 @@ export const setupEn = {
   },
   backups: {
     title: "Where to keep your worlds",
-    text: "Each time a server stops, its world is saved there. With online storage, your servers can also move between your machines.",
+    text: "Each time a server stops, its world is saved there. You can go back to any of these copies.",
     ready: "Worlds are saved here",
     add: "Add another place",
     local: { title: "The machine's own disk", text: "Helps if something breaks in the world. If the disk dies, the copies die too.", name: "Local disk" },
-    drive: "Free space you already have. Servers can move between machines.",
+    drive: "Free space you already have. Worlds stay safe even if a machine breaks.",
     s3: { title: "S3 storage", text: "Cloudflare R2, Backblaze, AWS and others, if you know what it is." },
     connect: "Connect {name}",
     openDrive: "Open {name}",

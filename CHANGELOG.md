@@ -7,6 +7,16 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Servers move between machines with their files, with no backup storage: they are
+  copied directly, checked, and only changes are sent the next time. The overview
+  and the Minecraft list show how far it is. Needs agents of this version. See
+  [moves.md](docs/domains/moves.md).
+- A spare copy on another machine, after each stop and every 15 minutes of play.
+  When a machine is off, its servers go on from there; Demand asks first if the
+  copy is older, and keeps the newer files of a machine that comes back.
+- One address that never changes: the entrance, a machine that is always on, passes
+  players on to wherever their server runs, with every port of the game. New
+  servers use it; existing ones get the offer under Settings → Address.
 - Machines make room by themselves. Every start checks the memory of the machine it
   goes to; when it does not fit, an empty server goes to sleep for it, and one with
   players never does. The machine, server and server list pages show who holds the
@@ -98,6 +108,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Automatic placement skips machines without Docker, and ARM machines for games that
+  need x86.
 - A player listed twice after a change of the online mode is shown once, and
   removing them removes both entries.
 - On a phone a page could be cut off half-way and refuse to scroll. Pages there now

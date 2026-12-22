@@ -15,6 +15,7 @@ use crate::app::now_ms;
 use crate::bridges::domain::{Bridge, Knock, bridge_state, knock};
 use crate::lifecycle::Lifecycle;
 use crate::machines::domain::RunPhase;
+use crate::moves::Moves;
 use crate::room::Room;
 use crate::room::application::{Launch, Started, Starter};
 use crate::saves::Saves;
@@ -84,6 +85,12 @@ impl BridgeService {
             || storage.as_ref().is_some_and(|storage| storage.busy(&server.id))
         {
             return Ok(Standing::Saving);
+        }
+        if !bridge.wakes {
+            return Ok(Standing::Refused("its owner starts it by hand"));
+        }
+        if self.app()?.state::<Moves>().service.waits_for_owner(server).await? {
+            return Ok(Standing::Refused("its machine is off, and only its owner may start it from an older copy"));
         }
         let spends = self.app()?.state::<Room>().service.needs_cloud(server, starter(true)).await?;
         Ok(match knock(spends, bridge.create_machine) {

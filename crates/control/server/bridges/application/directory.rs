@@ -1,20 +1,67 @@
 //! Bridges as the servers module sees them: a public address and the ports they hold.
 
+use std::collections::HashSet;
+
 use async_trait::async_trait;
 use voltrs::Result;
 
 use super::BridgeService;
+use crate::bridges::domain::Bridge;
 use crate::servers::domain::{BridgeDirectory, PublicAddress, Server};
 
 #[async_trait]
 impl BridgeDirectory for BridgeService {
     async fn bridge_address(&self, server: &Server) -> Result<Option<PublicAddress>> {
         let Some(bridge) = self.bridges.get(&server.id).await? else { return Ok(None) };
-        let host = self.bridge_host(&bridge)?;
+        let host = self.bridge_host(&bridge).await?;
         Ok(Some(PublicAddress { host, port: bridge.port, bridged: true }))
     }
 
-    async fn bridge_ports(&self, machine_id: &str) -> Result<Vec<u16>> {
-        Ok(self.bridges.on_machine(machine_id).await?.into_iter().map(|bridge| bridge.port).collect())
+    async fn bridge_ports(&self, machine_id: &str, server: Option<&Server>) -> Result<Vec<u16>> {
+        // At the entrance a game shares its ports with its own bridge.
+        let own = match server {
+            Some(server) => self.bridges.get(&server.id).await?.filter(|bridge| bridge.entrance),
+            None => None,
+        };
+        Ok(self.ports_at(machine_id, own.map(|bridge| bridge.server_id).as_deref()).await?.into_iter().collect())
+    }
+
+    async fn fronted_ports(&self, server: &Server) -> Result<Vec<u16>> {
+        let here = |bridge: &Bridge| bridge.entrance && server.machine_id.as_deref() == Some(&bridge.machine_id);
+        let Some(bridge) = self.bridges.get(&server.id).await?.filter(here) else { return Ok(Vec::new()) };
+        let carried = self.carried(&bridge, server).await?;
+        Ok(std::iter::once(server.port).chain(carried).collect())
+    }
+}
+
+impl BridgeService {
+    /// The ports bridges hold on the machine, without those of server `except`.
+    pub(super) async fn ports_at(&self, machine_id: &str, except: Option<&str>) -> Result<HashSet<u16>> {
+        let mut ports = HashSet::new();
+        for bridge in self.bridges.on_machine(machine_id).await? {
+            if except == Some(bridge.server_id.as_str()) {
+                continue;
+            }
+            ports.insert(bridge.port);
+            // For life, so another game cannot take one while this one is away.
+            if bridge.entrance
+                && let Some(server) = self.servers()?.find(&bridge.server_id).await?
+            {
+                ports.extend(server.extra_ports());
+            }
+        }
+        Ok(ports)
+    }
+
+    /// Every port of the machine that something else than `server` holds.
+    pub(super) async fn others(&self, server: &Server, machine_id: &str) -> Result<HashSet<u16>> {
+        let mut taken = self.ports_at(machine_id, Some(&server.id)).await?;
+        for other in self.servers()?.placed_on(machine_id).await? {
+            if other.id != server.id {
+                taken.extend(other.ports().into_keys());
+            }
+        }
+        taken.insert(self.tunnel_port);
+        Ok(taken)
     }
 }

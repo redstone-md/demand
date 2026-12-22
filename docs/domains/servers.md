@@ -76,7 +76,8 @@ stay inside the container, because their eggs often come with a known password.
   line in the agent's log; the server still starts.
 - The settings name the extra ports next to the server's, since a firewall in
   front of the machine has to let them in too. Clouds open 1024 to 65535.
-- A bridge relays only the server's own port.
+- The [entrance](moves.md#the-entrance) relays extra ports too; a bridge set up by
+  hand only the server's own.
 
 ### Power
 
@@ -325,7 +326,7 @@ The file is read with `read_properties` when the tab opens and written with
   the page sees it stopped.
 
 Changes to the image, memory, port and game settings apply at the next start.
-Moving a server to another machine does not move its files, and deleting a
+A server's files [move with it](moves.md). Deleting a
 server whose machine is offline leaves its files on that machine.
 
 ### Plugins and mods
@@ -400,7 +401,8 @@ a server may use every action of the tab.
 
 New servers are placed automatically unless a machine is picked. Such a server
 gets its machine at the first start and remembers it: the next start goes there
-again, and only when there is no room, or the machine is offline, to another one
+again, and only when there is no room, or the machine is offline, to another one,
+which gets its files first
 ([lifecycle.md](lifecycle.md#where-a-server-starts)). Own machines come first,
 at price 0 ([compute.md](compute.md#own-machines-for-automatic-placement));
 otherwise it is the cheapest x86 machine type, across the owner's cloud accounts

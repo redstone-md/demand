@@ -3,9 +3,9 @@
 use std::time::Duration;
 
 use anyhow::{Result, bail};
-use demand_agent::bridge::Bridges;
 use demand_agent::bridge::link::{Credentials, Links};
 use demand_agent::bridge::proxy::ProxiedPorts;
+use demand_agent::bridge::{Bridges, Games};
 use demand_agent::preemption::Preemption;
 use demand_protocol::v1::gateway_client::GatewayClient;
 use demand_protocol::v1::{AgentMessage, ControlMessage, Feature, Hello, WakeRequest, agent_message, control_message};
@@ -26,13 +26,15 @@ const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
 
-const FEATURES: [Feature; 6] = [
+const FEATURES: [Feature; 8] = [
     Feature::CrashReports,
     Feature::CrashSnapshots,
     Feature::DeleteRepository,
     Feature::RoomCheck,
     Feature::FileTrees,
     Feature::Packs,
+    Feature::Copies,
+    Feature::FrontDoor,
 ];
 
 /// Bridges this machine serves, links it keeps to bridges, and its watch for being taken back; all outlive
@@ -46,7 +48,13 @@ struct Relays {
 }
 
 impl Relays {
-    fn new(state: &StateDir, trust: &Trust, identity: &tls::ClientIdentity, proxied: &ProxiedPorts) -> Self {
+    fn new(
+        state: &StateDir,
+        trust: &Trust,
+        identity: &tls::ClientIdentity,
+        proxied: &ProxiedPorts,
+        games: Games,
+    ) -> Self {
         let ca_pem = match trust {
             Trust::Authority(pem) => pem.clone(),
             Trust::Fingerprint(_) => String::new(),
@@ -56,7 +64,8 @@ impl Relays {
             certificate_pem: identity.certificate_pem.clone(),
             key_pem: identity.key_pem.clone(),
         };
-        let (bridges, wakes) = Bridges::new(ca_pem, proxied.clone(), Some(state.path().join("bridge-statuses.json")));
+        let (bridges, wakes) =
+            Bridges::new(ca_pem, proxied.clone(), Some(state.path().join("bridge-statuses.json")), games);
         Self { bridges, links: Links::new(credentials, proxied.clone()), wakes, preemption: Preemption::default() }
     }
 }
@@ -74,7 +83,7 @@ pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
     let mut probe = Probe::new(data_dir)?;
     let proxied = ProxiedPorts::default();
     let (supervisor, mut feeds) = Supervisor::new(data_dir, proxied.clone()).await;
-    let mut relays = Relays::new(state, &trust, &identity, &proxied);
+    let mut relays = Relays::new(state, &trust, &identity, &proxied, supervisor.games());
     let mut retry = FIRST_RETRY;
     log(&format!("machine {} ({}), gateway {}", enrolment.machine_name, enrolment.machine_id, enrolment.gateway));
     loop {
@@ -141,6 +150,7 @@ async fn session(
     for body in crashes.chain(statuses).chain(consoles) {
         let _ = outbound.send(AgentMessage { body: Some(body) }).await;
     }
+    supervisor.report_asides();
     let mut notices = relays.preemption.notices();
     let mut ticker = tokio::time::interval(Duration::from_secs(u64::from(heartbeat.max(1))));
     loop {
@@ -177,7 +187,7 @@ async fn session(
                 }
             }
             message = inbound.message() => match message {
-                Ok(Some(message)) => command(supervisor, relays, message).await,
+                Ok(Some(message)) => command(supervisor, relays, &client, message).await,
                 Ok(None) => return Ended::Lost("the gateway closed the session".into()),
                 Err(status) => return ended(status),
             },
@@ -187,7 +197,12 @@ async fn session(
 
 /// Hands a gateway command to the supervisor, where each runs in its own task, so the session keeps
 /// reading. Bridge sets are applied in place: they only open and close ports, and must apply in order.
-async fn command(supervisor: &Supervisor, relays: &Relays, message: ControlMessage) {
+async fn command(
+    supervisor: &Supervisor,
+    relays: &Relays,
+    client: &GatewayClient<tonic::transport::Channel>,
+    message: ControlMessage,
+) {
     match message.body {
         Some(control_message::Body::StartServer(start)) => {
             if let Some(spec) = start.spec {
@@ -200,6 +215,8 @@ async fn command(supervisor: &Supervisor, relays: &Relays, message: ControlMessa
         Some(control_message::Body::FileRequest(request)) => supervisor.file(request),
         Some(control_message::Body::BackupRequest(request)) => supervisor.backup(request),
         Some(control_message::Body::BackupToken(token)) => supervisor.backup_token(token),
+        Some(control_message::Body::CopyCommand(copy)) => supervisor.copy(copy, client.clone()),
+        Some(control_message::Body::ServerHomes(homes)) => supervisor.homes(homes),
         Some(control_message::Body::BridgeSet(set)) => relays.bridges.apply(set).await,
         Some(control_message::Body::TunnelSet(set)) => relays.links.apply(set),
         Some(control_message::Body::Welcome(_)) | None => {}

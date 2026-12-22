@@ -3,6 +3,7 @@
 //! own machine's address.
 
 mod clock;
+mod entrance;
 mod pending;
 mod ports;
 mod state;
@@ -14,6 +15,7 @@ use voltrs::prelude::*;
 use crate::mail::Lang;
 
 pub use clock::{StartClock, StartTimes};
+pub use entrance::{Entrance, EntranceRepository, is_public};
 pub use pending::PendingWakes;
 pub use ports::{GAMES_FROM, PLAYERS_FROM, first_free};
 pub use state::bridge_state;
@@ -76,6 +78,11 @@ pub struct Bridge {
     pub language: Lang,
     /// Seconds the last start took, from the process starting to the server being online; 0 before the first.
     pub start_seconds: u32,
+    /// The server's address at the owner's entrance: it stays there wherever the server goes, and carries the
+    /// game's other ports as well.
+    pub entrance: bool,
+    /// A player's join starts the server.
+    pub wakes: bool,
     /// Unix seconds.
     pub updated_at: i64,
 }
@@ -92,6 +99,4 @@ pub trait BridgeRepository: Send + Sync {
     async fn on_machine(&self, machine_id: &str) -> Result<Vec<Bridge>>;
     /// Every bridge, for finding those whose game runs on a machine; servers move between machines.
     async fn all(&self) -> Result<Vec<Bridge>>;
-    /// The server whose bridge listens on `port` of `machine_id`, if any.
-    async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>>;
 }

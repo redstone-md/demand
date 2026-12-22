@@ -19,6 +19,7 @@ use crate::games::Games;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::ServerRun;
+use crate::moves::presentation::SafetyPanel;
 use crate::packs::presentation::server::ServerPackView;
 use crate::room::presentation::hint::{RoomPanel, StartHint};
 use crate::room::presentation::machine::MachineRoom;
@@ -107,6 +108,7 @@ pub(crate) struct ServerDetailPage {
     /// The server's bridge and where players connect.
     bridge: BridgePanel,
     on_demand: OnDemandPanel,
+    safety: SafetyPanel,
     crashes: CrashPanel,
     /// The server's name in a DNS zone; `None` when domains are off on this instance.
     domain: Option<DomainPanel>,
@@ -162,18 +164,16 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
     let players = PlayersView::of(&server, fleet, &ctx.state::<Lifecycle>().idle);
     let bridge = BridgePanel::of(ctx, &server).await?;
     let ondemand = &ctx.state::<Lifecycle>().ondemand;
-    let has_backup_target = match &ctx.state::<Storage>().service {
-        Some(storage) => storage.has_target(&server.id).await?,
-        None => false,
-    };
     let machine = MachineKind::of(&server, fleet).await?;
     let on_demand = OnDemandPanel {
         policy: ondemand.policy(&server).await?,
-        has_backup_target,
+        has_backup_target: ctx.state::<Storage>().has_target(&server.id).await?,
         machine,
         activity: ondemand.activity(&server.id),
+        moving: crate::moves::presentation::moving(ctx, &server).await?,
         reclaimed_at: fleet.reclaimed_at(server.machine_id.as_deref()).await?,
     };
+    let safety = SafetyPanel::of(ctx, &server, settings).await?;
     let domain = domain_panel(ctx, &server).await;
     let named = domain.as_ref().and_then(|panel| panel.connect.clone());
     let address = named.or_else(|| bridge.address.as_ref().and_then(PublicAddress::joined));
@@ -195,6 +195,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         cloud,
         bridge,
         on_demand,
+        safety,
         crashes,
         domain,
         room,

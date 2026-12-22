@@ -1,6 +1,7 @@
 //! The steps of a wake and a release, done through the other modules' services.
 
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -18,6 +19,8 @@ use crate::lifecycle::domain::Stage;
 use crate::machines::Machines;
 use crate::machines::application::{Hold, MachineService};
 use crate::machines::domain::{ConsoleEvent, ConsoleLine, RunPhase};
+use crate::moves::Moves;
+use crate::moves::application::MoveService;
 use crate::servers::Servers;
 use crate::servers::application::ServerService;
 use crate::servers::domain::Server;
@@ -47,6 +50,8 @@ pub struct Live {
     pub may_create: bool,
     /// The owner's placement lock: two wakes must not both count the same free memory on an own machine.
     pub placing: Arc<tokio::sync::Mutex<()>>,
+    /// The owner agreed that the server goes on from a backup older than its last changes.
+    pub older: AtomicBool,
 }
 
 impl Live {
@@ -58,8 +63,12 @@ impl Live {
         &self.app.state::<Machines>().service
     }
 
+    pub(super) fn moves(&self) -> &MoveService {
+        &self.app.state::<Moves>().service
+    }
+
     pub(super) fn backup_server(server: &Server) -> BackupServer {
-        BackupServer { id: server.id.clone(), owner_id: server.owner_id.clone(), machine_id: server.machine_id.clone() }
+        BackupServer::of(server)
     }
 
     /// Tells bridges and game machines where the server runs now.
@@ -184,14 +193,21 @@ impl WakeSteps for Live {
         storage.restore_and_wait(&Self::backup_server(server), guard).await
     }
 
+    async fn carry(&self, server: &Server, from: &str) -> Result<()> {
+        self.moves().carry(server, from, server.machine_id.as_deref().unwrap_or_default()).await
+    }
+
     async fn restored(&self, server: &Server) -> Result<()> {
         self.servers().restored(&server.id).await
     }
 
-    async fn leave(&self, server: &Server, machine_id: &str) {
-        // An offline machine keeps them; they are replaced should the server ever come back to it.
-        if let Err(error) = self.free_slot(server, machine_id).await {
-            log::info(&format!("server {}: files left on machine {machine_id}: {}", server.id, error.message()));
+    async fn leave(&self, server: &Server, placed: &Placed, machine_id: &str) {
+        let left = match placed.carry {
+            true => self.moves().left(&server.id, machine_id).await,
+            false => self.moves().left_saved(&server.id, machine_id).await,
+        };
+        if let Err(error) = left {
+            log::warn(&format!("server {}: files left on machine {machine_id}: {}", server.id, error.message()));
         }
         match self.servers().find(&server.id).await {
             Ok(Some(now)) => {
@@ -212,7 +228,10 @@ impl WakeSteps for Live {
             return Ok(());
         }
         match &placed.from {
-            Some(home) => self.servers().return_home(&server.id, home).await.map(|_| ())?,
+            Some(home) => {
+                self.servers().return_home(&server.id, home).await?;
+                self.moves().returned(&server.id, home, &placed.machine_id).await?;
+            }
             None => self.servers().unassign(&server.id, &placed.machine_id).await?,
         }
         self.moved(&server.id, Some(&placed.machine_id)).await;

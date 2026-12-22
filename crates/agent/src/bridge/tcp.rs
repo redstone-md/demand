@@ -34,7 +34,7 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
     if route.game == BridgeGame::MinecraftJava {
         let Ok(handshake) = minecraft::handshake(&mut player).await else { return };
         // A status ping must not start the server: the multiplayer screen pings every saved server.
-        if handshake.intent == Intent::Login && route.state != BridgeState::Starting {
+        if handshake.intent == Intent::Login && route.state != BridgeState::Starting && route.wakes {
             context.wake.request(&route.server_id);
         }
         let learned = context.statuses.get(&route.server_id);
@@ -43,6 +43,9 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
         return;
     }
     if route.state != BridgeState::Starting {
+        if !route.wakes {
+            return;
+        }
         context.wake.request(&route.server_id);
     }
     // A start of several minutes, such as a machine being created, outlasts any client's patience.
@@ -64,7 +67,7 @@ async fn forward(mut player: TcpStream, route: &Route, context: &Context) {
         (Ok(player), Ok(bridge)) => Some(Peers { player, bridge }),
         _ => return,
     };
-    match route.dial(&context.hub, peers).await {
+    match route.dial(context, peers).await {
         Ok(mut game) => {
             let _ = tokio::io::copy_bidirectional(&mut player, &mut game).await;
         }

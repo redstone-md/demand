@@ -68,8 +68,19 @@ pub struct OnDemandPanel {
     /// What the server runs on now, since release frees an own machine and deletes only a cloud one.
     pub machine: MachineKind,
     pub activity: Option<Activity>,
+    /// The world is on its way to another machine.
+    pub moving: Option<MovingWorld>,
     /// When the cloud took the server's spot machine back, Unix seconds; `None` since its next start.
     pub reclaimed_at: Option<i64>,
+}
+
+/// A move under way.
+#[model]
+pub struct MovingWorld {
+    /// The machine the server goes to.
+    pub machine: String,
+    /// `None` while the machines compare what they hold.
+    pub percent: Option<u32>,
 }
 
 #[model]

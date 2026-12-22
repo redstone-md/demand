@@ -12,6 +12,7 @@ use crate::servers::domain::Server;
 
 /// Longest DNS name.
 const MAX_HOST: usize = 253;
+const BAD_HOST: &str = "Use a host name or an IP address";
 
 /// What the bridge form sends, as text. An empty machine turns the bridge off.
 #[derive(Default)]
@@ -40,6 +41,20 @@ impl BridgeDraft {
             ..Self::default()
         }
     }
+}
+
+/// A host name or address as typed: `Some(None)` for an empty one, `None` for one that is neither.
+fn named_host(text: &str) -> Option<Option<String>> {
+    match text.trim() {
+        "" => Some(None),
+        host if host.len() <= MAX_HOST && url::Host::parse(host).is_ok() => Some(Some(host.to_ascii_lowercase())),
+        _ => None,
+    }
+}
+
+/// The public host of a form, checked.
+pub(super) fn public_host(text: &str) -> Result<Option<String>> {
+    named_host(text).ok_or_else(|| Error::validation([("publicHost", BAD_HOST)]))
 }
 
 impl BridgeService {
@@ -99,14 +114,10 @@ impl BridgeService {
             fail("port", &format!("Use {MIN_PORT} to 65535"));
             0
         });
-        let public_host = match draft.public_host.trim() {
-            "" => None,
-            host if host.len() <= MAX_HOST && url::Host::parse(host).is_ok() => Some(host.to_ascii_lowercase()),
-            _ => {
-                fail("publicHost", "Use a host name or an IP address");
-                None
-            }
-        };
+        let public_host = named_host(&draft.public_host).unwrap_or_else(|| {
+            fail("publicHost", BAD_HOST);
+            None
+        });
         if owned
             && port != 0
             && let Some(message) = self.port_taken(&server.id, &machine_id, port).await?
@@ -130,6 +141,9 @@ impl BridgeService {
                 code => Lang::from_locale(code),
             },
             start_seconds: previous.map_or(0, |bridge| bridge.start_seconds),
+            // A bridge set up by hand is the owner's own arrangement.
+            entrance: false,
+            wakes: true,
             updated_at: now(),
         })
     }
@@ -143,9 +157,7 @@ impl BridgeService {
         if self.servers()?.ports_on(machine_id).await?.contains(&port) {
             return Ok(Some("A server on this machine uses this port"));
         }
-        match self.bridges.port_user(machine_id, port).await? {
-            Some(other) if other != server_id => Ok(Some("Another bridge on this machine uses this port")),
-            _ => Ok(None),
-        }
+        let bridged = self.ports_at(machine_id, Some(server_id)).await?.contains(&port);
+        Ok(bridged.then_some("Another bridge on this machine uses this port"))
     }
 }

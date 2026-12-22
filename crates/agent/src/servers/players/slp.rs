@@ -1,6 +1,7 @@
 //! Minecraft Java's Server List Ping, through `craftping`: the same status request the multiplayer
 //! screen sends, answered with the online count, the limit and a sample of names.
 
+use std::net::SocketAddr;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
@@ -14,15 +15,15 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 /// Servers that hide their players fill the sample with this id.
 const ANONYMOUS: &str = "00000000-0000-0000-0000-000000000000";
 
-/// Asks the server on this machine's `port`. With `proxied`, the game reads a PROXY header first: Paper and
+/// Asks the server at `game`. With `proxied`, the game reads a PROXY header first: Paper and
 /// Velocity drop connections without one once the protocol is on, so the ping opens with a LOCAL header.
-pub async fn query(port: u16, proxied: bool) -> Result<PlayerCount> {
+pub async fn query(game: SocketAddr, proxied: bool) -> Result<PlayerCount> {
     tokio::time::timeout(TIMEOUT, async {
-        let mut stream = TcpStream::connect(("127.0.0.1", port)).await.context("cannot connect")?;
+        let mut stream = TcpStream::connect(game).await.context("cannot connect")?;
         if proxied {
             stream.write_all(&proxy::local()).await.context("cannot send the PROXY header")?;
         }
-        ping(&mut stream, port).await
+        ping(&mut stream, game.port()).await
     })
     .await
     .context("no answer in time")?

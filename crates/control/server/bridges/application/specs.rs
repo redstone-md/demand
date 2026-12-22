@@ -12,6 +12,7 @@ use super::knock::Standing;
 use crate::app::now_ms;
 use crate::bridges::domain::{Bridge, BridgeTransport, StartTimes, bridge_state};
 use crate::lifecycle::Lifecycle;
+use crate::moves::Moves;
 use crate::servers::application::java_properties;
 use crate::servers::domain::Server;
 
@@ -21,7 +22,11 @@ impl BridgeService {
         let mut set = BridgeSet::default();
         for bridge in self.bridges.on_machine(machine_id).await? {
             let Some(server) = self.servers()?.find(&bridge.server_id).await? else { continue };
-            set.bridges.push(self.spec(&bridge, &server).await?);
+            let spec = self.spec(&bridge, &server).await?;
+            for port in self.carried(&bridge, &server).await? {
+                set.bridges.push(extra_spec(&spec, port));
+            }
+            set.bridges.push(spec);
         }
         let tunnelled = set.bridges.iter().any(|spec| matches!(spec.upstream, Some(bridge_spec::Upstream::Tunnel(_))));
         if tunnelled {
@@ -42,6 +47,7 @@ impl BridgeService {
             Some(host) if host == bridge.machine_id => Some(bridge_spec::Upstream::Loopback(LoopbackUpstream {
                 port: u32::from(server.port),
                 proxy_protocol: bridge.proxy_protocol,
+                inside: bridge.entrance,
             })),
             Some(host) => machines.get(host).await?.map(|machine| {
                 bridge_spec::Upstream::Tunnel(TunnelUpstream { host_certificate_sha256: machine.certificate_sha256 })
@@ -54,6 +60,8 @@ impl BridgeService {
         };
         let saving = self.standing(server, bridge).await? == Standing::Saving;
         let times = self.start_times(server, bridge).await?;
+        let moves = &self.app()?.state::<Moves>().service;
+        let moving = moves.progress(&server.id);
         Ok(BridgeSpec {
             server_id: server.id.clone(),
             listen_port: u32::from(bridge.port),
@@ -68,6 +76,8 @@ impl BridgeService {
             language: bridge.language.code().into(),
             saving,
             start_queued: self.knocks.waits(&server.id, now_ms()),
+            no_wake: !bridge.wakes || moves.waits_for_owner(server).await?,
+            moving_percent: moving.map(|progress| progress.percent().unwrap_or_default()),
         })
     }
 
@@ -104,26 +114,61 @@ impl BridgeService {
             if server.machine_id.as_deref() != Some(host_id) {
                 continue;
             }
-            let Some(host) = self.bridge_host(&bridge)? else { continue };
-            set.tunnels.push(TunnelSpec {
-                server_id: server.id,
+            let Some(host) = self.bridge_host(&bridge).await? else { continue };
+            let tunnel = TunnelSpec {
+                server_id: server.id.clone(),
                 bridge_address: join_host_port(&host, self.tunnel_port),
                 bridge_name: bridge_server_name(&bridge.machine_id),
                 local_port: u32::from(server.port),
                 links: u32::from(bridge.links),
                 proxy_protocol: bridge.proxy_protocol,
-            });
+            };
+            for port in self.carried(&bridge, &server).await? {
+                let server_id = extra_id(&tunnel.server_id, port);
+                let local_port = u32::from(port);
+                set.tunnels.push(TunnelSpec { server_id, local_port, proxy_protocol: false, ..tunnel.clone() });
+            }
+            set.tunnels.push(tunnel);
         }
         Ok(set)
     }
 
     /// The host players, and game machines, reach the bridge at: the owner's name for it, else the address the
     /// bridge machine connects from. `None` while it is unknown.
-    pub(super) fn bridge_host(&self, bridge: &Bridge) -> Result<Option<String>> {
+    pub(super) async fn bridge_host(&self, bridge: &Bridge) -> Result<Option<String>> {
         if let Some(host) = &bridge.public_host {
             return Ok(Some(host.clone()));
         }
+        if bridge.entrance {
+            return self.entrance_host(&bridge.machine_id).await;
+        }
         Ok(self.machines()?.address(&bridge.machine_id).map(|address| address.to_string()))
+    }
+}
+
+/// The name agents know another port of the game by; the same id with a port never starts the server.
+fn extra_id(server_id: &str, port: u16) -> String {
+    format!("{server_id}:{port}")
+}
+
+/// What the bridge does on another port of the server it relays with `main`.
+fn extra_spec(main: &BridgeSpec, port: u16) -> BridgeSpec {
+    let upstream = match &main.upstream {
+        Some(bridge_spec::Upstream::Loopback(here)) => Some(bridge_spec::Upstream::Loopback(LoopbackUpstream {
+            port: u32::from(port),
+            proxy_protocol: false,
+            ..*here
+        })),
+        elsewhere => elsewhere.clone(),
+    };
+    BridgeSpec {
+        server_id: extra_id(&main.server_id, port),
+        listen_port: u32::from(port),
+        transport: demand_protocol::v1::BridgeTransport::TcpUdp.into(),
+        upstream,
+        game: BridgeGame::Generic.into(),
+        no_wake: true,
+        ..main.clone()
     }
 }
 

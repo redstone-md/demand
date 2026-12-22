@@ -9,6 +9,7 @@ import type { ConsoleEntry } from "./console-buffer";
 const STAGES = {
   "preparing the machine": "creating_machine",
   "restoring the backup": "restoring_backup",
+  "moving the world": "moving_world",
   installing: "installing",
   starting: "starting",
   online: "online",

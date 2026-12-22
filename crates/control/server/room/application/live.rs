@@ -2,6 +2,7 @@
 //! stops, through the usual start and stop.
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -20,6 +21,7 @@ use crate::lifecycle::domain::current_count;
 use crate::machines::Machines;
 use crate::machines::application::{Hold, MachineService};
 use crate::machines::domain::{ConsoleEvent, RunPhase, ServerRun};
+use crate::moves::Moves;
 use crate::room::Room;
 use crate::room::domain::{Grounds, Holding, Target};
 use crate::saves::Saves;
@@ -43,11 +45,20 @@ pub struct LiveFleet {
     hold: Mutex<Option<Hold>>,
     /// The machine the server was given for this start, taken back if it never gets that far.
     given: Mutex<Option<String>>,
+    /// The start went through a wake, which ends only once the server is up or will not start.
+    woke: AtomicBool,
 }
 
 impl LiveFleet {
     pub fn new(app: AppHandle, by: Starter) -> Self {
-        Self { app, by, claim: Mutex::default(), hold: Mutex::default(), given: Mutex::default() }
+        Self {
+            app,
+            by,
+            claim: Mutex::default(),
+            hold: Mutex::default(),
+            given: Mutex::default(),
+            woke: AtomicBool::new(false),
+        }
     }
 
     pub(super) fn servers(&self) -> &ServerService {
@@ -93,6 +104,7 @@ impl LiveFleet {
         if self.app.state::<Storage>().service.as_ref().is_some_and(|storage| storage.busy(&server.id)) {
             return Err(Error::conflict("A backup or restore of this server is running; start it when it ends."));
         }
+        self.app.state::<Moves>().service.not_carrying(&server.id)?;
         self.app.state::<Saves>().service.not_moving(&server.id)?;
         self.app.state::<Lifecycle>().ondemand.not_releasing(&server.id)
     }
@@ -203,6 +215,7 @@ impl Fleet for LiveFleet {
             self.may_place(&server).await?;
             let may_create = self.by.may_create(&server);
             self.app.state::<Lifecycle>().ondemand.wake(&server, &self.by.name, self.by.event(), may_create).await?;
+            self.woke.store(true, Ordering::Relaxed);
             return Ok(Launch::Waking);
         }
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;
@@ -216,6 +229,9 @@ impl Fleet for LiveFleet {
         let before = self.run(&server.id).await.ok().flatten();
         let mut quiet_since = Instant::now();
         while quiet_since.elapsed() < SILENCE_LIMIT {
+            if self.woke.load(Ordering::Relaxed) && !self.servers().waking(&server.id) {
+                return;
+            }
             // A read that fails says nothing about the start, so the place stays held.
             let Ok(run) = self.run(&server.id).await else {
                 sleep(POLL).await;

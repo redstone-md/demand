@@ -15,13 +15,16 @@ What a bridge gives:
   forwarding and without showing that machine's IP;
 - wake on connect: the server can sleep and still answer the multiplayer screen.
 
+To give every server one lasting address without setting each up, use the
+[entrance](moves.md#the-entrance), a bridge that Demand manages.
+
 ## Setting one up
 
 1. Enrol the always-on machine like any other (Machines → Add machine). Open
    the bridge port in its firewall, and the link port (`BRIDGE_TUNNEL_PORT`,
    default 8444) when the game runs on another machine. Oracle Cloud also
    needs an ingress rule in the VCN's security list.
-2. In the server's settings, under Bridge, choose that machine, a public port,
+2. In the server's settings, under Address → Set up a bridge by hand, choose that machine, a public port,
    the protocols, the number of links and PROXY protocol, and save. The
    machine must be online.
 3. Players connect to the address shown under the form. It is the bridge's
@@ -325,8 +328,8 @@ times.
 
 ## Limits
 
-- Only the server's own port is relayed. A game that needs [more ports](servers.md#ports)
-  works through a bridge only if players can join by address without them.
+- A bridge set up by hand relays only the server's own port. The entrance relays
+  a game's [extra ports](servers.md#ports) too.
 - The bridge's address comes from the gateway connection. If control and the
   bridge share a private network, that address is private: type the public
   address in the form.

@@ -2,6 +2,8 @@
 //! else on the cheapest cloud machine. A server that leaves a machine takes its files along in a backup, and
 //! never leaves changes behind that no backup holds.
 
+use std::sync::atomic::Ordering;
+
 use demand_protocol::container_memory_mb;
 use voltrs::{Error, Result, StatusCode, log};
 
@@ -13,6 +15,7 @@ use crate::clouds::application::{Placement, Quote, choose};
 use crate::clouds::domain::Market;
 use crate::lifecycle::domain::Stage;
 use crate::machines::domain::{OwnMachine, best};
+use crate::moves::application::MoveService;
 use crate::servers::application::Home;
 use crate::servers::domain::Server;
 use crate::storage::Storage;
@@ -33,15 +36,41 @@ fn market(server: &Server) -> Market {
 
 impl Live {
     pub(super) async fn find_place(&self, server: &Server, enter: &(dyn Fn(Stage) + Send + Sync)) -> Result<Placed> {
-        // A wake cut short by a restart, or a released server moved to a chosen machine: restore there.
+        // A wake cut short by a restart, or a server whose owner chose another machine: its data goes there.
         if let Some(machine_id) = server.machine_id.as_deref().filter(|_| server.restore_pending)
             && self.machines().exists(machine_id).await?
         {
+            let from = self.moves().home(&server.id).await?.origin;
+            if let Some(from) = &from {
+                self.moves().ready_to_leave(from).await?;
+            }
             let created = self.servers().owns_machine(server, machine_id, self.machines()).await?;
             self.machines().rouse(machine_id).await?;
-            return Ok(Placed { created, ..Placed::kept(machine_id, true) });
+            return Ok(Placed { created, carry: from.is_some(), from, ..Placed::kept(machine_id, true) });
         }
         let home = self.servers().home(server, self.machines()).await?;
+        if matches!(home, Home::Offline { .. })
+            && let Some(offer) = self.moves().offer(server).await?
+            && let Some(copy) = &offer.copy
+        {
+            // A backup that holds everything loses nothing; the copy may be older.
+            if !offer.freely && !self.is_saved(server).await? {
+                return Err(MoveService::ask_first(&offer.gone));
+            }
+            if offer.freely {
+                let server = self.moves().go_on(server, copy).await?;
+                // As any server whose files are on that machine: it stays, or moves on if the machine is full.
+                return Box::pin(self.find_place(&server, enter)).await;
+            }
+        }
+        if let Home::Offline { machine_id, name } = &home
+            && !self.moves().is_gone(machine_id)
+            && !self.is_saved(server).await?
+        {
+            return Err(Error::conflict(format!(
+                "{name} went offline a moment ago and may be back soon. Try again in a minute."
+            )));
+        }
         if home.left().is_some() {
             self.pack(server, &home, enter).await?;
         }
@@ -54,21 +83,25 @@ impl Live {
         {
             return Ok(Placed::kept(machine_id, false));
         }
-        // The home filled up, or a file changed, only after the check above: nothing may move without its backup.
-        if home.left().is_some() && !self.is_saved(server).await? {
+        let options = self.options(server, &home).await?;
+        let choice = choose(&options.own, &options.quotes, server.memory_mb, market(server));
+        let carry = choice.as_ref().is_some_and(|choice| self.carries(&home, choice));
+        // The home filled up, or a file changed, only after the check above: nothing may move without its data.
+        if home.left().is_some() && !carry && !self.older.load(Ordering::Relaxed) && !self.is_saved(server).await? {
             return Err(Error::conflict(
                 "The server's machine or files changed while it was starting. Start it again.",
             ));
         }
-        let options = self.options(server).await?;
-        let placed = match choose(&options.own, &options.quotes, server.memory_mb, market(server)) {
-            Some(Placement::Own(machine)) => Placed {
-                machine_id: machine.machine_id.clone(),
-                created: false,
-                reused: false,
-                restore: true,
-                from: None,
-            },
+        let new = |machine_id: String, created: bool| Placed {
+            machine_id,
+            created,
+            reused: false,
+            restore: true,
+            from: home.left().map(|(id, _)| id.to_owned()),
+            carry,
+        };
+        let placed = match choice {
+            Some(Placement::Own(machine)) => new(machine.machine_id.clone(), false),
             Some(Placement::Cloud(_)) if !self.may_create => return Err(Error::forbidden(NO_CLOUD_RIGHT)),
             Some(Placement::Cloud(quote)) => {
                 log::info(&format!(
@@ -81,12 +114,18 @@ impl Live {
                 ));
                 let (owner, spot) = (&self.owner.id, server.auto_spot);
                 let machine_id = self.machines().provision(owner, &server.name, server.memory_mb, spot).await?;
-                Placed { machine_id, created: true, reused: false, restore: true, from: None }
+                new(machine_id, true)
             }
             None => return Err(self.no_room(server, &home).await?),
         };
-        let placed = Placed { from: home.left().map(|(id, _)| id.to_owned()), ..placed };
-        if let Err(error) = self.servers().assign(&server.id, &placed.machine_id).await {
+        let assigned = async {
+            // First where its data is: assigned without that, a restart now would lose sight of it.
+            if let Some(from) = placed.from.as_deref().filter(|_| placed.carry) {
+                self.moves().begin(&server.id, from).await?;
+            }
+            self.servers().assign(&server.id, &placed.machine_id).await
+        };
+        if let Err(error) = assigned.await {
             // Unrecorded, a new machine would bill with nothing pointing at it.
             if placed.created
                 && let Err(cleanup) = self.delete(&placed.machine_id).await
@@ -101,9 +140,11 @@ impl Live {
 
     /// Makes sure the latest backup holds everything before the server leaves `home`, or says why it cannot.
     async fn pack(&self, server: &Server, home: &Home, enter: &(dyn Fn(Stage) + Send + Sync)) -> Result<()> {
-        let options = self.options(server).await?;
-        if choose(&options.own, &options.quotes, server.memory_mb, market(server)).is_none() {
-            return Err(self.no_room(server, home).await?);
+        let options = self.options(server, home).await?;
+        match choose(&options.own, &options.quotes, server.memory_mb, market(server)) {
+            None => return Err(self.no_room(server, home).await?),
+            Some(choice) if self.carries(home, &choice) => return Ok(()),
+            Some(_) => {}
         }
         let storage = self.app.state::<Storage>().service.clone();
         let has_target = match &storage {
@@ -113,12 +154,12 @@ impl Live {
         let Some(storage) = storage.filter(|_| has_target) else {
             return Err(Error::bad_request(match home {
                 Home::Offline { name, .. } => format!(
-                    "{name} is offline and holds the only copy of this server. Connect it again; with a storage under \
-                     Backups, the server could start elsewhere."
+                    "{name} is offline and holds the only copy of this server. Connect it again. With a second machine or \
+                     a storage under Backups, Demand keeps a copy to start from."
                 ),
                 _ => format!(
-                    "{} is busy with other servers. Stop one of them, or choose a storage under Backups so this \
-                     server can move to another machine.",
+                    "{} is busy with other servers. Stop one of them, or update the agents of your machines so this \
+                     server can move to another one.",
                     home.left().map_or("Its machine", |(_, name)| name)
                 ),
             }));
@@ -127,9 +168,11 @@ impl Live {
             return Ok(());
         }
         match home {
-            Home::Offline { name, .. } => Err(Error::conflict(format!(
-                "{name} is offline and holds changes newer than the last backup. Connect it again to start this server."
-            ))),
+            Home::Offline { .. } if self.moves().may_restore_older(&server.id).await? => {
+                self.older.store(true, Ordering::Relaxed);
+                Ok(())
+            }
+            Home::Offline { name, .. } => Err(MoveService::ask_first(name)),
             Home::Full { machine_id, .. } => {
                 enter(Stage::BackingUp);
                 storage.backup_and_wait(&Self::backup_server(server), ReleaseSteps::hold(self, machine_id)).await?;
@@ -147,9 +190,24 @@ impl Live {
         }
     }
 
-    async fn options(&self, server: &Server) -> Result<Options> {
+    /// Whether the server's data can go straight from `home` to the chosen machine.
+    fn carries(&self, home: &Home, choice: &Placement<'_>) -> bool {
+        let Home::Full { machine_id, .. } = home else { return false };
+        match choice {
+            Placement::Own(machine) => self.moves().can_carry(machine_id, Some(&machine.machine_id)),
+            Placement::Cloud(_) => self.moves().can_carry(machine_id, None),
+        }
+    }
+
+    async fn options(&self, server: &Server, home: &Home) -> Result<Options> {
         let mut own = self.servers().own_candidates(server, self.machines()).await?;
         own.retain(|machine| server.machine_id.as_deref() != Some(machine.machine_id.as_str()));
+        // With one that takes the data straight away, those that need a backup first are not worth the wait.
+        if let Home::Full { machine_id, .. } = home
+            && own.iter().any(|machine| self.moves().can_carry(machine_id, Some(&machine.machine_id)))
+        {
+            own.retain(|machine| self.moves().can_carry(machine_id, Some(&machine.machine_id)));
+        }
         // Within budget: accounts whose entered credits are used up offer nothing, or refuse outright.
         let quotes = match &self.app.state::<Clouds>().service {
             // With room on an own machine no cloud is asked, so one that fails cannot stop the start.
@@ -161,10 +219,30 @@ impl Live {
         Ok(Options { own, quotes })
     }
 
+    /// Why none of the owner's machines that are online can run the server at all, when that is so.
+    async fn unfit(&self, server: &Server) -> Result<Option<String>> {
+        let offered = self.machines().offered(&server.owner_id).await?;
+        let Some(first) = offered.first().map(|state| &state.machine) else { return Ok(None) };
+        let name = &first.name;
+        Ok(if offered.iter().all(|state| !state.machine.facts.hosts()) {
+            Some(format!(
+                "Servers cannot run on {name}: it has no Docker. Install Docker there and restart the agent, \
+                 or add a machine."
+            ))
+        } else if offered.iter().all(|state| !state.machine.facts.runs(&server.image)) {
+            Some(format!("This game does not run on the ARM processor of {name}. Add a machine with an x86 one."))
+        } else {
+            None
+        })
+    }
+
     /// Why no place was found for a server that has to leave `home`, or has none.
     async fn no_room(&self, server: &Server, home: &Home) -> Result<Error> {
         let needed = container_memory_mb(server.memory_mb);
         let mut any_port = self.servers().own_capacity(&server.owner_id, None, self.machines()).await?;
+        if let Some(reason) = self.unfit(server).await? {
+            return Ok(Error::new(StatusCode::CONFLICT, reason));
+        }
         any_port.retain(|machine| server.machine_id.as_deref() != Some(machine.machine_id.as_str()));
         let message = match home {
             _ if best(&any_port, server.memory_mb).is_some() => format!(

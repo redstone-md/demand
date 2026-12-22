@@ -19,6 +19,9 @@ pub struct Model {
     pub public_host: Option<String>,
     pub language: String,
     pub start_seconds: i32,
+    /// The address at the owner's entrance.
+    pub entrance: bool,
+    pub wakes: bool,
     pub updated_at: i64,
 }
 

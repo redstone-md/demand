@@ -1,6 +1,6 @@
 use sea_orm_migration::prelude::*;
 
-use super::entity;
+use super::{entity, entrance};
 use crate::db::schema::{create_table, drop_tables};
 
 /// Creates the `server_bridges` table from its entity.
@@ -121,5 +121,36 @@ impl MigrationTrait for AddPlayerTexts {
             manager.alter_table(drop).await?;
         }
         Ok(())
+    }
+}
+
+/// Adds entrances, and which bridges are a server's address there. A bridge already saved is not one, and wakes.
+pub struct AddEntrances;
+
+impl MigrationName for AddEntrances {
+    fn name(&self) -> &str {
+        "m20270110_000002_moves_add_entrances"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddEntrances {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        create_table(manager, entrance::Entity).await?;
+        for (name, default) in [("entrance", false), ("wakes", true)] {
+            if !manager.has_column(TABLE, name).await? {
+                let column = ColumnDef::new(Alias::new(name)).boolean().not_null().default(default).to_owned();
+                manager.alter_table(Table::alter().table(Alias::new(TABLE)).add_column(column).to_owned()).await?;
+            }
+        }
+        Ok(())
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        for column in ["wakes", "entrance"] {
+            let drop = Table::alter().table(Alias::new(TABLE)).drop_column(Alias::new(column)).to_owned();
+            manager.alter_table(drop).await?;
+        }
+        drop_tables(manager, &["entrances"]).await
     }
 }

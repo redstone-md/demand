@@ -14,10 +14,11 @@ use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::auth::presentation::local_path;
 use crate::bridges::Bridges;
-use crate::bridges::presentation::join;
+use crate::bridges::presentation::{entrance, join};
 use crate::games::Games;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
+use crate::moves::Moves;
 use crate::servers::Servers;
 use crate::servers::application::{AUTO_MACHINE, GeneralDraft, ServerDraft};
 use crate::servers::domain::{IdlePolicy, Server};
@@ -112,7 +113,9 @@ pub async fn create(ctx: &Ctx, input: CreateServer) -> Result<Server> {
     let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
     let place = join::Place { machine: &input.machine, memory: &input.memory, port: &input.port };
-    let front = if waits { join::Front::of(ctx, &owner.id, &egg, place).await? } else { None };
+    // At the entrance its port is the one in the form, wherever it runs.
+    let fronted = ctx.state::<Bridges>().service.entrance_of(&owner.id).await?.is_some();
+    let front = if waits && !fronted { join::Front::of(ctx, &owner.id, &egg, place).await? } else { None };
     let general = GeneralDraft {
         name: input.name,
         image: input.image,
@@ -127,6 +130,11 @@ pub async fn create(ctx: &Ctx, input: CreateServer) -> Result<Server> {
     };
     let draft = ServerDraft { general, fields: input.fields };
     let server = service.create(&owner, &egg, draft, machines).await?;
+    if fronted {
+        // Games whose form has no such box start for players whenever they may sleep.
+        let sleeps = server.idle_after > 0 && !join::java(ctx, &server).await?;
+        entrance::give_address(ctx, &server, waits || sleeps).await;
+    }
     if let Some(front) = front {
         front.open(ctx, &server).await;
     }
@@ -165,8 +173,12 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
     }
     let machines = &ctx.state::<Machines>().service;
     let previous_host = server.machine_id.clone();
+    let before = server.clone();
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
+    // Its files stay where they are and come along at the next start.
+    ctx.state::<Moves>().service.redirect(&before, &server).await?;
     let bridges = &ctx.state::<Bridges>().service;
+    bridges.follow_port(&before, &server).await?;
     bridges.follow_server(&server, previous_host.as_deref()).await;
     bridges.server_changed(&server.id, previous_host.as_deref()).await?;
     let wakes = input.wake_on_join.as_deref() == Some("on");
@@ -182,6 +194,8 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
 async fn update_server_variables(ctx: Ctx, input: UpdateServerVariables) -> Result<Notice> {
     let (server, egg) = editable(&ctx, &input.id, Capability::ServerSettings).await?;
     let server = ctx.state::<Servers>().service.update_variables(server, egg.as_ref(), &input.fields).await?;
+    // They name ports of the game, which its address at the entrance carries too.
+    ctx.state::<Bridges>().service.server_changed(&server.id, None).await?;
     audit(&ctx, &server, ConsoleEvent::Settings, "variables");
     saved(&ctx, &server)
 }

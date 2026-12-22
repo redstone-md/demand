@@ -21,6 +21,11 @@ pub struct Bridges {
     pub service: Arc<BridgeService>,
 }
 
+/// The host in the address agents dial, brackets of an IPv6 one included.
+fn panel_host(gateway_url: &str) -> String {
+    url::Url::parse(gateway_url).ok().and_then(|url| url.host_str().map(str::to_owned)).unwrap_or_default()
+}
+
 pub struct BridgesModule;
 
 #[async_trait::async_trait]
@@ -35,7 +40,12 @@ impl Module for BridgesModule {
     }
 
     fn register(&self, app: App, services: &Services) -> App {
-        let service = BridgeService::new(infrastructure::bridges(services), services.config.bridge_tunnel_port);
+        let service = BridgeService::new(
+            infrastructure::bridges(services),
+            infrastructure::entrances(services),
+            panel_host(&services.config.gateway_url),
+            services.config.bridge_tunnel_port,
+        );
         let started = service.clone();
         app.state(Bridges { service }).on_start(move |app| {
             let service = started.clone();
@@ -45,7 +55,7 @@ impl Module for BridgesModule {
                 if let Some(storage) = &app.state::<Storage>().service {
                     storage.set_job_observer(service.clone());
                 }
-                app.state::<Machines>().service.set_agent_observer(service);
+                app.state::<Machines>().service.add_agent_observer(service);
                 Ok(())
             }
         })

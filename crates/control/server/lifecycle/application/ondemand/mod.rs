@@ -11,6 +11,7 @@ mod tests;
 mod wake;
 
 use std::collections::HashMap;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
 use voltrs::{AppHandle, Error, Result, log};
@@ -78,11 +79,7 @@ impl OnDemandService {
 
     /// What an idle stop does to this server: `IdlePolicy::effective` with its backup settings.
     pub async fn policy(&self, server: &Server) -> Result<IdlePolicy> {
-        let storage = self.app()?.state::<Storage>().service.clone();
-        let has_target = match storage {
-            Some(storage) => storage.has_target(&server.id).await?,
-            None => false,
-        };
+        let has_target = self.app()?.state::<Storage>().has_target(&server.id).await?;
         let on_own_machine = match server.machine_id.as_deref() {
             Some(id) => !self.app()?.state::<Machines>().service.is_cloud(id).await?,
             None => false,
@@ -151,7 +148,7 @@ impl OnDemandService {
         let owner = app.state::<Auth>().accounts.find(&server.owner_id).await?.ok_or_else(Error::not_found)?;
         let placing =
             self.placing.lock().unwrap_or_else(PoisonError::into_inner).entry(owner.id.clone()).or_default().clone();
-        Ok(Live { app, owner, actor: actor.to_owned(), event, may_create, placing })
+        Ok(Live { app, owner, actor: actor.to_owned(), event, may_create, placing, older: AtomicBool::new(false) })
     }
 
     fn app(&self) -> Result<&AppHandle> {

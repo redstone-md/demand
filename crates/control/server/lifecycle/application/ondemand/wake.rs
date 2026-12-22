@@ -33,14 +33,16 @@ pub struct Placed {
     pub reused: bool,
     /// The data has to come from the backup; false when the server found room where its files are.
     pub restore: bool,
-    /// The own machine the server moves away from.
+    /// The machine the server moves away from.
     pub from: Option<String>,
+    /// Its data comes straight from there instead of from a backup.
+    pub carry: bool,
 }
 
 impl Placed {
     /// The machine the server already had.
     pub fn kept(machine_id: &str, restore: bool) -> Self {
-        Self { machine_id: machine_id.to_owned(), created: false, reused: true, restore, from: None }
+        Self { machine_id: machine_id.to_owned(), created: false, reused: true, restore, from: None, carry: false }
     }
 }
 
@@ -55,10 +57,12 @@ pub trait WakeSteps: Send + Sync {
     async fn wait_ready(&self, machine_id: &str) -> Result<()>;
     async fn has_backup(&self, server: &Server) -> Result<bool>;
     async fn restore(&self, server: &Server, guard: Self::Guard) -> Result<()>;
+    /// Copies the server's data from machine `from` to its new one and checks it; `from` keeps its own.
+    async fn carry(&self, server: &Server, from: &str) -> Result<()>;
     /// Records that the machine now holds the server's data, so a later start needs no wake.
     async fn restored(&self, server: &Server) -> Result<()>;
-    /// Removes the files left on the machine a server moved away from, now that they are restored elsewhere.
-    async fn leave(&self, server: &Server, machine_id: &str);
+    /// The machine a server moved away from no longer has to be able to start it.
+    async fn leave(&self, server: &Server, placed: &Placed, machine_id: &str);
     /// Gives back a placement whose wake failed before the server started.
     async fn undo(&self, server: &Server, placed: &Placed) -> Result<()>;
     /// Lets a kept machine sleep again once nothing runs on it.
@@ -88,7 +92,7 @@ async fn run<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Res
         steps.note(server, stage, "");
     };
     journal.enter(&server.id, Stage::CreatingMachine);
-    let mut placed = steps.place(server, &|stage| enter(server, stage)).await?;
+    let placed = steps.place(server, &|stage| enter(server, stage)).await?;
     let server = Server { machine_id: Some(placed.machine_id.clone()), ..server.clone() };
     // Keeps the machine awake between the restore's end and the agent's first report of the start.
     let mut hold = Some(steps.hold(&placed.machine_id));
@@ -97,6 +101,11 @@ async fn run<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Res
         steps.note(&server, Stage::CreatingMachine, "");
         if !placed.restore {
             return Ok(());
+        }
+        if let Some(from) = placed.from.as_deref().filter(|_| placed.carry) {
+            enter(&server, Stage::MovingWorld);
+            steps.carry(&server, from).await?;
+            return steps.restored(&server).await;
         }
         if steps.has_backup(&server).await? {
             enter(&server, Stage::RestoringBackup);
@@ -112,18 +121,33 @@ async fn run<S: WakeSteps>(steps: &S, journal: &Journal, server: &Server) -> Res
         give_back(steps, &server, &placed).await;
         return Err(error);
     }
-    if let Some(from) = placed.from.take() {
-        steps.leave(&server, &from).await;
+    // A backup holds everything the old machine has. Without one its files stay in place until the server has
+    // run at its new home.
+    let from = placed.from.clone();
+    let from = from.as_deref();
+    if let Some(from) = from.filter(|_| !placed.carry) {
+        steps.leave(&server, &placed, from).await;
     }
     enter(&server, Stage::Starting);
     let started = match steps.start(&server).await {
         Ok(()) => follow(steps, journal, &server, &mut hold).await,
         Err(error) => Err(error),
     };
-    // Never heard of after the start: nothing runs there, so the machine must not stay up and billed.
-    if started.is_err() && hold.take().is_some() {
-        if placed.created {
+    let unheard = hold.take().is_some();
+    if let Some(from) = from.filter(|_| placed.carry) {
+        // Still on its way up: it lives there now, even if that takes longer than anyone waits.
+        let down = |phase| matches!(phase, None | Some(RunPhase::Offline | RunPhase::Failed));
+        // On a machine its owner chose it stays, with all its files, to be started again there.
+        if started.is_err() && !placed.reused && down(steps.phase(&server)) {
             give_back(steps, &server, &placed).await;
+        } else {
+            steps.leave(&server, &placed, from).await;
+        }
+    } else if started.is_err() && unheard {
+        // Never heard of after the start: nothing runs there, so the machine must not stay up and billed.
+        if placed.created {
+            // The machine it came from was left already; its data is in the backup.
+            give_back(steps, &server, &Placed { from: None, ..placed }).await;
         } else {
             steps.rest(&placed.machine_id);
         }

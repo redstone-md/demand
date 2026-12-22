@@ -2,6 +2,7 @@
 //! host told what to relay, and a bridge's knock starts a sleeping server.
 
 mod directory;
+mod entrance;
 mod join_start;
 mod knock;
 mod observer;
@@ -15,11 +16,12 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use voltrs::{AppHandle, Error, Result};
 
+pub use entrance::Front;
 pub use join_start::JoinStart;
 use knock::Knocks;
 pub use settings::BridgeDraft;
 
-use crate::bridges::domain::{Bridge, BridgeRepository, StartClock};
+use crate::bridges::domain::{Bridge, BridgeRepository, EntranceRepository, StartClock};
 use crate::games::Games;
 use crate::machines::Machines;
 use crate::machines::application::MachineService;
@@ -28,6 +30,9 @@ use crate::servers::application::ServerService;
 
 pub struct BridgeService {
     bridges: Arc<dyn BridgeRepository>,
+    entrances: Arc<dyn EntranceRepository>,
+    /// The host agents reach the panel at.
+    panel_host: String,
     /// The port bridges accept links from game machines on.
     tunnel_port: u16,
     knocks: Knocks,
@@ -42,9 +47,16 @@ pub struct BridgeService {
 }
 
 impl BridgeService {
-    pub fn new(bridges: Arc<dyn BridgeRepository>, tunnel_port: u16) -> Arc<Self> {
+    pub fn new(
+        bridges: Arc<dyn BridgeRepository>,
+        entrances: Arc<dyn EntranceRepository>,
+        panel_host: String,
+        tunnel_port: u16,
+    ) -> Arc<Self> {
         Arc::new_cyclic(|me| Self {
             bridges,
+            entrances,
+            panel_host,
             tunnel_port,
             knocks: Knocks::default(),
             clock: StartClock::default(),
@@ -82,6 +94,14 @@ impl BridgeService {
         self.push_bridges(&bridge.machine_id).await;
         if let Some(host_id) = host_id {
             self.push_tunnels(host_id).await;
+        }
+        Ok(())
+    }
+
+    /// Its world is further on the way to another machine; players who look at it read how far.
+    pub async fn moving(&self, server_id: &str) -> Result<()> {
+        if let Some(bridge) = self.bridges.get(server_id).await? {
+            self.push_bridges(&bridge.machine_id).await;
         }
         Ok(())
     }

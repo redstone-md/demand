@@ -8,10 +8,13 @@ mod bedrock;
 mod probe;
 mod slp;
 
+use std::io;
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
+use demand_agent::bridge::Games;
 use demand_protocol::v1::{PlayerCount, PlayerQuery, ServerPhase, agent_message};
 
 pub use probe::Probe;
@@ -52,11 +55,13 @@ impl Supervisor {
         }
     }
 
-    /// UDP queries go to the container's own address: the query port is often not published, and on the
-    /// machine's address a wrong port could belong to another, empty server.
+    /// Queries go to the container's own address: the query port is often not published, a bridge may hold the
+    /// game's own, and on the machine's address a wrong port could belong to another, empty server.
     async fn count_players(&self, id: &str, probe: &Probe) -> Result<PlayerCount> {
         match probe {
-            Probe::MinecraftSlp { port } => slp::query(*port, self.inner.proxied.contains(*port)).await,
+            Probe::MinecraftSlp { port } => {
+                slp::query(self.within(id, *port).await?, self.inner.proxied.contains(*port)).await
+            }
             Probe::BedrockPing { port } => bedrock::query(self.within(id, *port).await?).await,
             Probe::A2s { ports } => {
                 let mut failure = None;
@@ -69,6 +74,17 @@ impl Supervisor {
                 Err(failure.context("no query port")?)
             }
         }
+    }
+
+    /// For bridges on this machine: how to reach the container of a server.
+    pub fn games(&self) -> Games {
+        let me = self.clone();
+        Arc::new(move |id| {
+            let me = me.clone();
+            Box::pin(async move {
+                me.within(&id, 0).await.map(|game| game.ip()).map_err(|error| io::Error::other(format!("{error:#}")))
+            })
+        })
     }
 
     async fn within(&self, id: &str, port: u16) -> Result<SocketAddr> {

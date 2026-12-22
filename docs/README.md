@@ -15,6 +15,7 @@
 | [domains/games.md](domains/games.md) | eggs, overlays, player queries, voice servers |
 | [domains/servers.md](domains/servers.md) | servers, room on machines, limits |
 | [domains/saves.md](domains/saves.md) | several worlds of one server, imports, the map catalogue |
+| [domains/moves.md](domains/moves.md) | servers going from machine to machine, spare copies, the entrance |
 | [domains/lifecycle.md](domains/lifecycle.md) | states, sleep modes, reconciler, scheduler, triggers |
 | [domains/compute.md](domains/compute.md) | cloud adapters, machines, the agent and its runtimes |
 | [domains/storage.md](domains/storage.md) | snapshots with rustic and OpenDAL |

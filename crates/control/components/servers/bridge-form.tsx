@@ -1,9 +1,10 @@
-import { updateServerBridge, type BridgePanel, type MachineChoice, type PortLimits, type PublicAddress, type ServerView } from "@volt/api";
+import { updateServerBridge, type BridgePanel, type MachineChoice, type PortLimits, type ServerView } from "@volt/api";
 import { Waypoints } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { CopyButton } from "@/components/app/copy-button";
 import { ActionForm } from "@/components/forms/action-form";
+import { joined } from "@/components/servers/address";
 
 interface BridgeFormProps {
   server: ServerView;
@@ -11,13 +12,6 @@ interface BridgeFormProps {
   /** The owner's machines; any of them can be a bridge while it is online. */
   machines: MachineChoice[];
   ports: PortLimits;
-}
-
-/** `host:port`, with brackets around an IPv6 address. */
-export function joined(address: PublicAddress): string | null {
-  if (!address.host) return null;
-  const host = address.host.includes(":") && !address.host.startsWith("[") ? `[${address.host}]` : address.host;
-  return `${host}:${address.port}`;
 }
 
 /** The Bridge section of a server's settings: off by default; the machine, port and upstream once on. */

@@ -7,7 +7,7 @@ use voltrs::prelude::*;
 use super::hint::{count, starter};
 use crate::access::domain::Actor;
 use crate::machines::Machines;
-use crate::machines::domain::{DEFAULT_OVERHEAD_MB, MachineRuntime};
+use crate::machines::domain::DEFAULT_OVERHEAD_MB;
 use crate::room::Room;
 use crate::room::domain::{Holding, Member};
 use crate::servers::Servers;
@@ -60,8 +60,7 @@ impl MachineRoom {
         let machines = &ctx.state::<Machines>().service;
         let Some(machine) = machines.get(machine_id).await? else { return Ok(None) };
         let total_mb = machine.facts.memory_mb();
-        let hosts = machine.facts.runtime != MachineRuntime::Unknown;
-        if !hosts || total_mb == 0 || machines.live().status(machine_id).is_none() {
+        if !machine.facts.hosts() || total_mb == 0 || machines.live().status(machine_id).is_none() {
             return Ok(None);
         }
         let mut running = ctx.state::<Room>().service.running_on(machine_id, starter(actor)).await?;

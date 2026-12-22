@@ -3,6 +3,7 @@
 use voltrs::prelude::*;
 
 use crate::app::now;
+use crate::bridges::presentation::entrance::EntranceView;
 use crate::machines::application::MachineState;
 use crate::machines::domain::{BridgeTraffic, EnrolmentToken, MachineFacts, ProcessUsage};
 use crate::room::presentation::machine::MachineRoom;
@@ -29,6 +30,8 @@ pub struct MachineView {
     pub uptime_seconds: Option<i64>,
     /// How many servers this machine is the bridge of.
     pub bridge_for: u32,
+    /// What it is as an entrance; `None` for a cloud machine and for one shared with the viewer.
+    pub entrance: Option<EntranceView>,
     /// Who holds its memory; `None` while it is offline.
     pub room: Option<MachineRoom>,
     /// What its links to game machines carry, from the last heartbeat, while it serves a bridge.
@@ -63,6 +66,7 @@ impl From<MachineState> for MachineView {
             processes: last.map(|beat| beat.processes).unwrap_or_default(),
             uptime_seconds,
             bridge_for: 0,
+            entrance: None,
             room: None,
             owner: None,
             auto_placement: machine.auto_placement,

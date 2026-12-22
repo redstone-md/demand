@@ -1,4 +1,4 @@
-import type { Activity, BridgePanel, CrashPanel, OnDemandPanel, RoomPanel, ServerView } from "@volt/api";
+import type { Activity, BridgePanel, CrashPanel, MovingWorld, OnDemandPanel, RoomPanel, ServerView } from "@volt/api";
 import { Check, CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -22,9 +22,10 @@ function clock(ms: number): string {
 }
 
 /** The stages of a wake or release under way, with the time each one takes. */
-function Stages({ activity }: { activity: Activity }) {
-  const t = useTranslations("servers.onDemand.stage");
+function Stages({ activity, moving }: { activity: Activity; moving?: MovingWorld | null }) {
+  const t = useTranslations("servers.onDemand");
   const now = useNow(1_000);
+  const move = ({ machine, percent }: MovingWorld) => (percent == null ? t("movingTo", { machine }) : t("movingPercent", { machine, percent }));
   return (
     <ol className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
       {activity.stages.map((stage) => {
@@ -36,7 +37,7 @@ function Stages({ activity }: { activity: Activity }) {
             ) : (
               <CubeSpinner className="text-link" />
             )}
-            <span className="font-medium">{t(stage.stage)}</span>
+            <span className="font-medium">{!stage.endedAt && moving && stage.stage === "moving_world" ? move(moving) : t(`stage.${stage.stage}`)}</span>
             {end !== null && <span className="text-muted-foreground tabular-nums">{clock(end - stage.startedAt)}</span>}
           </li>
         );
@@ -77,7 +78,9 @@ export function OverviewNotice({ server, panel, bridge, crashes, machine, room }
   const serverText = useServerText();
   const hint = hintOf(server.name, room.hint, up);
   const join = useJoinNotice(server, bridge);
-  const urgent = useSentence(server, label, machine) ?? hint?.text ?? (panel.activity?.error ? serverText(panel.activity.error) : null);
+  // An error of an earlier try says nothing once the server runs.
+  const failure = up ? null : panel.activity?.error;
+  const urgent = useSentence(server, label, machine) ?? hint?.text ?? (failure ? serverText(failure) : null);
   const sentence = urgent ?? join?.text ?? null;
   // Until its next start, unless something newer needs saying.
   if (!running && !up && !crash && panel.reclaimedAt && label !== "failed" && !panel.activity?.error) {
@@ -96,7 +99,7 @@ export function OverviewNotice({ server, panel, bridge, crashes, machine, room }
       </Button>
     );
   }
-  const bad = !running && (label === "failed" || hint?.tone === "danger" || (!crash && Boolean(panel.activity?.error)));
+  const bad = !running && (label === "failed" || hint?.tone === "danger" || (!crash && Boolean(failure)));
   return (
     <div
       role="status"
@@ -107,7 +110,7 @@ export function OverviewNotice({ server, panel, bridge, crashes, machine, room }
       )}
     >
       {running ? (
-        <Stages activity={running} />
+        <Stages activity={running} moving={panel.moving} />
       ) : crash ? (
         <>
           <CircleAlert className={cn("size-4 shrink-0 @max-xl:hidden", crash === "failed" ? "self-start text-danger" : "text-muted-foreground")} aria-hidden="true" />

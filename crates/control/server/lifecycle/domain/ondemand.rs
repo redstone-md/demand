@@ -22,6 +22,8 @@ pub enum Stage {
     /// Choosing an own machine or creating a cloud one, and waiting for its agent.
     CreatingMachine,
     RestoringBackup,
+    /// The world goes straight from the machine the server leaves to the new one.
+    MovingWorld,
     Installing,
     Starting,
     Online,
@@ -39,6 +41,7 @@ impl Stage {
         match self {
             Self::CreatingMachine => "preparing the machine",
             Self::RestoringBackup => "restoring the backup",
+            Self::MovingWorld => "moving the world",
             Self::Installing => "installing",
             Self::Starting => "starting",
             Self::Online => "online",
