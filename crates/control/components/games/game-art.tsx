@@ -3,6 +3,8 @@ import { Axe, Crosshair, Factory, Gamepad2, Headphones, Pickaxe, Rocket, Sword, 
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { isPreset, presetBanner, presetCover, presetFor, presetIcon } from "@/components/games/presets";
+import { LiveBanner } from "@/components/world/live-banner";
+import type { WorldState } from "@/components/world/types";
 import { cn } from "@/lib/utils";
 
 // Without artwork a game is drawn from its name: an icon by genre and a hue that stays the same.
@@ -98,17 +100,23 @@ interface GamePanelProps extends GameArtSource {
   className?: string;
   /** For the picture itself, such as a zoom on hover. */
   imageClassName?: string;
+  /** Brings the picture to life in the look of a server's state. */
+  live?: WorldState;
   children?: ReactNode;
 }
 
 /** A wide banner or an upright cover: the game's artwork over a tile in its colours, with the content on top. */
-export function GameBanner({ slot = "banner", className, imageClassName, children, ...source }: GamePanelProps) {
+export function GameBanner({ slot = "banner", className, imageClassName, live, children, ...source }: GamePanelProps) {
   const Icon = gameIcon(source.name);
   const src = artUrl(source, slot);
   return (
     <div style={tint(gameHue(source.seed))} className={cn("relative isolate overflow-clip", className)}>
       <Icon aria-hidden="true" className="absolute -right-6 -bottom-10 -z-10 size-48 rotate-[-12deg] text-white/15" />
-      {src && <Picture src={src} className={cn("-z-10", imageClassName)} />}
+      {src && live ? (
+        <LiveBanner src={src} state={live} className="absolute inset-0 -z-10" imageClassName={imageClassName} />
+      ) : (
+        src && <Picture src={src} className={cn("-z-10", imageClassName)} />
+      )}
       {children}
     </div>
   );

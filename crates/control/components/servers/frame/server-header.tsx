@@ -8,6 +8,7 @@ import { ConnectBar } from "@/components/servers/overview/connect-bar";
 import { PowerButtons } from "@/components/servers/power-buttons";
 import { RunBadge } from "@/components/servers/run-badge";
 import { OwnerBadge } from "@/components/team/owner-badge";
+import { worldState } from "@/components/world/server-island";
 
 /** A server's name, state, address and power buttons over its artwork; the same on every tab. */
 export function ServerHeader({ server }: { server: ServerView }) {
@@ -16,7 +17,7 @@ export function ServerHeader({ server }: { server: ServerView }) {
   if (server.players) facts.push(t("playersNow", { online: server.players.online, max: server.players.max ?? 0 }));
   return (
     <header data-reveal className="shrink-0 overflow-hidden rounded-2xl border bg-card">
-      <GameBanner name={server.eggName} seed={server.eggId} art={server.art} className="roomy:md:pt-10" imageClassName="object-[50%_40%]">
+      <GameBanner name={server.eggName} seed={server.eggId} art={server.art} live={worldState(server)} className="roomy:md:pt-10" imageClassName="object-[50%_40%]">
         {/* The card's colour fades in from below and from the left, so the text reads on any picture. */}
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-card via-card/60 to-card/10" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-card/85 via-card/30 to-transparent" />

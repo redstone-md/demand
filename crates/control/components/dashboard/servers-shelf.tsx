@@ -9,7 +9,7 @@ import { ServerCard } from "@/components/servers/server-card";
 const SHOWN = 3;
 
 /** Running servers first, then busy and failed ones, then the rest in their given order. */
-function rank(server: ServerView): number {
+export function rank(server: ServerView): number {
   const label = runLabel(server);
   if (label === "online") return 0;
   return isTransitional(label) || label === "failed" ? 1 : 2;
