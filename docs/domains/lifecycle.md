@@ -322,13 +322,15 @@ whenever it can:
 |---|---|
 | a cloud machine | wakes it |
 | own, online, with room | starts there, without a restore |
-| own, online, but servers running there leave no room | backs the server up and moves it to an own machine with room; without one, puts empty servers to sleep |
-| own, offline, and the last backup holds everything | moves it |
-| own, offline, with changes newer than the last backup, or without backups | refuses and names the machine to connect |
+| own, online, but servers running there leave no room | [moves](moves.md) it to an own machine with room; without one, puts empty servers to sleep |
+| own, offline, and a copy or backup holds everything | goes on from it on another machine |
+| own, offline, with an older copy or backup | [asks the owner](moves.md#when-the-machine-is-gone) |
+| own, offline, without either | refuses and names the machine to connect |
 | none yet, or deleted | places it and restores the latest backup, if any |
 
 There is room when the memory limits of the servers that run there now, plus
-512 MiB for the system, leave the server's own limit free. A server alone on
+512 MiB for the system, leave the server's own limit free. Machines without Docker,
+and ARM ones for games other than Java, are skipped. A server alone on
 its machine always starts. A move goes to an own machine with room. When there
 is none, empty servers go to sleep ([servers.md](servers.md#admission-on-start)),
 and only when that does not help either a cloud machine is created. With nothing
@@ -348,6 +350,7 @@ offline machine.
 | Stage | Typical | Dominated by |
 |---|---|---|
 | Preparing the machine | 1–3 min in a cloud, none on an own machine | the cloud's VM boot and the agent download |
+| Moving the world | a second to a few minutes | the slower machine's connection; only changed files are sent |
 | Restoring the backup | seconds to many minutes | the download from the drive: about 1 min per GB at 150 Mbit/s |
 | Installing, Starting | 0.5–2 min | the game; a restored server skips its installer |
 
@@ -372,7 +375,7 @@ more than a minute is left; the client retries.
 | Cloud delete during release | retried up to 10 times while the hold drains; then the error is shown and the machine stays in Clouds |
 | No own machine fits and no cloud quote is affordable | wake refused with the reason; the bridge keeps answering "sleeping" |
 | VM never connects, restore fails | the new machine is deleted, the server stays without a machine or goes back to the own machine it was leaving, error shown |
-| The machine a server moved away from was offline | its old files stay there until the machine is cleaned by hand; they are replaced should the server come back |
+| The machine a server moved away from was offline | when it is back, its files are dropped, or set aside if they are newer than what the server went on from |
 | The agent reports nothing within 2 minutes of the start | the wake fails with "did not report the server starting" instead of waiting 20 minutes; the machine stays assigned |
 | Minecraft EULA not accepted | the wake is refused before any machine is created |
 | Control plane stops between creating a cloud machine and storing it on the server | the VM is left with no server pointing at it and is billed; it shows on the Clouds page, delete it there |
