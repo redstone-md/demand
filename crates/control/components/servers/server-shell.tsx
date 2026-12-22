@@ -36,7 +36,7 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
   useAutoRefresh(isTransitional(runLabel(server)) ? BUSY_REFRESH_SECONDS : HEARTBEAT_SECONDS);
   const overview = tab === "overview";
   const editable = server.capabilities.includes("server.settings");
-  const facts = [server.eggName, formatMemory(server.memoryMb)];
+  const facts = [server.game, formatMemory(server.memoryMb)];
   if (server.players) facts.push(t("playersNow", { online: server.players.online, max: server.players.max ?? 0 }));
   return (
     <Page fill>
@@ -67,10 +67,11 @@ export function ServerShell({ server, egg, tab, children }: ServerShellProps) {
       <div
         data-reveal
         className={cn(
-          "min-h-0 flex-1",
+          "flex-1",
+          // Below this height the page scrolls instead of squeezing the tab.
           FIXED.has(tab)
-            ? "flex flex-col"
-            : "tall:-mr-3 tall:overflow-y-auto tall:overscroll-contain tall:pr-3 tall:pb-2 tall:[scrollbar-gutter:stable]",
+            ? "flex min-h-0 flex-col tall:min-h-[25rem]"
+            : "min-h-0 tall:-mr-3 tall:overflow-y-auto tall:overscroll-contain tall:pr-3 tall:pb-2 tall:[scrollbar-gutter:stable]",
         )}
       >
         {children}

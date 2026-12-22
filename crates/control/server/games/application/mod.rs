@@ -14,10 +14,12 @@ use crate::app::now;
 use crate::art::application::ArtService;
 use crate::art::domain::{ArtScope, ArtView, Subject};
 use crate::auth::domain::User;
-use crate::games::domain::{EggOrigin, EggPage, EggRecord, EggRepository, EggSummary};
+use crate::games::domain::{EggOrigin, EggRecord, EggRepository, EggSummary, Family, GameEntry, GameList};
 
 /// The `imported_by` of built-in eggs.
 const BUILTIN_AUTHOR: &str = "demand";
+/// The shelf is filtered by genre in the browser, so one page holds a whole usual library.
+const GAMES_PER_PAGE: usize = 60;
 
 /// The catalogue of one instance. Importing an egg with a known id replaces it, unless that egg is built in or a copy.
 pub struct CatalogService {
@@ -85,14 +87,34 @@ impl CatalogService {
         self.store(&parse(&source)?, source, current.summary.origin, by).await
     }
 
-    pub async fn list(&self, query: &str, offset: u64, limit: u64) -> Result<EggPage> {
-        let mut page = self.eggs.list(query, offset, limit).await?;
-        let subjects: Vec<_> = page.eggs.iter().map(subject).collect();
+    /// Page `page` of the games `query` finds. A page past the end (a stale link, a removed egg) is the last one.
+    pub async fn games(&self, query: &str, page: u64) -> Result<GameList> {
+        let mut games = GameEntry::group(self.eggs.all().await?);
+        games.retain(|game| game.matches(query));
+        let pages = games.len().div_ceil(GAMES_PER_PAGE).max(1);
+        let page = usize::try_from(page).unwrap_or(usize::MAX).clamp(1, pages);
+        let mut games: Vec<_> = games.into_iter().skip((page - 1) * GAMES_PER_PAGE).take(GAMES_PER_PAGE).collect();
+        let subjects: Vec<_> = games.iter().map(cover).collect();
         let views = self.art.views(&subjects).await?;
-        for (egg, view) in page.eggs.iter_mut().zip(views) {
-            egg.art = view;
+        for (game, view) in games.iter_mut().zip(views) {
+            game.art = view;
         }
-        Ok(page)
+        Ok(GameList { games, page: page as u64, pages: pages as u64 })
+    }
+
+    /// The game with several programs `id`, with the art of each, or 404.
+    pub async fn family(&self, id: &str) -> Result<GameEntry> {
+        let family = Family::find(id).ok_or_else(Error::not_found)?;
+        let games = GameEntry::group(self.eggs.all().await?);
+        let mut game =
+            games.into_iter().find(|game| game.family && game.id == family.id).ok_or_else(Error::not_found)?;
+        game.art = self.art.view(cover(&game)).await?;
+        let subjects: Vec<_> = game.editions.iter().map(|edition| subject(&edition.egg)).collect();
+        let views = self.art.views(&subjects).await?;
+        for (edition, view) in game.editions.iter_mut().zip(views) {
+            edition.egg.art = view;
+        }
+        Ok(game)
     }
 
     /// The stored egg `id`, or 404.
@@ -133,6 +155,10 @@ impl CatalogService {
 
 fn subject(egg: &EggSummary) -> Subject<'_> {
     Subject { server_id: None, egg_id: &egg.id, egg_name: &egg.name }
+}
+
+fn cover(game: &GameEntry) -> Subject<'_> {
+    Subject { server_id: None, egg_id: &game.id, egg_name: &game.name }
 }
 
 fn parse(source: &str) -> Result<Egg> {

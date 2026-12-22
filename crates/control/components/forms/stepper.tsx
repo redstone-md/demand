@@ -11,7 +11,7 @@ export interface StepMark {
 }
 
 /** The steps of a form as a row of numbered marks on a line that fills up; finished ones can be reopened. */
-export function Stepper({ label, steps, current, onPick }: { label: string; steps: StepMark[]; current: number; onPick: (index: number) => void }) {
+export function Stepper({ label, steps, current, onPick }: { label: string; steps: StepMark[]; current: number; onPick?: (index: number) => void }) {
   return (
     <nav aria-label={label}>
       <ol className="flex items-center gap-2 @max-xs:gap-1 @2xl:gap-3">
@@ -50,7 +50,7 @@ export function Stepper({ label, steps, current, onPick }: { label: string; step
                 <Link href={step.href} className={frame}>
                   {mark}
                 </Link>
-              ) : done ? (
+              ) : done && onPick ? (
                 <button type="button" onClick={() => onPick(index)} className={frame}>
                   {mark}
                 </button>

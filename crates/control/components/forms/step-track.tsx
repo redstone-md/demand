@@ -41,7 +41,7 @@ export function StepTrack({ step, panels, className }: { step: number; panels: {
     { dependencies: [step], scope: frame },
   );
   return (
-    <div ref={frame} className={cn("relative overflow-hidden", className)}>
+    <div ref={frame} className={cn("relative overflow-clip", className)}>
       {panels.map(({ id, content }, index) => (
         <div
           key={id}

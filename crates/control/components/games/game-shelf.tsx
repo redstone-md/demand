@@ -1,4 +1,4 @@
-import type { EggSummary } from "@volt/api";
+import type { GameEntry } from "@volt/api";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
@@ -8,23 +8,23 @@ import { Flip, gsap, motionAllowed } from "@/lib/motion/gsap";
 import { cn } from "@/lib/utils";
 
 interface GameShelfProps {
-  eggs: EggSummary[];
-  href: (egg: EggSummary) => string;
-  detail?: (egg: EggSummary) => string;
-  badge?: (egg: EggSummary) => ReactNode;
-  corner?: (egg: EggSummary) => ReactNode;
+  games: GameEntry[];
+  href: (game: GameEntry) => string;
+  detail?: (game: GameEntry) => string | undefined;
+  badge?: (game: GameEntry) => ReactNode;
+  corner?: (game: GameEntry) => ReactNode;
   /** Beside the genre chips, such as a search field. */
   controls?: ReactNode;
 }
 
 /** The library: covers on a grid with chips by genre; boxes glide to their new places when a chip is picked. */
-export function GameShelf({ eggs, href, detail, badge, corner, controls }: GameShelfProps) {
+export function GameShelf({ games, href, detail, badge, corner, controls }: GameShelfProps) {
   const t = useTranslations("games.genres");
   const [genre, setGenre] = useState<Genre | null>(null);
   const grid = useRef<HTMLUListElement>(null);
   const before = useRef<Flip.FlipState | null>(null);
   const counts = new Map<Genre, number>();
-  for (const egg of eggs) counts.set(genreOf(egg.name), (counts.get(genreOf(egg.name)) ?? 0) + 1);
+  for (const game of games) counts.set(genreOf(game.name), (counts.get(genreOf(game.name)) ?? 0) + 1);
   // A search can leave the picked shelf empty; then every result shows.
   const shown = genre && counts.has(genre) ? genre : null;
 
@@ -70,7 +70,7 @@ export function GameShelf({ eggs, href, detail, badge, corner, controls }: GameS
       <div data-reveal className="flex flex-wrap items-center gap-3">
         {controls}
         <div role="group" aria-label={t("label")} className="flex min-w-0 flex-wrap gap-2">
-          {chip(null, t("all"), eggs.length)}
+          {chip(null, t("all"), games.length)}
           {GENRES.filter(({ id }) => counts.has(id)).map(({ id, icon: Icon }) =>
             chip(id, t(id), counts.get(id) ?? 0, <Icon aria-hidden="true" />),
           )}
@@ -81,11 +81,11 @@ export function GameShelf({ eggs, href, detail, badge, corner, controls }: GameS
         data-reveal-group
         className="grid grid-cols-2 gap-3.5 @xl:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-6"
       >
-        {eggs
-          .filter((egg) => !shown || genreOf(egg.name) === shown)
-          .map((egg) => (
-            <li key={egg.id} data-flip-id={egg.id} className="min-w-0">
-              <GameCover egg={egg} href={href(egg)} detail={detail?.(egg)} badge={badge?.(egg)} corner={corner?.(egg)} />
+        {games
+          .filter((game) => !shown || genreOf(game.name) === shown)
+          .map((game) => (
+            <li key={game.id} data-flip-id={game.id} className="min-w-0">
+              <GameCover game={game} href={href(game)} detail={detail?.(game)} badge={badge?.(game)} corner={corner?.(game)} />
             </li>
           ))}
       </ul>

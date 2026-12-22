@@ -5,6 +5,22 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- NeoForge is a built-in egg.
+
+### Changed
+
+- Minecraft is one game in the library. Paper, Purpur, Fabric, Forge, NeoForge,
+  Vanilla, Bedrock and Velocity are picked inside it, as are Terraria and tModLoader.
+  See [games.md](docs/domains/games.md#games-with-several-server-programs).
+
+### Fixed
+
+- On a phone a page could be cut off half-way and refuse to scroll. Pages there now
+  scroll as a whole.
+- Panels keep a usable height on low windows; the page scrolls instead.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

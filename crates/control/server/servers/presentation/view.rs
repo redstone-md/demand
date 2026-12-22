@@ -6,6 +6,7 @@ use voltrs::prelude::*;
 use crate::access::domain::Capability;
 use crate::app::now_ms;
 use crate::art::domain::{ArtView, Subject};
+use crate::games::domain::Edition;
 use crate::lifecycle::application::IdleService;
 use crate::lifecycle::domain::{Activity, current_count};
 use crate::machines::application::MachineService;
@@ -19,6 +20,8 @@ pub struct ServerView {
     pub name: String,
     pub egg_id: String,
     pub egg_name: String,
+    /// The game and its server program, such as "Minecraft · Paper".
+    pub game: String,
     pub art: ArtView,
     pub image: String,
     pub memory_mb: u32,
@@ -138,6 +141,7 @@ impl ServerView {
             id: server.id,
             name: server.name,
             egg_id: server.egg_id,
+            game: Edition::title(&server.egg_name),
             egg_name: server.egg_name,
             art,
             image: server.image,

@@ -15,11 +15,17 @@ export const metadata = { title: "New server" };
 /** Step one of a new server: pick its game from the library. */
 export default function NewServerPage({ data }: PageProps<"/servers/new">) {
   const t = useTranslations("servers.new");
+  const editions = useTranslations("games.editions");
   const search = <GameSearch query={data.query} path="/servers/new" label={t("search")} />;
   return (
     <Page title={t("title")} description={t("lead")}>
-      {data.eggs.length > 0 ? (
-        <GameShelf eggs={data.eggs} href={(egg) => `/servers/new/${encodeURIComponent(egg.id)}`} controls={search} />
+      {data.games.length > 0 ? (
+        <GameShelf
+          games={data.games}
+          href={(game) => (game.family ? `/servers/new/in/${game.id}` : `/servers/new/${encodeURIComponent(game.id)}`)}
+          detail={(game) => (game.family ? editions("count", { count: game.editions.length }) : undefined)}
+          controls={search}
+        />
       ) : (
         <>
           {data.query && search}

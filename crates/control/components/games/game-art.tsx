@@ -106,7 +106,7 @@ export function GameBanner({ slot = "banner", className, imageClassName, childre
   const Icon = gameIcon(source.name);
   const src = artUrl(source, slot);
   return (
-    <div style={tint(gameHue(source.seed))} className={cn("relative isolate overflow-hidden", className)}>
+    <div style={tint(gameHue(source.seed))} className={cn("relative isolate overflow-clip", className)}>
       <Icon aria-hidden="true" className="absolute -right-6 -bottom-10 -z-10 size-48 rotate-[-12deg] text-white/15" />
       {src && <Picture src={src} className={cn("-z-10", imageClassName)} />}
       {children}

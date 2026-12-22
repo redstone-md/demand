@@ -28,6 +28,43 @@ pub struct Model {
     pub updated_at: i64,
 }
 
+/// A row without the egg's source, which can be a megabyte: lists do not need it.
+#[derive(Clone, Debug, DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+pub struct Listed {
+    pub id: String,
+    pub name: String,
+    pub author: String,
+    pub description: String,
+    pub format: String,
+    pub image: Option<String>,
+    pub tags: String,
+    pub variables: i32,
+    pub update_url: Option<String>,
+    pub origin: String,
+    pub updated_at: i64,
+}
+
+impl Model {
+    /// The listed part, the source and who imported it.
+    pub fn split(self) -> (Listed, String, String) {
+        let listed = Listed {
+            id: self.id,
+            name: self.name,
+            author: self.author,
+            description: self.description,
+            format: self.format,
+            image: self.image,
+            tags: self.tags,
+            variables: self.variables,
+            update_url: self.update_url,
+            origin: self.origin,
+            updated_at: self.updated_at,
+        };
+        (listed, self.source, self.imported_by)
+    }
+}
+
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {}
 

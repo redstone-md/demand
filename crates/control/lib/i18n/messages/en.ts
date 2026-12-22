@@ -1,3 +1,4 @@
+import { editionsEn } from "./games/editions.en";
 import { adminEn } from "./admin/en";
 import { authEn } from "./auth/en";
 import { errorsEn } from "./errors/en";
@@ -148,9 +149,8 @@ export const en = {
   errors: errorsEn,
   games: {
     title: "Games",
-    genres: { label: "Genre", all: "All", minecraft: "Minecraft", survival: "Survival", shooter: "Shooters", building: "Building", voice: "Voice", other: "Other" },
+    genres: { label: "Genre", all: "All", survival: "Survival", shooter: "Shooters", building: "Building", voice: "Voice", other: "Other" },
     lead: "Pick a game to see its settings or create a server.",
-    count: "{count, plural, one {# egg} other {# eggs}}",
     search: "Search name or author",
     searchButton: "Search",
     importTitle: "Import an egg",
@@ -164,6 +164,7 @@ export const en = {
     noMatch: "No egg matches “{query}”.",
     variables: "{count, plural, one {# variable} other {# variables}}",
     remove: "Remove {name}",
+    editions: editionsEn,
     origin: { builtin: "Built in", imported: "Imported", copy: "Copy" },
     detail: {
       newServer: "New server",

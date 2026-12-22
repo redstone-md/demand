@@ -1,3 +1,4 @@
+import { editionsRu } from "./games/editions.ru";
 import { adminRu } from "./admin/ru";
 import { authRu } from "./auth/ru";
 import { errorsRu } from "./errors/ru";
@@ -150,9 +151,8 @@ export const ru: Messages = {
   errors: errorsRu,
   games: {
     title: "Игры",
-    genres: { label: "Жанр", all: "Все", minecraft: "Minecraft", survival: "Выживание", shooter: "Шутеры", building: "Стройка", voice: "Голос", other: "Другое" },
+    genres: { label: "Жанр", all: "Все", survival: "Выживание", shooter: "Шутеры", building: "Стройка", voice: "Голос", other: "Другое" },
     lead: "Выберите игру, чтобы посмотреть её настройки или создать сервер.",
-    count: "{count, plural, one {# яйцо} few {# яйца} other {# яиц}}",
     search: "Поиск по названию или автору",
     searchButton: "Найти",
     importTitle: "Импорт яйца",
@@ -166,6 +166,7 @@ export const ru: Messages = {
     noMatch: "Ни одно яйцо не подходит под «{query}».",
     variables: "{count, plural, one {# переменная} few {# переменные} other {# переменных}}",
     remove: "Удалить {name}",
+    editions: editionsRu,
     origin: { builtin: "Встроенное", imported: "Импортировано", copy: "Копия" },
     detail: {
       newServer: "Новый сервер",

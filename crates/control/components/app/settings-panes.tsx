@@ -65,7 +65,7 @@ export function SettingsPanes({ label, name, panes, bare, children }: SettingsPa
   );
 
   return (
-    <div className="grid min-h-0 flex-1 gap-3.5 @max-4xl:grid-rows-[auto_minmax(0,1fr)] @4xl:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="grid min-h-0 flex-1 gap-3.5 tall:min-h-[22rem] @max-4xl:grid-rows-[auto_minmax(0,1fr)] @4xl:grid-cols-[14rem_minmax(0,1fr)]">
       <nav ref={list} aria-label={label} className="relative flex min-w-0 gap-1 self-start overflow-x-auto rounded-2xl border bg-card p-2 [scrollbar-width:none] @4xl:flex-col">
         <span ref={marker} aria-hidden="true" className="invisible absolute top-0 left-0 rounded-lg bg-accent" />
         {panes.map(({ id, label: text, icon: Icon, danger }) => (

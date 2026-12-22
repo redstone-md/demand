@@ -19,9 +19,10 @@ interface AppShellProps {
 }
 
 /**
- * Layout of signed-in pages. The window itself never scrolls: the sidebar and the top bar stay, and the page below
- * scrolls. A page that fills the window (`Page fill`) does not scroll at all; its own panels do. On a window too
- * low for that, such as a phone on its side, every page scrolls. The sidebar is a sheet on small screens.
+ * Layout of signed-in pages. On a window with room (`tall`) the sidebar and the top bar stay and the page below
+ * scrolls; a page that fills the window (`Page fill`) does not scroll at all, its own panels do. On a phone the
+ * document itself scrolls under a sticky top bar: with a scroller of our own iOS moves the whole frame when the
+ * keyboard opens and leaves it cut off. The sidebar is a sheet there.
  */
 export function AppShell({ groups, viewer, children }: AppShellProps) {
   const t = useTranslations("nav");
@@ -31,11 +32,11 @@ export function AppShell({ groups, viewer, children }: AppShellProps) {
   usePageReveal(scroller, pathname);
   const all = viewer?.role === "admin" && !groups.includes(adminNav) ? [...groups, adminNav] : groups;
   return (
-    <SidebarProvider className="h-dvh min-h-0 overflow-hidden">
+    <SidebarProvider className="min-h-dvh tall:h-dvh tall:min-h-0 tall:overflow-clip">
       <AppSidebar groups={all} viewer={viewer} />
       {/* min-w-0: the inset is a flex item and would otherwise refuse to shrink below its widest child. */}
-      <SidebarInset className="h-full min-w-0 overflow-hidden">
-        <header className="z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
+      <SidebarInset className="min-w-0 overflow-x-clip tall:h-full tall:overflow-clip">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
           <SidebarTrigger aria-label={t("toggleSidebar")} className="-ml-1" />
           <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
           <AppBreadcrumbs groups={all} />
@@ -43,7 +44,7 @@ export function AppShell({ groups, viewer, children }: AppShellProps) {
             <LocaleSwitcher />
           </div>
         </header>
-        <div ref={scroller} data-scroller className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+        <div ref={scroller} data-scroller className="relative flex-1 tall:min-h-0 tall:overflow-x-hidden tall:overflow-y-auto tall:overscroll-contain tall:[scrollbar-gutter:stable]">
           {/* A container: the sidebar takes 256 px, so blocks inside size themselves by this width (`@4xl:`), not the viewport. */}
           <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 has-[[data-fill]]:max-w-[110rem] tall:has-[[data-fill]]:h-full tall:has-[[data-fill]]:pb-4">
             <div className="@container h-full">{children}</div>
