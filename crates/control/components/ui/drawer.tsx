@@ -15,6 +15,7 @@ export function useDrawerMode() {
 interface ModalRootProps {
   open?: boolean
   defaultOpen?: boolean
+  modal?: boolean
   onOpenChange?: (open: boolean) => void
   children?: React.ReactNode
 }
@@ -41,7 +42,7 @@ export function ModalRoot<Props extends ModalRootProps>({
   const [own, setOwn] = React.useState(props.defaultOpen ?? false)
   const [drawer, setDrawer] = React.useState(touch)
   if (!(props.open ?? own) && drawer !== touch) setDrawer(touch)
-  const { open, defaultOpen, children } = props
+  const { open, defaultOpen, modal, children } = props
   const onOpenChange = (next: boolean) => {
     setOwn(next)
     props.onOpenChange?.(next)
@@ -52,6 +53,7 @@ export function ModalRoot<Props extends ModalRootProps>({
         <DrawerPrimitive.Root
           open={open}
           defaultOpen={defaultOpen}
+          modal={modal}
           onOpenChange={onOpenChange}
           onRelease={settle}
         >
