@@ -2,7 +2,7 @@
 # Installs demand-agent as a systemd service and enrols this machine with a Demand control plane.
 #
 #   curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/agent.sh \
-#     | sh -s -- --join https://demand.example:8443 dmd1_...
+#     | sudo sh -s -- --join https://demand.example:8443 dmd1_...
 #
 # The two values after --join are the ones Machines -> Add machine shows. Running it again upgrades the
 # binary and rewrites the unit; an enrolled machine keeps its enrolment.
@@ -137,6 +137,12 @@ ensure_docker() {
         fi
         docker info >/dev/null 2>&1 || die "Docker is installed but not running; start it and run this again"
         return 0
+    fi
+    if [ "$install_docker" = 0 ] && [ -t 1 ] && (: </dev/tty) 2>/dev/null; then
+        # The script itself comes through a pipe, so the answer is read from the terminal.
+        printf 'demand-agent: Docker is needed and missing. Install it now with get.docker.com? [Y/n] ' >/dev/tty
+        IFS= read -r answer </dev/tty || answer=n
+        case "$answer" in '' | y* | Y* | д* | Д*) install_docker=1 ;; esac
     fi
     if [ "$install_docker" = 0 ]; then
         say "Docker is required to run game servers. Install it with:" >&2

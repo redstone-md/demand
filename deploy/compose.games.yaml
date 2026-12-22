@@ -1,0 +1,10 @@
+# The agent of the panel's own machine, as panel.sh sets it up: it shares the host's network and names, so
+# the panel sees the machine as it is and players get its real address.
+services:
+  agent:
+    hostname: !reset null
+    network_mode: host
+    # The memory and processor time of games are read from the host's process list.
+    pid: host
+    volumes:
+      - /etc/os-release:/etc/os-release:ro
