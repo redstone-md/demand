@@ -4,21 +4,12 @@ import Link from "volt-rs/link";
 
 import ShinyText from "@/components/ShinyText";
 import { Button } from "@/components/ui/button";
-import type { WorldIsland } from "@/components/world/types";
-import { World } from "@/components/world/world";
+import { GameWall } from "@/components/scene/game-wall";
 import { deploymentDocsUrl } from "@/lib/site";
-
-/** Servers of different games and states, one of them just waking up. */
-const ISLANDS: WorldIsland[] = [
-  { id: "forest", preset: "forest", seed: "forest", state: "online" },
-  { id: "cherry", preset: "cherry", seed: "cherry", state: "busy" },
-  { id: "nether", preset: "nether", seed: "nether", state: "online" },
-  { id: "snow", preset: "snow", seed: "snow", state: "asleep" },
-];
 
 /**
  * Structure from the upstash.com hero (21st Sites): a centered oversized gradient headline, a lead,
- * a solid primary action and a gradient-bordered secondary one, with the servers floating below. Colours come from theme tokens.
+ * a solid primary action and a gradient-bordered secondary one, with a turning wall of games below. Colours come from theme tokens.
  */
 export function Hero() {
   const t = useTranslations("landing");
@@ -51,7 +42,7 @@ export function Hero() {
           </span>
         </div>
       </div>
-      <World islands={ISLANDS} className="mx-auto mt-4 h-96 max-w-7xl sm:-mt-14 sm:h-[28rem]" />
+      <GameWall className="mt-6 h-80 sm:h-[26rem]" />
     </section>
   );
 }

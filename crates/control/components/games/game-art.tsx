@@ -3,8 +3,8 @@ import { Axe, Crosshair, Factory, Gamepad2, Headphones, Pickaxe, Rocket, Sword, 
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { isPreset, presetBanner, presetCover, presetFor, presetIcon } from "@/components/games/presets";
-import { LiveBanner } from "@/components/world/live-banner";
-import type { WorldState } from "@/components/world/types";
+import { LiveBanner } from "@/components/scene/live-banner";
+import type { SceneState } from "@/components/scene/types";
 import { cn } from "@/lib/utils";
 
 // Without artwork a game is drawn from its name: an icon by genre and a hue that stays the same.
@@ -101,7 +101,7 @@ interface GamePanelProps extends GameArtSource {
   /** For the picture itself, such as a zoom on hover. */
   imageClassName?: string;
   /** Brings the picture to life in the look of a server's state. */
-  live?: WorldState;
+  live?: SceneState;
   children?: ReactNode;
 }
 

@@ -121,16 +121,16 @@ with the safe areas of the screen.
   shape is known.
 - `NavBeam` runs under the top bar when the next page takes longer than 140 ms.
 
-## Worlds and live banners
+## Game wall and live banners
 
-`components/world` draws two things with WebGL:
+`components/scene` draws two things with WebGL and no 3D library:
 
-- `World`: floating voxel islands (`three`, loaded only when a world comes near
-  the window), on the landing page, the sign-in pages and the 404. An island has
-  one of four looks: daylight and smoke, night, blocks flying together, embers.
-  Pages that list servers do not use it.
-- `LiveBanner`: the picture in a server's header under a fragment shader of its
-  own, without `three`, with the same four looks (`worldState()`).
+- `GameWall`: a curved wall of game covers that turns around the viewer, on the
+  landing and sign-in pages. A game sleeps at the sides and wakes up in the
+  middle; a mouse or a finger can turn it. The covers come from `/art/steam`; an
+  instance without them shows the scenes that ship with Demand.
+- `LiveBanner`: the picture in a server's header under a shader that follows its
+  state (`sceneState()`): night, energy, daylight or embers.
 
 Both are decoration: hidden from assistive technology, paused off screen and in
 hidden windows, still under reduced motion, and absent without WebGL.

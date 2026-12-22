@@ -20,6 +20,9 @@ const EDGE = 24;
 /** Pixels per millisecond that make a flick. */
 const FLICK = 0.45;
 
+/** A finger that rests this long before it leaves makes no flick, however fast it came. */
+const REST_MS = 90;
+
 /** One gesture has one owner: the innermost element that can use it. */
 let owner: object | null = null;
 
@@ -56,7 +59,7 @@ export function useDrag(ref: RefObject<HTMLElement | null>, handlers: DragHandle
     const onStart = (event: TouchEvent) => {
       const { axis } = latest.current;
       const touch = event.touches[0];
-      if (owner === me) return finish();
+      if (owner === me) return cancel();
       if (event.touches.length > 1 || taken(event.target, root, axis)) return release();
       if (axis === "x" && (touch.clientX < EDGE || touch.clientX > window.innerWidth - EDGE)) return;
       start = { x: touch.clientX, y: touch.clientY };
@@ -78,26 +81,31 @@ export function useDrag(ref: RefObject<HTMLElement | null>, handlers: DragHandle
       trail = [...trail.slice(-4), { at: along(touch), time: event.timeStamp }];
       latest.current.onMove(along(touch) - origin);
     };
-    const finish = () => {
+    const cancel = () => {
+      const mine = owner === me;
+      release();
+      if (mine) latest.current.onEnd(0, 0);
+    };
+    const finish = (event: TouchEvent) => {
       const [first, last] = [trail[0], trail.at(-1)];
-      const speed = first && last && last.time > first.time ? (last.at - first.at) / (last.time - first.time) : 0;
+      const rested = !last || event.timeStamp - last.time > REST_MS;
+      const speed = !rested && first && last.time > first.time ? (last.at - first.at) / (last.time - first.time) : 0;
       const delta = last ? last.at - origin : 0;
       release();
       latest.current.onEnd(delta, Math.abs(speed) < FLICK ? 0 : speed > 0 ? 1 : -1);
     };
-    const onEnd = () => (owner === me ? finish() : release());
+    const onEnd = (event: TouchEvent) => (owner === me ? finish(event) : release());
 
     root.addEventListener("touchstart", onStart, { passive: true });
     root.addEventListener("touchmove", onMove, { passive: false });
     root.addEventListener("touchend", onEnd);
-    root.addEventListener("touchcancel", onEnd);
+    root.addEventListener("touchcancel", cancel);
     return () => {
-      if (owner === me) latest.current.onEnd(0, 0);
-      release();
+      cancel();
       root.removeEventListener("touchstart", onStart);
       root.removeEventListener("touchmove", onMove);
       root.removeEventListener("touchend", onEnd);
-      root.removeEventListener("touchcancel", onEnd);
+      root.removeEventListener("touchcancel", cancel);
     };
   }, [ref, enabled]);
 }

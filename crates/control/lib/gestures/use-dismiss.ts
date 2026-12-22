@@ -19,7 +19,11 @@ export function useDismiss(axis: "x" | "y", way: Way, close: () => void) {
     {
       axis,
       can: (direction) => direction === way && (axis === "x" || window.matchMedia(PHONE).matches),
-      onMove: (delta) => gsap.set(sheet.current, away(delta * way > 0 ? delta : delta * 0.15)),
+      // A sheet caught on its way back, or out, is the finger's again.
+      onMove: (delta) => {
+        gsap.killTweensOf(sheet.current);
+        gsap.set(sheet.current, away(delta * way > 0 ? delta : delta * 0.15));
+      },
       onEnd: (delta, flick) => {
         const size = axis === "x" ? sheet.current?.offsetWidth : sheet.current?.offsetHeight;
         if (delta * way > 0 && size && (flick === 0 ? Math.abs(delta) > size * 0.35 : flick === way)) {

@@ -20,7 +20,9 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, { has, onSwipe }: S
     can: (way) => has(way === 1 ? -1 : 1),
     onMove: (delta) => {
       const node = ref.current;
-      if (node) gsap.set(node, { x: delta * 0.85, autoAlpha: 1 - Math.min(0.5, Math.abs(delta) / node.clientWidth) });
+      if (!node) return;
+      gsap.killTweensOf(node);
+      gsap.set(node, { x: delta * 0.85, autoAlpha: 1 - Math.min(0.5, Math.abs(delta) / node.clientWidth) });
     },
     onEnd: (delta, flick) => {
       const node = ref.current;

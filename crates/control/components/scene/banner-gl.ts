@@ -1,13 +1,14 @@
 import { gsap } from "@/lib/motion/gsap";
 
 import { bannerFragment, bannerVertex } from "./banner-shader";
-import type { WorldState } from "./types";
+import { link } from "./program";
+import type { SceneState } from "./types";
 
 const MAX_RATIO = 1.5;
 
 type Look = Record<"uNight" | "uBusy" | "uFailed" | "uLive", number>;
 
-const LOOKS: Record<WorldState, Look> = {
+const LOOKS: Record<SceneState, Look> = {
   online: { uNight: 0, uBusy: 0, uFailed: 0, uLive: 1 },
   asleep: { uNight: 1, uBusy: 0, uFailed: 0, uLive: 0 },
   busy: { uNight: 0.35, uBusy: 1, uFailed: 0, uLive: 0 },
@@ -24,7 +25,7 @@ export class BannerGl {
   private readonly cleanups: (() => void)[] = [];
   private program: WebGLProgram | null = null;
   private sweep: gsap.core.Tween | null = null;
-  private state: WorldState | null = null;
+  private state: SceneState | null = null;
   private request = 0;
   private last = 0;
   private time = 20;
@@ -45,7 +46,7 @@ export class BannerGl {
     this.listen();
   }
 
-  show(state: WorldState) {
+  show(state: SceneState) {
     if (state === this.state) return;
     const first = this.state === null;
     const arrived = this.state === "busy" && state === "online";
@@ -73,18 +74,7 @@ export class BannerGl {
   /** Compiles and uploads; runs again after the browser takes the context away and gives it back. */
   private prepare() {
     const { gl } = this;
-    const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, bannerVertex], [gl.FRAGMENT_SHADER, bannerFragment]] as const) {
-      const shader = gl.createShader(type);
-      if (!shader) throw new Error("no shader");
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-      gl.deleteShader(shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "shader");
-    gl.useProgram(program);
+    const program = link(gl, bannerVertex, bannerFragment);
     this.program = program;
     this.uniforms.clear();
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
