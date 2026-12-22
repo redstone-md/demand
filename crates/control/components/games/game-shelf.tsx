@@ -40,7 +40,7 @@ export function GameShelf({ games, href, detail, badge, corner, controls }: Game
       targets: grid.current.querySelectorAll("[data-flip-id]"),
       duration: 0.5,
       ease: "power3.inOut",
-      stagger: 0.012,
+      stagger: { amount: 0.25 },
       absoluteOnLeave: true,
       onEnter: (items) => gsap.fromTo(items, { autoAlpha: 0, scale: 0.9 }, { autoAlpha: 1, scale: 1, duration: 0.35, clearProps: "opacity,visibility,transform" }),
     });
@@ -67,9 +67,9 @@ export function GameShelf({ games, href, detail, badge, corner, controls }: Game
   );
   return (
     <div className="grid gap-5">
-      <div data-reveal className="flex flex-wrap items-center gap-3">
+      <div data-reveal className="grid min-w-0 gap-3 md:flex md:flex-wrap md:items-center">
         {controls}
-        <div role="group" aria-label={t("label")} className="flex min-w-0 flex-wrap gap-2">
+        <div role="group" aria-label={t("label")} className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:p-0">
           {chip(null, t("all"), games.length)}
           {GENRES.filter(({ id }) => counts.has(id)).map(({ id, icon: Icon }) =>
             chip(id, t(id), counts.get(id) ?? 0, <Icon aria-hidden="true" />),

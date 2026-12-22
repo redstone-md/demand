@@ -153,7 +153,7 @@ export const en = {
   errors: errorsEn,
   games: {
     title: "Games",
-    genres: { label: "Genre", all: "All", survival: "Survival", shooter: "Shooters", building: "Building", voice: "Voice", other: "Other" },
+    genres: { label: "Genre", all: "All", survival: "Survival", shooter: "Shooters", building: "Building", adventure: "Adventure", driving: "Racing and sport", voice: "Voice", other: "Other" },
     lead: "Pick a game to see its settings or create a server.",
     search: "Search name or author",
     searchButton: "Search",

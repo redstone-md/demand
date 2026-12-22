@@ -25,6 +25,9 @@ pub(crate) struct RawEgg {
     pub features: Value,
     #[serde(default)]
     pub docker_images: Value,
+    /// PTDL_v1 only: a list, or a single one under `image`.
+    #[serde(default, alias = "image")]
+    pub images: Value,
     #[serde(default)]
     pub file_denylist: Value,
     #[serde(default)]

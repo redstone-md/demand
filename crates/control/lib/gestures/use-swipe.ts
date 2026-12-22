@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 
 import { useDrag, type Way } from "@/lib/gestures/use-drag";
-import { gsap } from "@/lib/motion/gsap";
+import { gsap, motionAllowed } from "@/lib/motion/gsap";
 
 interface SwipeOptions {
   /** Whether there is something on that side: `1` is the next one. */
@@ -35,7 +35,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, { has, onSwipe }: S
         gsap.set(node, { clearProps: "transform,opacity,visibility" });
         onSwipe(step);
       } else {
-        gsap.to(node, { x: 0, autoAlpha: 1, duration: 0.4, ease: "back.out(1.4)", clearProps: "transform,opacity,visibility" });
+        gsap.to(node, { x: 0, autoAlpha: 1, duration: motionAllowed() ? 0.4 : 0, ease: "back.out(1.4)", clearProps: "transform,opacity,visibility" });
       }
     },
   });

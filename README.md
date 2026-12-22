@@ -26,7 +26,7 @@ or use the hosted version.
 
 ## Features
 
-- **Any game from an egg:** Minecraft vanilla and modded, SteamCMD games, TeamSpeak and Mumble, from Pterodactyl and Pelican eggs without changes.
+- **Any game from an egg:** 175 are built in (Minecraft vanilla and modded, SteamCMD games, TeamSpeak, Mumble), and any other Pterodactyl or Pelican egg can be imported.
 - **Pay only for play time:** the server sleeps after the last player leaves, or backs up to your drive and deletes its cloud VM; the next player who connects creates a VM, restores the backup and plays.
 - **Wake on join:** Minecraft players see "Sleeping — join to start" and the server starts when they connect.
 - **Bridges:** an always-on machine such as an Oracle Always Free VM gives a server a stable public address, relays to a home machine over a few multiplexed mTLS links with PROXY protocol v2, and wakes the server when a player connects.

@@ -21,6 +21,7 @@ category repositories. Demand keeps the MIT notices of everything it bundles.
 
 | `meta.version` | Format |
 |---|---|
+| `PTDL_v1` | Pterodactyl JSON of old panels: images are a plain list |
 | `PTDL_v2` | Pterodactyl JSON, most eggs today |
 | `PLCN_v1`, `PLCN_v2`, `PLCN_v3` | Pelican YAML or JSON |
 
@@ -56,13 +57,13 @@ author. Every signed-in user sees it; only admins import and remove eggs.
 
 An egg is a server program, not a game: Paper, Forge and Velocity are all
 Minecraft. The library shows such a game once, and its page (`/games/in/[game]`)
-lists the programs by what they add: nothing, plugins, mods, or something special
+lists the programs by what they add: nothing, plugins, mods, a ready modpack, or something special
 such as Bedrock and proxies. A new server asks for the program right after the
 game (`/servers/new/in/[game]`).
 
 Eggs have no field for this, so `server/games/domain/family.rs` reads the game and
-the program from the egg's name. Minecraft and Terraria are such families today;
-an imported egg joins its family by itself, and an egg nobody knows stays a game of
+the program from the egg's name. Minecraft, Terraria, Valheim, V Rising, Stationeers,
+Space Engineers and Assetto Corsa are such families; an imported egg joins its family by itself, and an egg nobody knows stays a game of
 its own. A server shows both, as in "Minecraft · Paper". Egg ids and existing
 servers do not change.
 
@@ -86,11 +87,10 @@ defaults show only to admins.
 
 ### Built-in eggs
 
-Demand ships 25 eggs in `crates/control/eggs/` (Minecraft Vanilla, Paper,
-Purpur, Fabric, Forge, NeoForge, Bedrock and Velocity, Valheim, Rust, Palworld, Counter-
-Strike 2, TeamSpeak 3, Mumble and others), copied unchanged from
+Demand ships 175 eggs in `crates/control/eggs/`: 28 for Minecraft (servers,
+loaders, modpacks, proxies), 144 for other games and 3 voice servers, copied from
 `pterodactyl/panel` and `pelican-eggs/*`; `eggs/NOTICE.md` lists each file's
-source commit and the MIT notice. They are compiled into the binary and
+source commit, the MIT notice and the two eggs whose installers needed a fix. They are compiled into the binary and
 upserted on every start, so an update arrives with a Demand release.
 
 | Origin | Set by | Edit | Remove |
@@ -98,6 +98,12 @@ upserted on every start, so an update arrives with a Demand release.
 | `builtin` | start-up seed | no | no |
 | `imported` | URL or file import | yes | yes |
 | `copy` | **Duplicate** on an egg's page | yes | yes |
+
+An egg joins the catalogue when its runtime and installer images exist and its
+download sources answer. Eggs that fail this are left out and can still be imported:
+Folia, Waterfall, Mohist, Bannerlord, Portal Knights, Sponge, Nukkit and PocketMine among them, whose
+download addresses had moved or did not answer in December 2026. Not every
+game was started before it was added; one whose install fails shows the installer's log.
 
 An admin changes a built-in egg by duplicating it: the copy gets a new UUID,
 the name `<name> (copy)` and no `meta.update_url`, so imports and updates of
@@ -117,7 +123,8 @@ over the game's artwork from Steam.
 `crates/control/eggs/art.json` lists the known games: the Steam app id of the
 game (not of its dedicated server), the names its eggs go by and its files on
 Steam's CDN. An egg is matched by name; a name in the table that starts with
-`=` has to match whole, since "Rust" is also a language. Minecraft, Mumble,
+`=` has to match whole, since "Rust" is also a language. `"rename": true` shows the game's title in place of an egg name such
+as "nmrih". Minecraft, Mumble,
 TeamSpeak and unknown eggs have no artwork, and the UI draws theirs.
 
 `GET /art/steam/<app>/<banner|cover|icon>` answers only for apps in the table,
@@ -244,12 +251,13 @@ the start command runs:
 
 | Program in the start command | Query port, tried in order |
 |---|---|
-| `srcds_run`, Counter-Strike 2, Project Zomboid | the server's port |
+| `srcds_run`, `hlds_run`, Sven Co-op, Counter-Strike 2, Project Zomboid | the server's port |
 | Unturned | the server's port, then the next one |
 | 7 Days to Die | the next port, then the server's |
+| Arma 3 | the next port |
 | Valheim | the next port; none while `ENABLE_CROSSPLAY` is on, since the game then answers no queries |
-| Rust, ARK: Survival Evolved, Enshrouded | the egg variable `QUERY_PORT` |
-| V Rising | the egg variable `VR_QUERY_PORT` |
+| Rust, ARK: Survival Evolved, Enshrouded, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad | the egg variable `QUERY_PORT` |
+| V Rising | the egg variable `VR_QUERY_PORT`, or `QUERY_PORT` with BepInEx |
 
 Every other game has no query, Palworld, Satisfactory, ARK: Survival Ascended,
 Factorio, Terraria, Velocity, TeamSpeak and Mumble among them: its count stays

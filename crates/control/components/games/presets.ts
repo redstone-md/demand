@@ -12,16 +12,16 @@ export const presetIcon = (id: Preset) => `/presets/${id}-icon.webp`;
 // Minecraft has no store page to take art from, so each server software gets a scene of its own.
 const BY_NAME: [RegExp, Preset][] = [
   [/neoforge/i, "mesa"],
-  [/forge/i, "dusk"],
+  [/forge|ketting|tekkit|b-team|blightfall/i, "dusk"],
   [/fabric|quilt/i, "desert"],
   [/purpur/i, "end"],
   [/paper|spigot|bukkit|folia/i, "snow"],
-  [/velocity|bungee|waterfall/i, "nether"],
+  [/velocity|bungee|waterfall|viaproxy|limbo/i, "nether"],
   [/bedrock|nukkit|pocketmine/i, "cherry"],
   [/ocean/i, "ocean"],
-  [/minecraft|vanilla|sponge|curse|modrinth|ftb|technic/i, "forest"],
+  [/minecraft|vanilla|sponge|curse|modrinth|ftb|technic|cuberite|^the 1\.\d+\.\d+ pack/i, "forest"],
 ];
 
 /** The scene of a Minecraft server software by its egg's name; `null` for other games. */
 export const presetFor = (name: string): Preset | null =>
-  /terraria|unturned|mumble|teamspeak/i.test(name) ? null : (BY_NAME.find(([pattern]) => pattern.test(name))?.[1] ?? null);
+  /terraria|unturned|mumble|teamspeak|openra|foundry/i.test(name) ? null : (BY_NAME.find(([pattern]) => pattern.test(name))?.[1] ?? null);

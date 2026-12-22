@@ -7,6 +7,8 @@ use uuid::Uuid;
 /// Egg file formats, from `meta.version`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Format {
+    /// Pterodactyl before 1.0, JSON; the runtime images are a plain list.
+    PtdlV1,
     /// Pterodactyl, JSON.
     PtdlV2,
     /// Pelican, JSON.
@@ -20,6 +22,7 @@ pub enum Format {
 impl Format {
     pub(crate) fn from_version(version: &str) -> Option<Self> {
         match version {
+            "PTDL_v1" => Some(Self::PtdlV1),
             "PTDL_v2" => Some(Self::PtdlV2),
             "PLCN_v1" => Some(Self::PlcnV1),
             "PLCN_v2" => Some(Self::PlcnV2),

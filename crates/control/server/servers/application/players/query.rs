@@ -63,6 +63,8 @@ enum Port {
 /// Steam games by a part of their start command, with the ports to try in order.
 const STEAM_GAMES: &[(&str, &[Port])] = &[
     ("srcds_run", &[Port::Game]),
+    ("hlds_run", &[Port::Game]),
+    ("svends_run", &[Port::Game]),
     ("linuxsteamrt64/cs2", &[Port::Game]),
     ("ProjectZomboid64", &[Port::Game]),
     ("Unturned_Headless", &[Port::Game, Port::Next]),
@@ -71,7 +73,13 @@ const STEAM_GAMES: &[(&str, &[Port])] = &[
     ("RustDedicated", &[Port::Variable("QUERY_PORT")]),
     ("ShooterGameServer", &[Port::Variable("QUERY_PORT")]),
     ("enshrouded_server", &[Port::Variable("QUERY_PORT")]),
-    ("VRisingServer", &[Port::Variable("VR_QUERY_PORT")]),
+    // The plain egg and the BepInEx one name the variable differently.
+    ("VRisingServer", &[Port::Variable("VR_QUERY_PORT"), Port::Variable("QUERY_PORT")]),
+    ("serverDZ.cfg", &[Port::Variable("QUERY_PORT")]),
+    ("InsurgencyServer", &[Port::Variable("QUERY_PORT")]),
+    ("KFGameSteamServer", &[Port::Variable("QUERY_PORT")]),
+    ("SquadGameServer", &[Port::Variable("QUERY_PORT")]),
+    ("startup_params_server.txt", &[Port::Next]),
 ];
 
 const BEDROCK: &str = "bedrock_server";

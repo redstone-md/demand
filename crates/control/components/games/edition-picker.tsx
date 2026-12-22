@@ -1,5 +1,5 @@
 import type { EditionView, GameEntry } from "@volt/api";
-import { ArrowRight, Box, Hammer, Plug, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowRight, Box, Hammer, Package, Plug, Sparkles, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
@@ -17,6 +17,7 @@ const KINDS: { id: Kind; icon: LucideIcon }[] = [
   { id: "plugins", icon: Plug },
   { id: "mods", icon: Hammer },
   { id: "other", icon: Sparkles },
+  { id: "packs", icon: Package },
 ];
 
 const known = (software?: string | null): software is Software => !!software && software in editionsEn.software;
@@ -30,24 +31,25 @@ interface EditionPickerProps {
   corner?: (edition: EditionView) => ReactNode;
 }
 
-/** The server programs of one game in columns by what they add: nothing, plugins, mods. */
+/** The server programs of one game in columns by what they add: nothing, plugins, mods; modpacks lie across below. */
 export function EditionPicker({ game, href, badge, corner }: EditionPickerProps) {
   const t = useTranslations("games.editions");
-  const columns = KINDS.map((kind) => ({ ...kind, editions: game.editions.filter((edition) => edition.kind === kind.id) })).filter(
+  const shelves = KINDS.map((kind) => ({ ...kind, editions: game.editions.filter((edition) => edition.kind === kind.id) })).filter(
     ({ editions }) => editions.length > 0,
   );
+  const columns = shelves.filter(({ id }) => id !== "packs").length;
   return (
-    <div className={cn("grid gap-x-5 gap-y-7 @2xl:grid-cols-2", columns.length > 2 && "@5xl:grid-cols-4", columns.length === 3 && "@5xl:grid-cols-3")}>
-      {columns.map(({ id, icon: Icon, editions }) => (
-        <section key={id} data-reveal className="flex min-w-0 flex-col gap-3.5">
-          <header className="grid content-start gap-1 @5xl:min-h-21">
+    <div className={cn("grid gap-x-5 gap-y-7 @2xl:grid-cols-2", columns > 2 && "@5xl:grid-cols-4", columns === 3 && "@5xl:grid-cols-3")}>
+      {shelves.map(({ id, icon: Icon, editions }) => (
+        <section key={id} data-reveal className={cn("flex min-w-0 flex-col gap-3.5", id === "packs" && "col-span-full")}>
+          <header className={cn("grid content-start gap-1", id !== "packs" && columns > 2 && "@5xl:min-h-21")}>
             <h3 className="flex items-center gap-2 text-base font-semibold">
               <Icon className="size-4 text-link" aria-hidden="true" />
               {t(`kinds.${id}.title`)}
             </h3>
             <p className="text-sm leading-snug text-muted-foreground">{t(`kinds.${id}.text`)}</p>
           </header>
-          <ul className="grid gap-2.5">
+          <ul className={cn("grid gap-2.5", id === "packs" && "gap-x-5 @2xl:grid-cols-2 @5xl:grid-cols-4")}>
             {editions.map((edition) => (
               <li key={edition.egg.id} className="min-w-0">
                 <Tilt className="rounded-2xl">

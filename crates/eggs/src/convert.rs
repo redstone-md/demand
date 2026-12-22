@@ -32,7 +32,7 @@ impl TryFrom<RawEgg> for Egg {
             description: text(&raw.description),
             tags: strings(&raw.tags),
             features: strings(&raw.features),
-            images: images(&raw.docker_images),
+            images: images(if raw.docker_images.is_null() { &raw.images } else { &raw.docker_images }),
             startup,
             variables: raw.variables.iter().map(variable).collect(),
             files: files(&embedded(&raw.config.files, "config.files")?)?,

@@ -7,6 +7,16 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The catalogue grew from 25 to 175 built-in eggs: ARK, DayZ, Arma, Squad, Left 4
+  Dead 2, Team Fortress 2, FiveM, Assetto Corsa, Euro Truck Simulator 2, Core Keeper,
+  Vintage Story, OpenTTD and many more, with covers, icons and two new shelves
+  (Adventure, Racing and sport). Minecraft gained Quilt, Spigot, crossplay, Tekkit
+  and other Technic packs, CurseForge, Modrinth and FTB installers. Valheim, V
+  Rising, Stationeers, Space Engineers and Assetto Corsa show their variants under
+  one game. See [games.md](docs/domains/games.md#built-in-eggs).
+- Eggs of old Pterodactyl panels (`PTDL_v1`) can be imported.
+- DayZ, Squad, Arma 3, Killing Floor 2, Insurgency: Sandstorm and GoldSrc games
+  report their players, so they can sleep when empty.
 - Games get every port they need, not only the first: Steam's query port, Rust+,
   Satisfactory's reliable port and others are published and checked for conflicts.
   A new server gets free ones by itself; administration ports such as RCON stay

@@ -48,9 +48,20 @@ fn eggs_without_uuid_get_a_stable_one_from_their_source() {
 }
 
 #[test]
+fn the_first_pterodactyl_format_lists_its_images() {
+    for images in [r#""images":["a:1","b:2"]"#, r#""image":"a:1""#] {
+        let source = format!(
+            r#"{{"meta":{{"version":"PTDL_v1"}},"name":"Old","startup":"run","config":{{"stop":"quit"}},{images}}}"#
+        );
+        let egg = Egg::parse(&source).expect("parses");
+        assert_eq!(egg.images[0].reference, "a:1");
+    }
+}
+
+#[test]
 fn unknown_formats_are_refused() {
-    let error = Egg::parse(r#"{"meta":{"version":"PTDL_v1"},"name":"Old"}"#).unwrap_err();
-    assert_eq!(error.to_string(), r#"unsupported egg format "PTDL_v1""#);
+    let error = Egg::parse(r#"{"meta":{"version":"PTDL_v9"},"name":"Old"}"#).unwrap_err();
+    assert_eq!(error.to_string(), r#"unsupported egg format "PTDL_v9""#);
 }
 
 #[test]

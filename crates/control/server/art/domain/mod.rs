@@ -10,7 +10,7 @@ use async_trait::async_trait;
 use bytes::Bytes;
 use voltrs::prelude::*;
 
-pub use games::{Asset, Game, SteamAsset, game, game_named, games};
+pub use games::{Asset, Game, SteamAsset, better_name, game, game_named, games};
 pub use view::{ArtView, Subject};
 
 /// The pictures an owner can change. The cover always comes from the game.
