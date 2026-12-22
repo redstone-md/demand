@@ -7,6 +7,7 @@ mod deletion;
 mod files;
 mod forms;
 pub(crate) mod list;
+pub(crate) mod new_server;
 pub(crate) mod pages;
 mod players;
 mod power;
