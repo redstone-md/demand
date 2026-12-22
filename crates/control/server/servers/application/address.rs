@@ -1,7 +1,6 @@
 //! A server's public address: its bridge's when it has one, else its machine's. Other modules, such as DNS
 //! records that follow a server, read it here instead of asking machines and bridges themselves.
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use voltrs::Result;
@@ -29,21 +28,11 @@ impl ServerService {
         Ok(Some(PublicAddress { host, port: server.port, bridged: false }))
     }
 
-    /// The server that publishes `port` on `machine_id`, if any.
-    pub async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>> {
-        self.servers.port_user(machine_id, port).await
-    }
-
-    /// The ports of the servers placed on `machine_id`.
-    pub async fn ports_on(&self, machine_id: &str) -> Result<HashSet<u16>> {
-        Ok(self.servers.on_machine(machine_id).await?.into_iter().map(|server| server.port).collect())
-    }
-
-    /// The server whose bridge uses `port` on `machine_id`.
-    pub(super) async fn bridge_port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>> {
+    /// The ports bridges use on `machine_id`.
+    pub(super) async fn bridge_ports(&self, machine_id: &str) -> Result<Vec<u16>> {
         match self.bridges.get() {
-            Some(bridges) => bridges.bridge_port_user(machine_id, port).await,
-            None => Ok(None),
+            Some(bridges) => bridges.bridge_ports(machine_id).await,
+            None => Ok(Vec::new()),
         }
     }
 }

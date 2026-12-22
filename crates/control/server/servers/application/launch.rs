@@ -68,6 +68,7 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
             .collect(),
         players: players.into(),
         query_ports,
+        extra_ports: server.extra_ports().into_iter().map(u32::from).collect(),
     }
 }
 

@@ -2,9 +2,11 @@
 
 mod address;
 mod idle;
+mod ports;
 
 pub use address::{BridgeDirectory, PublicAddress};
 pub use idle::IdlePolicy;
+pub use ports::{MIN_PORT, PortSource, free_port, suggest as suggest_ports};
 
 use async_trait::async_trait;
 use voltrs::prelude::*;
@@ -110,8 +112,6 @@ pub trait ServerRepository: Send + Sync {
     /// Servers matching any of `filters`; no filters match nothing.
     async fn list(&self, filters: &[ServerFilter], offset: u64, limit: u64) -> Result<ServerPage>;
     async fn delete(&self, id: &str) -> Result<()>;
-    /// The server that has `port` on `machine_id`, if any.
-    async fn port_user(&self, machine_id: &str, port: u16) -> Result<Option<String>>;
     /// How many servers are placed on the machine.
     async fn count_on(&self, machine_id: &str) -> Result<u64>;
     /// The servers placed on the machine.

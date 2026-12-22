@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use bollard::Docker;
 use bollard::container::LogOutput;
 use bollard::errors::Error as DockerError;
-use bollard::models::{ContainerCreateBody, ContainerSummaryStateEnum, HostConfig, PortBinding};
+use bollard::models::{ContainerCreateBody, ContainerSummaryStateEnum, HostConfig};
 use bollard::query_parameters::{
     AttachContainerOptionsBuilder, CreateContainerOptionsBuilder, CreateImageOptionsBuilder, InspectContainerOptions,
     KillContainerOptionsBuilder, ListContainersOptionsBuilder, LogsOptionsBuilder, RemoveContainerOptionsBuilder,
@@ -22,6 +22,7 @@ use futures_util::{Stream, StreamExt};
 use tokio::io::AsyncWriteExt;
 
 use super::players::Probe;
+use super::publish::published;
 
 /// The user Pterodactyl images run as; the data directory belongs to it.
 pub const CONTAINER_USER: u32 = 988;
@@ -137,15 +138,13 @@ impl DockerRuntime {
         self.pull(&spec.image).await?;
         let name = container(&spec.id);
         self.remove(&name).await?;
-        let ports = [format!("{}/tcp", spec.port), format!("{}/udp", spec.port)];
-        let binding =
-            || Some(vec![PortBinding { host_ip: Some("0.0.0.0".into()), host_port: Some(spec.port.to_string()) }]);
+        let ports = published(spec);
         let body = ContainerCreateBody {
             image: Some(spec.image.clone()),
             user: Some(format!("{CONTAINER_USER}:{CONTAINER_USER}")),
             env: Some(environment(spec)),
             labels: Some(labels(spec)),
-            exposed_ports: Some(ports.to_vec()),
+            exposed_ports: Some(ports.keys().cloned().collect()),
             tty: Some(true),
             open_stdin: Some(true),
             attach_stdin: Some(true),
@@ -154,7 +153,7 @@ impl DockerRuntime {
                 memory: Some(bytes(container_memory_mb(spec.memory_mb))),
                 memory_swap: Some(bytes(container_memory_mb(spec.memory_mb))),
                 pids_limit: Some(PIDS_LIMIT),
-                port_bindings: Some(ports.iter().map(|port| (port.clone(), binding())).collect()),
+                port_bindings: Some(ports),
                 ..HostConfig::default()
             }),
             ..ContainerCreateBody::default()

@@ -325,6 +325,8 @@ times.
 
 ## Limits
 
+- Only the server's own port is relayed. A game that needs [more ports](servers.md#ports)
+  works through a bridge only if players can join by address without them.
 - The bridge's address comes from the gateway connection. If control and the
   bridge share a private network, that address is private: type the public
   address in the form.

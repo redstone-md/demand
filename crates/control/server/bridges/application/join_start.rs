@@ -8,7 +8,7 @@ use voltrs::prelude::*;
 use super::{BridgeDraft, BridgeService};
 use crate::bridges::domain::{Bridge, GAMES_FROM, PLAYERS_FROM, first_free};
 use crate::mail::Lang;
-use crate::servers::application::MIN_PORT;
+use crate::servers::domain::MIN_PORT;
 use crate::servers::domain::Server;
 
 const ELSEWHERE: &str = "This server has a bridge on another machine; change it under Bridge.";

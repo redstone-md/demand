@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Games get every port they need, not only the first: Steam's query port, Rust+,
+  Satisfactory's reliable port and others are published and checked for conflicts.
+  A new server gets free ones by itself; administration ports such as RCON stay
+  closed. Needs an agent of this version. See
+  [servers.md](docs/domains/servers.md#ports).
 - NeoForge is a built-in egg.
 - Touch gestures: swipe between a server's tabs, settings sections and the steps of
   a form, pull down to reload in the installed app, pull a dialog down to close it.

@@ -1,0 +1,51 @@
+//! The ports a server's container publishes on the machine.
+
+use std::collections::HashMap;
+use std::net::{Ipv4Addr, TcpListener, UdpSocket};
+
+use bollard::models::PortBinding;
+use demand_protocol::v1::ServerSpec;
+
+const EVERYWHERE: Ipv4Addr = Ipv4Addr::UNSPECIFIED;
+
+/// The server's port and the game's other ones, each for TCP and UDP. Another one that is in use is left out with
+/// a warning: the game runs without its entry in a server list, but not without its own port.
+pub fn published(spec: &ServerSpec) -> HashMap<String, Option<Vec<PortBinding>>> {
+    let extra = spec.extra_ports.iter().filter(|port| **port != spec.port).filter(|port| {
+        let free = u16::try_from(**port).is_ok_and(is_free);
+        if !free {
+            demand_agent::log(&format!(
+                "server {}: port {port} is in use on this machine; the server starts without it",
+                spec.id
+            ));
+        }
+        free
+    });
+    std::iter::once(&spec.port)
+        .chain(extra)
+        .flat_map(|port| ["tcp", "udp"].map(|protocol| (format!("{port}/{protocol}"), Some(vec![binding(*port)]))))
+        .collect()
+}
+
+fn binding(port: u32) -> PortBinding {
+    PortBinding { host_ip: Some(EVERYWHERE.to_string()), host_port: Some(port.to_string()) }
+}
+
+fn is_free(port: u16) -> bool {
+    TcpListener::bind((EVERYWHERE, port)).is_ok() && UdpSocket::bind((EVERYWHERE, port)).is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_taken_extra_port_does_not_keep_the_server_from_starting() {
+        let held = TcpListener::bind((EVERYWHERE, 0)).unwrap();
+        let taken = u32::from(held.local_addr().unwrap().port());
+        let spec = ServerSpec { port: taken, extra_ports: vec![taken], ..ServerSpec::default() };
+        assert_eq!(published(&spec).len(), 2, "its own port is always published");
+        let spec = ServerSpec { port: 1, extra_ports: vec![taken], ..ServerSpec::default() };
+        assert!(!published(&spec).contains_key(&format!("{taken}/tcp")));
+    }
+}

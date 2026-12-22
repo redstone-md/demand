@@ -5,14 +5,12 @@ use std::collections::BTreeMap;
 use demand_eggs::{Egg, Variable};
 use voltrs::{Error, Result};
 
-use crate::servers::domain::{IdlePolicy, ServerVariable};
+use crate::servers::domain::{IdlePolicy, MIN_PORT, ServerVariable};
 
 pub const MIN_MEMORY_MB: u32 = 256;
 pub const MAX_MEMORY_MB: u32 = 262_144;
 pub const DEFAULT_MEMORY_MB: u32 = 2048;
 pub const DEFAULT_PORT: u16 = 25565;
-/// Ports below this need root inside the container and clash with the machine's own services.
-pub const MIN_PORT: u16 = 1024;
 /// Minutes without players before a server stops, unless the owner says otherwise.
 pub const DEFAULT_IDLE_AFTER: u32 = 10;
 /// A day: past that, an empty server is better stopped by hand or never.
@@ -195,11 +193,12 @@ fn check_variables(
 }
 
 impl ServerDraft {
-    /// Checks a new server against `egg`, reporting every invalid field at once.
-    pub fn settle(self, egg: &Egg) -> Result<Settings> {
+    /// Checks a new server against `egg`, reporting every invalid field at once. Variables the owner cannot edit
+    /// take their value from `suggested`, else the egg default.
+    pub fn settle(self, egg: &Egg, suggested: &[ServerVariable]) -> Result<Settings> {
         let mut errors = Vec::new();
         let general = self.general.check(egg, &mut errors);
-        let variables = check_variables(egg, &self.fields, &[], &mut errors);
+        let variables = check_variables(egg, &self.fields, suggested, &mut errors);
         finish(Settings { general, variables }, errors)
     }
 }
@@ -246,7 +245,7 @@ mod tests {
             eula: String::new(),
             auto_restart: String::new(),
         };
-        let error = ServerDraft { general, fields: fields("80") }.settle(&egg).err().unwrap();
+        let error = ServerDraft { general, fields: fields("80") }.settle(&egg, &[]).err().unwrap();
         let errors = error.field_errors().unwrap();
         assert_eq!(errors["var.PORT"], ["Port must be between 1024 and 65535"]);
         assert_eq!(errors["name"], ["Use 1 to 48 characters"]);

@@ -31,6 +31,8 @@ pub struct ServerView {
     /// That machine is bought as spot.
     pub auto_spot: bool,
     pub port: u16,
+    /// What the game uses beside `port`; a firewall in front of the machine has to let them in too.
+    pub extra_ports: Vec<u16>,
     /// What players type to join: the server's name, else its bridge or machine with the port. `None` while
     /// that is unknown, and in lists, which do not look it up.
     pub address: Option<String>,
@@ -137,6 +139,7 @@ impl ServerView {
 
     pub fn new(server: Server, run: Option<ServerRun>, players: Option<PlayersView>, art: ArtView) -> Self {
         let content = Software::detect(&server.egg_name).map(Software::kind);
+        let extra_ports = server.extra_ports().into_iter().collect();
         Self {
             id: server.id,
             name: server.name,
@@ -150,6 +153,7 @@ impl ServerView {
             auto_placed: server.auto_placed,
             auto_spot: server.auto_spot,
             port: server.port,
+            extra_ports,
             address: None,
             idle_after: server.idle_after,
             idle_policy: server.idle_policy,
