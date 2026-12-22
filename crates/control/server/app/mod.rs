@@ -3,6 +3,8 @@
 mod bootstrap;
 mod errors;
 mod locale;
+#[allow(dead_code)] // the modules that show modpacks and maps use it
+pub mod markup;
 mod module;
 mod notice;
 mod query;

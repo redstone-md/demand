@@ -9,6 +9,8 @@ mod cache;
 mod clouds;
 mod config;
 mod crashes;
+#[allow(dead_code)] // the modules that install modpacks and maps use it
+mod curseforge;
 mod db;
 mod domains;
 mod games;

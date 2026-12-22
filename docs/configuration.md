@@ -25,6 +25,8 @@ The control plane reads environment variables. In development, copy
 | `GAME_ART` | on | `off` stops the panel from fetching game icons, covers and banners from Steam; pages then draw their own. See [games](domains/games.md#artwork) |
 | `PLAYER_HEADS` | on | `off` stops the panel from asking Mojang for the skins of Minecraft players; every head is then drawn. See [servers](domains/servers.md#players) |
 | `ART_CACHE_DIR` | `data/art-cache` | Where fetched artwork and player heads are kept, about 20 MB with every known game. Safe to delete |
+| `CURSEFORGE_API_KEY` | unset | Your own CurseForge API key for modpacks and maps; empty means an admin can enter one in the panel. It contains `$`: see [CurseForge](domains/modpacks.md#the-curseforge-key) |
+| `CURSEFORGE_API_URL` | `https://api.curseforge.com` | A fake of CurseForge's API, for testing |
 | `AGENT_DOWNLOAD_URL` | `$APP_URL/downloads/demand-agent-linux-{arch}` | Where cloud machines download the agent; `{arch}` becomes `amd64` or `arm64`. Put the binaries in `crates/control/public/downloads/` to serve them from the console |
 | `AWS_ENDPOINT_URL_EC2` | unset | EC2 endpoint for testing, such as LocalStack's `http://localhost:4566` |
 | `GCP_ENDPOINT_URL` | unset | A fake of Google's token and Compute Engine endpoints, for testing |

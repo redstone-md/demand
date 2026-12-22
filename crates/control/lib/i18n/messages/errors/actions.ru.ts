@@ -1,5 +1,13 @@
 /** Russian texts of `actions.en.ts`. */
 export const actionErrorsRu = {
+  curseforgeNoKey: "Для CurseForge нужен ключ API: его добавляет администратор в настройках панели.",
+  curseforgeUnreachable: "CurseForge сейчас не отвечает, попробуйте через минуту.",
+  curseforgeKeyBroken: "CurseForge не принимает ключ API этого инстанса: администратору нужно его заменить.",
+  curseforgeKeyEnv: "Ключ CurseForge задан на сервере в CURSEFORGE_API_KEY, меняйте его там.",
+  curseforgeKeyPaste: "Вставьте ключ API в том виде, в каком его показывает CurseForge.",
+  curseforgeKeyRefused: "CurseForge не принимает этот ключ.",
+  curseforgeKeyStore: "Ключ не сохранить: не загружается главный ключ инстанса. Подробности в логе сервера.",
+  curseforgeConnected: "CurseForge подключён.",
   memberOwnerOnly: "Изменить этого участника может только владелец.",
   tokenName: "Назовите токен, до 80 символов",
   tokenLimit: "Сначала отзовите один из токенов: в аккаунте их не больше 50",

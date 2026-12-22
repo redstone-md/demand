@@ -7,6 +7,8 @@ use crate::access::Access;
 use crate::app::Services;
 use crate::auth::Auth;
 use crate::auth::domain::{Registration, Role, User};
+use crate::curseforge::CurseForge;
+use crate::curseforge::domain::KeySource;
 
 const PER_PAGE: u64 = 20;
 
@@ -18,6 +20,8 @@ struct AdminOverview {
     database: String,
     cache: String,
     mail: String,
+    /// Where the instance's CurseForge key comes from.
+    curseforge: KeySource,
 }
 
 #[model]
@@ -63,6 +67,7 @@ async fn overview(ctx: Ctx) -> Result<AdminOverview> {
         database: services.db.kind().into(),
         cache: services.cache.kind().into(),
         mail: services.mailer.kind().into(),
+        curseforge: ctx.state::<CurseForge>().service.key_source().await?,
     })
 }
 

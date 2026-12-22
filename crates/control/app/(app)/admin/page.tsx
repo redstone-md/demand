@@ -6,6 +6,7 @@ import { Page } from "@/components/app/page";
 import { ActionForm } from "@/components/forms/action-form";
 import { FormSection } from "@/components/forms/form-section";
 import { MetricTile } from "@/components/machines/metric-tile";
+import { CurseForgeTile } from "@/components/settings/curseforge-tile";
 
 export const metadata = { title: "Admin" };
 
@@ -24,25 +25,28 @@ export default function AdminPage({ data }: PageProps<"/admin">) {
           <MetricTile key={label} label={label} value={value} icon={icon} />
         ))}
       </div>
-      <div className="rounded-2xl border bg-card p-5 @xl:p-6">
-        <FormSection title={t("registration.title")} description={t("registration.text")} icon={UserPlus}>
-          <ActionForm
-            key={data.registration}
-            action={setRegistration}
-            fields={[
-              {
-                name: "registration",
-                label: t("registration.label"),
-                defaultValue: data.registration,
-                options: [
-                  { value: "invite-only", label: t("registration.inviteOnly") },
-                  { value: "open", label: t("registration.open") },
-                ],
-              },
-            ]}
-            submit={t("registration.submit")}
-          />
-        </FormSection>
+      <div className="grid gap-3.5 @5xl:grid-cols-2">
+        <section data-reveal className="rounded-2xl border bg-card p-5 @xl:p-6">
+          <FormSection stacked title={t("registration.title")} description={t("registration.text")} icon={UserPlus}>
+            <ActionForm
+              key={data.registration}
+              action={setRegistration}
+              fields={[
+                {
+                  name: "registration",
+                  label: t("registration.label"),
+                  defaultValue: data.registration,
+                  options: [
+                    { value: "invite-only", label: t("registration.inviteOnly") },
+                    { value: "open", label: t("registration.open") },
+                  ],
+                },
+              ]}
+              submit={t("registration.submit")}
+            />
+          </FormSection>
+        </section>
+        <CurseForgeTile source={data.curseforge} />
       </div>
     </Page>
   );

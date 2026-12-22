@@ -33,6 +33,9 @@ and [Semantic Versioning](https://semver.org/).
   closed. Needs an agent of this version. See
   [servers.md](docs/domains/servers.md#ports).
 - NeoForge is a built-in egg.
+- An admin can connect CurseForge with a key of their own, in the panel or through
+  `CURSEFORGE_API_KEY`. See
+  [modpacks.md](docs/domains/modpacks.md#the-curseforge-key).
 - Touch gestures: swipe between a server's tabs, settings sections and the steps of
   a form, pull down to reload in the installed app, pull a dialog down to close it.
 - A turning wall of game covers on the landing and sign-in pages, and a server banner

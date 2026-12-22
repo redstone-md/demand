@@ -54,6 +54,8 @@ tokio-stream = "0.1"
 demand-protocol = { version = "0.1.0", path = "../protocol" }
 time = "0.3"
 rustls-pki-types = "1"
+ammonia = "4"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
 [dev-dependencies]
 wiremock = "0.6"

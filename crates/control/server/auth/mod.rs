@@ -33,6 +33,11 @@ pub fn accounts(services: &Services) -> Arc<AccountService> {
     Arc::new(AccountService::new(repos, recovery))
 }
 
+/// The instance's settings, for modules that keep one there.
+pub fn settings(services: &Services) -> Arc<dyn domain::SettingRepository> {
+    Repositories::new(services).settings
+}
+
 pub struct AuthModule;
 
 #[async_trait::async_trait]
