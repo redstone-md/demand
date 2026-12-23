@@ -1,5 +1,5 @@
 import { changePassword, deleteAccount, updateProfile, type PageProps } from "@volt/api";
-import { CirclePlay, KeyRound, Link2, Lock, MonitorSmartphone, Smartphone, TriangleAlert, UserRound } from "lucide-react";
+import { Bell, CirclePlay, KeyRound, Link2, Lock, MonitorSmartphone, Smartphone, TriangleAlert, UserRound } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
@@ -19,6 +19,7 @@ export const metadata = { title: "Settings" };
 export default function SettingsPage({ data, searchParams }: PageProps<"/settings">) {
   const t = useTranslations("settings");
   const tApp = useTranslations("pwa");
+  const tNotify = useTranslations("notifications");
   const tHelp = useTranslations("setup.help");
   const { viewer } = data;
   const error = typeof searchParams.error === "string" ? searchParams.error : undefined;
@@ -34,6 +35,7 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           { id: "providers", label: t("providers.title"), icon: Link2 },
           { id: "devices", label: t("devices.title"), icon: MonitorSmartphone },
           { id: "apiTokens", label: t("apiTokens.title"), icon: KeyRound },
+          { id: "notifications", label: tNotify("title"), icon: Bell },
           { id: "app", label: tApp("title"), icon: Smartphone },
           { id: "help", label: tHelp("title"), icon: CirclePlay },
           { id: "delete", label: t("delete.title"), icon: TriangleAlert, danger: true },
@@ -84,6 +86,15 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           <Pane open={open === "apiTokens"}>
             <FormSection stacked icon={KeyRound} title={t("apiTokens.title")} description={t("apiTokens.text")}>
           <ApiTokens tokens={data.tokens} />
+            </FormSection>
+          </Pane>
+          <Pane open={open === "notifications"}>
+            <FormSection stacked icon={Bell} title={tNotify("title")} description={tNotify("help.text")}>
+              <Button asChild className="justify-self-start">
+                <Link href="/notifications">
+                  <Bell /> {tNotify("help.action")}
+                </Link>
+              </Button>
             </FormSection>
           </Pane>
           <Pane open={open === "app"}>

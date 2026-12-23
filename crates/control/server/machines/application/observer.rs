@@ -6,7 +6,7 @@ use std::sync::{Arc, PoisonError, RwLockReadGuard};
 
 use demand_protocol::v1::SetAside;
 
-use super::MachineService;
+use super::{LiveStatus, MachineService};
 
 /// Told about agent sessions. Calls come from the gateway's session tasks, so implementations must return
 /// quickly and do their work in tasks of their own.
@@ -17,6 +17,8 @@ pub trait AgentObserver: Send + Sync {
     fn session_ended(&self, _machine_id: &str) {}
     /// A server on `machine_id` moved to another phase.
     fn phase_changed(&self, _machine_id: &str, _server_id: &str) {}
+    /// A heartbeat of `machine_id` arrived, about every half minute.
+    fn usage_reported(&self, _machine_id: &str, _status: &LiveStatus) {}
     /// The agent of `machine_id` asked for `server_id` to start, as its bridge.
     fn wake_requested(&self, _machine_id: &str, _server_id: &str) {}
     /// Machine `machine_id` keeps data of a server that lives elsewhere now.
