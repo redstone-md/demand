@@ -27,7 +27,7 @@ const STOPS: Duration = Duration::from_secs(60);
 
 impl BridgeService {
     /// Sends the players of a running server back to its bridge. `server` names the machine it runs on now.
-    /// Nothing to do without a bridge or players; a failure only means that they lose their connection.
+    /// Nothing to do without a bridge; a failure only means that they lose their connection.
     pub async fn call_back(&self, server: &Server) {
         if let Err(error) = self.try_call_back(server).await {
             log::warn(&format!("server {}: its players were not kept: {}", server.id, error.message()));
@@ -37,10 +37,8 @@ impl BridgeService {
     async fn try_call_back(&self, server: &Server) -> Result<()> {
         let Some(bridge) = self.bridges.get(&server.id).await? else { return Ok(()) };
         let (servers, machines) = (self.servers()?, self.machines()?);
-        let Some(machine_id) = server.machine_id.as_deref() else { return Ok(()) };
-        let empty = machines.live().players_of(machine_id, &server.id).is_some_and(|players| players.online == 0);
-        if empty
-            || waiting(&server.egg_name) == BridgeWaiting::Unspecified
+        // The player count is not asked: it lags, and would leave out whoever has just joined.
+        if waiting(&server.egg_name) == BridgeWaiting::Unspecified
             || self.game(server).await? != BridgeGame::MinecraftJava
             || machines.lacks(&bridge.machine_id, Feature::KeepsPlayers)
         {
