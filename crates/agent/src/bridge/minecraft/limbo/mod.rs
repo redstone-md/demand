@@ -1,12 +1,14 @@
 //! Where players wait for a server that starts. In the room they stand on an island and see how far the start
-//! is; once the server runs, their client is told to connect again and reaches it. On the login screen their
-//! connection is kept, and becomes the connection to the server. See `docs/domains/bridges.md`.
+//! is; once the server runs, their client is told to connect again and reaches it. A client with mods gets a
+//! window instead of the island. On the login screen, for older ones, their connection is kept, and becomes the
+//! connection to the server. See `docs/domains/bridges.md`.
 
 mod login;
 mod relay;
 mod room;
 mod rooms;
 mod text;
+mod window;
 mod words;
 
 use std::collections::HashMap;
@@ -46,6 +48,7 @@ const DIALS: u32 = 10;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Manner {
     Room,
+    Window,
     Login,
 }
 
@@ -79,6 +82,7 @@ impl Limbo {
             _ if !route.wakes && !route.keeps_players && route.state != BridgeState::Starting => None,
             BridgeWaiting::Unspecified => None,
             BridgeWaiting::Room if same_version && Room::exists(hello.protocol) => Some(Manner::Room),
+            _ if hello.protocol >= window::FIRST && Room::exists(hello.protocol) => Some(Manner::Window),
             _ => (hello.protocol >= FIRST_KEPT_LOGIN).then_some(Manner::Login),
         }
     }
@@ -100,6 +104,7 @@ impl Limbo {
         match manner {
             Manner::Login => login::keep(player, hello.framed(returned), wait, context).await,
             Manner::Room => room::host(player, hello, wait, &self, context).await,
+            Manner::Window => window::host(player, hello, wait, &self, context).await,
         }
     }
 

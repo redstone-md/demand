@@ -4,6 +4,8 @@ export interface Choice {
   value: string;
   label: string;
   hint?: string;
+  /** A wide picture above the text. */
+  image?: string;
 }
 
 interface ChoiceCardsProps {
@@ -22,7 +24,7 @@ export function ChoiceCards({ id, name, options, defaultValue, describedBy }: Ch
         <label
           key={option.value}
           className={cn(
-            "group relative flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border bg-muted/30 p-4 transition-[background-color,border-color,scale] hover:border-primary/50 active:scale-[0.99] motion-reduce:transition-none",
+            "group relative flex min-w-0 cursor-pointer flex-wrap items-start gap-3 overflow-hidden rounded-xl border bg-muted/30 p-4 transition-[background-color,border-color,scale] hover:border-primary/50 active:scale-[0.99] motion-reduce:transition-none",
             "has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
             index === 0 && options.length % 2 === 1 && "@md:col-span-2",
           )}
@@ -35,11 +37,21 @@ export function ChoiceCards({ id, name, options, defaultValue, describedBy }: Ch
             defaultChecked={option.value === defaultValue}
             className="peer sr-only"
           />
+          {option.image && (
+            <span aria-hidden="true" className="-mx-4 -mt-4 block w-[calc(100%+2rem)] overflow-hidden">
+              <img
+                src={option.image}
+                alt=""
+                loading="lazy"
+                className="aspect-[2.4/1] w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+              />
+            </span>
+          )}
           <span
             aria-hidden="true"
             className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-muted-foreground/50 peer-checked:border-primary peer-checked:bg-primary after:size-1.5 after:scale-0 after:rounded-full after:bg-primary-foreground after:transition-transform peer-checked:after:scale-100 motion-reduce:after:transition-none"
           />
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{option.label}</span>
             {option.hint && <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{option.hint}</span>}
           </span>

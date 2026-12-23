@@ -4,6 +4,7 @@
 mod call_back;
 mod directory;
 mod entrance;
+mod furnish;
 mod join_start;
 mod knock;
 mod observer;

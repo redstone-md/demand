@@ -87,6 +87,9 @@ impl BridgeService {
             waiting: waiting(&server.egg_name).into(),
             // While it still runs, too: its players are on their way here.
             keeps_players: self.comes_back(&server.id)?,
+            island: bridge.waiting_room.island as u32,
+            waiting_title: bridge.waiting_room.title.clone(),
+            waiting_hint: bridge.waiting_room.hint.clone(),
             moving_percent: moving.map(|progress| progress.percent().unwrap_or_default()),
         })
     }
@@ -157,7 +160,7 @@ impl BridgeService {
 }
 
 /// Where players wait while the server starts. Clients of Forge and its kin may refuse a world without their
-/// mods, so they wait on the login screen; so do those of programs Demand does not know.
+/// mods, so they wait without one; so do those of programs Demand does not know.
 pub(super) fn waiting(egg_name: &str) -> BridgeWaiting {
     let edition = Edition::of(egg_name);
     match edition.map(|edition| (edition.kind, edition.software)) {

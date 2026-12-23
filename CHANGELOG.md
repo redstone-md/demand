@@ -5,6 +5,19 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Restart: one button stops the server and starts it again by itself, whether the
+  page stays open or not.
+- Minecraft players are kept through a restart, a planned move and, without
+  Mojang's check, a crash: they wait on the island and come back on their own
+  (1.20.5 and later, behind a bridge). See
+  [bridges.md](docs/domains/bridges.md#restarts-crashes-and-moves).
+- Waiting room: choose one of four islands and write your own title and line, under
+  Settings → Waiting room. Needs agents of this version.
+- Players of modded servers see the progress of the start in a window (1.21.6 and
+  later) instead of a silent login screen.
+
 ## [0.1.0-rc.6] - 2026-12-22
 
 ### Added

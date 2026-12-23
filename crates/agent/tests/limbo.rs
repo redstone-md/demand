@@ -77,8 +77,12 @@ impl Asleep {
 }
 
 fn hello(port: u16, intent: u8) -> Vec<u8> {
+    hello_of(PROTOCOL, port, intent)
+}
+
+fn hello_of(protocol: [u8; 2], port: u16, intent: u8) -> Vec<u8> {
     let [high, low] = port.to_be_bytes();
-    [&[16, 0], &PROTOCOL[..], &[9], b"localhost", &[high, low, intent]].concat()
+    [&[16, 0], &protocol[..], &[9], b"localhost", &[high, low, intent]].concat()
 }
 
 fn start() -> Vec<u8> {
@@ -196,4 +200,26 @@ async fn a_player_of_a_crashed_server_that_comes_back_is_kept() {
     let mut player = server.join(3).await;
     assert_eq!(packet(&mut player).await.0, 2);
     assert!(server.wakes.try_recv().is_err());
+}
+
+#[tokio::test]
+async fn a_player_with_mods_sees_a_window_instead_of_a_world() {
+    // Minecraft 1.21.6, the first version with windows for players who are not in a world.
+    const WITH_WINDOWS: [u8; 2] = [0x83, 0x06];
+    let mut server = Asleep::new(BridgeWaiting::Login).await;
+    let mut player = TcpStream::connect(("127.0.0.1", server.port)).await.unwrap();
+    player.write_all(&[hello_of(WITH_WINDOWS, server.port, 2), start()].concat()).await.unwrap();
+    assert_eq!(packet(&mut player).await.0, 2);
+    player.write_all(&[1, 3]).await.unwrap();
+    let (id, window) = packet(&mut player).await;
+    assert_eq!(id, 18);
+    assert!(window.windows(16).any(|text| text == b"minecraft:notice"));
+    server.wakes_up().await;
+    let destination = loop {
+        let (id, data) = packet(&mut player).await;
+        if id == 11 {
+            break data;
+        }
+    };
+    assert_eq!(&destination[..10], b"\x09localhost");
 }

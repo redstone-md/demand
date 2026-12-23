@@ -7,6 +7,7 @@ import {
   Moon,
   Network,
   Package,
+  Palmtree,
   RotateCcw,
   Server,
   TriangleAlert,
@@ -22,6 +23,7 @@ import { ServerPack } from "@/components/packs/server-pack";
 import { BridgeSettingsForm } from "@/components/servers/bridge-form";
 import { EntranceSection } from "@/components/servers/entrance-section";
 import { DeleteServerForm } from "@/components/servers/delete-server-form";
+import { WaitingRoom } from "@/components/servers/waiting-room";
 import { SafetySettings } from "@/components/servers/safety-settings";
 import { GeneralSettingsForm, generalGroups } from "@/components/servers/server-form";
 
@@ -45,6 +47,7 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
     ...(data.pack ? [{ id: "pack", label: t("sections.pack.title"), icon: Package }] : []),
     ...(data.domain ? [{ id: "domain", label: t("sections.domain"), icon: Globe }] : []),
     { id: "bridge", label: t("sections.bridge"), icon: Network },
+    ...(data.bridge.waitingRoom ? [{ id: "waiting", label: t("waiting.title"), icon: Palmtree }] : []),
     { id: "safety", label: t("safety.title"), icon: CopyCheck },
     ...(removable ? [{ id: "danger", label: t("sections.danger.title"), icon: TriangleAlert, danger: true }] : []),
   ];
@@ -84,6 +87,11 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
               </details>
             )}
           </Pane>
+          {data.bridge.waitingRoom && (
+            <Pane open={open === "waiting"}>
+              <WaitingRoom server={server} panel={data.bridge.waitingRoom} />
+            </Pane>
+          )}
           <div hidden={open !== "safety"} className="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden">
             <SafetySettings server={server} panel={data.safety} />
           </div>

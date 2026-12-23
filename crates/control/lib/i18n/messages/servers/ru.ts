@@ -1,6 +1,7 @@
 import { artRu } from "./art.ru";
 import { bridgeRu } from "./bridge.ru";
 import { entranceRu } from "./entrance.ru";
+import { waitingRu } from "./waiting.ru";
 import { safetyRu } from "./safety.ru";
 import { joinRu } from "./join.ru";
 import { consoleRu } from "./console.ru";
@@ -162,6 +163,7 @@ export const serversRu: typeof serversEn = {
   crash: crashRu,
   bridge: bridgeRu,
   entrance: entranceRu,
+  waiting: waitingRu,
   safety: safetyRu,
   join: joinRu,
   players: playersRu,

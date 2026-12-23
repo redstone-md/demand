@@ -57,6 +57,12 @@ message BridgeSpec {
   // The server is down or about to be, and comes back by itself: a restart, or the wait before one after a
   // crash. Its players are kept and none of them starts it.
   bool keeps_players = 43;
+  // The island of BRIDGE_WAITING_ROOM, by its place in `crates/agent/tools/limbo_island.py`; 0 also for one the
+  // agent does not have.
+  uint32 island = 44;
+  // The owner's own words for waiting players; empty for the server's name and the bridge's hint.
+  string waiting_title = 45;
+  string waiting_hint = 46;
 }
 
 enum BridgeWaiting {
@@ -65,7 +71,8 @@ enum BridgeWaiting {
   // In a small world of the bridge, from where they move to the server by themselves. Clients whose version
   // the bridge has no world for wait as below.
   BRIDGE_WAITING_ROOM = 1;
-  // On the login screen: for servers whose players need mods, since a modded client may refuse the world.
+  // Without a world: for servers whose players need mods, since a modded client may refuse the world. Clients
+  // from 1.21.6 see a window with the progress, older ones the login screen.
   BRIDGE_WAITING_LOGIN = 2;
 }
 

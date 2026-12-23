@@ -1,6 +1,7 @@
 import { artEn } from "./art.en";
 import { bridgeEn } from "./bridge.en";
 import { entranceEn } from "./entrance.en";
+import { waitingEn } from "./waiting.en";
 import { safetyEn } from "./safety.en";
 import { joinEn } from "./join.en";
 import { consoleEn } from "./console.en";
@@ -161,6 +162,7 @@ export const serversEn = {
   crash: crashEn,
   bridge: bridgeEn,
   entrance: entranceEn,
+  waiting: waitingEn,
   safety: safetyEn,
   join: joinEn,
   players: playersEn,

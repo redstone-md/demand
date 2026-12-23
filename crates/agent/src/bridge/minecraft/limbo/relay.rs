@@ -52,7 +52,7 @@ pub async fn relay(
         return Ok(());
     }
     drop(game);
-    let room = Room::load(hello.protocol)?;
+    let room = Room::load(hello.protocol, 0)?;
     if !follow.plays() || follow.last_id().is_none_or(|id| id == room.ids.disconnect) {
         return Ok(());
     }
