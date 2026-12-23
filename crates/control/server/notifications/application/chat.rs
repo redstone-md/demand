@@ -6,7 +6,7 @@ use voltrs::{Error, Result};
 
 use super::NotificationService;
 use super::channels::telling;
-use crate::notifications::domain::{Channel, ChannelKind, Failure, Message};
+use crate::notifications::domain::{Channel, ChannelKind, Failure};
 use crate::notifications::infrastructure::{Chat, SearchFailure};
 
 /// Where the search stands.
@@ -56,9 +56,7 @@ impl NotificationService {
     /// Keeps the chat once a first message got through, so a chat that is kept is one that works.
     async fn connect(&self, mut channel: Channel, chat: &Chat) -> Result<()> {
         channel.chat = chat.id.clone();
-        self.send(&channel, &Message::test(channel.preferences.language))
-            .await?
-            .map_err(|failure| telling(channel.kind, &failure))?;
-        self.channels.set_chat(&channel.id, &chat.id, &chat.title).await
+        self.greet(&mut channel).await?;
+        self.channels.set_chat(&channel.id, &channel.chat, &chat.title).await
     }
 }

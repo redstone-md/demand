@@ -69,11 +69,16 @@ impl NotificationService {
         if channel.waiting() {
             return Err(Error::bad_request("Choose where the bot writes first."));
         }
+        self.greet(&mut channel).await
+    }
+
+    /// Sends the test message, and follows a Telegram group that got a new id.
+    pub(super) async fn greet(&self, channel: &mut Channel) -> Result<()> {
         let message = Message::test(channel.preferences.language);
-        let mut sent = self.send(&channel, &message).await?;
+        let mut sent = self.send(channel, &message).await?;
         if let Err(Failure::Moved(chat)) = &sent {
             channel.chat = chat.clone();
-            sent = self.send(&channel, &message).await?;
+            sent = self.send(channel, &message).await?;
         }
         sent.map_err(|failure| telling(channel.kind, &failure))
     }
