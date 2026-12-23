@@ -82,6 +82,8 @@ export const serversEn = {
     eggGone: "This game is no longer in the catalogue. The settings stay read-only until an admin imports it again.",
     start: "Start",
     stop: "Stop",
+    restart: "Restart",
+    restartHint: "Stops the server and starts it again by itself. Minecraft Java players on 1.20.5 or later wait at its bridge and come back on their own.",
     kill: "Kill",
     killHint: "Kill ends the process at once; anything not saved is lost.",
     noMachineText: "This server has no machine. Let Demand pick one in its settings, or choose it yourself.",

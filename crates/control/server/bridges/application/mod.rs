@@ -1,6 +1,7 @@
 //! Use cases of bridges: an owner sets or removes a server's bridge, control keeps every bridge and game
 //! host told what to relay, and a bridge's knock starts a sleeping server.
 
+mod call_back;
 mod directory;
 mod entrance;
 mod join_start;
@@ -11,7 +12,7 @@ mod settings;
 mod specs;
 mod wake;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use voltrs::{AppHandle, Error, Result};
@@ -39,6 +40,8 @@ pub struct BridgeService {
     clock: StartClock,
     /// Servers a player's join started, until they stop or the owner takes over.
     joined: Mutex<HashSet<String>>,
+    /// Servers that called their players to the bridge before they went down, and when, in Unix milliseconds.
+    called_back: Mutex<HashMap<String, i64>>,
     /// Set at start: the other modules' services are read through it.
     app: OnceLock<AppHandle>,
     /// Sets are computed and sent one at a time, so an older set never overtakes a newer one.
@@ -61,6 +64,7 @@ impl BridgeService {
             knocks: Knocks::default(),
             clock: StartClock::default(),
             joined: Mutex::default(),
+            called_back: Mutex::default(),
             app: OnceLock::new(),
             pushing: tokio::sync::Mutex::new(()),
             me: me.clone(),

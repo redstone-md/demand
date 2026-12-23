@@ -3,6 +3,7 @@
 //! connection is kept, and becomes the connection to the server. See `docs/domains/bridges.md`.
 
 mod login;
+mod relay;
 mod room;
 mod rooms;
 mod text;
@@ -15,12 +16,14 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use demand_protocol::v1::{BridgeState, BridgeWaiting};
+use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 use tokio::sync::{Semaphore, watch};
 
 use super::{Handshake, Learned};
 use crate::bridge::Context;
 use crate::bridge::route::{Peers, Route};
+pub use relay::relay;
 use rooms::Room;
 
 /// Players waiting on this machine at once; more are turned away with the usual message. Nobody has proved who
@@ -32,6 +35,8 @@ const PATIENCE: Duration = Duration::from_secs(30 * 60);
 const ASLEEP: Duration = Duration::from_secs(45);
 /// A player sent on connects again within this time.
 const RETURN: Duration = Duration::from_secs(60);
+/// How long a client may take to hang up after its last packet.
+const LAST_WORDS: Duration = Duration::from_secs(5);
 /// 1.13, the first version whose login can be kept open by asking the client questions.
 const FIRST_KEPT_LOGIN: i32 = 393;
 /// The server says it is online a moment before it always takes players.
@@ -50,6 +55,8 @@ pub struct Limbo {
     places: Arc<Semaphore>,
     /// Players sent on to a server who have not come back yet, by their address and the server's port.
     sent: Arc<Mutex<HashMap<(IpAddr, u16), Sent>>>,
+    /// When a server that comes back was last down, by its port: it sent its players here itself.
+    kept: Arc<Mutex<HashMap<u16, Instant>>>,
 }
 
 struct Sent {
@@ -59,7 +66,7 @@ struct Sent {
 
 impl Default for Limbo {
     fn default() -> Self {
-        Self { places: Arc::new(Semaphore::new(PLACES)), sent: Arc::default() }
+        Self { places: Arc::new(Semaphore::new(PLACES)), sent: Arc::default(), kept: Arc::default() }
     }
 }
 
@@ -69,7 +76,7 @@ impl Limbo {
         // A server of another version may still take this client, with a plugin; only it can tell.
         let same_version = learned.is_none_or(|learned| learned.protocol == hello.protocol);
         match route.waiting {
-            _ if !route.wakes && route.state != BridgeState::Starting => None,
+            _ if !route.wakes && !route.keeps_players && route.state != BridgeState::Starting => None,
             BridgeWaiting::Unspecified => None,
             BridgeWaiting::Room if same_version && Room::exists(hello.protocol) => Some(Manner::Room),
             _ => (hello.protocol >= FIRST_KEPT_LOGIN).then_some(Manner::Login),
@@ -82,6 +89,7 @@ impl Limbo {
         player: TcpStream,
         hello: Handshake,
         manner: Manner,
+        returned: bool,
         routes: watch::Receiver<Route>,
         context: &Context,
     ) -> io::Result<()> {
@@ -90,13 +98,22 @@ impl Limbo {
             return login::turn_away(player, &wait).await;
         };
         match manner {
-            Manner::Login => login::keep(player, hello, wait, context).await,
+            Manner::Login => login::keep(player, hello.framed(returned), wait, context).await,
             Manner::Room => room::host(player, hello, wait, &self, context).await,
         }
     }
 
+    /// The server on `port` goes down and comes back; until then its players are sent here.
+    pub fn keeps(&self, port: u16) {
+        self.kept.lock().unwrap_or_else(PoisonError::into_inner).insert(port, Instant::now());
+    }
+
     /// Whether somebody from this address was sent on to this server and is still to come.
     pub fn expects(&self, peers: &Peers) -> bool {
+        let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner).get(&peers.bridge.port()).copied();
+        if kept.is_some_and(|last| last.elapsed() < RETURN) {
+            return true;
+        }
         let mut sent = self.lock();
         sent.retain(|_, sent| sent.players > 0 && sent.last.elapsed() < RETURN);
         sent.contains_key(&place(peers))
@@ -125,6 +142,13 @@ impl Limbo {
 
 fn place(peers: &Peers) -> (IpAddr, u16) {
     (peers.player.ip(), peers.bridge.port())
+}
+
+/// Ends a connection so that the client surely reads the last packet: one closed with unread bytes is reset.
+async fn part(mut player: TcpStream) -> io::Result<()> {
+    player.shutdown().await?;
+    let _ = tokio::time::timeout(LAST_WORDS, tokio::io::copy(&mut player, &mut tokio::io::sink())).await;
+    Ok(())
 }
 
 /// What became of the server a player waits for.
@@ -157,7 +181,7 @@ impl Wait {
         if route.state == BridgeState::Running {
             return Outcome::Runs;
         }
-        let asleep = route.state != BridgeState::Starting && !route.saving;
+        let asleep = route.state != BridgeState::Starting && !route.saving && !route.keeps_players;
         self.asleep_since = asleep.then(|| self.asleep_since.unwrap_or_else(Instant::now));
         let gave_up = self.asleep_since.is_some_and(|since| since.elapsed() > ASLEEP);
         // The listener was closed: the server is gone or has moved to another entrance.

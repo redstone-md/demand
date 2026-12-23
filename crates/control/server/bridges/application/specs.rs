@@ -3,8 +3,8 @@
 
 use demand_protocol::bridge_server_name;
 use demand_protocol::v1::{
-    BridgeGame, BridgeSet, BridgeSpec, BridgeWaiting, LoopbackUpstream, TunnelSet, TunnelSpec, TunnelUpstream,
-    bridge_spec,
+    BridgeGame, BridgeSet, BridgeSpec, BridgeState, BridgeWaiting, LoopbackUpstream, TunnelSet, TunnelSpec,
+    TunnelUpstream, bridge_spec,
 };
 use voltrs::Result;
 
@@ -62,6 +62,11 @@ impl BridgeService {
         };
         let saving = self.standing(server, bridge).await? == Standing::Saving;
         let times = self.start_times(server, bridge).await?;
+        let state = match bridge_state(run.as_ref()) {
+            // It is about to stop; whoever comes now waits for the next start.
+            BridgeState::Running if self.about_to_stop(&server.id) => BridgeState::Sleeping,
+            state => state,
+        };
         let moves = &self.app()?.state::<Moves>().service;
         let moving = moves.progress(&server.id);
         Ok(BridgeSpec {
@@ -69,7 +74,7 @@ impl BridgeService {
             listen_port: u32::from(bridge.port),
             transport: transport.into(),
             upstream,
-            state: bridge_state(run.as_ref()).into(),
+            state: state.into(),
             game: self.game(server).await?.into(),
             starting_minutes: times.minutes_left(),
             start_elapsed_seconds: times.elapsed,
@@ -80,6 +85,8 @@ impl BridgeService {
             start_queued: self.knocks.waits(&server.id, now_ms()),
             no_wake: !bridge.wakes || moves.waits_for_owner(server).await?,
             waiting: waiting(&server.egg_name).into(),
+            // While it still runs, too: its players are on their way here.
+            keeps_players: self.comes_back(&server.id)?,
             moving_percent: moving.map(|progress| progress.percent().unwrap_or_default()),
         })
     }
@@ -102,7 +109,7 @@ impl BridgeService {
     }
 
     /// Minecraft Java servers get the bridge's own status and disconnect answers.
-    async fn game(&self, server: &Server) -> Result<BridgeGame> {
+    pub(super) async fn game(&self, server: &Server) -> Result<BridgeGame> {
         let egg = self.games()?.catalog.egg(&server.egg_id).await?;
         let java = egg.as_ref().is_some_and(|egg| java_properties(egg).is_some());
         Ok(if java { BridgeGame::MinecraftJava } else { BridgeGame::Generic })
@@ -151,7 +158,7 @@ impl BridgeService {
 
 /// Where players wait while the server starts. Clients of Forge and its kin may refuse a world without their
 /// mods, so they wait on the login screen; so do those of programs Demand does not know.
-fn waiting(egg_name: &str) -> BridgeWaiting {
+pub(super) fn waiting(egg_name: &str) -> BridgeWaiting {
     let edition = Edition::of(egg_name);
     match edition.map(|edition| (edition.kind, edition.software)) {
         Some((EditionKind::Vanilla | EditionKind::Plugins, _) | (_, Some("fabric" | "quilt"))) => BridgeWaiting::Room,

@@ -11,6 +11,7 @@ use voltrs::prelude::*;
 use voltrs::{AppHandle, log};
 
 use crate::app::now_ms;
+use crate::bridges::Bridges;
 use crate::lifecycle::Lifecycle;
 use crate::lifecycle::domain::{MAX_RESTARTS, WINDOW_MS, next_restart};
 use crate::machines::Machines;
@@ -58,15 +59,18 @@ struct Track {
 /// is not made.
 pub struct RestartService {
     tracks: Mutex<HashMap<String, Track>>,
-    numbers: AtomicU64,
-    app: OnceLock<AppHandle>,
-    me: Weak<RestartService>,
+    /// Restarts someone asked for, by server, with their number.
+    pub(super) planned: Mutex<HashMap<String, u64>>,
+    pub(super) numbers: AtomicU64,
+    pub(super) app: OnceLock<AppHandle>,
+    pub(super) me: Weak<RestartService>,
 }
 
 impl RestartService {
     pub fn new() -> Arc<Self> {
         Arc::new_cyclic(|me| Self {
             tracks: Mutex::default(),
+            planned: Mutex::default(),
             numbers: AtomicU64::new(0),
             app: OnceLock::new(),
             me: me.clone(),
@@ -80,6 +84,12 @@ impl RestartService {
     /// Drops a restart on its way and the count of earlier ones: someone decided about the server.
     pub fn cancel(&self, server_id: &str) {
         self.lock().remove(server_id);
+        self.lock_planned().remove(server_id);
+    }
+
+    /// Whether the server is about to be started again, after a crash or because someone asked.
+    pub fn pending(&self, server_id: &str) -> bool {
+        self.planned(server_id) || self.lock().get(server_id).is_some_and(|track| track.pending.is_some())
     }
 
     pub fn view(&self, server_id: &str) -> Option<RestartView> {
@@ -113,6 +123,8 @@ impl RestartService {
             log::info(&format!("server {server_id} keeps crashing: not restarted again"));
             return Ok(());
         };
+        // Its bridge keeps the players it can, now that the server comes back.
+        app.state::<Bridges>().service.server_changed(server_id, None).await?;
         tokio::time::sleep(PAUSE).await;
         while self.is_pending(server_id, number) && storage_busy(app, server_id) {
             tokio::time::sleep(POLL).await;
@@ -179,7 +191,9 @@ impl StopObserver for RestartService {
     fn stopped(&self, machine_id: &str, server_id: &str, before: RunPhase, after: RunPhase, hold: Hold) {
         // A failed install fails the same way again; a stop someone asked for ends as `Offline`.
         let ran = matches!(before, RunPhase::Starting | RunPhase::Online);
-        let (Some(me), true) = (self.me.upgrade(), ran && after == RunPhase::Failed) else { return };
+        let (Some(me), true) = (self.me.upgrade(), ran && after == RunPhase::Failed && !self.planned(server_id)) else {
+            return;
+        };
         let (machine_id, server_id) = (machine_id.to_owned(), server_id.to_owned());
         tokio::spawn(async move {
             if let Err(error) = me.crashed(&machine_id, &server_id, hold).await {
@@ -189,6 +203,6 @@ impl StopObserver for RestartService {
     }
 }
 
-fn storage_busy(app: &AppHandle, server_id: &str) -> bool {
+pub(super) fn storage_busy(app: &AppHandle, server_id: &str) -> bool {
     app.state::<Storage>().service.as_ref().is_some_and(|storage| storage.busy(server_id))
 }

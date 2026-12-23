@@ -158,6 +158,7 @@ impl BridgeService {
     pub fn owner_decided(&self, server_id: &str) {
         self.knocks.forget(server_id);
         self.lock_joined().remove(server_id);
+        self.lock_called_back().remove(server_id);
     }
 
     /// Whether the server runs because a player joined.

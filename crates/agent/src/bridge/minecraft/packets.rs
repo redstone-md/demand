@@ -39,8 +39,9 @@ impl Handshake {
         self.data.last() == Some(&3)
     }
 
-    /// The packet as the game should read it: `as_plain_login` turns a transfer into a login. Of a player this bridge sent back to itself the game must not
-    /// hear that they were transferred: it refuses those unless its owner allowed them.
+    /// The packet as the game should read it: `as_plain_login` turns a transfer into a login. Of a player this
+    /// bridge sent back to itself the game must not hear that they were transferred: it refuses those unless
+    /// its owner allowed them.
     pub fn framed(&self, as_plain_login: bool) -> Vec<u8> {
         let mut data = self.data.clone();
         if as_plain_login
@@ -190,6 +191,16 @@ impl<'a> Cursor<'a> {
         let taken = &self.bytes[self.at..end.ok_or_else(|| invalid("packet too short"))?];
         self.at += count;
         Ok(taken)
+    }
+
+    /// How many bytes were read.
+    pub fn position(&self) -> usize {
+        self.at
+    }
+
+    /// What was not read yet.
+    pub fn rest(&self) -> &'a [u8] {
+        &self.bytes[self.at..]
     }
 
     /// The bytes of a length-prefixed string or array.

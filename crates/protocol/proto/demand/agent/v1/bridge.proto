@@ -54,6 +54,9 @@ message BridgeSpec {
   bool no_wake = 41;
   // Where Minecraft Java players stay until the server runs.
   BridgeWaiting waiting = 42;
+  // The server is down or about to be, and comes back by itself: a restart, or the wait before one after a
+  // crash. Its players are kept and none of them starts it.
+  bool keeps_players = 43;
 }
 
 enum BridgeWaiting {

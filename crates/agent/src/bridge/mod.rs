@@ -153,6 +153,9 @@ impl Bridges {
         for spec in &set.bridges {
             let route = Route::of(spec);
             let Some(port) = u16::try_from(spec.listen_port).ok().filter(|port| *port > 0) else { continue };
+            if route.keeps_players {
+                self.context.limbo.keeps(port);
+            }
             let was_running = match listeners.get(&spec.server_id) {
                 Some(open) => open.routes.send_replace(route.clone()).state == BridgeState::Running,
                 None => {

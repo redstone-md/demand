@@ -7,7 +7,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
 use super::rooms::Room;
-use super::{Limbo, Outcome, Wait, text, words};
+use super::{Limbo, Outcome, Wait, part, text, words};
 use crate::bridge::Context;
 use crate::bridge::minecraft::packets::{self, Cursor, packet, string, write_varint};
 use crate::bridge::minecraft::{Handshake, timed};
@@ -67,7 +67,7 @@ pub async fn host(
             player.write_all(&packet(room.ids.disconnect, &reason)).await?;
         }
     }
-    player.shutdown().await
+    part(player).await
 }
 
 /// Takes the player from the login into the world.
@@ -189,7 +189,7 @@ async fn stay(player: &mut TcpStream, room: &Room, wait: &mut Wait) -> io::Resul
 }
 
 /// The address the player joined by, which leads back here.
-fn destination(hello: &Handshake, room: &Room) -> io::Result<Vec<u8>> {
+pub fn destination(hello: &Handshake, room: &Room) -> io::Result<Vec<u8>> {
     // Mod loaders add their mark after a zero byte; a name looked up through SRV can end with a dot.
     let host = hello.address.split('\0').next().unwrap_or_default().trim_end_matches('.');
     if host.is_empty() {
