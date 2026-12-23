@@ -13,7 +13,7 @@ mod rates;
 mod sealing;
 mod waker;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use demand_providers::{ComputeProvider, ProviderError, VmHandle, VmState, VmStatus};
 use voltrs::{Error, Result};
@@ -32,6 +32,7 @@ use crate::clouds::domain::{
     AccountRepository, BudgetRepository, CloudAccount, CloudMachine, CloudMachineRepository, UsageRepository,
 };
 use crate::machines::application::MachineService;
+use crate::notifications::{Event, Notifier, What};
 
 const MAX_NAME: usize = 60;
 /// The largest root disk Demand creates; a large modpack and its world fit. The cloud sets the smallest.
@@ -59,6 +60,8 @@ pub struct CloudService {
     /// Serialises the check and insert of a usage span, so two observations cannot open it twice.
     metering: tokio::sync::Mutex<()>,
     rates: RateCache,
+    /// Set at start.
+    notifier: OnceLock<Arc<dyn Notifier>>,
 }
 
 impl CloudService {
@@ -82,6 +85,19 @@ impl CloudService {
             connected: Connected::default(),
             metering: Default::default(),
             rates: RateCache::default(),
+            notifier: OnceLock::new(),
+        }
+    }
+
+    /// Lets owners hear of cloud machines that fail.
+    pub fn set_notifier(&self, notifier: Arc<dyn Notifier>) {
+        let _ = self.notifier.set(notifier);
+    }
+
+    /// Tells the owner that no machine came up for a server, which nobody may be watching.
+    fn tell_failed(&self, owner_id: &str, id: &str, name: &str, error: &Error) {
+        if let Some(notifier) = self.notifier.get() {
+            notifier.tell(Event::cloud(owner_id, id, name, What::cloud_machine_failed(error)));
         }
     }
 
@@ -134,7 +150,7 @@ async fn start(provider: &dyn ComputeProvider, vm: &VmHandle) -> Result<bool> {
     match provider.status(vm).await.map_err(cloud)?.state {
         VmState::Stopped => provider.start(vm).await.map(|()| true).map_err(cloud),
         VmState::Pending | VmState::Running => Ok(false),
-        VmState::Stopping => Err(Error::bad_request("The machine is still stopping. Start again in a minute.")),
+        VmState::Stopping => Err(Error::conflict("The machine is still stopping. Start again in a minute.")),
         VmState::Gone => Err(cloud(ProviderError::Gone)),
     }
 }

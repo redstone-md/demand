@@ -209,7 +209,14 @@ impl MachineService {
     /// Stores a heartbeat of session `serial` and adds it to the history.
     pub async fn reported(&self, id: &str, serial: u64, heartbeat: Heartbeat) -> Result<()> {
         match self.live.report(id, serial, heartbeat) {
-            Some(sample) => self.history.record(id, now(), sample).await,
+            Some(sample) => {
+                if let Some(status) = self.live.status(id) {
+                    for observer in self.agent_observers().iter() {
+                        observer.usage_reported(id, &status);
+                    }
+                }
+                self.history.record(id, now(), sample).await
+            }
             None => Ok(()),
         }
     }

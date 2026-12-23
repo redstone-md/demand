@@ -78,6 +78,7 @@ Inside `crates/control/server/` code is grouped by domain, each with
 | `storage` | [domains/storage.md](domains/storage.md) |
 | `networking` | [domains/networking.md](domains/networking.md) |
 | `domains` | [domains/domains.md](domains/domains.md) |
+| `notifications` | [domains/notifications.md](domains/notifications.md) |
 | `billing`, `partners` (SaaS) | [domains/billing.md](domains/billing.md) |
 
 Domains talk to each other only through their public module API. Provider
@@ -110,6 +111,7 @@ agent's answer (see [Servers](domains/servers.md#files)). See [ADR 0001](adr/000
 | Control → Modrinth | HTTPS, API v2, with a User-Agent, the rate limit and an in-memory cache | plugin and mod catalog, identifying jars by hash |
 | Control → Steam CDN | HTTPS, only the files listed in `eggs/art.json` | game icons, covers and banners, fetched once and served by the panel; off with `GAME_ART=off` |
 | Control → Mojang | HTTPS, only `api.mojang.com`, `sessionserver.mojang.com` and `textures.minecraft.net`, limited and cached on disk | heads of Minecraft players, served by the panel; off with `PLAYER_HEADS=off` |
+| Control → Telegram, Discord | HTTPS, only `api.telegram.org` and `discord.com`, no redirects | notifications to owners who connected a channel |
 | Control → CurseForge | HTTPS, REST v1 with the instance's own key; answers are not kept, as its terms ask | modpacks and maps |
 | Agent → file servers of Modrinth, CurseForge, GitHub and GitLab | HTTPS, only the hosts in `servers/fetch`; the last two because Modrinth packs may name them | downloads of plugins, mods, modpacks and maps, checked against their SHA-512 or SHA-1 |
 

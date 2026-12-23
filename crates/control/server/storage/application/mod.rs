@@ -39,6 +39,7 @@ pub use targets::TargetDraft;
 use crate::access::domain::{Actor, Capability};
 use crate::clouds::application::Sealer;
 use crate::machines::application::MachineService;
+use crate::notifications::{Event, Notifier, What};
 use crate::servers::application::WakeClaims;
 use crate::servers::domain::Server;
 use crate::storage::config::{ManagedBucket, StorageConfig};
@@ -84,6 +85,7 @@ pub struct StorageService {
     /// Servers that just stopped, until it is known whether a snapshot follows.
     deciding: WakeClaims,
     job_observer: OnceLock<Arc<dyn JobObserver>>,
+    notifier: OnceLock<Arc<dyn Notifier>>,
     /// One job runs per server at a time.
     queues: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     snapshots: snapshots::Known,
@@ -113,6 +115,7 @@ impl StorageService {
             jobs: jobs::Jobs::default(),
             deciding: WakeClaims::default(),
             job_observer: OnceLock::new(),
+            notifier: OnceLock::new(),
             queues: Mutex::default(),
             snapshots: snapshots::Known::default(),
             changes: saved::Changes::default(),
@@ -125,6 +128,18 @@ impl StorageService {
     pub fn attach(self: &Arc<Self>, fleet: Arc<MachineService>) {
         fleet.add_stop_observer(self.clone());
         let _ = self.fleet.set(fleet);
+    }
+
+    /// Lets owners hear of backups that fail.
+    pub fn set_notifier(&self, notifier: Arc<dyn Notifier>) {
+        let _ = self.notifier.set(notifier);
+    }
+
+    /// Tells the server's owner that its files were not backed up.
+    fn tell_failed(&self, server_id: &str, error: &Error) {
+        if let Some(notifier) = self.notifier.get() {
+            notifier.tell(Event::server(server_id, What::backup_failed(error)));
+        }
     }
 
     fn fleet(&self) -> Result<&Arc<MachineService>> {

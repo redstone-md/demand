@@ -33,11 +33,18 @@ impl StorageService {
                     Err(error) if error.status() == voltrs::StatusCode::CONFLICT => {
                         self.jobs.active(&server.id).filter(|job| job.kind == BackupJobKind::Snapshot).ok_or(error)?
                     }
-                    other => other?,
+                    other => other.inspect_err(|error| self.not_queued(&server.id, error))?,
                 }
             }
         };
         self.wait(job.id).await
+    }
+
+    /// A backup nobody asked for by hand could not even be queued. A conflict means another one runs.
+    pub(super) fn not_queued(&self, server_id: &str, error: &Error) {
+        if error.status() != voltrs::StatusCode::CONFLICT {
+            self.tell_failed(server_id, error);
+        }
     }
 
     /// Whether the server's machine reports it crashed, so its files may be half written.

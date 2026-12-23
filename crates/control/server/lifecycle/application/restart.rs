@@ -17,6 +17,7 @@ use crate::lifecycle::domain::{MAX_RESTARTS, WINDOW_MS, next_restart};
 use crate::machines::Machines;
 use crate::machines::application::{Hold, StopObserver};
 use crate::machines::domain::{ConsoleEvent, RunPhase};
+use crate::notifications::{Event, Notifications, Notifier, What};
 use crate::room::Room;
 use crate::room::application::Starter;
 use crate::servers::Servers;
@@ -104,7 +105,11 @@ impl RestartService {
 
     async fn crashed(&self, machine_id: &str, server_id: &str, hold: Hold) -> Result<()> {
         let Some(app) = self.app.get() else { return Ok(()) };
-        let Some(server) = self.wanted(app, machine_id, server_id).await? else { return Ok(()) };
+        let Some(server) = self.still_on(app, machine_id, server_id).await? else { return Ok(()) };
+        if !server.auto_restart {
+            tell(app, server_id, What::Crashed { restart: None });
+            return Ok(());
+        }
         let machines = &app.state::<Machines>().service;
         let number = self.numbers.fetch_add(1, Ordering::Relaxed);
         let attempt = {
@@ -121,10 +126,12 @@ impl RestartService {
         let Some(attempt) = attempt else {
             servers.note_detail(&server, machines, ConsoleEvent::GaveUp, &MAX_RESTARTS.to_string(), ACTOR);
             log::info(&format!("server {server_id} keeps crashing: not restarted again"));
+            tell(app, server_id, What::GaveUp { attempts: MAX_RESTARTS });
             return Ok(());
         };
         // Its bridge keeps the players it can, now that the server comes back.
         app.state::<Bridges>().service.server_changed(server_id, None).await?;
+        tell(app, server_id, What::Crashed { restart: Some((attempt, MAX_RESTARTS)) });
         tokio::time::sleep(PAUSE).await;
         while self.is_pending(server_id, number) && storage_busy(app, server_id) {
             tokio::time::sleep(POLL).await;
@@ -145,6 +152,7 @@ impl RestartService {
         let room = &app.state::<Room>().service;
         if !room.has_room(&server, by.clone()).await? {
             self.no_room(server_id);
+            tell(app, server_id, What::NoRoom);
             log::info(&format!("server {server_id} not restarted after a crash: there is no room for it"));
             return Ok(());
         }
@@ -156,8 +164,12 @@ impl RestartService {
 
     /// The server if it is still on `machine_id` and its owner wants it restarted.
     async fn wanted(&self, app: &AppHandle, machine_id: &str, server_id: &str) -> Result<Option<Server>> {
+        Ok(self.still_on(app, machine_id, server_id).await?.filter(|server| server.auto_restart))
+    }
+
+    async fn still_on(&self, app: &AppHandle, machine_id: &str, server_id: &str) -> Result<Option<Server>> {
         let server = app.state::<Servers>().service.find(server_id).await?;
-        Ok(server.filter(|server| server.auto_restart && server.machine_id.as_deref() == Some(machine_id)))
+        Ok(server.filter(|server| server.machine_id.as_deref() == Some(machine_id)))
     }
 
     fn is_pending(&self, server_id: &str, number: u64) -> bool {
@@ -189,6 +201,9 @@ impl RestartService {
 
 impl StopObserver for RestartService {
     fn stopped(&self, machine_id: &str, server_id: &str, before: RunPhase, after: RunPhase, hold: Hold) {
+        if let (RunPhase::Installing, RunPhase::Failed, Some(app)) = (before, after, self.app.get()) {
+            tell(app, server_id, What::InstallFailed);
+        }
         // A failed install fails the same way again; a stop someone asked for ends as `Offline`.
         let ran = matches!(before, RunPhase::Starting | RunPhase::Online);
         let (Some(me), true) = (self.me.upgrade(), ran && after == RunPhase::Failed && !self.planned(server_id)) else {
@@ -201,6 +216,10 @@ impl StopObserver for RestartService {
             }
         });
     }
+}
+
+fn tell(app: &AppHandle, server_id: &str, what: What) {
+    app.state::<Notifications>().service.tell(Event::server(server_id, what));
 }
 
 pub(super) fn storage_busy(app: &AppHandle, server_id: &str) -> bool {
