@@ -168,5 +168,6 @@ page use the `browser_session` guard, which needs a session cookie and answers
 
 ## Secrets
 
-Cloud keys, storage tokens and restic passwords are encrypted with the
+Cloud keys, storage tokens, [notification](notifications.md) channels and restic
+passwords are encrypted with the
 instance's data key; see [compute.md](compute.md#credentials).

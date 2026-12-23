@@ -12,6 +12,7 @@ import { packsEn } from "./packs/en";
 import { pluginsEn } from "./plugins/en";
 import { savesEn } from "./saves/en";
 import { serversEn } from "./servers/en";
+import { notificationsEn } from "./notifications/en";
 import { storageEn } from "./storage/en";
 import { teamEn } from "./team/en";
 import { setupEn } from "./setup/en";
@@ -28,6 +29,7 @@ export const en = {
     storage: "Storage",
     domains: "Domains",
     settings: "Settings",
+    notifications: "Notifications",
     team: "Team",
     admin: "Admin",
     users: "Users",
@@ -152,6 +154,7 @@ export const en = {
   machines: machinesEn,
   clouds: cloudsEn,
   storage: storageEn,
+  notifications: notificationsEn,
   team: teamEn,
   setup: setupEn,
   domains: domainsEn,

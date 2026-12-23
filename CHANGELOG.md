@@ -5,6 +5,17 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Notifications in Telegram and Discord: when a server crashes and when Demand
+  stops restarting it, a backup fails, a cloud machine cannot be created or
+  started, your own machine goes offline with a server on it and comes back, a
+  disk is nearly full, or cloud credits run out. Messages about players waking a
+  server are off by default. Connect a channel on the new Notifications page: a
+  bot of your own, whose chat Demand finds by itself, or a Discord webhook. Each
+  channel has its language and its choice of events. See
+  [notifications.md](docs/domains/notifications.md).
+
 ## [0.1.0-rc.6] - 2026-12-22
 
 ### Added

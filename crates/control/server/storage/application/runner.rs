@@ -51,6 +51,9 @@ impl StorageService {
             let outcome = me.drive(id, &server_id, &machine_id, request, room.free_bytes).await;
             if let Err(error) = &outcome {
                 log::info(&format!("backup job of server {server_id} failed: {}", error.message()));
+                if kind == BackupJobKind::Snapshot {
+                    me.tell_failed(&server_id, error);
+                }
             }
             me.jobs.finish(id, &outcome);
             me.job_changed(&machine_id, &server_id);

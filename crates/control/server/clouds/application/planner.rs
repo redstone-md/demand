@@ -101,6 +101,19 @@ impl Provisioner for CloudService {
     }
 
     async fn provision(&self, owner_id: &str, name: &str, memory_mb: u32, spot: bool) -> Result<String> {
+        let created = self.create_for(owner_id, name, memory_mb, spot).await;
+        // It has no id yet; the owner's keeps servers of the same name apart.
+        created.inspect_err(|error| self.tell_failed(owner_id, &format!("{owner_id}:{name}"), name, error))
+    }
+
+    async fn release(&self, machine_id: &str) -> Result<()> {
+        self.discard_machine(machine_id).await
+    }
+}
+
+impl CloudService {
+    /// Creates the cheapest machine that fits a server.
+    async fn create_for(&self, owner_id: &str, name: &str, memory_mb: u32, spot: bool) -> Result<String> {
         let market = if spot { Market::Spot } else { Market::OnDemand };
         let quotes = self.affordable(owner_id).await?;
         let quote = cheapest(&quotes, memory_mb, market).ok_or_else(|| {
@@ -117,10 +130,6 @@ impl Provisioner for CloudService {
         };
         let account = self.accounts.get(&draft.account_id).await?.ok_or_else(Error::not_found)?;
         self.create_in(account, draft).await
-    }
-
-    async fn release(&self, machine_id: &str) -> Result<()> {
-        self.discard_machine(machine_id).await
     }
 }
 

@@ -9,6 +9,7 @@ use crate::access::Access;
 use crate::auth::Auth;
 use crate::auth::domain::{ApiToken, LinkedAccount, Session, User};
 use crate::auth::oauth::ProviderInfo;
+use crate::notifications::Notifications;
 
 #[model]
 struct SettingsPage {
@@ -115,6 +116,7 @@ async fn delete_account(ctx: Ctx, input: DeleteAccount) -> Result<()> {
     }
     ctx.state::<Auth>().accounts.delete(&user.id).await?;
     ctx.state::<Access>().service.forget_user(&user.id).await?;
+    ctx.state::<Notifications>().service.forget_owner(&user.id).await?;
     SessionCookie::clear(&ctx);
     Err(redirect("/"))
 }

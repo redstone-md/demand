@@ -55,6 +55,11 @@ impl LiveStatus {
         self.memory_total
     }
 
+    /// The size of the machine's disk; 0 when its agent cannot tell.
+    pub fn disk_total(&self) -> u64 {
+        self.disk_total
+    }
+
     /// The last heartbeat as used amounts, for the history.
     fn sample(&self) -> Option<Sample> {
         self.last.as_ref().map(|beat| Sample {

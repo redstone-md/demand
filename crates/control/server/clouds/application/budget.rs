@@ -22,11 +22,14 @@ pub struct BudgetDraft {
 /// Credits and spending of one account.
 pub struct AccountSpend {
     pub account_id: String,
+    pub name: String,
     pub credits: Option<f64>,
     /// Spent since the credits were entered, or in the last 30 days without credits.
     pub spent: f64,
     pub left: Option<f64>,
     pub expires_at: Option<i64>,
+    /// When the credits were entered.
+    pub set_at: Option<i64>,
 }
 
 /// The owner's spending across accounts, estimated from the meter.
@@ -85,6 +88,7 @@ impl CloudService {
                 let spent = total(from, &mut usage.iter().filter(|span| span.account_id == account.id));
                 AccountSpend {
                     account_id: account.id,
+                    name: account.name,
                     credits: budget.map(|budget| budget.credits_usd),
                     spent,
                     left: budget.map(|budget| match budget.expires_at {
@@ -92,6 +96,7 @@ impl CloudService {
                         _ => (budget.credits_usd - spent).max(0.0),
                     }),
                     expires_at: budget.and_then(|budget| budget.expires_at),
+                    set_at: budget.map(|budget| budget.set_at),
                 }
             })
             .collect::<Vec<_>>();

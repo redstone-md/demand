@@ -13,6 +13,7 @@ use super::wake::{Follow, Placed, WakeSteps};
 use crate::app::now_ms;
 use crate::auth::domain::User;
 use crate::bridges::Bridges;
+use crate::clouds::Clouds;
 use crate::domains::Domains;
 use crate::games::Games;
 use crate::lifecycle::domain::Stage;
@@ -178,7 +179,11 @@ impl WakeSteps for Live {
     }
 
     async fn wait_ready(&self, machine_id: &str) -> Result<()> {
-        self.machines().wait_connected(machine_id, BOOT_LIMIT).await
+        let connected = self.machines().wait_connected(machine_id, BOOT_LIMIT).await;
+        if let (Err(error), Some(clouds)) = (&connected, &self.app.state::<Clouds>().service) {
+            clouds.never_came_up(machine_id, error).await;
+        }
+        connected
     }
 
     async fn has_backup(&self, server: &Server) -> Result<bool> {
