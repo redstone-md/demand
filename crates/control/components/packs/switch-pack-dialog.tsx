@@ -41,7 +41,7 @@ export function SwitchPackDialog({ detail, picked, onClose }: SwitchPackDialogPr
   );
 }
 
-const STOPPED = new Set(["offline", "failed", "noMachine"]);
+const STOPPED = new Set(["offline", "failed", "noMachine", "machineOffline"]);
 
 function SwitchPack({ detail, picked, onClose }: SwitchPackDialogProps & { picked: PickedPack }) {
   const t = useTranslations("packs");

@@ -1,5 +1,6 @@
 //! Stopping servers and typing into their consoles.
 
+use std::collections::hash_map::Entry;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
@@ -16,6 +17,18 @@ const POLL: Duration = Duration::from_millis(200);
 /// Longer console input is refused: no game reads a line this long.
 const MAX_INPUT: usize = 1000;
 
+/// The only start of a server that goes on, until it drops.
+pub(super) struct Turn {
+    supervisor: Supervisor,
+    id: String,
+}
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        lock(&self.supervisor.inner.awaiting).remove(&self.id);
+    }
+}
+
 impl Supervisor {
     pub fn stop(&self, id: String, kill: bool) {
         let supervisor = self.clone();
@@ -26,24 +39,26 @@ impl Supervisor {
         });
     }
 
-    /// Waits while the server stops: it still writes its world, and a start would remove its container. Returns
-    /// whether to go on; `false` when another start waits already.
-    pub(super) async fn stopped(&self, id: &str) -> Result<bool> {
-        if self.phase(id) != Some(ServerPhase::Stopping) {
-            return Ok(true);
-        }
-        if !lock(&self.inner.awaiting).insert(id.to_owned()) {
-            return Ok(false);
-        }
+    /// Waits while the server stops: it still writes its world, and a start would remove its container. `None` when
+    /// another start goes on already or a later stop called this one off.
+    pub(super) async fn turn(&self, id: &str) -> Result<Option<Turn>> {
+        match lock(&self.inner.awaiting).entry(id.to_owned()) {
+            Entry::Occupied(mut other) => {
+                other.insert(false);
+                return Ok(None);
+            }
+            Entry::Vacant(free) => free.insert(false),
+        };
+        let turn = Turn { supervisor: self.clone(), id: id.to_owned() };
         let ended = async {
             while self.phase(id) == Some(ServerPhase::Stopping) {
                 tokio::time::sleep(POLL).await;
             }
         };
         let waited = tokio::time::timeout(STOP_GRACE * 2, ended).await;
-        lock(&self.inner.awaiting).remove(id);
         waited.context("the server is still stopping; try again later")?;
-        Ok(true)
+        let called_off = lock(&self.inner.awaiting).get(id).copied().unwrap_or_default();
+        Ok((!called_off).then_some(turn))
     }
 
     async fn halt(&self, id: &str, kill: bool) -> Result<()> {
@@ -55,8 +70,10 @@ impl Supervisor {
         ) {
             return Ok(());
         }
-        // The container may not exist yet: `run` sees the mark before it creates one. So does a start that waits
-        // for the stop before this one.
+        if let Some(called_off) = lock(&self.inner.awaiting).get_mut(id) {
+            *called_off = true;
+        }
+        // The container may not exist yet: `run` sees the mark before it creates one.
         if phase != Some(ServerPhase::Online) {
             lock(&self.inner.halted).insert(id.to_owned());
         }
@@ -123,12 +140,24 @@ mod tests {
         supervisor.report("s1", ServerPhase::Stopping, "");
 
         let waiting = supervisor.clone();
-        let first = tokio::spawn(async move { waiting.stopped("s1").await });
+        let first = tokio::spawn(async move { waiting.turn("s1").await });
         tokio::time::sleep(POLL).await;
-        assert!(!supervisor.stopped("s1").await.unwrap(), "a second start leaves it to the first");
+        assert!(supervisor.turn("s1").await.unwrap().is_none(), "a second start leaves it to the first");
         assert!(!first.is_finished());
 
         supervisor.report("s1", ServerPhase::Offline, "");
-        assert!(first.await.unwrap().unwrap());
+        let turn = first.await.unwrap().unwrap();
+        assert!(turn.is_some());
+        assert!(supervisor.turn("s1").await.unwrap().is_none(), "the first has not reported yet");
+        drop(turn);
+
+        supervisor.report("s1", ServerPhase::Stopping, "");
+        let waiting = supervisor.clone();
+        let late = tokio::spawn(async move { waiting.turn("s1").await });
+        tokio::time::sleep(POLL).await;
+        *lock(&supervisor.inner.awaiting).get_mut("s1").unwrap() = true;
+        supervisor.report("s1", ServerPhase::Offline, "");
+        assert!(late.await.unwrap().unwrap().is_none(), "a stop calls a waiting start off");
+        assert!(lock(&supervisor.inner.awaiting).is_empty());
     }
 }

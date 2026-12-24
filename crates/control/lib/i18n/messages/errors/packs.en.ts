@@ -15,7 +15,7 @@ export const packErrorsEn = {
   packNotJava: "Only Minecraft: Java Edition servers run modpacks.",
   packStored: "The files of this server are in its backup, not on a machine. Start and stop it once first.",
   packSaved: "The next start installs the new version.",
-  packSnapshot: "The snapshot is still being taken. The new version is saved once it is done.",
+  packSnapshot: "The server's files are still being put in order. The new version is saved once that is done.",
   packGone: "This instance does not have the pack's file any more. Upload it again.",
   packNoIndex: "This is not an .mrpack file: it has no modrinth.index.json.",
   packCurse: "This is a CurseForge pack. Find it in the catalogue instead.",

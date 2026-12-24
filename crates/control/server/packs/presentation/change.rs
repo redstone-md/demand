@@ -25,7 +25,8 @@ use crate::storage::application::BackupServer;
 
 /// How long the page waits for the snapshot; proxies in front of the panel cut requests off at a minute or more.
 const WAIT: Duration = Duration::from_secs(50);
-const STILL_SAVING: &str = "The snapshot is still being taken. The new version is saved once it is done.";
+const STILL_SAVING: &str =
+    "The server's files are still being put in order. The new version is saved once that is done.";
 const SAVED: &str = "The next start installs the new version.";
 const STOP_FIRST: &str = "Stop the server and make sure its machine is online first.";
 const NOT_JAVA: &str = "Only Minecraft: Java Edition servers run modpacks.";
