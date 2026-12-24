@@ -6,7 +6,7 @@ export const metadata = { title: "Backups" };
 
 /** The server's snapshots in its storage, with back up, restore and the backup settings. */
 export default function ServerBackupsPage({ data }: PageProps<"/servers/[id]/backups">) {
-  const { detail, settings, targets, maxKeep } = data;
+  const { detail, settings, targets, maxKeep, checkOutdated } = data;
   return (
     <BackupsPanel
       key={detail.server.id}
@@ -15,6 +15,7 @@ export default function ServerBackupsPage({ data }: PageProps<"/servers/[id]/bac
       targets={targets}
       maxKeep={maxKeep}
       crashOutdated={detail.crashes.agentOutdated}
+      checkOutdated={checkOutdated}
     />
   );
 }

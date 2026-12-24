@@ -266,7 +266,8 @@ can show and copy it on the server's Backups tab.
 ## Snapshot job
 
 The control plane queues jobs per server, one at a time; a second request
-while one runs is refused, and so is starting the server. Jobs come from the
+while one runs is refused, and so is starting the server; only a
+[check](#checks) gives way to both. Jobs come from the
 Backups tab (**Back up now**, **Restore**) and from a stop: when a server
 with a target and "after stop" on goes from running to offline after a stop,
 a snapshot is queued.
@@ -300,9 +301,66 @@ On the machine:
    its SHA-256 compared with the pack id.
 5. Retention runs `forget` with `keep_snapshots` (snapshots after a crash are
    counted apart), then `prune` when anything
-   was forgotten.
+   was forgotten. A `prune` that fails, as it does when an older snapshot
+   misses data, is logged and does not fail the backup.
 6. Progress (stage, percent, bytes) streams to the control plane and the
    Backups tab polls it.
+
+The first backup after a [failed check](#checks) begins with a repair, since a
+plain one would trust the repository's index and leave out what is broken. The
+agent reads the whole repository, deletes files whose content proves damaged
+twice, and builds the index anew; then everything missing is stored again. A
+file that cannot be read is never deleted.
+
+## Checks
+
+About once a week Demand proves that a server's newest snapshot restores. The
+Backups tab shows when ("Checked yesterday"), and **Check now** starts one at
+once.
+
+The agent runs a check as a job of the same `backup-worker`:
+
+1. It restores the snapshot into `<server id>.checking` beside the data
+   directory. The server's own files are neither read nor written.
+2. Every restored file is hashed from the disk and compared with the
+   snapshot, and so are the number of files and their sizes. A restore alone
+   does not compare hashes, and rustic's cache is not used.
+3. The folder is deleted however it ends. One left by a crash is deleted when
+   the agent starts, and the worker ends by itself when its agent dies.
+
+A check never keeps people from playing. When the server starts, or a backup,
+restore, copy or removal of it begins, the check is ended and runs another
+time. A check does not count as the server being busy. One check runs per
+machine at a time, and only if the disk has room for the copy plus 1 GiB.
+
+Every 5 minutes the control plane looks for a server that sleeps on a
+connected machine, with a newest snapshot not checked yet and the last check a
+week or more ago. The checks of all servers are spread over a day, those
+waiting longest first. A check that gave way or could not run rests for 6
+hours. The result is kept per snapshot in `backup_checks`.
+
+| Result | What to do |
+|---|---|
+| `missing`: part of the backups is gone | connect the network folder, if it is one; otherwise make a new backup |
+| `damaged`: files in the storage are damaged | make a new backup |
+| `password`: the kept password does not open them | choose another storage, then make a new backup |
+| `different`: the restored files differ | make a new backup, then check it |
+
+A storage that cannot be reached and a full disk say nothing about the backup:
+they are shown as the end of the job, not as a result.
+
+Limits:
+
+- No machine is woken, created or kept on for an automatic check, since that
+  costs money. A cloud machine that sleeps right after its server's backup
+  is hardly ever checked by itself; **Check now** works while it is on, and
+  holds it until the check ends.
+- A check downloads the whole snapshot, which some storages charge for.
+- A check gives way to its own server only. Other servers on the machine keep
+  playing beside it: it runs with the lowest CPU and disk priority.
+- After a repair older snapshots stay in the list, but those that need lost
+  data do not restore.
+- An agent older than this is not asked for checks; the button says so.
 
 ## Deleting backups with a server
 

@@ -10,6 +10,7 @@ impl Supervisor {
     pub fn remove(&self, id: String) {
         let supervisor = self.clone();
         lock(&self.inner.removed).insert(id.clone());
+        self.inner.checks.give_way(&id);
         tokio::spawn(async move {
             let result = async {
                 if let Some(runtime) = &supervisor.inner.runtime {

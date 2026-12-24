@@ -3,7 +3,7 @@
 use voltrs::prelude::*;
 
 use crate::storage::application::TargetSpace;
-use crate::storage::domain::{BackupPolicy, DEFAULT_KEEP, StorageKind, StorageTarget};
+use crate::storage::domain::{BackupCheck, BackupPolicy, CheckProblem, DEFAULT_KEEP, StorageKind, StorageTarget};
 
 #[model]
 pub struct TargetView {
@@ -51,6 +51,25 @@ impl TargetView {
 impl From<StorageTarget> for TargetView {
     fn from(target: StorageTarget) -> Self {
         Self::new(target, None)
+    }
+}
+
+/// How the check of a snapshot ended.
+#[model]
+pub struct CheckView {
+    /// Empty when the backups broke before a snapshot could be found.
+    pub snapshot_id: String,
+    /// Unix seconds.
+    pub at: i64,
+    /// `None` when the snapshot restores.
+    pub problem: Option<CheckProblem>,
+    /// What exactly is wrong, in English as the agent says it.
+    pub detail: String,
+}
+
+impl From<BackupCheck> for CheckView {
+    fn from(check: BackupCheck) -> Self {
+        Self { snapshot_id: check.snapshot_id, at: check.checked_at, problem: check.problem, detail: check.detail }
     }
 }
 

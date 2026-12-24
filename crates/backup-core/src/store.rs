@@ -23,6 +23,18 @@ pub struct Store {
     credentials: Credentials,
 }
 
+/// The repository is there, and its password is another one.
+#[derive(Debug)]
+pub struct WrongPassword;
+
+impl std::fmt::Display for WrongPassword {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("cannot open the backup repository: its password is not the one given")
+    }
+}
+
+impl std::error::Error for WrongPassword {}
+
 impl Store {
     /// `cache` is where rustic keeps its local cache; `None` reads everything from the storage.
     pub fn new(location: &Location, password: &str, cache: Option<&Path>, progress: impl ProgressBars) -> Result<Self> {
@@ -51,7 +63,10 @@ impl Store {
     }
 
     pub fn open(self) -> Result<Repository<OpenStatus>> {
-        self.repository.open(&self.credentials).map_err(rustic).context("cannot open the backup repository")
+        self.repository.open(&self.credentials).map_err(|error| match error.is_incorrect_password() {
+            true => anyhow::Error::new(WrongPassword),
+            false => rustic(error).context("cannot open the backup repository"),
+        })
     }
 
     /// Opens the repository, creating it first if the location is empty.

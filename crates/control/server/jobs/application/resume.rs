@@ -42,9 +42,7 @@ pub async fn resume(app: AppHandle, jobs: Vec<Job>) {
             if let Err(error) = (Resume { app: &app, server_id: &server_id }).run(&left).await {
                 log::error(&format!("server {server_id}: a job was not finished: {}", error.message()));
             }
-            // A knock that waits again is under the same id.
-            let waits = app.state::<Bridges>().service.knock_waits(&server_id);
-            for id in ids.into_iter().filter(|id| !waits || *id != Job::knock_id(&server_id)) {
+            for id in ids {
                 app.state::<Jobs>().service.end(&id).await;
             }
         });
@@ -64,10 +62,7 @@ impl Resume<'_> {
         let Some(server) = self.server().await? else { return Ok(()) };
         self.connected(&server).await;
         if left.release.is_some() {
-            // A knock beside it is still answered.
-            if let Err(error) = self.release(&server).await {
-                log::error(&format!("server {}: its release was not finished: {}", server.id, error.message()));
-            }
+            self.release(&server).await?;
         }
         if let Some(job) = &left.backup {
             self.back_up(&server, job.detail.is_some()).await?;

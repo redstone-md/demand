@@ -1,5 +1,6 @@
 //! Reading snapshots back: finding one, counting what it holds, and restoring it into a folder.
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -25,7 +26,7 @@ pub struct Totals {
 
 /// An opened repository with its full index loaded, ready to restore from.
 pub struct Archive {
-    repository: Repository<IndexedFullStatus>,
+    pub(crate) repository: Repository<IndexedFullStatus>,
 }
 
 impl Archive {
@@ -64,7 +65,12 @@ impl Archive {
         let options = RestoreOptions::default();
         let plan = self.repository.prepare_restore(&options, nodes.clone(), &destination, false).map_err(rustic)?;
         started();
-        self.repository.restore(plan, &options, nodes, &destination).map_err(rustic)
+        // rustic panics in its reader threads when a pack cannot be read or decrypted.
+        let restored = catch_unwind(AssertUnwindSafe(|| self.repository.restore(plan, &options, nodes, &destination)));
+        restored.map_or_else(
+            |_| anyhow::bail!("part of the backup cannot be read or written"),
+            |ended| ended.map_err(rustic),
+        )
     }
 }
 

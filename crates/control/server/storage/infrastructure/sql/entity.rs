@@ -73,3 +73,29 @@ pub mod usage {
 
     impl ActiveModelBehavior for ActiveModel {}
 }
+
+/// `backup_checks`: how the last check of each snapshot ended.
+pub mod check {
+    use sea_orm::entity::prelude::*;
+
+    #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
+    #[sea_orm(table_name = "backup_checks")]
+    pub struct Model {
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub server_id: String,
+        /// Empty when the backups broke before a snapshot could be found.
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub snapshot_id: String,
+        pub checked_at: i64,
+        /// Empty when the snapshot restores.
+        #[sea_orm(nullable)]
+        pub problem: Option<String>,
+        #[sea_orm(column_type = "Text")]
+        pub detail: String,
+    }
+
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
+}

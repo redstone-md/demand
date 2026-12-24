@@ -1,3 +1,4 @@
+import { checkRu } from "./check.ru";
 import type { storageEn } from "./en";
 
 /** Russian texts of the Storage page and a server's Backups tab. */
@@ -115,6 +116,9 @@ export const storageRu: typeof storageEn = {
       doneRestore: "Восстановлено",
       delete: "Удаление бэкапов",
       doneDelete: "Бэкапы удалены",
+      check: "Проверка бэкапа",
+      doneCheck: "Бэкап восстанавливается",
+      postponed: "отложена",
       failed: "Ошибка",
     },
     stages: {
@@ -125,7 +129,12 @@ export const storageRu: typeof storageEn = {
       prepare: "Подготовка",
       restore: "Записываем файлы",
       delete: "Удаляем бэкапы",
+      repair: "Чиним репозиторий",
+      trial: "Восстанавливаем пробную копию",
+      compare: "Сравниваем файлы",
+      diagnose: "Ищем повреждение",
     },
+    check: checkRu,
     settings: {
       title: "Настройки",
       text: "Куда идут снапшоты, сколько хранить и делать ли снапшот при каждой остановке.",

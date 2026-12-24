@@ -2,7 +2,7 @@
 
 use voltrs::prelude::*;
 
-use super::views::{BackupSettingsView, TargetView};
+use super::views::{BackupSettingsView, CheckView, TargetView};
 use crate::access::domain::Capability;
 use crate::app::Notice;
 use crate::auth::presentation::guards::signed_in;
@@ -21,6 +21,8 @@ struct BackupsPage {
     /// The server owner's storage.
     targets: Vec<TargetView>,
     max_keep: u32,
+    /// The machine's agent is too old to check backups.
+    check_outdated: bool,
 }
 
 #[model]
@@ -42,6 +44,10 @@ pub struct ListServerSnapshots {
 pub struct ServerSnapshots {
     /// `None` when they are not known yet and the machine is offline.
     pub snapshots: Option<Vec<SnapshotView>>,
+    /// How checks of them ended, newest first.
+    pub checks: Vec<CheckView>,
+    /// The last check found the backups broken, and nothing was backed up since.
+    pub broken: Option<CheckView>,
 }
 
 #[model]
@@ -69,7 +75,8 @@ async fn backups(ctx: Ctx) -> Result<BackupsPage> {
     if let Some(managed) = targets.iter().find(|target| fresh && target.kind == StorageKind::Managed) {
         settings.target_id = managed.id.clone();
     }
-    Ok(BackupsPage { detail, settings, targets, max_keep: MAX_KEEP })
+    let check_outdated = storage.cannot_check(&server);
+    Ok(BackupsPage { detail, settings, targets, max_keep: MAX_KEEP, check_outdated })
 }
 
 #[action(guard = signed_in)]
@@ -88,8 +95,16 @@ async fn save_server_backups(ctx: Ctx, input: SaveServerBackups) -> Result<Notic
 #[action(guard = signed_in)]
 async fn list_server_snapshots(ctx: Ctx, input: ListServerSnapshots) -> Result<ServerSnapshots> {
     let server = backup_server(&ctx, &input.id).await?;
-    let snapshots = ctx.state::<Storage>().service()?.snapshots(&server, input.fresh.unwrap_or(false)).await?;
-    Ok(ServerSnapshots { snapshots })
+    let storage = ctx.state::<Storage>().service()?;
+    let checks = storage.checks(&server.id).await?;
+    let snapshots = match storage.snapshots(&server, input.fresh.unwrap_or(false)).await {
+        // Broken backups may not even list; what the check found says more than that error.
+        Err(_) if checks.first().is_some_and(|last| last.unresolved(None)) => None,
+        listed => listed?,
+    };
+    let newest = snapshots.as_ref().and_then(|list| list.first()).map(|newest| newest.id.as_str());
+    let broken = checks.first().filter(|last| last.unresolved(newest)).cloned().map(CheckView::from);
+    Ok(ServerSnapshots { snapshots, checks: checks.into_iter().map(CheckView::from).collect(), broken })
 }
 
 #[action(guard = signed_in)]

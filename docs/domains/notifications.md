@@ -42,7 +42,7 @@ cannot point the panel at another host.
 | Kind | Sent when | At most once in |
 |---|---|---|
 | A server crashes | it crashed (with the attempt when Demand starts it again), its installation failed, Demand gave up after 3 restarts, or there is no memory to start it again | 30 minutes, each of the four |
-| A backup fails | a backup, also the one after a stop, failed or could not be started | 6 hours |
+| A backup fails | a backup, also the one after a stop, failed or could not be started; or a check found that the latest one would not restore | 6 hours, each of the two |
 | A cloud machine fails | it could not be created or started, or its agent did not connect | 30 minutes |
 | A machine goes offline | the owner's own machine was away for 5 minutes while a server ran on it; and when it is back | 30 minutes |
 | A disk is nearly full | less than a tenth and less than 10 GiB of the machine's disk is free | a day |

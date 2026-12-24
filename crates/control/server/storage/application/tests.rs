@@ -14,7 +14,8 @@ use crate::storage::config::ManagedBucket;
 use demand_protocol::v1::backup_repository;
 
 use crate::storage::domain::{
-    BackupPolicy, PolicyRepository, StorageKind, StorageTarget, TargetRepository, TargetSettings, UsageRepository,
+    BackupCheck, BackupPolicy, CheckRepository, PolicyRepository, StorageKind, StorageTarget, TargetRepository,
+    TargetSettings, UsageRepository,
 };
 use crate::storage::oauth::{DriveApp, DriveApps};
 
@@ -24,6 +25,7 @@ struct Memory {
     policies: Mutex<HashMap<String, BackupPolicy>>,
     usage: Mutex<HashMap<(String, String), u64>>,
     saved: Mutex<HashSet<String>>,
+    checks: Mutex<Vec<BackupCheck>>,
 }
 
 #[async_trait]
@@ -78,6 +80,9 @@ impl PolicyRepository for Memory {
     async fn count_using(&self, target_id: &str) -> Result<u64> {
         Ok(self.using(target_id).await?.len() as u64)
     }
+    async fn active(&self) -> Result<Vec<BackupPolicy>> {
+        Ok(self.policies.lock().unwrap().values().filter(|p| p.target_id.is_some()).cloned().collect())
+    }
     async fn using(&self, target_id: &str) -> Result<Vec<BackupPolicy>> {
         let policies = self.policies.lock().unwrap();
         Ok(policies.values().filter(|p| p.target_id.as_deref() == Some(target_id)).cloned().collect())
@@ -102,9 +107,32 @@ impl UsageRepository for Memory {
     }
 }
 
+#[async_trait]
+impl CheckRepository for Memory {
+    async fn save(&self, check: &BackupCheck) -> Result<()> {
+        self.checks.lock().unwrap().insert(0, check.clone());
+        Ok(())
+    }
+    async fn of_server(&self, server_id: &str) -> Result<Vec<BackupCheck>> {
+        Ok(self.checks.lock().unwrap().iter().filter(|check| check.server_id == server_id).cloned().collect())
+    }
+    async fn all(&self) -> Result<Vec<BackupCheck>> {
+        Ok(self.checks.lock().unwrap().clone())
+    }
+    async fn retain(&self, server_id: &str, snapshots: &[String]) -> Result<()> {
+        self.checks.lock().unwrap().retain(|c| c.server_id != server_id || snapshots.contains(&c.snapshot_id));
+        Ok(())
+    }
+    async fn forget(&self, server_id: &str) -> Result<()> {
+        self.checks.lock().unwrap().retain(|check| check.server_id != server_id);
+        Ok(())
+    }
+}
+
 fn service(managed: Option<ManagedBucket>) -> (Arc<StorageService>, Arc<Memory>) {
     let memory = Arc::new(Memory::default());
-    let stores = Stores { targets: memory.clone(), policies: memory.clone(), usage: memory.clone() };
+    let stores =
+        Stores { targets: memory.clone(), policies: memory.clone(), usage: memory.clone(), checks: memory.clone() };
     let key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
     let sealer = Sealer::load(Some(key), std::path::Path::new("unused")).expect("a valid key");
     let drives = DriveApps::new(Vec::new(), "http://localhost");
@@ -203,7 +231,8 @@ async fn a_release_backup_to_a_drive_gets_a_freshly_refreshed_token() {
     let credentials = crate::config::OAuthCredentials { client_id: "app".into(), client_secret: "shh".into() };
     let app = DriveApp { token_url: url, ..DriveApp::new(StorageKind::Gdrive, credentials) };
     let memory = Arc::new(Memory::default());
-    let stores = Stores { targets: memory.clone(), policies: memory.clone(), usage: memory.clone() };
+    let stores =
+        Stores { targets: memory.clone(), policies: memory.clone(), usage: memory.clone(), checks: memory.clone() };
     let sealer =
         Sealer::load(Some("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="), std::path::Path::new("unused")).unwrap();
     let storage = StorageService::with_drives(stores, sealer, DriveApps::new(vec![app], "http://localhost"), None);

@@ -4,13 +4,17 @@
 //! `docs/domains/storage.md`.
 
 mod archive;
+mod compare;
 mod delete;
+mod health;
 mod location;
 mod store;
 mod token;
 
 pub use archive::{Archive, SNAPSHOT_ROOT, Totals, totals};
+pub use compare::Difference;
 pub use delete::delete_repository;
+pub use health::{Flaw, diagnose, repair};
 pub use location::{Location, OAUTH_SERVICES, S3Location};
-pub use store::{Store, probe, rustic, size};
+pub use store::{Store, WrongPassword, probe, rustic, size};
 pub use token::{SharedToken, TokenBackend};

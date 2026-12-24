@@ -117,6 +117,11 @@ impl StorageService {
             return Ok(self.snapshots.lists.get(server_id).unwrap_or(list));
         }
         self.record(&target, server_id, machine_id, &answer).await?;
+        // An empty list can be a share that is not mounted, which says nothing about the snapshots.
+        if !list.is_empty() {
+            let ids: Vec<String> = list.iter().map(|snapshot| snapshot.id.clone()).collect();
+            self.checks.retain(server_id, &ids).await?;
+        }
         self.snapshots.lists.insert(server_id.to_owned(), list.clone());
         recorded.insert(server_id.to_owned(), ticket);
         Ok(list)

@@ -1,5 +1,6 @@
 //! Storage targets and backup settings on SQLite, PostgreSQL and MySQL.
 
+mod check;
 mod entity;
 mod migration;
 mod usage;
@@ -13,6 +14,7 @@ use voltrs::Result;
 
 use entity::{policy, target};
 
+pub use check::SqlChecks;
 pub use usage::SqlUsage;
 
 use crate::app::ResultExt;
@@ -22,7 +24,12 @@ use crate::storage::domain::{
 
 /// The storage module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateStorage), Box::new(migration::CreateUsage), Box::new(migration::AddSaved)]
+    vec![
+        Box::new(migration::CreateStorage),
+        Box::new(migration::CreateUsage),
+        Box::new(migration::AddSaved),
+        Box::new(migration::CreateChecks),
+    ]
 }
 
 pub struct SqlTargets {
@@ -168,6 +175,15 @@ impl PolicyRepository for SqlPolicies {
             .count(&self.db)
             .await
             .or_internal("cannot count servers using the storage")
+    }
+
+    async fn active(&self) -> Result<Vec<BackupPolicy>> {
+        let rows = policy::Entity::find()
+            .filter(policy::Column::TargetId.is_not_null())
+            .all(&self.db)
+            .await
+            .or_internal("cannot list servers that back up")?;
+        Ok(rows.into_iter().map(BackupPolicy::from).collect())
     }
 
     async fn using(&self, target_id: &str) -> Result<Vec<BackupPolicy>> {

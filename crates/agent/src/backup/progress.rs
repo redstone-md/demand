@@ -37,7 +37,7 @@ impl Reporter {
         self.send(0, 0);
     }
 
-    fn send(&self, done: u64, total: u64) {
+    pub(super) fn send(&self, done: u64, total: u64) {
         let stage = self.stage.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
         let percent = (done.min(total) * 100).checked_div(total).unwrap_or(0) as u32;
         let progress = BackupProgress { stage, percent, bytes_done: done, bytes_total: total };

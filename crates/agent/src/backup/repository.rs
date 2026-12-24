@@ -31,15 +31,20 @@ pub fn location(repository: &BackupRepository) -> Result<Location> {
     })
 }
 
-/// The request's repository with its cache in `cache` and progress going to `reporter`. A drive follows
+/// The request's repository with its cache in `cache`, if any, and progress going to `reporter`. A drive follows
 /// `token`, which the control plane renews while a long job runs.
-pub fn store(repository: &BackupRepository, cache: &Path, token: &SharedToken, reporter: &Reporter) -> Result<Store> {
+pub fn store(
+    repository: &BackupRepository,
+    cache: Option<&Path>,
+    token: &SharedToken,
+    reporter: &Reporter,
+) -> Result<Store> {
     let location = location(repository)?;
     let backend: Arc<dyn WriteBackend> = match location {
         Location::Drive { .. } => Arc::new(TokenBackend::new(location, token.clone())?),
         _ => location.backend()?,
     };
-    Store::with_backend(backend, &repository.password, Some(cache), reporter.clone())
+    Store::with_backend(backend, &repository.password, cache, reporter.clone())
 }
 
 /// Free and total space of the disk under a local folder; cloud storage reports its own through its API.

@@ -1,21 +1,23 @@
-import type { SnapshotView } from "@volt/api";
+import type { CheckView, SnapshotView } from "@volt/api";
 import { History } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { formatBytes, formatMoment } from "@/components/machines/format";
+import { CheckBadge } from "@/components/servers/backups/check-status";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 interface SnapshotTableProps {
   snapshots: SnapshotView[];
+  checks: CheckView[];
   /** Restores need the server stopped and no job running. */
   canRestore: boolean;
   onRestore: (snapshot: SnapshotView) => void;
 }
 
 /** Snapshots, newest first, with their size and a restore button each. */
-export function SnapshotTable({ snapshots, canRestore, onRestore }: SnapshotTableProps) {
+export function SnapshotTable({ snapshots, checks, canRestore, onRestore }: SnapshotTableProps) {
   const t = useTranslations("storage.backups");
   const locale = useLocale();
   return (
@@ -33,7 +35,7 @@ export function SnapshotTable({ snapshots, canRestore, onRestore }: SnapshotTabl
       <TableBody>
         {snapshots.map((snapshot, index) => (
           <TableRow key={snapshot.id}>
-            <TableCell>
+            <TableCell className="whitespace-normal">
               <div className="flex flex-wrap items-center gap-2">
                 <span>{formatMoment(snapshot.time, locale)}</span>
                 {index === 0 && <Badge variant="secondary">{t("latest")}</Badge>}
@@ -42,6 +44,7 @@ export function SnapshotTable({ snapshots, canRestore, onRestore }: SnapshotTabl
                     {t("afterCrash")}
                   </Badge>
                 )}
+                <CheckBadge check={checks.find((check) => check.snapshotId === snapshot.id)} />
               </div>
               <span className="font-mono text-xs text-muted-foreground">{snapshot.id.slice(0, 8)}</span>
             </TableCell>

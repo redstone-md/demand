@@ -33,6 +33,15 @@ pub fn check(data: &Path, earlier: &[SnapshotFile], free: u64) -> Result<()> {
     Ok(())
 }
 
+/// Free space a trial restore leaves on the disk, which running games and starts share with it.
+const SPARE: u64 = 1 << 30;
+
+/// Whether `free` bytes of a machine's disk take a trial copy of `bytes`; if not, how many it needs.
+pub fn for_trial(bytes: u64, free: u64) -> std::result::Result<(), u64> {
+    let needed = bytes.saturating_add(SPARE);
+    if needed > free { Err(needed) } else { Ok(()) }
+}
+
 /// The most a snapshot is expected to add. `changed` files bound it, but only parts of a changed file are new,
 /// so the largest of the earlier `growths` (newest first) is used when smaller. The oldest one does not count:
 /// it is usually the first backup, which held everything.
@@ -65,6 +74,12 @@ fn changed(folder: &Path, since: Option<SystemTime>) -> Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_trial_copy_leaves_a_gibibyte_free() {
+        assert_eq!(for_trial(100, SPARE + 100), Ok(()));
+        assert_eq!(for_trial(101, SPARE + 100), Err(SPARE + 101));
+    }
 
     #[test]
     fn a_first_backup_needs_everything_and_later_ones_what_they_usually_add() {

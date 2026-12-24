@@ -67,7 +67,7 @@ impl Module for StorageModule {
         let stores = infrastructure::repositories(services);
         let service = StorageService::new(stores, sealer, &config.storage, &config.app_url);
         let started = service.clone();
-        app.state(Storage { service: Some(service) }).on_start(move |app| {
+        app.state(Storage { service: Some(service) }).task(infrastructure::run).on_start(move |app| {
             let service = started.clone();
             async move {
                 service.attach(app.state::<Machines>().service.clone());

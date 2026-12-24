@@ -1,5 +1,5 @@
 import type { BackupJob } from "@volt/api";
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CubeSpinner } from "@/components/motion/cube-loader";
@@ -12,23 +12,24 @@ export function JobStatus({ job }: { job: BackupJob }) {
   const t = useTranslations("storage.backups");
   const serverText = useServerText();
   const label = t(`jobs.${job.kind}`);
-  const ended = { snapshot: t("jobs.doneSnapshot"), restore: t("jobs.doneRestore"), delete: t("jobs.doneDelete") };
-  if (job.state === "done" || job.state === "failed") {
+  const ended = { snapshot: t("jobs.doneSnapshot"), restore: t("jobs.doneRestore"), delete: t("jobs.doneDelete"), check: t("jobs.doneCheck") };
+  if (job.state === "done" || job.state === "failed" || job.state === "postponed") {
     const done = job.state === "done";
-    const Icon = done ? CircleCheck : CircleAlert;
+    const Icon = { done: CircleCheck, failed: CircleAlert, postponed: Clock }[job.state];
+    const color = { done: "text-link", failed: "text-danger", postponed: "text-muted-foreground" }[job.state];
     return (
       <div role="status" className="flex items-start gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm">
-        <Icon className={done ? "mt-0.5 size-4 shrink-0 text-link" : "mt-0.5 size-4 shrink-0 text-danger"} aria-hidden="true" />
+        <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-hidden="true" />
         <p className="min-w-0">
           <span className="font-medium">
-            {done ? ended[job.kind] : `${label}: ${t("jobs.failed")}`}
+            {done ? ended[job.kind] : `${label}: ${t(`jobs.${job.state === "failed" ? "failed" : "postponed"}`)}`}
           </span>
           {!done && <span className="block break-words text-muted-foreground">{serverText(job.error)}</span>}
         </p>
       </div>
     );
   }
-  const stages = ["scan", "backup", "verify", "forget", "prepare", "restore", "delete"] as const;
+  const stages = ["scan", "repair", "backup", "verify", "forget", "prepare", "restore", "delete", "trial", "compare", "diagnose"] as const;
   const stage = stages.find((known) => known === job.stage);
   const bytes = job.bytesTotal > 0 ? `${formatBytes(job.bytesDone)} / ${formatBytes(job.bytesTotal)}` : "";
   return (

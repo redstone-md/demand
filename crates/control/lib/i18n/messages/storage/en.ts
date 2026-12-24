@@ -1,3 +1,5 @@
+import { checkEn } from "./check.en";
+
 /** English texts of the Storage page and a server's Backups tab. */
 export const storageEn = {
   title: "Storage",
@@ -113,6 +115,9 @@ export const storageEn = {
       doneRestore: "Restored",
       delete: "Deleting backups",
       doneDelete: "Backups deleted",
+      check: "Checking the backup",
+      doneCheck: "The backup restores",
+      postponed: "postponed",
       failed: "Failed",
     },
     stages: {
@@ -123,7 +128,12 @@ export const storageEn = {
       prepare: "Preparing",
       restore: "Writing files",
       delete: "Deleting the backups",
+      repair: "Repairing the repository",
+      trial: "Restoring a test copy",
+      compare: "Comparing the files",
+      diagnose: "Looking for the damage",
     },
+    check: checkEn,
     settings: {
       title: "Settings",
       text: "Where snapshots go, how many stay, and whether every stop takes one.",

@@ -5,6 +5,7 @@
 
 mod backups;
 mod browse;
+mod checks;
 mod console;
 mod copies;
 mod crashes;
@@ -37,6 +38,7 @@ use demand_protocol::v1::{ConsoleOutput, HomePlace, ServerPhase, ServerSpec, Ser
 use tokio::sync::mpsc;
 
 use crate::session::log;
+use checks::Checks;
 use crashes::{Crashes, InstallFailed};
 use docker::DockerRuntime;
 use files::own;
@@ -68,6 +70,10 @@ struct Inner {
     removed: Mutex<HashSet<String>>,
     /// Servers with a backup, restore or copy running; they cannot start meanwhile.
     backups: Mutex<HashSet<String>>,
+    /// The check of a backup that runs; unlike the others it never keeps a server from starting.
+    checks: Checks,
+    /// The program that runs backup requests; the agent itself unless a test sets another.
+    worker: Option<PathBuf>,
     /// Running servers whose files are being read for a copy.
     reading: Mutex<HashSet<String>>,
     /// Copies of servers beside the live data.
@@ -109,6 +115,8 @@ impl Inner {
             halted: Mutex::default(),
             removed: Mutex::default(),
             backups: Mutex::default(),
+            checks: Checks::default(),
+            worker: None,
             reading: Mutex::default(),
             launching: Mutex::default(),
             tokens: Mutex::default(),
@@ -138,6 +146,7 @@ impl Supervisor {
         }
         let inner = Inner::new(runtime, data_dir, updates, console, proxied);
         let supervisor = Self { inner: Arc::new(inner) };
+        supervisor.sweep_checks();
         supervisor.adopt().await;
         (supervisor, Feeds { updates: receiver, console: console_receiver })
     }

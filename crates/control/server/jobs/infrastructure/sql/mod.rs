@@ -4,7 +4,6 @@ mod entity;
 mod migration;
 
 use async_trait::async_trait;
-use sea_orm::sea_query::OnConflict;
 use sea_orm::{ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
 use voltrs::Result;
 
@@ -32,6 +31,7 @@ impl SqlJobs {
 #[async_trait]
 impl JobRepository for SqlJobs {
     async fn put(&self, job: &Job) -> Result<()> {
+        self.delete(&job.id).await?;
         let row = entity::ActiveModel {
             id: Set(job.id.clone()),
             server_id: Set(job.server_id.clone()),
@@ -42,9 +42,7 @@ impl JobRepository for SqlJobs {
             detail: Set(job.detail.clone()),
             made_at: Set(job.made_at),
         };
-        // Only a knock takes the place of an earlier one, and what differs then is its time.
-        let newer = OnConflict::column(Column::Id).update_column(Column::MadeAt).to_owned();
-        Entity::insert(row).on_conflict(newer).exec_without_returning(&self.db).await.or_internal(SAVE)?;
+        Entity::insert(row).exec_without_returning(&self.db).await.or_internal(SAVE)?;
         Ok(())
     }
 

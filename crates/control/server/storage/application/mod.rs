@@ -2,6 +2,7 @@
 //! server's agent runs straight against the storage.
 
 mod access;
+mod checks;
 mod connect;
 mod jobs;
 mod kit;
@@ -13,6 +14,7 @@ mod purge;
 mod reserve;
 pub mod runner;
 mod saved;
+mod schedule;
 mod snapshots;
 mod space;
 mod targets;
@@ -32,6 +34,7 @@ pub use observer::JobObserver;
 pub use policy::{MAX_KEEP, PolicyDraft};
 pub use purge::{PurgeBlock, StoredBackups};
 pub use runner::JobRequest;
+pub use schedule::CHECKS_EVERY;
 pub use snapshots::SnapshotView;
 pub use space::TargetSpace;
 pub use targets::TargetDraft;
@@ -44,7 +47,9 @@ use crate::notifications::{Event, Notifier, What};
 use crate::servers::application::WakeClaims;
 use crate::servers::domain::Server;
 use crate::storage::config::{ManagedBucket, StorageConfig};
-use crate::storage::domain::{PolicyRepository, StorageKind, StorageTarget, TargetRepository, UsageRepository};
+use crate::storage::domain::{
+    CheckRepository, PolicyRepository, StorageKind, StorageTarget, TargetRepository, UsageRepository,
+};
 use crate::storage::oauth::DriveApps;
 use crate::storage::sts::Issuer;
 
@@ -67,12 +72,14 @@ pub struct Stores {
     pub targets: Arc<dyn TargetRepository>,
     pub policies: Arc<dyn PolicyRepository>,
     pub usage: Arc<dyn UsageRepository>,
+    pub checks: Arc<dyn CheckRepository>,
 }
 
 pub struct StorageService {
     targets: Arc<dyn TargetRepository>,
     policies: Arc<dyn PolicyRepository>,
     usage: Arc<dyn UsageRepository>,
+    checks: Arc<dyn CheckRepository>,
     sealer: Sealer,
     drives: DriveApps,
     managed: Option<ManagedBucket>,
@@ -94,6 +101,10 @@ pub struct StorageService {
     snapshots: snapshots::Known,
     changes: saved::Changes,
     reservations: reserve::Reservations,
+    /// Machines that check a backup; one at a time on each.
+    checking: WakeClaims,
+    /// Servers whose backup is not checked by itself for a while.
+    resting: moka::sync::Cache<String, ()>,
     me: Weak<StorageService>,
 }
 
@@ -108,6 +119,7 @@ impl StorageService {
             targets: stores.targets,
             policies: stores.policies,
             usage: stores.usage,
+            checks: stores.checks,
             sealer,
             drives,
             issuer: managed.as_ref().map(Issuer::new),
@@ -124,6 +136,8 @@ impl StorageService {
             snapshots: snapshots::Known::default(),
             changes: saved::Changes::default(),
             reservations: reserve::Reservations::default(),
+            checking: WakeClaims::default(),
+            resting: moka::sync::Cache::builder().time_to_live(schedule::RETRY_AFTER).build(),
             me: me.clone(),
         })
     }

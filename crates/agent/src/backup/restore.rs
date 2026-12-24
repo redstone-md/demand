@@ -31,6 +31,7 @@ pub fn restore(store: Store, data: &Path, op: &RestoreSnapshot, reporter: &Repor
 pub fn list(store: Store) -> Result<Vec<SnapshotInfo>> {
     Ok(store.snapshots()?.iter().map(|snapshot| info(snapshot, 0)).collect())
 }
+
 /// Puts `staging` in place of `data`; if that fails, the old data goes back.
 fn swap(data: &Path, staging: &Path) -> Result<()> {
     let previous = sibling(data, "previous");
@@ -54,13 +55,13 @@ fn swap(data: &Path, staging: &Path) -> Result<()> {
 }
 
 /// `<data>.<suffix>` beside the data folder; `with_extension` would cut a name that already has a dot.
-fn sibling(data: &Path, suffix: &str) -> PathBuf {
+pub(super) fn sibling(data: &Path, suffix: &str) -> PathBuf {
     let mut name = data.file_name().unwrap_or_default().to_os_string();
     name.push(format!(".{suffix}"));
     data.with_file_name(name)
 }
 
-fn remove(path: &Path) -> Result<()> {
+pub(super) fn remove(path: &Path) -> Result<()> {
     match std::fs::remove_dir_all(path) {
         Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
             Err(error).with_context(|| format!("cannot remove {}", path.display()))

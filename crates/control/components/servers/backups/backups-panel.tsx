@@ -1,5 +1,5 @@
 import type { BackupSettingsView, ServerView, SnapshotView, TargetView } from "@volt/api";
-import { DatabaseBackup, HardDrive, KeyRound, RefreshCw, Settings2 } from "lucide-react";
+import { DatabaseBackup, HardDrive, KeyRound, RefreshCw, Settings2, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import Link from "volt-rs/link";
@@ -10,6 +10,7 @@ import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { formatMoment } from "@/components/machines/format";
 import { runLabel } from "@/components/servers/run-badge";
 import { BackupSettings } from "@/components/servers/backups/backup-settings";
+import { CheckStatus } from "@/components/servers/backups/check-status";
 import { JobStatus } from "@/components/servers/backups/job-status";
 import { PasswordReveal } from "@/components/servers/backups/password-reveal";
 import { SnapshotTable } from "@/components/servers/backups/snapshot-table";
@@ -27,10 +28,11 @@ interface BackupsPanelProps {
   targets: TargetView[];
   maxKeep: number;
   crashOutdated: boolean;
+  checkOutdated: boolean;
 }
 
 /** The Backups tab: snapshots with back up and restore, the latest job's progress, and the settings. */
-export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated }: BackupsPanelProps) {
+export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated, checkOutdated }: BackupsPanelProps) {
   const t = useTranslations("storage.backups");
   const common = useTranslations("storage");
   const locale = useLocale();
@@ -46,6 +48,9 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
   const idle = stopped && !backups.running;
   const inUse = targets.find((target) => target.id === settings.targetId);
   const latestJob = backups.jobs.at(-1);
+  const { all: checks, broken } = backups.checks;
+  // The alert already says how a failed check ended.
+  const told = broken && latestJob?.kind === "check" && latestJob.state === "failed";
 
   const act = async (work: () => Promise<void>) => {
     setPending(true);
@@ -73,7 +78,7 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
     }
     if (backups.snapshots === null) return <TileEmpty>{t("unknown")}</TileEmpty>;
     if (backups.snapshots.length === 0) return <TileEmpty>{t("empty")}</TileEmpty>;
-    return <SnapshotTable snapshots={backups.snapshots} canRestore={idle} onRestore={setRestoring} />;
+    return <SnapshotTable snapshots={backups.snapshots} checks={checks} canRestore={idle} onRestore={setRestoring} />;
   };
 
   const panes = [
@@ -98,6 +103,14 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
                         <RefreshCw className={backups.loading ? "animate-spin motion-reduce:animate-none" : undefined} />
                         {t("refresh")}
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void act(backups.check)}
+                        disabled={!idle || pending || checkOutdated || !backups.snapshots?.length}
+                      >
+                        <ShieldCheck /> {t("check.now")}
+                      </Button>
                       <Button size="sm" onClick={() => void act(backups.backUp)} disabled={!idle || pending}>
                         <DatabaseBackup /> {t("backUp")}
                       </Button>
@@ -106,7 +119,17 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
                 </div>
                 {inUse?.space?.nearlyFull && <SpaceBar space={inUse.space} kind={inUse.kind} />}
                 {configured && !stopped && <p className="text-xs text-muted-foreground">{t("needsStop")}</p>}
-                {latestJob && <JobStatus job={latestJob} />}
+                {configured && checkOutdated && <p className="text-xs text-muted-foreground">{t("check.outdated")}</p>}
+                {configured && (
+                  <CheckStatus
+                    snapshots={backups.snapshots}
+                    checks={checks}
+                    broken={broken}
+                    canBackUp={idle && !pending}
+                    onBackUp={() => void act(backups.backUp)}
+                  />
+                )}
+                {latestJob && !told && <JobStatus job={latestJob} />}
                 {(backups.error || (actionError && !restoring)) && (
                   <p className="text-sm text-danger">{serverText(actionError ?? backups.error ?? "")}</p>
                 )}

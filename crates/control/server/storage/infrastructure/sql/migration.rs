@@ -1,6 +1,6 @@
 use sea_orm_migration::prelude::*;
 
-use super::entity::{policy, target, usage};
+use super::entity::{check, policy, target, usage};
 use crate::db::schema::{create_table, drop_tables};
 
 /// Creates the storage target and server backup settings tables from their entities.
@@ -66,5 +66,25 @@ impl MigrationTrait for AddSaved {
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let drop = Table::alter().table(Alias::new("server_backups")).drop_column(Alias::new("saved")).to_owned();
         manager.alter_table(drop).await
+    }
+}
+
+/// Adds the table of how checks of backups ended.
+pub struct CreateChecks;
+
+impl MigrationName for CreateChecks {
+    fn name(&self) -> &str {
+        "m20270111_000001_create_backup_checks"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for CreateChecks {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        create_table(manager, check::Entity).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        drop_tables(manager, &["backup_checks"]).await
     }
 }

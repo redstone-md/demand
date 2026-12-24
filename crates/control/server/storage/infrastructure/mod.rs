@@ -2,6 +2,7 @@
 
 #[cfg(feature = "sql")]
 mod sql;
+mod ticker;
 
 use std::sync::Arc;
 
@@ -11,6 +12,7 @@ use crate::storage::application::Stores;
 
 #[cfg(feature = "sql")]
 pub use sql::migrations;
+pub use ticker::run;
 
 pub fn repositories(services: &Services) -> Stores {
     match &services.db {
@@ -19,6 +21,7 @@ pub fn repositories(services: &Services) -> Stores {
             targets: Arc::new(sql::SqlTargets::new(db.clone())),
             policies: Arc::new(sql::SqlPolicies::new(db.clone())),
             usage: Arc::new(sql::SqlUsage::new(db.clone())),
+            checks: Arc::new(sql::SqlChecks::new(db.clone())),
         },
     }
 }
