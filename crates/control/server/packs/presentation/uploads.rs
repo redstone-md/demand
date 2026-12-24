@@ -49,7 +49,7 @@ async fn discard_pack_upload(ctx: Ctx, input: PackUpload) -> Result<Notice> {
     Ok(Notice { message: "Deleted.".into() })
 }
 
-/// Checks a finished upload and keeps it for a day, or as long as a server uses it.
+/// Checks a finished upload and adds it to the viewer's own packs.
 #[action(guard = signed_in)]
 async fn finish_pack_upload(ctx: Ctx, input: PackUpload) -> Result<UploadedPack> {
     FINISHED.check(&ctx).await?;

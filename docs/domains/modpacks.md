@@ -106,10 +106,10 @@ and opens the usual form. A pack that lists files from sites other than the ones
 refused, and so is a CurseForge export, which has another format.
 
 The file lies in `PACKS_DIR` on the panel, named by its SHA-512, and that digest is both
-its project and its version for the actions above. It stays while a server uses it: another
-machine needs it to install the pack, and the players' launcher to list its files. A file no
-server uses goes after a day, or earlier when such files take more than 8 GiB. Clean-up runs
-at the panel's start and after each upload.
+its project and its version for the actions above. It joins the uploader's own packs. It stays
+while somebody keeps it or a server uses it: another machine needs it to install the pack, and
+the players' launcher to list its files. Other files go after a day, or earlier when they take
+more than 8 GiB. Clean-up runs at the panel's start and after each upload.
 
 Agents get the file through their gateway connection with the `Fetch` call, so a machine
 does not have to reach the panel's website. The agent needs `FEATURE_GATEWAY_FILES`; an
@@ -118,6 +118,32 @@ older one gets a refusal that asks to update it.
 There is no source to ask for updates. To change the version, upload the new file on the
 server's page; the change then works as below. Going back to an older version means
 uploading it again.
+
+## Your own packs
+
+The source "Mine" of the catalogue (`search_packs` with the source `file`) lists the packs an
+account uploaded or saved from its servers, from the table `saved_packs`. Nobody else sees
+them. Each can become a server, be put on an existing one, be downloaded as an `.mrpack`
+(`GET /api/packs/[id]/file`) or be deleted; servers made from it keep their file. An account
+keeps up to 50 packs and 10 GiB.
+
+"Save as a pack" on a server's Mods tab (`save_server_pack`, for members who may change its
+files) makes such a pack of the server as it is now. It runs in the background, and
+`pack_save` follows it. The server may run meanwhile. The pack has:
+
+- the enabled mods. Those on Modrinth, and those the server's pack took from an address anyone
+  may use, are listed with their address; the others go into the file.
+- `config`, `defaultconfigs`, `kubejs`, `scripts`, `openloader`, `global_packs`,
+  `patchouli_books`, `coremods`, `datapacks`, `resources`, `structures`, `resourcepacks`,
+  `shaderpacks` and `options.txt`, as they are. Configs may hold passwords, which the dialog
+  says.
+- mods only players need, from the pack the server was made of. Of CurseForge and FTB packs
+  they are looked up on Modrinth by digest, and the owner is told when some are missing.
+
+The world, the lists of players, `plugins` and `server.properties` stay out. The agent packs
+the files into `.demand/pack-export.zip` (2 GiB at most, unpacked), the panel copies it, adds
+the index and checks the result like an upload. The agent needs `FEATURE_ARCHIVES`; an older
+one gets a refusal that asks to update it.
 
 ## Changing the version
 

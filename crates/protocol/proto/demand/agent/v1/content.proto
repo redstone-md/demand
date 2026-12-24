@@ -75,6 +75,21 @@ message PathSize {
   uint64 modified = 3;
 }
 
+// Packs files and folders into a new ZIP, in place of one that is there. Links are left out, and so is what does
+// not exist. Needs FEATURE_ARCHIVES.
+message ArchivePaths {
+  string to = 1;
+  repeated ArchiveEntry entries = 2;
+  // The most the packed files may take unpacked.
+  uint64 max_bytes = 3;
+}
+
+message ArchiveEntry {
+  string from = 1;
+  // Its path in the archive.
+  string name = 2;
+}
+
 // Adds to the end of a file that must be `offset` bytes long, so a large upload arrives in parts; offset 0
 // starts the file anew.
 message AppendFile {

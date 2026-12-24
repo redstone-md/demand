@@ -3,7 +3,10 @@
 mod aside;
 mod catalogue;
 mod client;
+mod compose;
+mod engine;
 mod ftb;
+mod library;
 mod loader;
 mod manifest;
 mod memory;
@@ -20,7 +23,10 @@ pub use catalogue::{
     sort_versions,
 };
 pub use client::{ClientFile, ClientPack, MissingFile, Origin};
+pub use compose::{IndexFile, Needs, PACK_PATHS, PACK_SHELVES, write_index};
+pub use engine::Engine;
 pub use ftb::{FtbListing, FtbPack, FtbProject, FtbVersion, UNKNOWN as FTB_UNKNOWN};
+pub use library::{LibraryRepository, MAX_SAVED, MAX_SAVED_BYTES, SavedPack};
 pub use loader::{Loader, Runtime, java_for};
 pub use manifest::{Manifest, mods_in, server_root};
 pub use mrpack::{About, INDEX, Side, read_about, read_index};

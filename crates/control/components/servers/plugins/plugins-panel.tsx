@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { CubeSpinner } from "@/components/motion/cube-loader";
+import { SavePackDialog } from "@/components/packs/save-pack-dialog";
 import { CatalogPanel } from "@/components/servers/plugins/catalog-panel";
 import { InstallDialog } from "@/components/servers/plugins/install-dialog";
 import { InstalledList } from "@/components/servers/plugins/installed-list";
@@ -59,6 +60,7 @@ function Panel({ serverId, serverName, platform, maxUpload }: PluginsPanelProps)
           <Button size="sm" variant="outline" onClick={() => void installed.refresh()} disabled={installed.loading}>
             <RefreshCw className={installed.loading ? "animate-spin motion-reduce:animate-none" : undefined} /> {t("refresh")}
           </Button>
+          {platform.kind === "mods" && <SavePackDialog serverId={serverId} serverName={serverName} />}
           <Button size="sm" onClick={() => picker.current?.click()} disabled={uploads.busy}>
             <Upload /> {t("upload")}
           </Button>

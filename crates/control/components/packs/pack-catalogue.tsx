@@ -32,10 +32,12 @@ export function PackCatalogue({ shelf, onPick }: PackCatalogueProps) {
   const [filters, setFilters] = useState(START);
   const [opened, setOpened] = useState<PackCard | null>(null);
   const keyless = filters.source === "curseforge" && !shelf.curseforgeReady;
-  // Technic finds packs by their name only; the filters come back with another source.
-  const asked = filters.source === "technic" ? { ...START, source: filters.source, query: filters.query } : filters;
+  // Technic and the reader's own packs are found by name only; the filters come back with another source.
+  const own = filters.source === "file";
+  const asked = own || filters.source === "technic" ? { ...START, source: filters.source, query: filters.query } : filters;
   const search = usePackSearch(asked, !keyless);
   const { packs, loading, error, more } = search;
+  const bare = own && !filters.query.trim();
   const list = useRef<HTMLUListElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
@@ -81,8 +83,8 @@ export function PackCatalogue({ shelf, onPick }: PackCatalogueProps) {
                   <EmptyMedia variant="icon">
                     <PackageSearch />
                   </EmptyMedia>
-                  <EmptyTitle>{error ? t("failed") : t("emptyTitle")}</EmptyTitle>
-                  <EmptyDescription>{error ?? t("emptyText")}</EmptyDescription>
+                  <EmptyTitle>{error ? t("failed") : t(bare ? "own.emptyTitle" : "emptyTitle")}</EmptyTitle>
+                  <EmptyDescription>{error ?? t(bare ? "own.emptyText" : "emptyText")}</EmptyDescription>
                 </EmptyHeader>
                 {error && (
                   <EmptyContent>
@@ -119,6 +121,10 @@ export function PackCatalogue({ shelf, onPick }: PackCatalogueProps) {
       <PackDialog
         pack={opened}
         onClose={() => setOpened(null)}
+        onDeleted={() => {
+          setOpened(null);
+          search.reload();
+        }}
         onPick={
           onPick &&
           ((pack, version) => {

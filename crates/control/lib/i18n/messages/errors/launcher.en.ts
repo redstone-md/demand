@@ -2,7 +2,7 @@
 export const launcherErrorsEn = {
   launcherElsewhere: "Only servers of the account that set this panel up can be in its launcher.",
   launcherNoJava: "The launcher is for Minecraft Java servers.",
-  launcherOldAgent: "The agent on this server's machine is too old for the launcher; update it.",
+  launcherOldAgent: "The agent on this server's machine is too old for this; update it.",
   launcherOldAgentStart: "The agent on this server's machine is too old for the players' launcher; update it or turn the launcher off.",
   launcherNoEngine: "The server's loader and game version are not known yet. Start the server once.",
   launcherName: "Use 3 to 16 letters, digits or underscores.",
@@ -14,7 +14,7 @@ export const launcherErrorsEn = {
   launcherFtbUnknown: "Feed The Beast has no such modpack version.",
   launcherFtbFile: "Feed The Beast does not hand out {file}.",
   launcherLoad: "{file} could not be loaded: {why}",
-  launcherLarge: "{file} is too large for the launcher.",
+  launcherLarge: "{file} is too large.",
   launcherArchive: "The pack's archive cannot be read.",
   launcherText: "Enter 1 to {max} characters.",
   launcherColors: "Write colours like #34d47f.",

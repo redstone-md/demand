@@ -73,5 +73,5 @@ export function usePackSearch(filters: PackFilters, enabled: boolean) {
     if (!loading && hasMore) void load(page + 1);
   }, [loading, hasMore, load, page]);
 
-  return { packs, problems, loading, error, more, done: !hasMore && !loading && !error, retry: () => void load(packs.length ? page + 1 : 0) };
+  return { packs, problems, loading, error, more, done: !hasMore && !loading && !error, reload: () => void load(0), retry: () => void load(packs.length ? page + 1 : 0) };
 }

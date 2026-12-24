@@ -54,6 +54,7 @@ fn apply(root: &Path, op: file_request::Op) -> Outcome {
         Op::Move(moves) => trees::move_all(&dir, &moves),
         Op::Copy(copy) => trees::copy(root, &dir, &copy),
         Op::Measure(measure) => trees::measure(&dir, &measure.paths),
+        Op::Archive(archive) => trees::pack(root, &dir, &archive),
         Op::Append(append) => trees::append(&dir, &append),
         Op::Download(_) | Op::Unpack(_) => Err("this operation waits on the network".into()),
     }

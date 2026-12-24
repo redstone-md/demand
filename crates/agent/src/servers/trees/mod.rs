@@ -8,6 +8,7 @@ pub(super) mod archive;
 mod copy;
 mod measure;
 mod moves;
+mod pack;
 pub(super) mod site;
 #[cfg(test)]
 mod tests;
@@ -17,6 +18,7 @@ pub use append::append;
 pub use copy::copy;
 pub use measure::measure;
 pub use moves::move_all;
+pub use pack::pack;
 pub use unpack::unpack;
 
 /// Folders nested deeper are refused: each level holds an open handle.

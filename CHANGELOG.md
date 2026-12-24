@@ -27,6 +27,10 @@ and [Semantic Versioning](https://semver.org/).
 - Any Minecraft: Java Edition server can get another modpack, or its first one, from its Mods
   tab. The old world stays among the saves and the old mods move to a folder of their own. See
   [modpacks.md](docs/domains/modpacks.md#another-pack).
+- Your own packs: uploaded `.mrpack` files are kept under Mine in the modpacks, and a server with
+  mods can be saved as a pack with its mods, configs and scripts. Make other servers from it or
+  download the `.mrpack`. Needs agents of this version. See
+  [modpacks.md](docs/domains/modpacks.md#your-own-packs).
 
 ### Changed
 

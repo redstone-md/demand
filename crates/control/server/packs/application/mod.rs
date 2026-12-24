@@ -1,10 +1,13 @@
 //! Use cases of modpacks: the catalogue of all sources, what a version needs, servers made from packs, and
 //! the list of files a server's agent installs.
 
+mod capture;
 mod client;
 mod curse;
 mod curse_plan;
+mod disk;
 mod ftb;
+mod library;
 mod modrinth;
 mod servers;
 mod technic;
@@ -21,11 +24,14 @@ use voltrs::{Error, Result, StatusCode};
 
 use crate::curseforge::application::CurseForgeService;
 use crate::packs::domain::{
-    PackCard, PackDetails, PackPreview, PackQuery, PackRepository, PackSource, PackVersion, Plan, Slice,
+    LibraryRepository, PackCard, PackDetails, PackPreview, PackQuery, PackRepository, PackSource, PackVersion, Plan,
+    Slice,
 };
 use crate::packs::infrastructure::{ArchiveReader, Ftb, Technic, Uploads};
 use crate::plugins::application::PluginService;
 
+pub use capture::{Capture, CaptureJob, Captures};
+pub use disk::Disk;
 pub use servers::{InstallWatch, Prepared};
 
 /// Cards a source gives per page.
@@ -35,6 +41,8 @@ const VERSIONS: usize = 25;
 
 pub struct PackService {
     packs: Arc<dyn PackRepository>,
+    library: Arc<dyn LibraryRepository>,
+    captures: Captures,
     /// Holds the Modrinth client, whose rate limit and cache all of Demand shares.
     plugins: Arc<PluginService>,
     curseforge: Arc<CurseForgeService>,
@@ -56,6 +64,7 @@ pub struct Results {
 impl PackService {
     pub fn new(
         packs: Arc<dyn PackRepository>,
+        library: Arc<dyn LibraryRepository>,
         plugins: Arc<PluginService>,
         curseforge: Arc<CurseForgeService>,
         archives: ArchiveReader,
@@ -63,6 +72,8 @@ impl PackService {
     ) -> Self {
         Self {
             packs,
+            library,
+            captures: Captures::default(),
             plugins,
             curseforge,
             ftb: Ftb::new(),

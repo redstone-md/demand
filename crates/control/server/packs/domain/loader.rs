@@ -23,6 +23,16 @@ pub enum Loader {
 }
 
 impl Loader {
+    /// Its name among the dependencies of a pack in Modrinth's format.
+    pub fn dependency(self) -> &'static str {
+        match self {
+            Self::Neoforge => "neoforge",
+            Self::Forge => "forge",
+            Self::Fabric => "fabric-loader",
+            Self::Quilt => "quilt-loader",
+        }
+    }
+
     pub const ALL: [Self; 4] = [Self::Neoforge, Self::Forge, Self::Fabric, Self::Quilt];
 
     pub fn as_str(self) -> &'static str {
