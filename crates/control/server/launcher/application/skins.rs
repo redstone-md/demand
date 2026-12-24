@@ -7,7 +7,7 @@ use base64::engine::general_purpose::STANDARD;
 use bytes::Bytes;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use voltrs::{Error, Result};
+use voltrs::{Error, Result, log};
 
 use super::{LauncherService, Signer};
 use crate::app::now;
@@ -61,9 +61,13 @@ impl LauncherService {
 
     /// The player as games see them, skin and cape included and signed.
     pub async fn profile(&self, player: &Player) -> Result<Value> {
-        let worn = self.worn(std::slice::from_ref(&player.id)).await?;
+        let mut worn = self.worn(std::slice::from_ref(&player.id)).await?;
+        let signer = if worn.is_empty() { None } else { self.signer().await };
+        if signer.is_none() {
+            worn.clear();
+        }
         let mut properties = Vec::new();
-        if !worn.is_empty() {
+        if let Some(signer) = signer {
             let mut textures = Map::new();
             for texture in worn {
                 let mut shown = json!({ "url": format!("{}/textures/{}", self.login_url(), texture.sha256) });
@@ -79,14 +83,21 @@ impl LauncherService {
                 "textures": textures,
             });
             let value = STANDARD.encode(payload.to_string());
-            let signature = self.signer().await?.sign(&value)?;
+            let signature = signer.sign(&value)?;
             properties.push(json!({ "name": "textures", "value": value, "signature": signature }));
         }
         Ok(json!({ "id": player.profile_id, "name": player.name, "properties": properties }))
     }
 
+    /// `None` while the key cannot be read, such as after the master key was replaced: players then join
+    /// without skins rather than not at all.
+    pub(super) async fn signer(&self) -> Option<Arc<Signer>> {
+        let signer = self.key().await;
+        signer.inspect_err(|error| log::warn(&format!("players have no skins: {}", error.message()))).ok()
+    }
+
     /// The instance's key, made when it is needed for the first time and kept sealed.
-    pub(super) async fn signer(&self) -> Result<Arc<Signer>> {
+    async fn key(&self) -> Result<Arc<Signer>> {
         let signer = self.signer.get_or_try_init(|| async {
             let sealer = self.sealer.as_ref().ok_or_else(|| Error::internal("the master key cannot be loaded"))?;
             let pem = match self.settings.value(KEY).await? {

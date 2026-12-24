@@ -24,16 +24,18 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
   const actionMessage = useActionMessage();
   const picker = useRef<HTMLInputElement>(null);
   const choosing = useRef<SkinPart>("skin");
-  const [slim, setSlim] = useState(player.slim);
+  /** The choice for a skin that is not there yet; a stored one has its own. */
+  const [chosen, setChosen] = useState(false);
+  const slim = player.skinUrl ? player.slim : chosen;
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   const worn = { skin: player.skinUrl, cape: player.capeUrl };
 
-  const dress = async (part: SkinPart, file: File | null, thin = slim) => {
+  const dress = async (part: SkinPart, file: File | null | (() => Promise<File>), thin = slim) => {
     setPending(true);
     setFailure(undefined);
     try {
-      await dressLauncherPlayer({ id: player.id, part, file, slim: thin });
+      await dressLauncherPlayer({ id: player.id, part, file: typeof file === "function" ? await file() : file, slim: thin });
       await onChanged();
     } catch (error) {
       setFailure(error);
@@ -43,10 +45,10 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
   };
   /** The arms are a mark of the stored skin, so the same picture is put on again. */
   const thinner = async (thin: boolean) => {
-    setSlim(thin);
-    if (!worn.skin) return;
-    const picture = await fetch(worn.skin).then((response) => response.blob());
-    await dress("skin", new File([picture], "skin.png", { type: "image/png" }), thin);
+    const url = worn.skin;
+    if (!url) return setChosen(thin);
+    const same = async () => new File([await (await fetch(url)).blob()], "skin.png", { type: "image/png" });
+    await dress("skin", same, thin);
   };
   const error = failure ? (actionMessage(failure, "file") ?? actionMessage(failure)) : undefined;
   return (

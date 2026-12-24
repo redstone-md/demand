@@ -59,7 +59,8 @@ nothing but pixels reaches the games. Heads in the panel come from the same skin
 
 Games show only textures signed by their login server. Demand signs with an RSA key of
 its own, made at the first use and kept in the settings, sealed with the master key.
-With another master key players would play without skins until it is put back.
+With another master key players join without skins, and the panel's log says so, until
+the old one is put back.
 
 ## Look and news
 
@@ -95,6 +96,9 @@ redirect. It serves only the files no site has: a pack's configuration and mods 
 owner uploaded. They lie in `LAUNCHER_DIR`. Mods whose authors allow downloads only
 from CurseForge itself are listed on the tab. Uploading the same file to the server's
 mods fills the gap.
+
+Files with the same contents stand far apart in the list. Relic loads them in order, some at
+once, and stops when two equal ones overlap.
 
 Demand looks for changes every two minutes and after a failure again in 15 minutes.
 "Gather again" does it now.

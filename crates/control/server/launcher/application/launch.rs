@@ -45,7 +45,7 @@ impl LauncherService {
     /// What the login server says about itself.
     pub async fn login_meta(&self) -> Result<Value> {
         let host = Url::parse(&self.address).ok().and_then(|url| url.host_str().map(str::to_owned));
-        Ok(json!({
+        let mut meta = json!({
             "meta": {
                 "serverName": self.look().await?.name,
                 "implementationName": "demand",
@@ -53,8 +53,11 @@ impl LauncherService {
                 "feature.non_email_login": true,
             },
             "skinDomains": host.into_iter().collect::<Vec<_>>(),
-            "signaturePublickey": self.signer().await?.public_pem,
-        }))
+        });
+        if let Some(signer) = self.signer().await {
+            meta["signaturePublickey"] = signer.public_pem.as_str().into();
+        }
+        Ok(meta)
     }
 
     async fn java_agent(&self) -> Result<JavaAgent> {
