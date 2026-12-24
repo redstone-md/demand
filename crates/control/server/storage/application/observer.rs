@@ -27,6 +27,7 @@ impl StopObserver for StorageService {
         tokio::spawn(async move {
             if let Err(error) = me.after_stop(&machine_id, &server_id, before, after, hold).await {
                 log::error(&format!("server {server_id}: cannot back up after the stop: {}", error.message()));
+                me.not_queued(&server_id, &error);
             }
             drop(deciding);
             me.job_changed(&machine_id, &server_id);

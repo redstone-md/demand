@@ -3,11 +3,14 @@
 use serde_json::{Value, json};
 
 use crate::bridge::minecraft::notice::{Language, Moment, Notice};
+use crate::bridge::route::Route;
 
 /// An estimate is never shown as done: only the running server is.
 const NEARLY: f32 = 0.96;
 /// Without an estimate the bar slows down towards the end; two thirds are reached after this many seconds.
 const UNKNOWN: f32 = 60.0;
+/// The length of the bar in the window.
+const CELLS: usize = 20;
 
 /// The boss bar's text and how full it is, 0 to 1.
 pub fn bar(notice: Notice) -> (Value, f32) {
@@ -39,11 +42,35 @@ pub fn bar(notice: Notice) -> (Value, f32) {
     (json!({ "text": text }), full)
 }
 
-/// The line above the hotbar.
-pub fn hint(language: Language) -> Value {
-    let text =
-        language.pick("You will join by yourself, no need to do anything", "Вы зайдёте сами, нажимать ничего не нужно");
+/// The line above the hotbar: the owner's, if they wrote one.
+pub fn hint(route: &Route) -> Value {
+    if !route.hint.is_empty() {
+        return json!({ "text": route.hint });
+    }
+    let text = route
+        .language
+        .pick("You will join by yourself, no need to do anything", "Вы зайдёте сами, нажимать ничего не нужно");
     json!({ "text": text })
+}
+
+/// The window of a client that waits without a world.
+pub fn window(route: &Route) -> Value {
+    let (text, full) = bar(route.notice());
+    let done = (full * CELLS as f32).round() as usize;
+    let cells = json!({ "text": "", "extra": [
+        { "text": "█".repeat(done), "color": "green" },
+        { "text": "█".repeat(CELLS - done), "color": "dark_gray" },
+    ] });
+    let line = |contents: Value| json!({ "type": "minecraft:plain_message", "contents": contents });
+    json!({
+        "type": "minecraft:notice",
+        "title": { "text": route.title },
+        "body": [line(text), line(cells), line(hint(route))],
+        "can_close_with_escape": false,
+        "pause": false,
+        "after_action": "none",
+        "action": { "label": { "text": route.language.pick("Waiting…", "Ждём…") } },
+    })
 }
 
 /// Shown right before the player is sent on.

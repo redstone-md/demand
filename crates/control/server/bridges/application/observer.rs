@@ -36,6 +36,9 @@ impl BridgeService {
         if matches!(phase, RunPhase::Offline | RunPhase::Failed) {
             self.lock_joined().remove(server_id);
         }
+        if matches!(phase, RunPhase::Installing | RunPhase::Starting) {
+            self.lock_called_back().remove(server_id);
+        }
         let whole = machines.live().status(machine_id).is_some_and(|status| now() - status.since > REPEATS);
         self.clock.observe(server_id, phase, now_ms(), whole)
     }

@@ -21,6 +21,7 @@ mod mail;
 mod mcp;
 mod modules;
 mod moves;
+mod notifications;
 mod overview;
 mod packs;
 mod plugins;

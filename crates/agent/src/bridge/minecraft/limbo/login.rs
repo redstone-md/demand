@@ -8,10 +8,10 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-use super::{Outcome, Wait, words};
+use super::{Outcome, Wait, part, words};
 use crate::bridge::Context;
 use crate::bridge::minecraft::packets::{self, packet, string};
-use crate::bridge::minecraft::{Handshake, timed};
+use crate::bridge::minecraft::timed;
 use crate::bridge::route::Peers;
 
 /// A client gives up after 30 seconds of silence.
@@ -21,7 +21,8 @@ const ANSWER: Duration = Duration::from_secs(30);
 const QUESTION: i32 = 4;
 const DISCONNECT: i32 = 0;
 
-pub async fn keep(mut player: TcpStream, hello: Handshake, mut wait: Wait, context: &Context) -> io::Result<()> {
+/// `hello` is the handshake as the server is to read it.
+pub async fn keep(mut player: TcpStream, hello: Vec<u8>, mut wait: Wait, context: &Context) -> io::Result<()> {
     let peers = Peers { player: player.peer_addr()?, bridge: player.local_addr()? };
     let (id, start) = timed(packets::read_packet(&mut player)).await?;
     if id != 0 {
@@ -56,7 +57,7 @@ pub async fn keep(mut player: TcpStream, hello: Handshake, mut wait: Wait, conte
             return goodbye(player, &words::failed(wait.route().language).to_string()).await;
         }
     };
-    game.write_all(&hello.framed(context.limbo.returns(&peers, &hello))).await?;
+    game.write_all(&hello).await?;
     game.write_all(&packet(0, &start)).await?;
     tokio::io::copy_bidirectional(&mut player, &mut game).await.map(|_| ())
 }
@@ -79,5 +80,5 @@ pub async fn turn_away(player: TcpStream, wait: &Wait) -> io::Result<()> {
 
 async fn goodbye(mut player: TcpStream, reason: &str) -> io::Result<()> {
     player.write_all(&packet(DISCONNECT, &string(reason))).await?;
-    player.shutdown().await
+    part(player).await
 }

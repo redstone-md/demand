@@ -20,7 +20,7 @@ The control plane reads environment variables. In development, copy
 | `GATEWAY_PORT` | `8443` | Port of the agent gateway (gRPC over TLS) |
 | `BRIDGE_TUNNEL_PORT` | `8444` | Port bridges open for links from game machines; see [domains/bridges.md](domains/bridges.md) |
 | `GATEWAY_URL` | `https://<APP_URL host>:<GATEWAY_PORT>` | How agents reach the gateway; printed in the join command |
-| `MASTER_KEY` | unset | 32 bytes, base64, that seal cloud account secrets, storage secrets and repository passwords; overrides the key file |
+| `MASTER_KEY` | unset | 32 bytes, base64, that seal cloud account secrets, storage secrets, notification channels and repository passwords; overrides the key file |
 | `MASTER_KEY_FILE` | `data/master.key` | Master key file, created with mode 0600 on first start when `MASTER_KEY` is unset |
 | `GAME_ART` | on | `off` stops the panel from fetching game icons, covers and banners from Steam; pages then draw their own. See [games](domains/games.md#artwork) |
 | `PLAYER_HEADS` | on | `off` stops the panel from asking Mojang for the skins of Minecraft players; every head is then drawn. See [servers](domains/servers.md#players) |

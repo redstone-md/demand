@@ -4,6 +4,7 @@ use voltrs::prelude::*;
 
 use super::entrance::EntranceOffer;
 use super::join::java;
+use super::waiting_room::WaitingRoomPanel;
 use crate::bridges::Bridges;
 use crate::bridges::application::JoinStart;
 use crate::bridges::domain::{Bridge, BridgeTransport, MAX_LINKS};
@@ -59,6 +60,8 @@ pub struct BridgePanel {
     pub join_port: Option<u16>,
     /// The server runs because a player joined.
     pub started_by_join: bool,
+    /// `None` when nobody waits for the server.
+    pub waiting_room: Option<WaitingRoomPanel>,
 }
 
 impl BridgePanel {
@@ -81,6 +84,7 @@ impl BridgePanel {
             join_start,
             join_port,
             started_by_join: service.started_by_join(&server.id),
+            waiting_room: WaitingRoomPanel::of(ctx, server).await?,
         })
     }
 }

@@ -1,6 +1,7 @@
 import { artEn } from "./art.en";
 import { bridgeEn } from "./bridge.en";
 import { entranceEn } from "./entrance.en";
+import { waitingEn } from "./waiting.en";
 import { safetyEn } from "./safety.en";
 import { joinEn } from "./join.en";
 import { consoleEn } from "./console.en";
@@ -82,6 +83,8 @@ export const serversEn = {
     eggGone: "This game is no longer in the catalogue. The settings stay read-only until an admin imports it again.",
     start: "Start",
     stop: "Stop",
+    restart: "Restart",
+    restartHint: "Stops the server and starts it again by itself. Minecraft Java players on 1.20.5 or later wait at its bridge and come back on their own.",
     kill: "Kill",
     killHint: "Kill ends the process at once; anything not saved is lost.",
     noMachineText: "This server has no machine. Let Demand pick one in its settings, or choose it yourself.",
@@ -159,6 +162,7 @@ export const serversEn = {
   crash: crashEn,
   bridge: bridgeEn,
   entrance: entranceEn,
+  waiting: waitingEn,
   safety: safetyEn,
   join: joinEn,
   players: playersEn,

@@ -16,6 +16,7 @@ use crate::bridges::domain::{Bridge, Knock, bridge_state, knock};
 use crate::lifecycle::Lifecycle;
 use crate::machines::domain::RunPhase;
 use crate::moves::Moves;
+use crate::notifications::Notifications;
 use crate::room::Room;
 use crate::room::application::{Launch, Started, Starter};
 use crate::saves::Saves;
@@ -56,6 +57,7 @@ impl KnockSteps for Live<'_> {
             }
         }
         service.lock_joined().insert(server.id.clone());
+        service.app()?.state::<Notifications>().service.player_woke(id);
         Ok(())
     }
 }
@@ -158,6 +160,7 @@ impl BridgeService {
     pub fn owner_decided(&self, server_id: &str) {
         self.knocks.forget(server_id);
         self.lock_joined().remove(server_id);
+        self.lock_called_back().remove(server_id);
     }
 
     /// Whether the server runs because a player joined.

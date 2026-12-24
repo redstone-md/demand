@@ -12,6 +12,24 @@ and [Semantic Versioning](https://semver.org/).
   Together, TeamSpeak 3 and Mumble. When a game needs a setting for it, such as Palworld's
   REST API on servers created before this version, the Players tab says which. Needs agents
   of this version. See [games.md](docs/domains/games.md#how-sure-each-count-is).
+- Restart: one button stops the server and starts it again by itself, whether the
+  page stays open or not.
+- Minecraft players are kept through a restart, a planned move and, without
+  Mojang's check, a crash: they wait on the island and come back on their own
+  (1.20.5 and later, behind a bridge). See
+  [bridges.md](docs/domains/bridges.md#restarts-crashes-and-moves).
+- Waiting room: choose one of four islands and write your own title and line, under
+  Settings → Waiting room. Needs agents of this version.
+- Players of modded servers see the progress of the start in a window (1.21.6 and
+  later) instead of a silent login screen.
+- Notifications in Telegram and Discord: when a server crashes and when Demand
+  stops restarting it, a backup fails, a cloud machine cannot be created or
+  started, your own machine goes offline with a server on it and comes back, a
+  disk is nearly full, or cloud credits run out. Messages about players waking a
+  server are off by default. Connect a channel on the new Notifications page: a
+  bot of your own, whose chat Demand finds by itself, or a Discord webhook. Each
+  channel has its language and its choice of events. See
+  [notifications.md](docs/domains/notifications.md).
 
 ## [0.1.0-rc.6] - 2026-12-22
 

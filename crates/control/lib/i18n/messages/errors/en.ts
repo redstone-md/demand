@@ -1,5 +1,6 @@
 import { actionErrorsEn } from "./actions.en";
 import { savesErrorsEn } from "./saves.en";
+import { notificationErrorsEn } from "./notifications.en";
 import { packErrorsEn } from "./packs.en";
 
 /**
@@ -158,5 +159,6 @@ export const errorsEn = {
     ...actionErrorsEn,
     ...savesErrorsEn,
     ...packErrorsEn,
+    ...notificationErrorsEn,
   },
 };

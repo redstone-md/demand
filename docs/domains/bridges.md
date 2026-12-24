@@ -209,16 +209,28 @@ and gets to the server without joining again. Control names the way in
 | Server | Client | Where the player waits | How they get to the server |
 |---|---|---|---|
 | vanilla, plugin servers, Fabric, Quilt | 1.20.5 and later, of the server's version | a small island, with the progress of the start as a boss bar | the client is told to connect again (the game's transfer packet) to the address it joined by |
-| Forge, NeoForge, modpack eggs, unknown programs; or a client of another version | 1.13 and later | the login screen | the bridge replays the login to the server on the same connection |
+| Forge, NeoForge, modpack eggs, unknown programs; or a client of another version | 1.21.6 and later | a window with the progress | as from the island |
+| the same | 1.13 to 1.21.5 | the login screen | the bridge replays the login to the server on the same connection |
 | any | older | turned away with the message above | joins again |
 
 - **The island** is part of the agent; no other program runs for it. For each
   version `crates/agent/tools/record_limbo.py` builds it in Mojang's own server,
-  joins, and keeps the packets that server sent (17 to 24 KB a version, in
+  joins, and keeps the packets that server sent (24 to 34 KB a version, in
   `limbo/rooms`). The agent sends them as they are and writes only the boss bar,
   title, keep-alive, transfer and disconnect itself. A new Minecraft version
   needs one run of the script and its protocol number in `rooms.rs`; until then
   its players wait on the login screen.
+- **Which island** and the words on it are the owner's choice, under Settings →
+  Waiting room: a cherry tree, a winter evening, the Nether or the End, a title
+  and the line below it (`BridgeSpec.island`, `waiting_title`, `waiting_hint`).
+  They are described in `crates/agent/tools/limbo_island.py`. Uploaded builds are
+  not offered: every version numbers its blocks differently, so each build would
+  have to be recorded again for each version.
+- **The window** is a dialog of the game, shown to a client that is logged in and
+  not configured yet. It needs no world, so mods have nothing to refuse. Older
+  clients cannot show one. The island is not an option for them: a NeoForge
+  client in a world whose server sent no mod settings fails in the first mod that
+  reads its own.
 - **The login screen** is kept by asking the client a login question it does not
   know every 10 seconds, which it answers with "unknown". The login has not
   begun, so mods, Mojang's check and the server's own rules work as always.
@@ -233,6 +245,22 @@ and gets to the server without joining again. Control names the way in
 - **The end of the wait.** A player leaves with "The server did not start" when
   the server still sleeps 45 seconds after the knock, does not take the
   connection within 5 seconds of being online, or after 30 minutes.
+
+### Restarts, crashes and moves
+
+Players of a Minecraft Java server behind a bridge are not thrown out when it goes
+down for a moment. `BridgeSpec.keeps_players` tells the bridge that the server
+comes back by itself: it takes players in without a knock, and lets them back in
+once although the game refuses transfers.
+
+| Why it goes down | Who is kept | How |
+|---|---|---|
+| Restart, a planned move | clients from 1.20.5, any login mode | control types the game's own `transfer <address> <port> @a` into the console, waits 1.5 seconds and stops the server |
+| a crash, with "restart after a crash" on | clients from 1.20.5 of servers with `online-mode=false` | the bridge follows the packets to know when a player is in the world; when the connection breaks it waits up to 15 seconds for word that the server comes back, then sends the transfer packet itself |
+| a crash with `online-mode=true` | nobody | the connection is encrypted between the client and the server, so the bridge cannot add a packet; the player joins again and waits as usual |
+
+The server's console shows the command. A server older than 1.20.5 answers that it
+does not know it, and its players are disconnected as before.
 
 A knock sends `WakeRequest{server_id}`, at most once in 5 seconds. Control acts
 only if the requesting machine is that server's bridge:

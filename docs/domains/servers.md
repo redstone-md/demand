@@ -322,8 +322,12 @@ The file is read with `read_properties` when the tab opens and written with
 - The agent replaces the file in place: it has no rename over an existing
   file, so the write is not atomic.
 - While the server runs, a saved change asks whether to restart now: the game
-  reads the file only at start. Restart stops the server and starts it once
-  the page sees it stopped.
+  reads the file only at start.
+
+**Restart**, beside Stop, stops the server, waits for the backup after it if the
+server takes one, and starts it again. The panel does this by itself, so the page
+can be closed; Start, Stop or Kill meanwhile calls it off. Minecraft players
+[wait at the bridge](bridges.md#restarts-crashes-and-moves).
 
 Changes to the image, memory, port and game settings apply at the next start.
 A server's files [move with it](moves.md). Deleting a

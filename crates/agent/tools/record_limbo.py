@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Records what a vanilla Minecraft server sends a joining player, for the waiting room of the bridge.
 
-For each version it runs Mojang's own server in a scratch directory, builds the island of `limbo_island.py`
-in an empty world, joins once and keeps the packets the waiting room replays. So the packets are right by
+For each version it runs Mojang's own server in a scratch directory, builds each island of `limbo_island.py`
+in an empty world, joins it once and keeps the packets the waiting room replays. So the packets are right by
 construction, and a new Minecraft version needs one run of this script and one line in `rooms.rs`:
 
     crates/agent/tools/record_limbo.py --java /path/to/java --accept-eula 26.4.1
@@ -24,7 +24,7 @@ import uuid
 import zipfile
 import zlib
 
-from limbo_island import VIEW, commands
+from limbo_island import ISLANDS, commands, rules
 
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 ROOMS = pathlib.Path(__file__).parent.parent / "src/bridge/minecraft/limbo/rooms"
@@ -39,6 +39,8 @@ WRITTEN = ["keep_alive", "transfer", "disconnect", "boss_event", "set_action_bar
 CONFIGURATION = {"update_enabled_features", "registry_data", "update_tags"}
 PLAY = {"login", "player_abilities", "set_time", "set_default_spawn_position", "set_chunk_cache_center",
         "game_event", "player_position", "level_chunk_with_light"}
+# Of those, the ones that belong to an island; the rest is recorded once.
+OF_ISLAND = {"set_time", "player_position"}
 ELSEWHERE = "elsewhere"
 PROPERTIES = """online-mode=false
 white-list=false
@@ -109,9 +111,10 @@ class Client:
         return packet, bytes(at)
 
 
-def record(port, protocol, ids, console):
+def record(port, protocol, ids, view, console):
     """Joins and returns the end of the login answer, the end of the packet that sends a player elsewhere, the
-    configuration packets before and after the client's list of packs, and the play packets."""
+    configuration packets before and after the client's list of packs, the play packets every island shares, and
+    those of this one."""
     client = Client(port)
     client.send(0, varint(protocol) + string("localhost") + struct.pack(">H", port) + varint(2))
     client.send(0, string("Demand") + uuid.uuid4().bytes)
@@ -158,7 +161,7 @@ def record(port, protocol, ids, console):
             # The last field says chat is signed: without it the client warns that it is not.
             data = data[:-1] + b"\x01"
         if name == "player_position":
-            data = placed(protocol, data)
+            data = placed(protocol, view, data)
         seen.add(name)
         first.append((name, framed(packet, data)))
     first.sort(key=lambda entry: entry[0] != "login")
@@ -167,19 +170,21 @@ def record(port, protocol, ids, console):
     while names[packet] != "transfer":
         packet, data = client.receive()
     transfer_tail = data.removeprefix(string(ELSEWHERE) + varint(25565))
-    return login_tail, transfer_tail, offered, configuration, [data for _, data in first] + list(chunks.values())
+    shared = [data for name, data in first if name not in OF_ISLAND]
+    own = [data for name, data in first if name in OF_ISLAND] + list(chunks.values())
+    return login_tail, transfer_tail, offered, configuration, shared, own
 
 
-def placed(protocol, data):
+def placed(protocol, view, data):
     """The position packet with the player where the island looks best."""
-    x, y, z, yaw, pitch = VIEW
+    x, y, z, yaw, pitch = view
     if protocol < 768:
         return struct.pack(">dddff", x, y, z, yaw, pitch) + data[32:]
     return data[:-60] + struct.pack(">ddddddff", x, y, z, 0, 0, 0, yaw, pitch) + data[-4:]
 
 
 def serve(java, folder, port, protocol, ids):
-    """Runs the server, builds the island and records a join."""
+    """Runs the server, builds the islands one after another and records a join of each."""
     server = subprocess.Popen([java, "-Xmx1500M", "-jar", "server.jar", "nogui"], cwd=folder, text=True,
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     lines = queue.Queue()
@@ -198,11 +203,17 @@ def serve(java, folder, port, protocol, ids):
 
     try:
         wait_for("Done (", 240)
-        for command in (*commands(), "say built"):
+        for command in rules():
             console(command)
-        wait_for("built", 60)
-        time.sleep(3)  # The light is worked out in the background.
-        return record(port, protocol, ids, console)
+        joins = []
+        for name, island in ISLANDS.items():
+            for command in (*commands(island), f"say built {name}"):
+                console(command)
+            wait_for(f"built {name}", 60)
+            time.sleep(3)  # The light is worked out in the background.
+            joins.append(record(port, protocol, ids, island.view, console))
+            wait_for("lost connection", 30)
+        return *joins[0][:-1], *(join[-1] for join in joins)
     finally:
         server.communicate("stop\n", timeout=60)
 
@@ -237,6 +248,7 @@ def main():
         clientbound = ids["play"]["clientbound"]
         room = b"".join(varint(clientbound[f"minecraft:{name}"]["protocol_id"]) for name in WRITTEN)
         room += varint(len(login_tail)) + login_tail + varint(len(transfer_tail)) + transfer_tail
+        # The configuration in two parts, the start of the world, and each island.
         for packets in phases:
             room += varint(len(packets)) + b"".join(packets)
         packed = zlib.compress(room, 9)

@@ -14,6 +14,7 @@ import { savesRu } from "./saves/ru";
 import { serversRu } from "./servers/ru";
 
 import type { Messages } from "./en";
+import { notificationsRu } from "./notifications/ru";
 import { storageRu } from "./storage/ru";
 import { teamRu } from "./team/ru";
 import { setupRu } from "./setup/ru";
@@ -30,6 +31,7 @@ export const ru: Messages = {
     storage: "Хранилища",
     domains: "Домены",
     settings: "Настройки",
+    notifications: "Уведомления",
     team: "Команда",
     admin: "Админка",
     users: "Пользователи",
@@ -154,6 +156,7 @@ export const ru: Messages = {
   machines: machinesRu,
   clouds: cloudsRu,
   storage: storageRu,
+  notifications: notificationsRu,
   team: teamRu,
   setup: setupRu,
   domains: domainsRu,

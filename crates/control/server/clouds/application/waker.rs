@@ -2,7 +2,7 @@
 //! puts it back to sleep, so the account pays only for the disk while nobody plays.
 
 use async_trait::async_trait;
-use voltrs::Result;
+use voltrs::{Error, Result, StatusCode};
 
 use super::{CloudService, cloud, start};
 use crate::clouds::domain::{CloudAccount, CloudMachine, UsageKind};
@@ -16,7 +16,14 @@ impl Waker for CloudService {
 
     async fn wake(&self, machine_id: &str) -> Result<bool> {
         let Some((machine, account)) = self.backing(machine_id).await? else { return Ok(false) };
-        if start(self.provider(&account)?.as_ref(), &machine.handle()).await? {
+        let started = start(self.provider(&account)?.as_ref(), &machine.handle()).await;
+        let started = started.inspect_err(|error| {
+            // One that is still stopping starts a moment later.
+            if error.status() != StatusCode::CONFLICT {
+                self.tell_failed(&machine.owner_id, &machine.machine_id, &machine.name, error);
+            }
+        })?;
+        if started {
             self.resumed(&machine).await?;
         }
         self.meter_on(&machine, &account, UsageKind::Running).await;
@@ -55,6 +62,13 @@ impl Waker for CloudService {
 }
 
 impl CloudService {
+    /// The machine was started, but its agent did not connect: its boot failed, or it has no internet.
+    pub async fn never_came_up(&self, machine_id: &str, error: &Error) {
+        if let Ok(Some((machine, _))) = self.backing(machine_id).await {
+            self.tell_failed(&machine.owner_id, machine_id, &machine.name, error);
+        }
+    }
+
     /// The instance behind a machine and its account, whoever owns them: the fleet has checked access.
     pub(super) async fn backing(&self, machine_id: &str) -> Result<Option<(CloudMachine, CloudAccount)>> {
         let Some(machine) = self.machines.get(machine_id).await? else { return Ok(None) };

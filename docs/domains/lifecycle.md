@@ -12,6 +12,7 @@ the scheduler and the job queue.
 | Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for games with a player query, see below |
 | On demand: release on idle, wake on connect or Start | `lifecycle/application/ondemand` | done, see [On demand](#on-demand) |
 | Restart after a crash | `lifecycle/application/restart.rs` | done, off by default, see [Crashes](#crashes) |
+| The Restart button | `lifecycle/application/again.rs` | done, see [servers.md](servers.md) |
 | Making room: putting an empty server to sleep for another | `room` | done, see [servers.md](servers.md#admission-on-start) |
 | Durable reconciler, job queue, scheduler | — | planned; the on-demand steps run as in-memory tasks |
 

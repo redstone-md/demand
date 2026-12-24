@@ -1,6 +1,7 @@
 //! Use cases of the lifecycle: stopping servers nobody plays on, and the on-demand cycle that releases
 //! their machines and wakes them again.
 
+mod again;
 mod idle;
 mod ondemand;
 mod restart;

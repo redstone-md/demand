@@ -3,11 +3,11 @@
 use std::io;
 use std::time::Duration;
 
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
 use super::rooms::Room;
-use super::{Limbo, Outcome, Wait, text, words};
+use super::{Limbo, Outcome, Wait, part, text, words};
 use crate::bridge::Context;
 use crate::bridge::minecraft::packets::{self, Cursor, packet, string, write_varint};
 use crate::bridge::minecraft::{Handshake, timed};
@@ -49,7 +49,7 @@ pub async fn host(
     limbo: &Limbo,
     context: &Context,
 ) -> io::Result<()> {
-    let room = Room::load(hello.protocol)?;
+    let room = Room::load(hello.protocol, wait.route().island)?;
     enter(&mut player, &room).await?;
     greet(&mut player, &room, &wait).await?;
     match stay(&mut player, &room, &mut wait).await? {
@@ -67,11 +67,11 @@ pub async fn host(
             player.write_all(&packet(room.ids.disconnect, &reason)).await?;
         }
     }
-    player.shutdown().await
+    part(player).await
 }
 
-/// Takes the player from the login into the world.
-async fn enter(player: &mut TcpStream, room: &Room) -> io::Result<()> {
+/// Answers the login; the player's client then waits to be configured.
+pub async fn log_in(player: &mut TcpStream, room: &Room) -> io::Result<()> {
     let (id, start) = timed(packets::read_packet(player)).await?;
     let mut start = Cursor::new(&start);
     let name = start.prefixed()?;
@@ -83,8 +83,13 @@ async fn enter(player: &mut TcpStream, room: &Room) -> io::Result<()> {
     done.extend_from_slice(name);
     done.extend_from_slice(&room.login_end);
     player.write_all(&packet(sent::LOGIN_DONE, &done)).await?;
+    timed(until(player, received::LOGIN_ACKNOWLEDGED)).await.map(|_| ())
+}
+
+/// Takes the player from the login into the world.
+async fn enter(player: &mut TcpStream, room: &Room) -> io::Result<()> {
+    log_in(player, room).await?;
     tokio::time::timeout(CONFIGURE, async {
-        until(player, received::LOGIN_ACKNOWLEDGED).await?;
         player.write_all(&room.offer).await?;
         // The recorded configuration names the game's own data without its content, so the client must have it.
         if until(player, received::PACKS).await?.first().is_none_or(|count| *count == 0) {
@@ -130,8 +135,8 @@ async fn greet(player: &mut TcpStream, room: &Room, wait: &Wait) -> io::Result<(
     // No notches and no effects.
     bar.extend([0, 0]);
     player.write_all(&packet(room.ids.boss_bar, &bar)).await?;
-    let title = serde_json::json!({ "text": route.name });
-    say(player, room, &title, &words::hint(route.language)).await
+    let title = serde_json::json!({ "text": route.title });
+    say(player, room, &title, &words::hint(&route)).await
 }
 
 async fn say(
@@ -151,7 +156,6 @@ async fn say(
 /// the room matters.
 async fn stay(player: &mut TcpStream, room: &Room, wait: &mut Wait) -> io::Result<Outcome> {
     let (mut from, mut to) = player.split();
-    let mut ignored = vec![0; 4096];
     let mut shown = None;
     let mut ticks = 0u64;
     loop {
@@ -171,25 +175,31 @@ async fn stay(player: &mut TcpStream, room: &Room, wait: &mut Wait) -> io::Resul
         }
         // The title says the same at first.
         if ticks >= 5 && ticks.is_multiple_of(HINT_EVERY) {
-            news.extend(packet(room.ids.action_bar, &text::nbt(&words::hint(route.language))));
+            news.extend(packet(room.ids.action_bar, &text::nbt(&words::hint(&route))));
         }
         to.write_all(&news).await?;
         ticks += 1;
-        let pause = tokio::time::sleep(TICK);
-        tokio::pin!(pause);
-        loop {
-            tokio::select! {
-                () = &mut pause => break,
-                read = from.read(&mut ignored) => if read? == 0 {
-                    return Err(io::ErrorKind::UnexpectedEof.into());
-                },
-            }
+        idle(&mut from, TICK).await?;
+    }
+}
+
+/// Lets `time` pass and throws away what the client sends meanwhile; an error when it leaves.
+pub async fn idle(from: &mut (impl AsyncRead + Unpin), time: Duration) -> io::Result<()> {
+    let mut ignored = [0; 4096];
+    let pause = tokio::time::sleep(time);
+    tokio::pin!(pause);
+    loop {
+        tokio::select! {
+            () = &mut pause => return Ok(()),
+            read = from.read(&mut ignored) => if read? == 0 {
+                return Err(io::ErrorKind::UnexpectedEof.into());
+            },
         }
     }
 }
 
 /// The address the player joined by, which leads back here.
-fn destination(hello: &Handshake, room: &Room) -> io::Result<Vec<u8>> {
+pub fn destination(hello: &Handshake, room: &Room) -> io::Result<Vec<u8>> {
     // Mod loaders add their mark after a zero byte; a name looked up through SRV can end with a dot.
     let host = hello.address.split('\0').next().unwrap_or_default().trim_end_matches('.');
     if host.is_empty() {

@@ -62,6 +62,13 @@ pub struct Route {
     pub moving: Option<u32>,
     /// Where Minecraft players stay until the server runs.
     pub waiting: BridgeWaiting,
+    /// The server comes back by itself soon: its players are kept, and no knock is needed.
+    pub keeps_players: bool,
+    /// Which island they wait on.
+    pub island: usize,
+    /// What they read there: the owner's words, or the server's name and nothing.
+    pub title: String,
+    pub hint: String,
 }
 
 /// The real player behind a connection: their address and the bridge address they reached.
@@ -114,6 +121,10 @@ impl Route {
             wakes: !spec.no_wake && !spec.server_id.contains(':'),
             moving: spec.moving_percent.map(|percent| percent.min(100)),
             waiting: spec.waiting(),
+            keeps_players: spec.keeps_players,
+            island: spec.island as usize,
+            title: if spec.waiting_title.is_empty() { &spec.name } else { &spec.waiting_title }.clone(),
+            hint: spec.waiting_hint.clone(),
         }
     }
 

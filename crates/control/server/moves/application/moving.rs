@@ -164,6 +164,7 @@ impl MoveService {
             return Ok(());
         }
         let there = Server { machine_id: Some(from.to_owned()), ..server.clone() };
+        self.app()?.state::<Bridges>().service.call_back(&there).await;
         self.servers()?.stop(&there, false, machines).await?;
         let stopped = tokio::time::timeout(STOP_LIMIT, async {
             while up() {

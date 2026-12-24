@@ -1,5 +1,6 @@
 import { actionErrorsRu } from "./actions.ru";
 import { savesErrorsRu } from "./saves.ru";
+import { notificationErrorsRu } from "./notifications.ru";
 import { packErrorsRu } from "./packs.ru";
 import type { errorsEn } from "./en";
 
@@ -155,5 +156,6 @@ export const errorsRu: typeof errorsEn = {
     ...actionErrorsRu,
     ...savesErrorsRu,
     ...packErrorsRu,
+    ...notificationErrorsRu,
   },
 };

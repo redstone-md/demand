@@ -101,6 +101,12 @@ pub async fn handshake<S: AsyncRead + Unpin>(stream: &mut S) -> io::Result<Hands
     timed(read_handshake(stream)).await
 }
 
+/// Whether a client from before 1.7 pings, whose packets have no length. Nothing is taken from the stream.
+pub async fn is_ancient(stream: &tokio::net::TcpStream) -> bool {
+    let mut first = [0];
+    timed(stream.peek(&mut first)).await.is_ok() && first == [0xfe]
+}
+
 async fn timed<T>(future: impl Future<Output = io::Result<T>>) -> io::Result<T> {
     tokio::time::timeout(READ_TIMEOUT, future).await.map_err(|_| io::Error::from(io::ErrorKind::TimedOut))?
 }

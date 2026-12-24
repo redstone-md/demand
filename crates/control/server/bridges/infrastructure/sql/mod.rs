@@ -3,6 +3,7 @@
 mod entity;
 mod entrance;
 mod migration;
+mod waiting_room;
 
 use async_trait::async_trait;
 use sea_orm::sea_query::{Expr, OnConflict};
@@ -10,7 +11,9 @@ use sea_orm::{ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, Qu
 use voltrs::Result;
 
 use crate::app::ResultExt;
-use crate::bridges::domain::{Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, MAX_LINKS};
+use crate::bridges::domain::{
+    Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, Island, MAX_LINKS, WaitingRoom,
+};
 use crate::mail::Lang;
 
 /// What the `mode` column holds: every bridge is reached over links now; rows saved as "direct" read the
@@ -25,6 +28,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(migration::AddCreateMachine),
         Box::new(migration::AddPlayerTexts),
         Box::new(migration::AddEntrances),
+        Box::new(waiting_room::AddWaitingRoom),
     ]
 }
 
@@ -56,6 +60,11 @@ impl From<entity::Model> for Bridge {
             start_seconds: u32::try_from(row.start_seconds).unwrap_or_default(),
             entrance: row.entrance,
             wakes: row.wakes,
+            waiting_room: WaitingRoom {
+                island: Island::parse(&row.island).unwrap_or_default(),
+                title: row.waiting_title,
+                hint: row.waiting_hint,
+            },
             updated_at: row.updated_at,
         }
     }
@@ -83,6 +92,9 @@ impl BridgeRepository for SqlBridges {
             start_seconds: Set(i32::try_from(bridge.start_seconds).unwrap_or_default()),
             entrance: Set(bridge.entrance),
             wakes: Set(bridge.wakes),
+            island: Set(bridge.waiting_room.island.as_str().into()),
+            waiting_title: Set(bridge.waiting_room.title.clone()),
+            waiting_hint: Set(bridge.waiting_room.hint.clone()),
             updated_at: Set(bridge.updated_at),
         };
         let columns = [
@@ -111,6 +123,18 @@ impl BridgeRepository for SqlBridges {
             .exec(&self.db)
             .await
             .or_internal("cannot record how long the server started")?;
+        Ok(())
+    }
+
+    async fn furnish(&self, server_id: &str, room: &WaitingRoom) -> Result<()> {
+        entity::Entity::update_many()
+            .col_expr(entity::Column::Island, Expr::value(room.island.as_str()))
+            .col_expr(entity::Column::WaitingTitle, Expr::value(room.title.clone()))
+            .col_expr(entity::Column::WaitingHint, Expr::value(room.hint.clone()))
+            .filter(entity::Column::ServerId.eq(server_id))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot save the waiting room")?;
         Ok(())
     }
 

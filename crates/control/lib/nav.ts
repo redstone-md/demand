@@ -1,4 +1,5 @@
 import {
+  Bell,
   Boxes,
   Cloud,
   Cpu,
@@ -58,6 +59,7 @@ export const appNav: NavGroup[] = [
     label: "account",
     links: [
       { href: "/team", label: "team", icon: UsersRound },
+      { href: "/notifications", label: "notifications", icon: Bell },
       { href: "/settings", label: "settings", icon: Settings },
     ],
   },

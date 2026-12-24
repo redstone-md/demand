@@ -23,6 +23,7 @@ pub fn modules() -> Vec<Box<dyn Module>> {
         Box::new(crate::storage::StorageModule),
         Box::new(crate::domains::DomainsModule),
         Box::new(crate::bridges::BridgesModule),
+        Box::new(crate::notifications::NotificationsModule),
         Box::new(crate::mcp::McpModule),
         Box::new(crate::setup::SetupModule),
     ]
