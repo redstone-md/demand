@@ -7,7 +7,9 @@ use voltrs::{Error, Result};
 
 use super::BridgeService;
 use crate::app::now;
-use crate::bridges::domain::{Bridge, BridgeTransport, DEFAULT_LINKS, Entrance, PLAYERS_FROM, first_free, is_public};
+use crate::bridges::domain::{
+    Bridge, BridgeTransport, DEFAULT_LINKS, Entrance, PLAYERS_FROM, WaitingRoom, first_free, is_public,
+};
 use crate::machines::domain::Machine;
 use crate::mail::Lang;
 use crate::servers::domain::Server;
@@ -135,6 +137,8 @@ impl BridgeService {
             public_host: None,
             language: front.language,
             start_seconds: previous.as_ref().map_or(0, |bridge| bridge.start_seconds),
+            // A saved bridge keeps its own.
+            waiting_room: WaitingRoom::default(),
             entrance: true,
             wakes: front.wakes,
             updated_at: now(),

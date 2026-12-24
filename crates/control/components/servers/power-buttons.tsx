@@ -1,5 +1,5 @@
 import { powerServer, type Power, type ServerView } from "@volt/api";
-import { Play, Skull, Square } from "lucide-react";
+import { Play, RotateCw, Skull, Square } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import Form from "volt-rs/form";
@@ -12,7 +12,7 @@ interface PowerButtonsProps {
   server: Pick<ServerView, "id" | "machineId" | "run" | "capabilities">;
 }
 
-/** Start, Stop and Kill, each its own tiny form; only the ones that make sense for the current phase are shown.
+/** Start, Stop, Restart and Kill, each its own tiny form; only the ones that make sense for the current phase are shown.
  * A refused action says why under the buttons. Kill's warning is its tooltip. */
 export function PowerButtons({ server }: PowerButtonsProps) {
   const t = useTranslations("servers.detail");
@@ -24,7 +24,7 @@ export function PowerButtons({ server }: PowerButtonsProps) {
     <Form key={action} action={powerServer} {...handlers} className="@max-xl:flex-1">
       <input type="hidden" name="id" value={server.id} />
       <input type="hidden" name="action" value={action} />
-      <Button type="submit" variant={variant} title={action === "kill" ? t("killHint") : undefined} className={`@max-xl:w-full ${className}`}>
+      <Button type="submit" variant={variant} title={action === "kill" ? t("killHint") : action === "restart" ? t("restartHint") : undefined} className={`@max-xl:w-full ${className}`}>
         {icon} {text}
       </Button>
     </Form>
@@ -34,6 +34,7 @@ export function PowerButtons({ server }: PowerButtonsProps) {
       {running
         ? [
             label !== "stopping" && button("stop", <Square />, t("stop"), "default"),
+            label === "online" && button("restart", <RotateCw />, t("restart"), "outline"),
             label !== "waking" &&
               button("kill", <Skull />, t("kill"), "outline", "text-danger hover:bg-destructive/15 hover:text-foreground"),
           ]

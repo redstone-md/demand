@@ -1,4 +1,4 @@
-//! The Start, Stop and Kill buttons of a server.
+//! The Start, Stop, Restart and Kill buttons of a server.
 
 use voltrs::prelude::*;
 
@@ -9,7 +9,7 @@ use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
-use crate::machines::domain::ConsoleEvent;
+use crate::machines::domain::{ConsoleEvent, RunPhase};
 use crate::room::Room;
 use crate::room::application::{Launch, Started, Starter};
 use crate::room::presentation::hint::visible_names;
@@ -25,6 +25,8 @@ pub enum Power {
     Stop,
     /// Ends the process at once; unsaved progress is lost.
     Kill,
+    /// Stop, then start again by itself; Minecraft players wait at the bridge meanwhile.
+    Restart,
 }
 
 #[model]
@@ -43,6 +45,9 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     let viewer = actor.user.clone();
     // Whatever is decided here replaces an automatic restart on its way.
     let restarts = &ctx.state::<Lifecycle>().restarts;
+    if input.action == Power::Restart && restarts.pending(&server.id) {
+        return Err(Error::conflict("This server is already restarting."));
+    }
     let waiting = restarts.view(&server.id).is_some_and(|restart| restart.pending);
     restarts.cancel(&server.id);
     if waiting && input.action != Power::Start {
@@ -62,6 +67,18 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
             ctx.state::<Bridges>().service.owner_decided(&server.id);
             ctx.revalidate_path(&format!("/servers/{}", server.id));
             return Ok(Notice { message: "The start was called off.".into() });
+        }
+        Power::Restart => {
+            let run = service.run(&server, machines).await?;
+            if !run.is_some_and(|run| matches!(run.phase, RunPhase::Online | RunPhase::Starting)) {
+                return Err(Error::bad_request("The server does not run; start it instead."));
+            }
+            restarts.again(
+                server.clone(),
+                Starter { name: viewer.name, actor: Some(actor), create_machine: false, restart: None },
+            )?;
+            ctx.revalidate_path(&format!("/servers/{}", server.id));
+            return Ok(Notice { message: "Restarting.".into() });
         }
         Power::Stop => {
             service.stop(&server, false, machines).await?;

@@ -1,6 +1,7 @@
 import { artRu } from "./art.ru";
 import { bridgeRu } from "./bridge.ru";
 import { entranceRu } from "./entrance.ru";
+import { waitingRu } from "./waiting.ru";
 import { safetyRu } from "./safety.ru";
 import { joinRu } from "./join.ru";
 import { consoleRu } from "./console.ru";
@@ -83,6 +84,8 @@ export const serversRu: typeof serversEn = {
     eggGone: "Этой игры больше нет в каталоге. Настройки доступны только для чтения, пока админ не импортирует её снова.",
     start: "Запустить",
     stop: "Остановить",
+    restart: "Перезапустить",
+    restartHint: "Останавливает сервер и сам запускает его снова. Игроки Minecraft Java с версии 1.20.5 ждут на мосту и возвращаются сами.",
     kill: "Завершить",
     killHint: "«Завершить» сразу обрывает процесс: всё несохранённое пропадёт.",
     noMachineText: "У сервера нет машины. Включите в настройках автоматический подбор или выберите её сами.",
@@ -160,6 +163,7 @@ export const serversRu: typeof serversEn = {
   crash: crashRu,
   bridge: bridgeRu,
   entrance: entranceRu,
+  waiting: waitingRu,
   safety: safetyRu,
   join: joinRu,
   players: playersRu,

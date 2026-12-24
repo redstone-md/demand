@@ -22,6 +22,10 @@ pub struct Model {
     /// The address at the owner's entrance.
     pub entrance: bool,
     pub wakes: bool,
+    /// What waiting players see: an island, and the owner's words or nothing.
+    pub island: String,
+    pub waiting_title: String,
+    pub waiting_hint: String,
     pub updated_at: i64,
 }
 

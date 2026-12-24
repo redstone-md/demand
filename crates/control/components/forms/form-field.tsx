@@ -22,6 +22,8 @@ export interface FieldProps {
   options?: Choice[];
   /** Muted text under the label, such as the meaning of a game variable. */
   hint?: string;
+  /** What an empty text input stands for. */
+  placeholder?: string;
   /** A link shown after the hint, such as the terms a checkbox accepts. */
   link?: { href: string; label: string };
   /** Bounds of a `number` input; the server checks them again. */
@@ -44,6 +46,7 @@ export function FormField({
   accept,
   options,
   hint,
+  placeholder,
   link,
   min,
   max,
@@ -131,7 +134,7 @@ export function FormField({
       ) : type === "textarea" ? (
         <Textarea {...control} rows={rows} spellCheck={false} className="field-sizing-fixed font-mono text-base leading-relaxed md:text-xs" />
       ) : (
-        <Input {...control} type={type} accept={accept} min={min} max={max} autoComplete={autoComplete} />
+        <Input {...control} type={type} placeholder={placeholder} accept={accept} min={min} max={max} autoComplete={autoComplete} />
       )}
       {notes}
     </div>

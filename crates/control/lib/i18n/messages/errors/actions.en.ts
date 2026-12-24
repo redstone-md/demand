@@ -164,4 +164,12 @@ export const actionErrorsEn = {
   restoreNeedsStop: "Stop the server and make sure its machine is online first.",
   managedDown: "Demand storage is unavailable right now. Try again later.",
   carrying: "This server is moving to another machine; try again when it is there.",
+  waitingIsland: "Choose an island",
+  atMost: "Use at most {max} characters",
+  oneLine: "Use one line of plain text",
+  nobodyWaits: "Nobody waits for this server: it has no bridge.",
+  waitingSaved: "Waiting room saved.",
+  restarting: "Restarting.",
+  restartingAlready: "This server is already restarting.",
+  restartNotRunning: "The server does not run; start it instead.",
 };

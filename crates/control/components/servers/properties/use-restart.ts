@@ -3,26 +3,19 @@ import { useEffect, useState } from "react";
 
 import { runLabel } from "@/components/servers/run-badge";
 
-/** Stop, then start once the agent reports the server stopped. The page reloads its data every few seconds
- * while the server stops, which is what moves this along; leaving the page leaves the server stopped. */
+/** Restarts a running server; Demand stops it and starts it again by itself, whether the page stays open or not. */
 export function useRestart(server: Pick<ServerView, "id" | "machineId" | "run">) {
   const [restarting, setRestarting] = useState(false);
   const label = runLabel(server);
   useEffect(() => {
-    if (!restarting || (label !== "offline" && label !== "failed")) return;
-    setRestarting(false);
-    void powerServer({ id: server.id, action: "start" }).catch(() => undefined);
-  }, [restarting, label, server.id]);
+    // From here on the page's own badge tells how the start goes.
+    if (label === "starting" || label === "waking" || label === "failed") setRestarting(false);
+  }, [label]);
   const running = label === "online" || label === "starting";
   const restart = async () => {
-    // A server that already stopped only needs a start; waiting for a stop it never reports would start it twice.
-    if (!running) {
-      await powerServer({ id: server.id, action: "start" }).catch(() => undefined);
-      return;
-    }
     try {
-      await powerServer({ id: server.id, action: "stop" });
-      setRestarting(true);
+      await powerServer({ id: server.id, action: running ? "restart" : "start" });
+      setRestarting(running);
     } catch {
       setRestarting(false);
     }

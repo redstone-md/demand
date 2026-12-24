@@ -7,6 +7,7 @@ mod entrance;
 mod pending;
 mod ports;
 mod state;
+mod waiting_room;
 mod wake;
 
 use async_trait::async_trait;
@@ -19,6 +20,7 @@ pub use entrance::{Entrance, EntranceRepository, is_public};
 pub use pending::PendingWakes;
 pub use ports::{GAMES_FROM, PLAYERS_FROM, first_free};
 pub use state::bridge_state;
+pub use waiting_room::{Island, WaitingRoom};
 pub use wake::{Knock, WakeLimiter, knock};
 
 /// Links a game machine keeps to a bridge when the owner sets none.
@@ -83,6 +85,7 @@ pub struct Bridge {
     pub entrance: bool,
     /// A player's join starts the server.
     pub wakes: bool,
+    pub waiting_room: WaitingRoom,
     /// Unix seconds.
     pub updated_at: i64,
 }
@@ -90,10 +93,13 @@ pub struct Bridge {
 #[async_trait]
 pub trait BridgeRepository: Send + Sync {
     async fn get(&self, server_id: &str) -> Result<Option<Bridge>>;
-    /// Creates or replaces the bridge of `bridge.server_id`; a replaced one keeps its measured start.
+    /// Creates or replaces the bridge of `bridge.server_id`; a replaced one keeps its measured start and its
+    /// waiting room.
     async fn save(&self, bridge: &Bridge) -> Result<()>;
     /// Records how many seconds the server's last start took; nothing without a bridge.
     async fn start_took(&self, server_id: &str, seconds: u32) -> Result<()>;
+    /// Changes what waiting players see; nothing without a bridge.
+    async fn furnish(&self, server_id: &str, room: &WaitingRoom) -> Result<()>;
     async fn delete(&self, server_id: &str) -> Result<()>;
     /// Bridges that listen on `machine_id`.
     async fn on_machine(&self, machine_id: &str) -> Result<Vec<Bridge>>;

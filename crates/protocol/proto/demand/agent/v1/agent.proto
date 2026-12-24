@@ -85,6 +85,8 @@ enum Feature {
   FEATURE_COPIES = 10;
   // Can hold the ports of games on this machine itself: ServerSpec.fronted_ports, LoopbackUpstream.inside.
   FEATURE_FRONT_DOOR = 11;
+  // Honours BridgeSpec.keeps_players.
+  FEATURE_KEEPS_PLAYERS = 12;
 }
 
 // What does not change while the agent runs.
