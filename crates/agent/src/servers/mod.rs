@@ -180,22 +180,6 @@ impl Supervisor {
         });
     }
 
-    async fn adopt(&self) {
-        let Some(runtime) = &self.inner.runtime else { return };
-        match runtime.running().await {
-            Ok(servers) => {
-                for server in servers {
-                    if !server.stop.is_empty() {
-                        lock(&self.inner.stops).insert(server.id.clone(), server.stop);
-                    }
-                    self.report(&server.id, ServerPhase::Online, "");
-                    self.watch(server.id, None, server.probe);
-                }
-            }
-            Err(error) => log(&format!("cannot list running servers: {error:#}")),
-        }
-    }
-
     async fn run(&self, spec: ServerSpec) -> Result<()> {
         let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
         let _launch = self.launch(&spec.id)?;

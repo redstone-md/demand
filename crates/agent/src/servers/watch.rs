@@ -6,14 +6,32 @@ use std::time::Duration;
 use demand_protocol::v1::ServerPhase;
 use futures_util::StreamExt;
 
-use super::Supervisor;
 use super::console::telling;
 use super::players::Probe;
+use super::{Supervisor, lock};
+use crate::session::log;
 
 /// How long the console may keep printing after the process exited.
 const DRAIN: Duration = Duration::from_secs(2);
 
 impl Supervisor {
+    /// Takes over the servers that ran before the agent started.
+    pub(super) async fn adopt(&self) {
+        let Some(runtime) = &self.inner.runtime else { return };
+        match runtime.running().await {
+            Ok(servers) => {
+                for server in servers {
+                    if !server.stop.is_empty() {
+                        lock(&self.inner.stops).insert(server.id.clone(), server.stop);
+                    }
+                    self.report(&server.id, ServerPhase::Online, "");
+                    self.watch(server.id, None, server.probe);
+                }
+            }
+            Err(error) => log(&format!("cannot list running servers: {error:#}")),
+        }
+    }
+
     /// Follows the console until one of the `done` lines of a server just started, then waits for the process
     /// to exit; counts players meanwhile. `None` for a server adopted while it ran.
     pub(super) fn watch(&self, id: String, done: Option<Vec<String>>, probe: Option<Probe>) {
