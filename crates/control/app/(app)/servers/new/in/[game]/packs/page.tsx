@@ -27,7 +27,7 @@ export default function PackCataloguePage({ data }: PageProps<"/servers/new/in/[
             <Stepper label={steps("label")} steps={marks} current={1} />
           </div>
         </header>
-        <PackCatalogue page={data} />
+        <PackCatalogue shelf={data.shelf} />
       </section>
     </Page>
   );

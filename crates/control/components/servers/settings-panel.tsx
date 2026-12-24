@@ -19,6 +19,7 @@ import { Pane, SettingsPanes, type PaneMark } from "@/components/app/settings-pa
 import { useMarketOptions } from "@/components/clouds/market";
 import { ServerDomainField } from "@/components/domains/server-domain-field";
 import { FormSection } from "@/components/forms/form-section";
+import { PackInvite } from "@/components/packs/pack-invite";
 import { ServerPack } from "@/components/packs/server-pack";
 import { BridgeSettingsForm } from "@/components/servers/bridge-form";
 import { EntranceSection } from "@/components/servers/entrance-section";
@@ -44,7 +45,7 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
       label: t(`sections.${id}.title` as "sections.general.title"),
       icon: ICONS[id as keyof typeof ICONS] ?? Server,
     })),
-    ...(data.pack ? [{ id: "pack", label: t("sections.pack.title"), icon: Package }] : []),
+    ...(data.pack || data.takesPacks ? [{ id: "pack", label: t("sections.pack.title"), icon: Package }] : []),
     ...(data.domain ? [{ id: "domain", label: t("sections.domain"), icon: Globe }] : []),
     { id: "bridge", label: t("sections.bridge"), icon: Network },
     ...(data.bridge.waitingRoom ? [{ id: "waiting", label: t("waiting.title"), icon: Palmtree }] : []),
@@ -65,10 +66,10 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
               </Pane>
             )}
           </div>
-          {data.pack && (
+          {(data.pack || data.takesPacks) && (
             <Pane open={open === "pack"}>
               <FormSection title={t("sections.pack.title")} description={t("sections.pack.text")} icon={Package} stacked>
-                <ServerPack serverId={server.id} pack={data.pack} />
+                {data.pack ? <ServerPack serverId={server.id} pack={data.pack} /> : <PackInvite serverId={server.id} />}
               </FormSection>
             </Pane>
           )}

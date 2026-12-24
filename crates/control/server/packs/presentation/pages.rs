@@ -14,7 +14,9 @@ use crate::games::Games;
 use crate::games::domain::GameEntry;
 use crate::packs::Packs;
 use crate::packs::domain::{CATEGORIES, PackSource};
-use crate::servers::presentation::pages::{LIMITS, MachineChoice, MemoryLimits, machine_choices};
+use crate::servers::presentation::pages::{
+    LIMITS, MachineChoice, MemoryLimits, ServerDetailPage, detail, machine_choices,
+};
 
 /// The only game with packs so far.
 const GAME: &str = "minecraft";
@@ -26,16 +28,29 @@ pub struct PackCategory {
     sources: Vec<PackSource>,
 }
 
+/// What the catalogue filters by, and whether it has CurseForge's packs.
 #[model]
-struct PackCataloguePage {
-    viewer: User,
-    game: GameEntry,
+pub struct PackShelf {
     categories: Vec<PackCategory>,
     /// Newest first; empty while Modrinth, which lists them, is down.
     game_versions: Vec<String>,
     curseforge_ready: bool,
     /// Whether the viewer may add a CurseForge key.
     can_add_key: bool,
+}
+
+#[model]
+struct PackCataloguePage {
+    viewer: User,
+    game: GameEntry,
+    shelf: PackShelf,
+}
+
+/// The catalogue of a server that can take another pack.
+#[model]
+struct ServerPacksPage {
+    detail: ServerDetailPage,
+    shelf: PackShelf,
 }
 
 #[model]
@@ -58,21 +73,32 @@ async fn game(ctx: &Ctx) -> Result<GameEntry> {
     ctx.state::<Games>().catalog.family(id).await
 }
 
-#[loader("/servers/new/in/[game]/packs", guard = signed_in)]
-async fn catalogue(ctx: Ctx) -> Result<PackCataloguePage> {
-    let viewer = current_user(&ctx)?;
+async fn shelf(ctx: &Ctx, viewer: &User) -> Result<PackShelf> {
     let categories = CATEGORIES.iter().map(|category| PackCategory {
         id: category.id.into(),
         sources: PackSource::CATALOGUES.into_iter().filter(|source| category.known_at(*source)).collect(),
     });
-    Ok(PackCataloguePage {
-        game: game(&ctx).await?,
+    Ok(PackShelf {
         categories: categories.collect(),
         game_versions: ctx.state::<Packs>().service().game_versions().await,
         curseforge_ready: ctx.state::<CurseForge>().service.ready().await?,
         can_add_key: viewer.role == Role::Admin,
-        viewer,
     })
+}
+
+#[loader("/servers/new/in/[game]/packs", guard = signed_in)]
+async fn catalogue(ctx: Ctx) -> Result<PackCataloguePage> {
+    let viewer = current_user(&ctx)?;
+    Ok(PackCataloguePage { game: game(&ctx).await?, shelf: shelf(&ctx, &viewer).await?, viewer })
+}
+
+#[loader("/servers/[id]/packs", guard = signed_in)]
+async fn of_server(ctx: Ctx) -> Result<ServerPacksPage> {
+    let detail = detail(&ctx, Capability::ServerSettings).await?;
+    if !detail.takes_packs() {
+        return Err(Error::not_found());
+    }
+    Ok(ServerPacksPage { shelf: shelf(&ctx, &current_user(&ctx)?).await?, detail })
 }
 
 #[loader("/servers/new/in/[game]/packs/[source]/[project]", guard = signed_in)]

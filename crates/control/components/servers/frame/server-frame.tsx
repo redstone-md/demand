@@ -8,7 +8,7 @@ import { HEARTBEAT_SECONDS, useAutoRefresh } from "@/components/machines/use-aut
 import { ServerHeader } from "@/components/servers/frame/server-header";
 import { ServerTabs } from "@/components/servers/frame/server-tabs";
 import { TabPanels } from "@/components/servers/frame/tab-panels";
-import { tabOfSegment, visibleTabs, type ServerTab, type TabLink } from "@/components/servers/frame/tabs";
+import { rowTab, tabOfSegment, visibleTabs, type ServerTab, type TabLink } from "@/components/servers/frame/tabs";
 import { MinecraftPlayers } from "@/components/servers/players/player-head";
 import { isTransitional, runLabel } from "@/components/servers/run-badge";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
@@ -68,7 +68,7 @@ export function ServerFrame({ server, egg, children }: ServerFrameProps) {
   return (
     <Page fill>
       <ServerHeader server={server} />
-      <ServerTabs tabs={tabs} active={next ?? active} content={server.content} unsaved={unsaved} hrefOf={hrefOf} onOpen={setNext} />
+      <ServerTabs tabs={tabs} active={rowTab(next ?? active)} content={server.content} unsaved={unsaved} hrefOf={hrefOf} onOpen={setNext} />
       <MinecraftPlayers value={properties}>
         <TabPanels tabs={tabs} active={active} next={next} onUnsaved={onUnsaved} onOpen={open}>
           {children}

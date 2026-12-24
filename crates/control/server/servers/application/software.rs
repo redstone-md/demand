@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use demand_eggs::Egg;
 use voltrs::{Error, Result};
 
-use super::{ServerService, settings, variable_field};
+use super::{MAX_MEMORY_MB, ServerService, settings, variable_field};
 use crate::app::now;
 use crate::servers::domain::{Server, SettingsPart};
 
@@ -21,13 +21,14 @@ pub fn software_fields(egg: &Egg, values: &[&BTreeMap<String, String>]) -> BTree
 
 impl ServerService {
     /// Moves the server to `egg` and `image` with `variables` set; its other variables keep their value where
-    /// the new egg has them too.
+    /// the new egg has them too. It gets at least `memory_mb`, if set.
     pub async fn change_software(
         &self,
         server: Server,
         egg: &Egg,
         image: String,
         variables: &BTreeMap<String, String>,
+        memory_mb: Option<u32>,
     ) -> Result<Server> {
         if !egg.images.iter().any(|offered| offered.reference == image) {
             return Err(Error::validation([("image", "Choose one of the egg's images")]));
@@ -40,6 +41,7 @@ impl ServerService {
             egg_id: egg.id.to_string(),
             egg_name: egg.name.clone(),
             image,
+            memory_mb: server.memory_mb.max(memory_mb.unwrap_or_default().min(MAX_MEMORY_MB)),
             variables,
             updated_at: now(),
             ..server

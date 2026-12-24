@@ -135,6 +135,7 @@ impl ServerRepository for SqlServers {
             SettingsPart::Software => update
                 .col_expr(entity::Column::EggId, Expr::value(server.egg_id.clone()))
                 .col_expr(entity::Column::Image, Expr::value(server.image.clone()))
+                .col_expr(entity::Column::MemoryMb, Expr::value(memory(server)))
                 .col_expr(entity::Column::Variables, Expr::value(variables(server))),
         };
         let result = update.exec(&self.db).await.or_internal("cannot save the server")?;

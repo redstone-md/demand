@@ -1,6 +1,7 @@
 //! Pages and actions of modpacks.
 
 mod catalogue;
+pub mod change;
 mod create;
 mod pages;
 pub mod server;

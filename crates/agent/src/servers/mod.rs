@@ -68,6 +68,9 @@ struct Inner {
     stops: Mutex<HashMap<String, String>>,
     /// Servers asked to stop before their container exists; `run` checks it before each step.
     halted: Mutex<HashSet<String>>,
+    /// Servers with a start that waits for the stop before it, or that has not reported yet; `true` once a later
+    /// stop called it off.
+    awaiting: Mutex<HashMap<String, bool>>,
     /// Deleted servers, whose late reports from a watcher or a start are dropped.
     removed: Mutex<HashSet<String>>,
     /// Servers with a backup, restore or copy running; they cannot start meanwhile.
@@ -83,7 +86,8 @@ struct Inner {
     /// Where each server lives, as control last said.
     homes: Homes,
     /// Servers whose start is under way; a backup cannot claim them until it ends.
-    launching: Mutex<HashSet<String>>,
+    /// Counted, since a second start of a server ends before the first.
+    launching: Mutex<HashMap<String, usize>>,
     /// Running backup workers by request id, for fresh drive tokens from the gateway.
     tokens: Mutex<HashMap<u64, mpsc::UnboundedSender<String>>>,
     output: Mutex<Output>,
@@ -115,6 +119,7 @@ impl Inner {
             statuses: Mutex::default(),
             stops: Mutex::default(),
             halted: Mutex::default(),
+            awaiting: Mutex::default(),
             removed: Mutex::default(),
             backups: Mutex::default(),
             checks: Checks::default(),
@@ -177,25 +182,10 @@ impl Supervisor {
         });
     }
 
-    async fn adopt(&self) {
-        let Some(runtime) = &self.inner.runtime else { return };
-        match runtime.running().await {
-            Ok(servers) => {
-                for server in servers {
-                    if !server.stop.is_empty() {
-                        lock(&self.inner.stops).insert(server.id.clone(), server.stop);
-                    }
-                    self.report(&server.id, ServerPhase::Online, "");
-                    self.watch(server.id, None, server.probe);
-                }
-            }
-            Err(error) => log(&format!("cannot list running servers: {error:#}")),
-        }
-    }
-
     async fn run(&self, spec: ServerSpec) -> Result<()> {
         let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
         let _launch = self.launch(&spec.id)?;
+        let Some(turn) = self.turn(&spec.id).await else { return Ok(()) };
         let phase = self.phase(&spec.id);
         if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online)) {
             return Ok(());
@@ -212,16 +202,18 @@ impl Supervisor {
             Some(pack) => packs::needs(&data, pack).await?,
             None => packs::Needs::default(),
         };
-        if needs.files && spec.pack.as_ref().is_some_and(|pack| pack.unresolved) {
-            // Reported as an install that failed, which has Demand look the files up at the next start.
-            self.report(&spec.id, ServerPhase::Installing, "");
-            anyhow::bail!(packs::UNRESOLVED);
-        }
         let brought = spec.pack.as_ref().filter(|pack| pack.from_installer);
         // Such a pack is all the installer brings; data that has it needs no other run on a new machine.
         let install = if brought.is_some() { needs.files } else { needs.loader || !marker.exists() };
-        if let Some(installer) = spec.installer.as_ref().filter(|_| install) {
-            self.report(&spec.id, ServerPhase::Installing, "");
+        let installer = spec.installer.as_ref().filter(|_| install);
+        let installs = installer.is_some() || needs.files;
+        self.report(&spec.id, if installs { ServerPhase::Installing } else { ServerPhase::Starting }, "");
+        drop(turn);
+        if needs.files && spec.pack.as_ref().is_some_and(|pack| pack.unresolved) {
+            // An install that failed has Demand look the files up at the next start.
+            anyhow::bail!(packs::UNRESOLVED);
+        }
+        if let Some(installer) = installer {
             if let Some(pack) = brought {
                 self.make_way(&spec.id, &data, pack).await?;
             } else if needs.loader {
@@ -254,7 +246,6 @@ impl Supervisor {
             && needs.files
             && !pack.from_installer
         {
-            self.report(&spec.id, ServerPhase::Installing, "");
             let installed = self.install_pack(&spec.id, &data, pack).await?;
             if self.halted(&spec.id) || !installed {
                 return Ok(());

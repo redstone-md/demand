@@ -11,6 +11,7 @@ import { CubeSpinner } from "@/components/motion/cube-loader";
 import { PackPlan } from "@/components/packs/pack-plan";
 import { SourceIcon } from "@/components/packs/source";
 import { usePackMarks } from "@/components/packs/use-pack-marks";
+import { useLoaded } from "@/components/packs/use-loaded";
 import { usePackVersions } from "@/components/packs/use-pack-versions";
 import { VersionPicker } from "@/components/packs/version-picker";
 import { formatMemory } from "@/components/servers/memory";
@@ -18,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 const FIELDS = ["name", "memory", "machine", "eula"];
 const MAX_NAME = 48;
@@ -111,23 +111,6 @@ export function NewPackServer({ page }: { page: NewPackServerPage }) {
       <PackPlan card={details.value?.card} version={version?.name} plan={plan.value} error={plan.error ?? list.error} />
     </form>
   );
-}
-
-/** The answer for `key`; the one before is dropped as soon as the key changes. Nothing is asked without a key. */
-function useLoaded<T>(key: string | undefined, load: () => Promise<T>) {
-  const actionMessage = useActionMessage();
-  const [state, setState] = useState<{ key?: string; value?: T; error?: string }>({});
-  useEffect(() => {
-    if (!key) return;
-    let live = true;
-    load()
-      .then((value) => live && setState({ key, value }))
-      .catch((failure) => live && setState({ key, error: actionMessage(failure) }));
-    return () => {
-      live = false;
-    };
-  }, [key]);
-  return state.key === key ? state : {};
 }
 
 interface VersionButtonProps {
