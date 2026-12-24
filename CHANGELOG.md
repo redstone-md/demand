@@ -60,6 +60,7 @@ and [Semantic Versioning](https://semver.org/).
   Engineers, ignored the name, password, player limit or port set in the panel. Needs
   agents of this version.
 - Valheim starts: it crashed because the user it runs as had no name in its container.
+  Game containers now begin with an empty `/tmp` in memory, up to 512 MiB.
 - Restoring from a damaged repository ends with a readable reason instead of a crash
   of the worker.
 - A backup no longer fails when only the cleanup of older snapshots does.
