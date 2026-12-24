@@ -129,8 +129,8 @@ impl DockerRuntime {
         Ok((exit?, output))
     }
 
-    /// Creates and starts the server's container, replacing an old one of the same server.
-    pub async fn start(&self, spec: &ServerSpec, data: &Path) -> Result<()> {
+    /// Creates and starts the server's container, replacing an old one of the same server. `passwd` names its user.
+    pub async fn start(&self, spec: &ServerSpec, data: &Path, passwd: &Path) -> Result<()> {
         self.pull(&spec.image).await?;
         let name = container(&spec.id);
         self.remove(&name).await?;
@@ -145,7 +145,10 @@ impl DockerRuntime {
             open_stdin: Some(true),
             attach_stdin: Some(true),
             host_config: Some(HostConfig {
-                binds: Some(vec![format!("{}:/home/container", data.display())]),
+                binds: Some(vec![
+                    format!("{}:/home/container", data.display()),
+                    format!("{}:/etc/passwd:ro", passwd.display()),
+                ]),
                 memory: Some(bytes(container_memory_mb(spec.memory_mb))),
                 memory_swap: Some(bytes(container_memory_mb(spec.memory_mb))),
                 pids_limit: Some(PIDS_LIMIT),

@@ -251,14 +251,14 @@ impl Supervisor {
         self.report(&spec.id, ServerPhase::Starting, "");
         let skipped = patch::apply(&data, &spec.files).await?;
         if !skipped.is_empty() {
-            log(&format!("server {}: left {} as they are (parser not supported yet)", spec.id, skipped.join(", ")));
+            log(&format!("server {}: settings not written: {}", spec.id, skipped.join("; ")));
         }
         own(&data).await?;
         lock(&self.inner.stops).insert(spec.id.clone(), spec.stop.clone());
         if self.halted(&spec.id) {
             return Ok(());
         }
-        runtime.start(&spec, &data).await?;
+        runtime.start(&spec, &data, &files::passwd(&self.inner.root).await?).await?;
         let probe = Probe::of(&spec);
         self.watch(spec.id, Some(spec.done), probe);
         Ok(())
