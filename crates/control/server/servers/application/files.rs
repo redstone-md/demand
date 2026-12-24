@@ -75,7 +75,7 @@ impl ServerService {
     /// The file's bytes, up to the agent's 1 MiB read limit.
     pub(super) async fn read_bytes(&self, server: &Server, machines: &MachineService, path: &str) -> Result<Vec<u8>> {
         let path = clean_path(path)?;
-        let op = file_request::Op::Read(ReadFile { path });
+        let op = file_request::Op::Read(ReadFile { path, ..ReadFile::default() });
         let file_reply::Result::Content(content) = self.on_machine(server, machines, op).await? else {
             return Err(unexpected());
         };

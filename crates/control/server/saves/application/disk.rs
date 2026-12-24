@@ -76,7 +76,7 @@ impl Disk {
 
     /// A small file; `None` when it does not exist.
     pub async fn read(&self, path: &str) -> Result<Option<Vec<u8>>> {
-        match self.ask(Op::Read(ReadFile { path: path.into() }), WALK).await {
+        match self.ask(Op::Read(ReadFile { path: path.into(), ..ReadFile::default() }), WALK).await {
             Ok(Answer::Content(content)) => Ok(Some(content.data)),
             Ok(_) => Err(unexpected()),
             Err(error) if missing(&error) => Ok(None),

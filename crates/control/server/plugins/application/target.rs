@@ -79,7 +79,7 @@ impl PluginService {
         }
         // An offline machine says nothing about the version; ask again next time.
         machines.live().outbound(machine_id)?;
-        let op = file_request::Op::Read(ReadFile { path: VERSION_HISTORY.into() });
+        let op = file_request::Op::Read(ReadFile { path: VERSION_HISTORY.into(), ..ReadFile::default() });
         let mut version = match machines.file(machine_id, &server.id, op).await {
             Ok(file_reply::Result::Content(content)) => {
                 String::from_utf8(content.data).ok().and_then(|text| version_from_history(&text))

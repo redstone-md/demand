@@ -13,7 +13,7 @@ pub struct Manifest {
     pub files: Vec<ManifestFile>,
     /// The folder with the pack's own files.
     #[serde(default = "default_overrides")]
-    pub overrides: String,
+    overrides: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -60,6 +60,11 @@ impl Manifest {
             return Err("The pack lists too many files.".into());
         }
         Ok(manifest)
+    }
+
+    /// The folder with the pack's own files, without slashes around it.
+    pub fn folder(&self) -> String {
+        self.overrides.trim_matches('/').to_owned()
     }
 
     pub fn runtime(&self) -> Result<Runtime, String> {

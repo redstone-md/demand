@@ -5,13 +5,13 @@
 //! it, even when the link appears between a check and its use. The agent runs as root: a followed
 //! link would let a server read or overwrite any file on the machine.
 
-use std::io::{self, Read};
+use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, Metadata};
-use demand_protocol::v1::{FileContent, FileEntry, FileKind, FileList, file_reply, file_request};
+use demand_protocol::v1::{FileContent, FileEntry, FileKind, FileList, ReadFile, file_reply, file_request};
 
 use super::{digests, trees};
 
@@ -45,7 +45,7 @@ fn apply(root: &Path, op: file_request::Op) -> Outcome {
     };
     match op {
         Op::List(list) => self::list(&dir, &list.path),
-        Op::Read(read) => self::read(&dir, &read.path),
+        Op::Read(request) => read(&dir, &request),
         Op::Write(write) => self::write(&dir, &write.path, &write.content),
         Op::MakeFolder(folder) => make_folder(&dir, &folder.path),
         Op::Rename(rename) => self::rename(&dir, &rename.from, &rename.to),
@@ -110,13 +110,20 @@ fn list(dir: &Dir, path: &str) -> Outcome {
     Ok(file_reply::Result::List(FileList { entries, truncated }))
 }
 
-fn read(dir: &Dir, path: &str) -> Outcome {
+fn read(dir: &Dir, request: &ReadFile) -> Outcome {
+    let path = request.path.as_str();
     let relative = entry(path)?;
     refuse_link(dir, &relative, path)?;
-    let file = dir.open(&relative).map_err(|error| explain(path, error))?;
+    let mut file = dir.open(&relative).map_err(|error| explain(path, error))?;
     let meta = file.metadata().map_err(|error| explain(path, error))?;
     if !meta.is_file() {
         return Err(format!("{path} is not a file"));
+    }
+    if request.part {
+        let mut data = Vec::new();
+        file.seek(SeekFrom::Start(request.offset)).map_err(|error| explain(path, error))?;
+        file.take(MAX_READ).read_to_end(&mut data).map_err(|error| explain(path, error))?;
+        return Ok(file_reply::Result::Content(FileContent { data }));
     }
     if meta.len() > MAX_READ {
         return Err(format!("{path} is larger than 1 MiB; download it another way"));
@@ -244,7 +251,7 @@ mod tests {
         std::os::unix::fs::symlink(root.join("world/level"), root.join("inner")).unwrap();
 
         for path in ["../secret", "/etc/passwd", "link", "up/secret", "a/../../secret", "inner"] {
-            let read = op(&root, file_request::Op::Read(ReadFile { path: path.into() }));
+            let read = op(&root, file_request::Op::Read(ReadFile { path: path.into(), ..ReadFile::default() }));
             assert!(matches!(read, file_reply::Result::Error(_)), "{path} was readable");
         }
         let escape = file_request::Op::Write(WriteFile { path: "up/secret".into(), content: b"game".to_vec() });

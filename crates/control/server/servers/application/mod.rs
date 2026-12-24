@@ -42,8 +42,8 @@ use crate::app::now;
 use crate::auth::domain::User;
 use crate::machines::application::MachineService;
 use crate::servers::domain::{
-    BridgeDirectory, HomeBook, PackDirectory, Server, ServerFilter, ServerPage, ServerRepository, ServerState,
-    SettingsPart, suggest_ports,
+    BridgeDirectory, HomeBook, LaunchDirectory, PackDirectory, Server, ServerFilter, ServerPage, ServerRepository,
+    ServerState, SettingsPart, suggest_ports,
 };
 
 const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
@@ -56,6 +56,7 @@ pub struct ServerService {
     player_queues: PlayerQueues,
     packs: OnceLock<Arc<dyn PackDirectory>>,
     homes: OnceLock<Arc<dyn HomeBook>>,
+    launcher: OnceLock<Arc<dyn LaunchDirectory>>,
 }
 
 impl ServerService {
@@ -66,6 +67,7 @@ impl ServerService {
             bridges: OnceLock::new(),
             packs: OnceLock::new(),
             homes: OnceLock::new(),
+            launcher: OnceLock::new(),
             player_queues: PlayerQueues::default(),
         }
     }

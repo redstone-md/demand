@@ -91,21 +91,26 @@ impl Runtime {
 
     /// The Java release the game needs.
     pub fn java(&self) -> u32 {
-        let mut parts = self.game_version.split('.').map(|part| part.parse::<u32>().unwrap_or_default());
-        let (major, minor, patch) = (parts.next(), parts.next().unwrap_or_default(), parts.next().unwrap_or_default());
-        match (major, minor, patch) {
-            // Versions named after the year, from 26.1 on.
-            (Some(major), ..) if major > 1 => 25,
-            (_, ..=16, _) => 8,
-            (_, 17..=19, _) | (_, 20, ..=4) => 17,
-            _ => 21,
-        }
+        java_for(&self.game_version)
     }
 
     /// The egg's image with that Java.
     pub fn image(&self, egg: &Egg) -> Option<String> {
         let suffix = format!("java_{}", self.java());
         egg.images.iter().find(|image| image.reference.ends_with(&suffix)).map(|image| image.reference.clone())
+    }
+}
+
+/// The Java release a version of the game needs.
+pub fn java_for(game_version: &str) -> u32 {
+    let mut parts = game_version.split('.').map(|part| part.parse::<u32>().unwrap_or_default());
+    let (major, minor, patch) = (parts.next(), parts.next().unwrap_or_default(), parts.next().unwrap_or_default());
+    match (major, minor, patch) {
+        // Versions named after the year, from 26.1 on.
+        (Some(major), ..) if major > 1 => 25,
+        (_, ..=16, _) => 8,
+        (_, 17..=19, _) | (_, 20, ..=4) => 17,
+        _ => 21,
     }
 }
 

@@ -10,6 +10,7 @@ import { machinesEn } from "./machines/en";
 import { propertiesEn } from "./properties/en";
 import { packsEn } from "./packs/en";
 import { pluginsEn } from "./plugins/en";
+import { launcherEn } from "./launcher/en";
 import { savesEn } from "./saves/en";
 import { serversEn } from "./servers/en";
 import { notificationsEn } from "./notifications/en";
@@ -61,6 +62,7 @@ export const en = {
     properties: "Properties",
     plugins: "Extensions",
     saves: "Saves",
+    launcher: "Launcher",
     packs: "Modpacks",
     backups: "Backups",
     server: "Server",
@@ -151,6 +153,7 @@ export const en = {
   plugins: pluginsEn,
   room: roomEn,
   saves: savesEn,
+  launcher: launcherEn,
   machines: machinesEn,
   clouds: cloudsEn,
   storage: storageEn,

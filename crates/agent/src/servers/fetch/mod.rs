@@ -19,7 +19,7 @@ use digest::Expected;
 pub use install::download;
 
 /// Hosts files may come from: Modrinth's CDN, then CurseForge's, whose first host redirects to the second.
-/// At the end those Modrinth lets its packs name besides, with the hosts GitHub redirects releases to.
+/// Then those Modrinth lets its packs name besides, with the hosts GitHub redirects releases to.
 const ALLOWED_HOSTS: &[&str] = &[
     "cdn.modrinth.com",
     "cdn-raw.modrinth.com",
@@ -30,6 +30,8 @@ const ALLOWED_HOSTS: &[&str] = &[
     "objects.githubusercontent.com",
     "release-assets.githubusercontent.com",
     "gitlab.com",
+    // The Java agent that lets launcher players in.
+    "authlib-injector.yushi.moe",
 ];
 const MAX_REDIRECTS: usize = 5;
 /// The control plane sets a lower cap per download; this bounds a misbehaving one.
@@ -47,7 +49,7 @@ pub fn allowed(url: &Url) -> bool {
 pub fn check(file: &RemoteFile) -> Result<(Url, Expected), String> {
     let url = Url::parse(&file.url).map_err(|_| "The download address is not valid.".to_owned())?;
     if !allowed(&url) {
-        return Err("Downloads are allowed only from Modrinth and CurseForge.".into());
+        return Err("Downloads from this address are not allowed.".into());
     }
     Ok((url, Expected::of(file)?))
 }

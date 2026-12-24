@@ -5,6 +5,15 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Players' launcher: Demand hosts the [Relic](https://github.com/redstone-md/relic) launcher.
+  A player presses Play and is on the server; the game, the loader, Java and the server's
+  mods, client-only ones included, install themselves. Works with packs from Modrinth and
+  CurseForge, FTB servers and mods you added. Players have accounts of their own, made with
+  an invite code, and nobody can join under someone else's name. Turn it on per server in the
+  Launcher tab. Needs agents of this version. See [launcher.md](docs/domains/launcher.md).
+
 ## [0.1.0-rc.6] - 2026-12-24
 
 ### Added

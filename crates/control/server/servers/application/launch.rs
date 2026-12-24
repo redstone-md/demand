@@ -79,6 +79,7 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
         pack: None,
         epoch: 0,
         fronted_ports: Vec::new(),
+        java_agent: None,
     }
 }
 

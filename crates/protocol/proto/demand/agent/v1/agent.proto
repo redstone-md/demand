@@ -89,6 +89,8 @@ enum Feature {
   FEATURE_SNAPSHOT_CHECKS = 13;
   // Honours BridgeSpec.keeps_players.
   FEATURE_KEEPS_PLAYERS = 12;
+  // Honours ServerSpec.java_agent.
+  FEATURE_JAVA_AGENT = 14;
 }
 
 // What does not change while the agent runs.
@@ -222,6 +224,8 @@ message ServerSpec {
   // Ports among `port` and `extra_ports` that a bridge on this machine answers on: not published, since the
   // bridge reaches the container itself. Needs FEATURE_FRONT_DOOR.
   repeated uint32 fronted_ports = 41;
+  // Loaded into the server's Java, though not into its installer's; absent for none. Needs FEATURE_JAVA_AGENT.
+  JavaAgent java_agent = 43;
 }
 
 enum PlayerQuery {
@@ -380,6 +384,10 @@ message ListFiles {
 // A whole file, if it is at most 1 MiB.
 message ReadFile {
   string path = 1;
+  // Read at most 1 MiB from `offset` instead, whatever the file's size; fewer bytes mean its end. Needs
+  // FEATURE_JAVA_AGENT.
+  bool part = 2;
+  uint64 offset = 3;
 }
 
 // Creates or replaces a file; the game's user owns it afterwards.

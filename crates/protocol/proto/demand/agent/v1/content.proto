@@ -103,3 +103,12 @@ message PackFile {
   string path = 1;
   RemoteFile file = 2;
 }
+
+// A Java agent, kept outside the server's data, where neither the game nor a backup touches it.
+message JavaAgent {
+  RemoteFile file = 1;
+  // What follows `=` in `-javaagent:<jar>=<argument>`.
+  string argument = 2;
+  // JVM options that go with it, such as `-Dname=value`. Neither they nor `argument` may hold spaces.
+  repeated string options = 3;
+}

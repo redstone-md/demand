@@ -73,6 +73,7 @@ Inside `crates/control/server/` code is grouped by domain, each with
 | `servers`, `room`, `plugins`, `crashes` | [domains/servers.md](domains/servers.md) |
 | `curseforge` | [domains/modpacks.md](domains/modpacks.md) |
 | `saves` | [domains/saves.md](domains/saves.md) |
+| `launcher` | [domains/launcher.md](domains/launcher.md) |
 | `lifecycle`, `jobs` | [domains/lifecycle.md](domains/lifecycle.md) |
 | `compute` | [domains/compute.md](domains/compute.md) |
 | `storage` | [domains/storage.md](domains/storage.md) |
@@ -113,6 +114,9 @@ agent's answer (see [Servers](domains/servers.md#files)). See [ADR 0001](adr/000
 | Control → Mojang | HTTPS, only `api.mojang.com`, `sessionserver.mojang.com` and `textures.minecraft.net`, limited and cached on disk | heads of Minecraft players, served by the panel; off with `PLAYER_HEADS=off` |
 | Control → Telegram, Discord | HTTPS, only `api.telegram.org` and `discord.com`, no redirects | notifications to owners who connected a channel |
 | Control → CurseForge | HTTPS, REST v1 with the instance's own key; answers are not kept, as its terms ask | modpacks and maps |
+| Launcher and game of a player → control | HTTPS, version 1 of Relic's protocol and Mojang's login interface | accounts, files, proof of who joins |
+| Game server → control | HTTPS, Mojang's login interface through authlib-injector | the check of players who join |
+| Control → Feed The Beast | HTTPS | the files of FTB packs |
 | Agent → file servers of Modrinth, CurseForge, GitHub and GitLab | HTTPS, only the hosts in `servers/fetch`; the last two because Modrinth packs may name them | downloads of plugins, mods, modpacks and maps, checked against their SHA-512 or SHA-1 |
 
 Agents enrol with a one-time token. A new cloud VM gets the token and the

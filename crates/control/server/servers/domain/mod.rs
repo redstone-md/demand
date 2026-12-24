@@ -11,7 +11,7 @@ pub use idle::IdlePolicy;
 pub use ports::{MIN_PORT, PortSource, free_port, suggest as suggest_ports};
 
 use async_trait::async_trait;
-use demand_protocol::v1::Pack;
+use demand_protocol::v1::{FilePatch, JavaAgent, Pack};
 use voltrs::prelude::*;
 
 /// Where a server is in its lifecycle (see `docs/domains/lifecycle.md`). Until machines and the agent
@@ -113,6 +113,21 @@ pub enum SettingsPart {
 pub trait PackDirectory: Send + Sync {
     /// The pack the agent of `machine_id` installs before it starts `server`; `None` for a server without one.
     async fn pack_for(&self, server: &Server, machine_id: &str) -> Result<Option<Pack>>;
+}
+
+/// What another module adds to the start of a server.
+#[derive(Debug, Default)]
+pub struct LaunchExtras {
+    pub java_agent: Option<JavaAgent>,
+    /// Patches applied after the egg's.
+    pub files: Vec<FilePatch>,
+}
+
+/// What the servers module needs to know about the players' launcher, implemented by the launcher module.
+#[async_trait]
+pub trait LaunchDirectory: Send + Sync {
+    /// Called right before `server` starts on its machine.
+    async fn extras_for(&self, server: &Server) -> Result<LaunchExtras>;
 }
 
 #[async_trait]

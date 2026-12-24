@@ -6,8 +6,8 @@ use voltrs::{Error, Result};
 use super::{PAGE, PackService, VERSIONS, refused};
 use crate::app::markup::clean_markdown;
 use crate::packs::domain::{
-    Loader, PackCard, PackDetails, PackQuery, PackSort, PackSource, PackVersion, Picture, Plan, RemoteFile, Slice,
-    read_index, sort_versions,
+    Loader, PackCard, PackDetails, PackQuery, PackSort, PackSource, PackVersion, Picture, Plan, RemoteFile, Side,
+    Slice, read_index, sort_versions,
 };
 use crate::plugins::domain::{SearchHit, Version};
 
@@ -136,6 +136,13 @@ impl PackService {
     }
 
     pub(super) async fn modrinth_plan(&self, id: &str, version: &str) -> Result<Plan> {
+        let mut plan = self.modrinth_files(id, version, Side::Server).await?;
+        self.drop_client_mods(&mut plan).await;
+        Ok(plan)
+    }
+
+    /// What the version's index lists for one side of the game.
+    pub(super) async fn modrinth_files(&self, id: &str, version: &str, side: Side) -> Result<Plan> {
         let version = self.plugins.catalog().version(version).await?;
         if version.project_id != id {
             return Err(Error::not_found());
@@ -150,9 +157,7 @@ impl PackService {
         };
         let listing = self.archives.read(&archive.url, INDEX).await.map_err(refused)?;
         let index = listing.text.ok_or_else(|| refused("This version has no file Demand can install."))?;
-        let mut plan = read_index(&index, archive, &listing.entries).map_err(refused)?;
-        self.drop_client_mods(&mut plan).await;
-        Ok(plan)
+        read_index(&index, archive, &listing.entries, side).map_err(refused)
     }
 }
 

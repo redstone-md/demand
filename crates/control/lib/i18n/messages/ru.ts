@@ -10,6 +10,7 @@ import { machinesRu } from "./machines/ru";
 import { propertiesRu } from "./properties/ru";
 import { packsRu } from "./packs/ru";
 import { pluginsRu } from "./plugins/ru";
+import { launcherRu } from "./launcher/ru";
 import { savesRu } from "./saves/ru";
 import { serversRu } from "./servers/ru";
 
@@ -63,6 +64,7 @@ export const ru: Messages = {
     properties: "Свойства",
     plugins: "Дополнения",
     saves: "Сохранения",
+    launcher: "Лаунчер",
     packs: "Сборки",
     backups: "Бэкапы",
     server: "Сервер",
@@ -153,6 +155,7 @@ export const ru: Messages = {
   plugins: pluginsRu,
   room: roomRu,
   saves: savesRu,
+  launcher: launcherRu,
   machines: machinesRu,
   clouds: cloudsRu,
   storage: storageRu,

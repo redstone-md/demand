@@ -73,6 +73,8 @@ pub struct Project {
     pub categories: Vec<String>,
     #[serde(default)]
     pub server_side: String,
+    #[serde(default)]
+    pub client_side: String,
     pub color: Option<u32>,
 }
 

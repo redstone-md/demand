@@ -14,7 +14,7 @@ use std::time::Duration;
 use moka::sync::Cache;
 
 pub use install::InstallRequest;
-pub use installed::{Installed, InstalledList};
+pub use installed::{DISABLED, Installed, InstalledList};
 pub use jobs::PluginJob;
 pub use manage::DependencyPreview;
 pub use target::{Target, configured_version};

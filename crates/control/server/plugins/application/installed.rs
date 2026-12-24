@@ -69,7 +69,7 @@ impl PluginService {
     }
 
     /// Lists the content folder; a folder that does not exist yet is empty.
-    async fn jars(&self, target: &Target, machines: &MachineService) -> Result<Vec<FileEntry>> {
+    pub async fn jars(&self, target: &Target, machines: &MachineService) -> Result<Vec<FileEntry>> {
         let root = target.ask(machines, file_request::Op::List(ListFiles { path: String::new() })).await?;
         let file_reply::Result::List(root) = root else { return Err(unexpected()) };
         if !root.entries.iter().any(|entry| entry.name == target.folder() && entry.kind() == FileKind::Folder) {
