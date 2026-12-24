@@ -62,7 +62,13 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
             .map(|file| FilePatch {
                 path: file.path.clone(),
                 parser: parser(file.parser).into(),
-                values: file.find.iter().map(|(key, value)| (key.clone(), text(value, &context))).collect(),
+                // Objects replace by pattern, which only a proxy's egg uses, for addresses this panel does not have.
+                values: file
+                    .find
+                    .iter()
+                    .filter(|(_, value)| !value.is_object())
+                    .map(|(key, value)| (key.clone(), text(value, &context)))
+                    .collect(),
             })
             .chain(eula(server, egg))
             .collect(),

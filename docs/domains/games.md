@@ -175,12 +175,19 @@ of that server or egg, and new with every upload.
 | `docker_images` | image choices; the owner picks one (for example Java 21) |
 | `startup` / `startup_commands` | start command, `{{VAR}}` replaced from variables |
 | `variables` | form fields with `rules` validation, `user_viewable`, `user_editable` |
-| `config.files` | files patched before start; parsers `properties`, `yaml`, `json`, `ini`, `xml`, `file` |
+| `config.files` | files patched before every start; parsers `properties`, `yaml`, `json`, `ini`, `xml`, `file`, see below |
 | `config.startup.done` | log text that marks the server as online |
 | `config.stop` | stop command, or a signal such as `^C` |
 | `scripts.installation` | install container, entrypoint and script, run with the data mounted at `/mnt/server` |
 | `features` | UI handlers: `eula`, `java_version`, `pid_limit`, `steam_disk_space` |
 | `file_denylist` | files the file manager refuses to edit |
+
+The agent sets only the keys the egg names (`servers/patch/`), so the panel's
+game settings win over edits of those keys in the file. A value keeps the type
+the file has: `1234` stays a text where the game wrote one. A JSON, YAML or XML
+file is patched from the second start on when only the game itself creates it,
+since a game may take a file with a few keys for a whole one. A file that does
+not parse stays as it is; the agent's log says why, and the server starts.
 
 The container layout follows Wings: data in `/home/container`, user
 `container`, environment `SERVER_MEMORY`, `SERVER_IP`, `SERVER_PORT`,
