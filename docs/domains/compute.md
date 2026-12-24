@@ -303,7 +303,7 @@ images work unchanged:
 |---|---|
 | Install, first start only | container `demand-install-<id>` runs the egg's script as root with the files at `/mnt/server` and the script at `/mnt/install/install.sh`; success writes `<id>.installed` |
 | Patch | the egg's [config files](games.md#what-demand-takes-from-an-egg) are patched before every start |
-| Start | container `demand-<id>` runs as uid 988, named `container` in a mounted `/etc/passwd`, with the files at `/home/container`, `STARTUP` in its environment, memory and swap capped at the server's memory plus headroom ([Memory sizing](games.md#memory-sizing)), 512 pids, and the server's port and the game's [other ports](servers.md#ports) published on TCP and UDP |
+| Start | container `demand-<id>` runs as uid 988, named `container` in a mounted `/etc/passwd`, with the files at `/home/container`, an empty `/tmp` in memory (up to 512 MiB, counted in the server's memory), `STARTUP` in its environment, memory and swap capped at the server's memory plus headroom ([Memory sizing](games.md#memory-sizing)), 512 pids, and the server's port and the game's [other ports](servers.md#ports) published on TCP and UDP |
 | Online | a console line contains one of the egg's `done` strings |
 | Stop | the stop command is written to the console, or the signal is sent; after 60 seconds the container is killed |
 | Exit | code 0 or an asked stop is `OFFLINE`; anything else is `FAILED` with the code and the last console line |

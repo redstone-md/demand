@@ -13,7 +13,7 @@ export const playersEn = {
     unsupported: "Demand cannot count players in this game, so it never stops the server for being empty.",
     crossplay: "Valheim reports no players while crossplay is on, so the server never stops for being empty. Turn crossplay off in the game settings to count them.",
     "query-port": "The query port is not set in the game settings, so players are not counted and the server never stops for being empty.",
-    api: "Turn on REST API in the game settings and restart the server to count players. Until then it never stops for being empty.",
+    api: "Set REST API to True in the game settings, save and restart the server to count players. Until then it never stops for being empty.",
     password: "Set the administrator's password in the game settings and restart the server to count players. Until then it never stops for being empty.",
     "query-protocol": "Add raw to the query protocols in the game settings and restart the server to count players. Until then it never stops for being empty.",
     language: "Demand reads the player count in English only. Set the language to 1 in the game settings and restart the server to count players.",

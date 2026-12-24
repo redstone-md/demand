@@ -36,6 +36,9 @@ const STOP_LABEL: &str = "demand.stop";
 const PLAYERS_LABEL: &str = "demand.players";
 /// Wings' default; enough for JVM threads, not for a fork bomb.
 const PIDS_LIMIT: i64 = 512;
+/// Images leave files in `/tmp` that the game's user cannot overwrite, and Valheim's crashes without them.
+/// Java loads libraries it unpacks there, hence `exec`.
+const TMP: &str = "rw,exec,nosuid,size=512m";
 
 pub struct DockerRuntime {
     docker: Docker,
@@ -149,6 +152,7 @@ impl DockerRuntime {
                     format!("{}:/home/container", data.display()),
                     format!("{}:/etc/passwd:ro", passwd.display()),
                 ]),
+                tmpfs: Some(HashMap::from([("/tmp".into(), TMP.into())])),
                 memory: Some(bytes(container_memory_mb(spec.memory_mb))),
                 memory_swap: Some(bytes(container_memory_mb(spec.memory_mb))),
                 pids_limit: Some(PIDS_LIMIT),
