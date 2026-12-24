@@ -270,7 +270,7 @@ only if the requesting machine is that server's bridge:
   once a minute; a knock within that minute starts it when the minute is over.
 - **It is stopping, or a backup, restore, release or change of its save works on
   its world**: the knock is remembered and the server starts when that ends. A server keeps one
-  such knock, in memory, for 15 minutes; it is dropped when the owner starts or
+  such knock for 15 minutes, also through a restart of the panel; it is dropped when the owner starts or
   stops the server by hand or removes the bridge.
 
 The console shows "A player joined and started the server", and the overview's

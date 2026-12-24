@@ -12,6 +12,8 @@ use voltrs::{AppHandle, log};
 
 use crate::app::now_ms;
 use crate::bridges::Bridges;
+use crate::jobs::Jobs;
+use crate::jobs::domain::{Job, JobKind};
 use crate::lifecycle::Lifecycle;
 use crate::lifecycle::domain::{MAX_RESTARTS, WINDOW_MS, next_restart};
 use crate::machines::Machines;
@@ -56,8 +58,8 @@ struct Track {
     pending: Option<(u64, Hold)>,
 }
 
-/// Kept in memory: after a restart of the control plane the count starts again, and a restart on its way then
-/// is not made.
+/// Kept in memory: after a restart of the control plane the count starts again. A restart on its way then is
+/// on record and made by `jobs`.
 pub struct RestartService {
     tracks: Mutex<HashMap<String, Track>>,
     /// Restarts someone asked for, by server, with their number.
@@ -132,6 +134,26 @@ impl RestartService {
         // Its bridge keeps the players it can, now that the server comes back.
         app.state::<Bridges>().service.server_changed(server_id, None).await?;
         tell(app, server_id, What::Crashed { restart: Some((attempt, MAX_RESTARTS)) });
+        let by = Starter {
+            name: ACTOR.into(),
+            actor: None,
+            create_machine: false,
+            restart: Some(format!("{attempt}/{MAX_RESTARTS}")),
+        };
+        let job = Job::start(JobKind::Restart, server_id, &by);
+        app.state::<Jobs>().service.keep(job, self.start_again(app, machine_id, server_id, number, by)).await
+    }
+
+    /// Makes restart `number` after the pause and the backup, if it is still wanted then.
+    async fn start_again(
+        &self,
+        app: &AppHandle,
+        machine_id: &str,
+        server_id: &str,
+        number: u64,
+        by: Starter,
+    ) -> Result<()> {
+        let machines = &app.state::<Machines>().service;
         tokio::time::sleep(PAUSE).await;
         while self.is_pending(server_id, number) && storage_busy(app, server_id) {
             tokio::time::sleep(POLL).await;
@@ -143,12 +165,7 @@ impl RestartService {
         let failed = failed.is_some_and(|run| run.phase == RunPhase::Failed);
         let free = app.state::<Lifecycle>().ondemand.not_releasing(server_id).is_ok();
         let (Some(server), true, true) = (still, failed, free) else { return Ok(()) };
-        let by = Starter {
-            name: ACTOR.into(),
-            actor: None,
-            create_machine: false,
-            restart: Some(format!("{attempt}/{MAX_RESTARTS}")),
-        };
+        let attempt = by.restart.clone().unwrap_or_default();
         let room = &app.state::<Room>().service;
         if !room.has_room(&server, by.clone()).await? {
             self.no_room(server_id);
@@ -157,7 +174,7 @@ impl RestartService {
             return Ok(());
         }
         room.start(&server, by).await?;
-        log::info(&format!("server {server_id} restarted after a crash ({attempt}/{MAX_RESTARTS})"));
+        log::info(&format!("server {server_id} restarted after a crash ({attempt})"));
         tokio::time::sleep(SETTLE).await;
         Ok(())
     }

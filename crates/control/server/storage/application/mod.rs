@@ -38,6 +38,7 @@ pub use targets::TargetDraft;
 
 use crate::access::domain::{Actor, Capability};
 use crate::clouds::application::Sealer;
+use crate::jobs::application::JobService;
 use crate::machines::application::MachineService;
 use crate::notifications::{Event, Notifier, What};
 use crate::servers::application::WakeClaims;
@@ -86,6 +87,8 @@ pub struct StorageService {
     deciding: WakeClaims,
     job_observer: OnceLock<Arc<dyn JobObserver>>,
     notifier: OnceLock<Arc<dyn Notifier>>,
+    /// Where backups in progress are on record.
+    pub(super) records: OnceLock<Arc<JobService>>,
     /// One job runs per server at a time.
     queues: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     snapshots: snapshots::Known,
@@ -116,6 +119,7 @@ impl StorageService {
             deciding: WakeClaims::default(),
             job_observer: OnceLock::new(),
             notifier: OnceLock::new(),
+            records: OnceLock::new(),
             queues: Mutex::default(),
             snapshots: snapshots::Known::default(),
             changes: saved::Changes::default(),
@@ -128,6 +132,11 @@ impl StorageService {
     pub fn attach(self: &Arc<Self>, fleet: Arc<MachineService>) {
         fleet.add_stop_observer(self.clone());
         let _ = self.fleet.set(fleet);
+    }
+
+    /// Keeps a record of backups in progress, so a restart of Demand does not lose them.
+    pub fn set_records(&self, records: Arc<JobService>) {
+        let _ = self.records.set(records);
     }
 
     /// Lets owners hear of backups that fail.

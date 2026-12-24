@@ -15,6 +15,8 @@ use super::starter::Starter;
 use crate::app::now_ms;
 use crate::bridges::Bridges;
 use crate::games::Games;
+use crate::jobs::Jobs;
+use crate::jobs::domain::{Job, JobKind};
 use crate::lifecycle::Lifecycle;
 use crate::lifecycle::application::NO_CLOUD_RIGHT;
 use crate::lifecycle::domain::current_count;
@@ -47,6 +49,8 @@ pub struct LiveFleet {
     given: Mutex<Option<String>>,
     /// The start went through a wake, which ends only once the server is up or will not start.
     woke: AtomicBool,
+    /// The record of a start that waits for other servers.
+    job: Mutex<Option<String>>,
 }
 
 impl LiveFleet {
@@ -58,6 +62,7 @@ impl LiveFleet {
             hold: Mutex::default(),
             given: Mutex::default(),
             woke: AtomicBool::new(false),
+            job: Mutex::default(),
         }
     }
 
@@ -170,6 +175,9 @@ impl Fleet for LiveFleet {
     }
 
     async fn begin(&self, server: &Server) {
+        let job = Job::start(JobKind::Swap, &server.id, &self.by);
+        self.app.state::<Jobs>().service.begin(&job).await;
+        *lock(&self.job) = Some(job.id);
         *lock(&self.claim) = self.servers().claim_wake(&server.id);
         *lock(&self.hold) = server.machine_id.as_deref().map(|id| self.machines().hold(id));
         self.tell_bridges(server).await;
@@ -213,8 +221,7 @@ impl Fleet for LiveFleet {
         let (servers, machines) = (self.servers(), self.machines());
         if servers.needs_placement(&server, machines).await? {
             self.may_place(&server).await?;
-            let may_create = self.by.may_create(&server);
-            self.app.state::<Lifecycle>().ondemand.wake(&server, &self.by.name, self.by.event(), may_create).await?;
+            self.app.state::<Lifecycle>().ondemand.wake(&server, &self.by).await?;
             self.woke.store(true, Ordering::Relaxed);
             return Ok(Launch::Waking);
         }
@@ -249,6 +256,10 @@ impl Fleet for LiveFleet {
     }
 
     async fn end(&self, server: &Server) {
+        let job = lock(&self.job).take();
+        if let Some(job) = job {
+            self.app.state::<Jobs>().service.end(&job).await;
+        }
         lock(&self.claim).take();
         lock(&self.hold).take();
         let given = lock(&self.given).take();
