@@ -9,7 +9,7 @@ the scheduler and the job queue.
 |---|---|---|
 | Start, stop, kill from the UI | `servers` | done; phases come from the agent and live in memory |
 | Waking and sleeping cloud machines | `clouds/application/waker.rs` | done: a start wakes the VM, the last stop puts it to sleep (`warm`) |
-| Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for Minecraft and Steam games with a player query, see below |
+| Sleep on idle | `lifecycle` (`crates/control/server/lifecycle`) | done for games with a player query, see below |
 | On demand: release on idle, wake on connect or Start | `lifecycle/application/ondemand` | done, see [On demand](#on-demand) |
 | Restart after a crash | `lifecycle/application/restart.rs` | done, off by default, see [Crashes](#crashes) |
 | Making room: putting an empty server to sleep for another | `room` | done, see [servers.md](servers.md#admission-on-start) |
@@ -126,7 +126,11 @@ Player queries the agent runs today:
 | Minecraft Java: `server.properties` patched and a Java image or the `eula` / `java_version` feature | Server List Ping on `127.0.0.1` and the server's port |
 | Minecraft Bedrock | RakNet unconnected ping on the server's port |
 | Steam games in the table of [games.md](games.md#player-query-protocols) | A2S on the game's query port |
+| Palworld, Satisfactory, ARK: Survival Ascended, TeamSpeak 3, Mumble | the game's own API, RCON, ServerQuery or ping, inside the container |
+| Factorio, Terraria, tModLoader, TShock, Don't Starve Together | a command on the server's console |
 | anything else | none: count unknown, never stops for being empty |
+
+How sure each of them is: [games.md](games.md#how-sure-each-count-is).
 
 A failed query sends nothing, so the count goes stale and the clock stops; it
 is never reported as 0. What else keeps a server with players on it awake:
@@ -137,14 +141,14 @@ is never reported as 0. What else keeps a server with players on it awake:
 | A SourceTV relay on the query port, with spectators instead of players | its answer is refused |
 | More than 255 players in A2S's one-byte count | the `cp` keyword Rust sends is read too; the larger number wins |
 | Bots | subtracted, since Steam counts them as players |
+| Chat that looks like the console's answer | an answer is a whole line, and two that differ are no count |
+| An answer cut short or in another language | refused; only the game's own words for nobody mean 0 |
 | A Bedrock server name with a bare `;` that shifts the fields | the answer is refused |
 
 `Hello.player_queries` tells the control plane which queries an agent runs. An
 agent from before it counts only Minecraft Java; the Players tab says so.
 
-The overlay's `players` key and the other protocols in
-[games.md](games.md#player-query-protocols) are planned; `log-regex` needs
-the overlay, which is not implemented yet. The stop sends the egg's stop
+The overlay's `players` key is planned. The stop sends the egg's stop
 command; the overlay's `save` commands and the snapshot come with the
 sequence below.
 

@@ -5,6 +5,14 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Players are counted in ten more games, so their empty servers go to sleep too: Palworld,
+  Satisfactory, ARK: Survival Ascended, Factorio, Terraria, tModLoader, TShock, Don't Starve
+  Together, TeamSpeak 3 and Mumble. When a game needs a setting for it, such as Palworld's
+  REST API on servers created before this version, the Players tab says which. Needs agents
+  of this version. See [games.md](docs/domains/games.md#how-sure-each-count-is).
+
 ## [0.1.0-rc.6] - 2026-12-22
 
 ### Added

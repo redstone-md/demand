@@ -1,4 +1,4 @@
-//! Which query counts an egg's players, and on which ports the game answers it.
+//! Which query counts an egg's players, and what it needs from the server's settings.
 //!
 //! A game is listed only when its answer is known to carry the real count: a wrong guess would show an
 //! empty server and put it to sleep with people on it.
@@ -7,6 +7,7 @@ use demand_eggs::Egg;
 use demand_protocol::v1::PlayerQuery;
 use voltrs::prelude::*;
 
+use super::steam;
 use crate::servers::application::java_properties;
 use crate::servers::domain::Server;
 
@@ -21,6 +22,16 @@ pub enum PlayerSource {
     Bedrock,
     /// A Steam game: a count, a limit, and names in some games.
     Steam,
+    Palworld,
+    Satisfactory,
+    ArkAscended,
+    Teamspeak,
+    Mumble,
+    Factorio,
+    /// Vanilla and tModLoader.
+    Terraria,
+    Tshock,
+    DontStarve,
 }
 
 impl PlayerSource {
@@ -29,6 +40,15 @@ impl PlayerSource {
             Self::Minecraft => PlayerQuery::MinecraftSlp,
             Self::Bedrock => PlayerQuery::BedrockPing,
             Self::Steam => PlayerQuery::A2s,
+            Self::Palworld => PlayerQuery::Palworld,
+            Self::Satisfactory => PlayerQuery::Satisfactory,
+            Self::ArkAscended => PlayerQuery::ArkAscended,
+            Self::Teamspeak => PlayerQuery::Teamspeak,
+            Self::Mumble => PlayerQuery::Mumble,
+            Self::Factorio => PlayerQuery::FactorioConsole,
+            Self::Terraria => PlayerQuery::TerrariaConsole,
+            Self::Tshock => PlayerQuery::TshockConsole,
+            Self::DontStarve => PlayerQuery::DontStarveConsole,
         }
     }
 }
@@ -44,198 +64,136 @@ pub enum CountGap {
     Crossplay,
     /// The egg variable with the query port is empty or no port.
     QueryPort,
+    /// The game's own API, which is asked for the players, is off.
+    Api,
+    /// The administrator's password, which the query signs in with, is not set.
+    Password,
+    /// TeamSpeak's plain ServerQuery is off.
+    QueryProtocol,
+    /// tModLoader answers in another language than English.
+    Language,
+    /// Satisfactory has not answered; with a password for joining it wants a token.
+    Token,
     /// The machine's agent is older than this query.
     OldAgent,
     /// The game has not answered yet, or stopped answering.
     NoAnswer,
 }
 
-/// Where a Steam game answers queries, relative to the server's port.
-#[derive(Clone, Copy)]
-enum Port {
-    Game,
-    /// The port after the game's.
-    Next,
-    /// The egg variable that sets it.
-    Variable(&'static str),
-}
-
-/// Steam games by a part of their start command, with the ports to try in order.
-const STEAM_GAMES: &[(&str, &[Port])] = &[
-    ("srcds_run", &[Port::Game]),
-    ("hlds_run", &[Port::Game]),
-    ("svends_run", &[Port::Game]),
-    ("linuxsteamrt64/cs2", &[Port::Game]),
-    ("ProjectZomboid64", &[Port::Game]),
-    ("Unturned_Headless", &[Port::Game, Port::Next]),
-    ("7DaysToDieServer", &[Port::Next, Port::Game]),
-    ("valheim_server", &[Port::Next]),
-    ("RustDedicated", &[Port::Variable("QUERY_PORT")]),
-    ("ShooterGameServer", &[Port::Variable("QUERY_PORT")]),
-    ("enshrouded_server", &[Port::Variable("QUERY_PORT")]),
-    // The plain egg and the BepInEx one name the variable differently.
-    ("VRisingServer", &[Port::Variable("VR_QUERY_PORT"), Port::Variable("QUERY_PORT")]),
-    ("serverDZ.cfg", &[Port::Variable("QUERY_PORT")]),
-    ("InsurgencyServer", &[Port::Variable("QUERY_PORT")]),
-    ("KFGameSteamServer", &[Port::Variable("QUERY_PORT")]),
-    ("SquadGameServer", &[Port::Variable("QUERY_PORT")]),
-    ("startup_params_server.txt", &[Port::Next]),
+/// Games by a part of their start command.
+const PROGRAMS: &[(&str, PlayerSource)] = &[
+    ("bedrock_server", PlayerSource::Bedrock),
+    ("PalServer-Linux", PlayerSource::Palworld),
+    ("-Linux-Shipping FactoryGame", PlayerSource::Satisfactory),
+    ("ArkAscendedServer", PlayerSource::ArkAscended),
+    ("ts3server", PlayerSource::Teamspeak),
+    ("mumble-server", PlayerSource::Mumble),
+    ("bin/x64/factorio", PlayerSource::Factorio),
+    ("TerrariaServer.bin", PlayerSource::Terraria),
+    ("tModLoaderServer", PlayerSource::Terraria),
+    ("TShock.Server", PlayerSource::Tshock),
+    ("dontstarve_dedicated_server", PlayerSource::DontStarve),
 ];
 
-const BEDROCK: &str = "bedrock_server";
-const CROSSPLAY_FLAG: &str = "-crossplay";
-const CROSSPLAY: &str = "ENABLE_CROSSPLAY";
+const PALWORLD_API: &str = "REST_API_ENABLED";
+const PALWORLD_PORT: &str = "REST_API_PORT";
+const PALWORLD_PASSWORD: &str = "ADMIN_PASSWORD";
+const SATISFACTORY_TOKEN: &str = "SERVER_API_TOKEN";
+const ARK_PORT: &str = "RCON_PORT";
+const ARK_PASSWORD: &str = "ARK_ADMIN_PASSWORD";
+const TEAMSPEAK_PORT: &str = "QUERY_PORT";
+const TEAMSPEAK_PASSWORD: &str = "SERVERADMIN_PASSWORD";
+const TEAMSPEAK_PROTOCOLS: &str = "QUERY_PROTOCOLS_VAR";
+/// tModLoader's language flag; 1 is English.
+const TERRARIA_LANGUAGE_FLAG: &str = "-lang {{LANGUAGE}}";
+const TERRARIA_LANGUAGE: &str = "LANGUAGE";
+const ENGLISH: &str = "1";
+
+/// What the agent needs to count a server's players.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Probe {
+    /// `Unspecified` leaves the count unknown, so the server never stops for being empty.
+    pub query: PlayerQuery,
+    /// Empty for the server's own port.
+    pub ports: Vec<u32>,
+    /// The egg variable with the password or token; empty for none.
+    pub secret: &'static str,
+}
 
 /// How the egg's game reports players; `None` when Demand cannot count them.
 pub fn player_source(egg: &Egg) -> Option<PlayerSource> {
     if java_properties(egg).is_some() {
         return Some(PlayerSource::Minecraft);
     }
-    if startup(egg).contains(BEDROCK) {
-        return Some(PlayerSource::Bedrock);
+    let startup = startup(egg);
+    let found = PROGRAMS.iter().find(|(program, _)| startup.contains(program)).map(|(_, source)| *source);
+    match found {
+        // The game switches its API on by a variable that Palworld eggs from elsewhere lack.
+        Some(PlayerSource::Palworld) if egg.variables.iter().all(|variable| variable.env != PALWORLD_API) => None,
+        Some(source) => Some(source),
+        None => steam::answers(egg).then_some(PlayerSource::Steam),
     }
-    steam_ports(egg).map(|_| PlayerSource::Steam)
 }
 
-/// The query the agent runs for `server` and the ports it tries. `Unspecified` leaves the count unknown, so
-/// the server never stops for being empty.
-pub fn probe(egg: &Egg, server: &Server) -> (PlayerQuery, Vec<u32>) {
-    match resolve(egg, server) {
-        Ok((source, ports)) => (source.query(), ports),
-        Err(_) => (PlayerQuery::Unspecified, Vec::new()),
-    }
+/// The query the agent runs for `server`.
+pub fn probe(egg: &Egg, server: &Server) -> Probe {
+    resolve(egg, server).unwrap_or_default()
 }
 
 /// Why `server` has no count now, given the queries its machine's agent can run.
 pub fn count_gap(egg: &Egg, server: &Server, agent: &[PlayerQuery]) -> CountGap {
     match resolve(egg, server) {
         Err(gap) => gap,
-        Ok((source, _)) if !agent.contains(&source.query()) => CountGap::OldAgent,
+        Ok(probe) if !agent.contains(&probe.query) => CountGap::OldAgent,
+        Ok(probe) if probe.query == PlayerQuery::Satisfactory => CountGap::Token,
         Ok(_) => CountGap::NoAnswer,
     }
 }
 
-fn resolve(egg: &Egg, server: &Server) -> Result<(PlayerSource, Vec<u32>), CountGap> {
+fn resolve(egg: &Egg, server: &Server) -> Result<Probe, CountGap> {
     let source = player_source(egg).ok_or(CountGap::Unsupported)?;
-    if source != PlayerSource::Steam {
-        return Ok((source, Vec::new()));
+    let on = |ports: Vec<u32>, secret| Ok(Probe { query: source.query(), ports, secret });
+    let signed_in = |port_in, password| {
+        let port = port(server, port_in).ok_or(CountGap::QueryPort)?;
+        value(server, password).filter(|text| !text.is_empty()).ok_or(CountGap::Password)?;
+        on(vec![port.into()], password)
+    };
+    match source {
+        PlayerSource::Steam => on(steam::ports(egg, server)?, ""),
+        PlayerSource::Palworld if value(server, PALWORLD_API) != Some("True") => Err(CountGap::Api),
+        PlayerSource::Palworld => signed_in(PALWORLD_PORT, PALWORLD_PASSWORD),
+        PlayerSource::ArkAscended => signed_in(ARK_PORT, ARK_PASSWORD),
+        PlayerSource::Teamspeak
+            if value(server, TEAMSPEAK_PROTOCOLS)
+                .is_some_and(|names| !names.split(',').any(|it| it.trim() == "raw")) =>
+        {
+            Err(CountGap::QueryProtocol)
+        }
+        PlayerSource::Teamspeak => signed_in(TEAMSPEAK_PORT, TEAMSPEAK_PASSWORD),
+        PlayerSource::Satisfactory => on(Vec::new(), SATISFACTORY_TOKEN),
+        PlayerSource::Terraria
+            if startup(egg).contains(TERRARIA_LANGUAGE_FLAG) && value(server, TERRARIA_LANGUAGE) != Some(ENGLISH) =>
+        {
+            Err(CountGap::Language)
+        }
+        _ => on(Vec::new(), ""),
     }
-    let value = |env: &str| server.variables.iter().find(|variable| variable.env == env).map(|v| v.value.trim());
-    // With crossplay the players meet on PlayFab, and Steam's query port stays silent.
-    if startup(egg).contains(CROSSPLAY_FLAG) && value(CROSSPLAY).is_none_or(|on| on != "0" && !on.is_empty()) {
-        return Err(CountGap::Crossplay);
-    }
-    let ports: Vec<u32> = steam_ports(egg)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|port| match port {
-            Port::Game => Some(server.port),
-            Port::Next => server.port.checked_add(1),
-            Port::Variable(env) => value(env)?.parse().ok().filter(|port| *port != 0),
-        })
-        .map(u32::from)
-        .collect();
-    if ports.is_empty() { Err(CountGap::QueryPort) } else { Ok((source, ports)) }
 }
 
-fn steam_ports(egg: &Egg) -> Option<&'static [Port]> {
-    let startup = startup(egg);
-    STEAM_GAMES.iter().find(|(program, _)| startup.contains(program)).map(|(_, ports)| *ports)
+/// The value of the egg variable `env`, `None` when the server has none.
+pub fn value<'a>(server: &'a Server, env: &str) -> Option<&'a str> {
+    server.variables.iter().find(|variable| variable.env == env).map(|variable| variable.value.trim())
+}
+
+/// The port in the egg variable `env`.
+pub fn port(server: &Server, env: &str) -> Option<u16> {
+    value(server, env)?.parse().ok().filter(|port| *port != 0)
 }
 
 /// The command servers of this egg start with.
-fn startup(egg: &Egg) -> &str {
+pub fn startup(egg: &Egg) -> &str {
     egg.startup.first().map_or("", |command| command.command.as_str())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::servers::domain::{ServerState, ServerVariable};
-
-    const BUILTIN_EGGS: [&str; 10] = [
-        include_str!("../../../../eggs/minecraft-paper.json"),
-        include_str!("../../../../eggs/minecraft-bedrock.json"),
-        include_str!("../../../../eggs/minecraft-velocity.json"),
-        include_str!("../../../../eggs/rust.json"),
-        include_str!("../../../../eggs/v-rising.json"),
-        include_str!("../../../../eggs/valheim.json"),
-        include_str!("../../../../eggs/7-days-to-die.json"),
-        include_str!("../../../../eggs/enshrouded.json"),
-        include_str!("../../../../eggs/satisfactory.json"),
-        include_str!("../../../../eggs/factorio.json"),
-    ];
-
-    /// The built-in egg `name` and a server of it on `port` with the egg's defaults, `changed` on top.
-    fn server(name: &str, port: u16, changed: &[(&str, &str)]) -> (Egg, Server) {
-        let egg = BUILTIN_EGGS.iter().map(|source| Egg::parse(source).unwrap()).find(|egg| egg.name == name).unwrap();
-        let value = |env: &str, default: &str| {
-            changed.iter().find(|(changed, _)| *changed == env).map_or(default, |(_, value)| *value).to_owned()
-        };
-        let variables = egg.variables.iter();
-        let server = Server {
-            id: "s1".into(),
-            owner_id: "u1".into(),
-            name: name.into(),
-            egg_id: egg.id.to_string(),
-            egg_name: egg.name.clone(),
-            image: String::new(),
-            memory_mb: 2048,
-            machine_id: None,
-            auto_placed: false,
-            auto_spot: false,
-            port,
-            idle_after: 10,
-            idle_policy: None,
-            auto_restart: false,
-            restore_pending: false,
-            eula_accepted: false,
-            variables: variables
-                .map(|v| ServerVariable { env: v.env.clone(), value: value(&v.env, &v.default) })
-                .collect(),
-            state: ServerState::Archived,
-            created_at: 0,
-            updated_at: 0,
-        };
-        (egg, server)
-    }
-
-    #[test]
-    fn built_in_games_are_asked_on_the_port_they_answer() {
-        let a2s = |ports: &[u32]| (PlayerQuery::A2s, ports.to_vec());
-        for (name, port, changed, expected) in [
-            ("Paper", 25565, &[][..], (PlayerQuery::MinecraftSlp, vec![])),
-            ("Vanilla Bedrock", 19132, &[], (PlayerQuery::BedrockPing, vec![])),
-            ("Rust", 28015, &[], a2s(&[27017])),
-            ("Rust", 28015, &[("QUERY_PORT", "28020")], a2s(&[28020])),
-            ("V Rising", 9876, &[], a2s(&[9877])),
-            ("Valheim", 2456, &[("ENABLE_CROSSPLAY", "0")], a2s(&[2457])),
-            ("7 Days To Die", 26900, &[], a2s(&[26901, 26900])),
-            // No query, or none that is known to count: the server must never look empty.
-            ("Valheim", 2456, &[], (PlayerQuery::Unspecified, vec![])),
-            ("Enshrouded", 15636, &[], (PlayerQuery::Unspecified, vec![])),
-            ("Rust", 28015, &[("QUERY_PORT", "none")], (PlayerQuery::Unspecified, vec![])),
-            ("Satisfactory", 7777, &[], (PlayerQuery::Unspecified, vec![])),
-            ("Velocity", 25577, &[], (PlayerQuery::Unspecified, vec![])),
-        ] {
-            let (egg, server) = server(name, port, changed);
-            assert_eq!(probe(&egg, &server), expected, "{name} {changed:?}");
-        }
-    }
-
-    #[test]
-    fn a_missing_count_is_explained() {
-        let old = [PlayerQuery::MinecraftSlp];
-        let new = [PlayerQuery::MinecraftSlp, PlayerQuery::BedrockPing, PlayerQuery::A2s];
-        let gap = |name, agent: &[PlayerQuery]| {
-            let (egg, server) = server(name, 7000, &[]);
-            count_gap(&egg, &server, agent)
-        };
-        assert_eq!(gap("Rust", &old), CountGap::OldAgent);
-        assert_eq!(gap("Rust", &new), CountGap::NoAnswer);
-        assert_eq!(gap("Paper", &old), CountGap::NoAnswer);
-        assert_eq!(gap("Valheim", &new), CountGap::Crossplay);
-        assert_eq!(gap("Enshrouded", &new), CountGap::QueryPort);
-        assert_eq!(gap("Factorio", &new), CountGap::Unsupported);
-    }
-}
+mod tests;

@@ -141,6 +141,26 @@
             "user_editable": true,
             "rules": "nullable|string",
             "field_type": "text"
+        },
+        {
+            "name": "REST API",
+            "description": "Lets Demand count the players with the admin password. The API stays inside the container and is not reachable from outside. True or False.",
+            "env_variable": "REST_API_ENABLED",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "field_type": "text"
+        },
+        {
+            "name": "REST API Port",
+            "description": "Does not need to be allocated!",
+            "env_variable": "REST_API_PORT",
+            "default_value": "8212",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|numeric",
+            "field_type": "text"
         }
     ]
 }

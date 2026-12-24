@@ -203,9 +203,11 @@ message ServerSpec {
   repeated FilePatch files = 10;
   // How the agent counts players; unspecified means it does not, and the server never sleeps when empty.
   PlayerQuery players = 11;
-  // UDP ports the game may answer player queries on, tried in order inside the server's container; empty
-  // means `port`. Only PLAYER_QUERY_A2S uses them.
+  // Ports the game may answer player queries on inside the server's container; empty means `port`.
+  // PLAYER_QUERY_A2S tries them in order, the others use the first.
   repeated uint32 query_ports = 20;
+  // The name in `env` of the password or token the player query signs in with; empty when it needs none.
+  string query_secret = 42;
   // Ports the game uses beside `port`, such as one for its server list; published like it. One that another
   // program holds is left out, so it never keeps the server from starting.
   repeated uint32 extra_ports = 21;
@@ -226,6 +228,21 @@ enum PlayerQuery {
   PLAYER_QUERY_BEDROCK_PING = 2;
   // Valve's A2S_INFO and A2S_PLAYER, which Source and most SteamCMD games answer.
   PLAYER_QUERY_A2S = 3;
+  // Palworld's REST API.
+  PLAYER_QUERY_PALWORLD = 4;
+  // Satisfactory's HTTPS API, on the server's port.
+  PLAYER_QUERY_SATISFACTORY = 5;
+  // ARK: Survival Ascended, `ListPlayers` over RCON.
+  PLAYER_QUERY_ARK_ASCENDED = 6;
+  // TeamSpeak 3's ServerQuery, without the query clients.
+  PLAYER_QUERY_TEAMSPEAK = 7;
+  // Mumble's UDP ping on the server's port.
+  PLAYER_QUERY_MUMBLE = 8;
+  // Asked on the game's own console: a command is typed in and its answer read from the output.
+  PLAYER_QUERY_FACTORIO_CONSOLE = 9;
+  PLAYER_QUERY_TERRARIA_CONSOLE = 10;
+  PLAYER_QUERY_TSHOCK_CONSOLE = 11;
+  PLAYER_QUERY_DONT_STARVE_CONSOLE = 12;
 }
 
 message Installer {

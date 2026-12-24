@@ -3,6 +3,7 @@
 mod lists;
 mod manage;
 mod query;
+mod steam;
 
 pub use lists::{ListEntry, PlayerList};
 pub use manage::{PlayerChange, PlayerQueues};

@@ -12,8 +12,20 @@ pub const MIN_PORT: u16 = 1024;
 
 /// Parts of a variable's name that mark a port for administration. Those stay inside the container: they are
 /// guarded by a password at best, and often by the egg's default one.
-const PRIVATE: [&str; 11] =
-    ["RCON", "RCPORT", "TELNET", "SSH", "QUERY_HTTP", "METRICS", "SHUTDOWN", "REMOTEAPI", "XMLRPC", "ECHO", "TXA"];
+const PRIVATE: [&str; 12] = [
+    "RCON",
+    "RCPORT",
+    "TELNET",
+    "SSH",
+    "QUERY_HTTP",
+    "METRICS",
+    "SHUTDOWN",
+    "REMOTEAPI",
+    "REST_API",
+    "XMLRPC",
+    "ECHO",
+    "TXA",
+];
 
 /// Games that use ports at a fixed distance from the server's, by words of the egg's name in lower case.
 const OFFSETS: [(&str, &[u16]); 11] = [
