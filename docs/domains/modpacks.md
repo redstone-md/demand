@@ -141,7 +141,8 @@ Before that the owner chooses what happens to a stopped server's files:
 | Old mods and settings aside | `mods`, `coremods`, `config`, `defaultconfigs`, `kubejs`, `scripts`, `openloader`, `global_packs` and `patchouli_books` move to `old-packs/<time>/`; the owner deletes them when they are no longer needed | on |
 | Memory | raised to what `plan_pack` suggests, never lowered | on, when the server has less |
 
-`plugins`, `server.properties` and the lists of players stay. A server whose files are only in
+`plugins`, the lists of players and `server.properties` stay, except a `server.properties` the old
+pack brought and nobody changed. A server whose files are only in
 its backup has to run once first.
 
 ## The CurseForge key

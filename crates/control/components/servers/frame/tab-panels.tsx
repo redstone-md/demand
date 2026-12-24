@@ -37,7 +37,7 @@ export function TabPanels({ tabs, active, next, onUnsaved, onOpen, children }: T
   const before = useRef(shown);
 
   const at = tabs.findIndex((tab) => tab.id === rowTab(shown));
-  useSwipe(body, { has: (step) => tabs[at + step] !== undefined, onSwipe: (step) => onOpen(tabs[at + step]) });
+  useSwipe(body, { has: (step) => at >= 0 && tabs[at + step] !== undefined, onSwipe: (step) => onOpen(tabs[at + step]) });
 
   useLayoutEffect(() => {
     if (before.current === shown || !body.current) return;

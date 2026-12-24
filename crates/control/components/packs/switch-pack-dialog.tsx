@@ -1,4 +1,4 @@
-import { changeServerPack, planPack, powerServer, readPack, type PackCard, type PackSource, type PackVersion, type ServerDetailPage } from "@volt/api";
+import { changeServerPack, planPack, powerServer, readPack, type PackCard, type PackChange, type PackSource, type PackVersion, type ServerDetailPage } from "@volt/api";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useServerText } from "@/lib/i18n/server-text";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 /** A pack chosen for the server; the newest version when none is named. */
@@ -47,6 +48,7 @@ function SwitchPack({ detail, picked, onClose }: SwitchPackDialogProps & { picke
   const t = useTranslations("packs");
   const common = useTranslations("common");
   const router = useRouter();
+  const text = useServerText();
   const actionMessage = useActionMessage();
   const { server, pack } = detail;
   const { source, project } = picked;
@@ -65,7 +67,7 @@ function SwitchPack({ detail, picked, onClose }: SwitchPackDialogProps & { picke
   const [memory, setMemory] = useState(true);
   const [busy, setBusy] = useState<"stop" | "install" | "start">();
   const [error, setError] = useState<string>();
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<PackChange>();
 
   const label = runLabel(server);
   const stopped = STOPPED.has(label);
@@ -94,8 +96,8 @@ function SwitchPack({ detail, picked, onClose }: SwitchPackDialogProps & { picke
     });
   const install = () =>
     run("install", async () => {
-      await changeServerPack({ id: server.id, source, project, version: version!.id, snapshot, newWorld, clean, memory: memory && short });
-      setDone(true);
+      const change = await changeServerPack({ id: server.id, source, project, version: version!.id, snapshot, newWorld, clean, memory: memory && short });
+      setDone(change);
       router.refresh();
     });
   const start = () =>
@@ -113,7 +115,7 @@ function SwitchPack({ detail, picked, onClose }: SwitchPackDialogProps & { picke
       </DialogHeader>
       {done ? (
         <p role="status" className="py-4 text-sm">
-          {t("switch.done", { name: card?.title ?? "" })}
+          {done.pending ? text(done.message) : t("switch.done", { name: card?.title ?? "" })}
         </p>
       ) : (
         <div className="@container -mx-6 min-h-0 flex-1 overflow-y-auto px-6">
@@ -170,7 +172,7 @@ function SwitchPack({ detail, picked, onClose }: SwitchPackDialogProps & { picke
             {busy === "install" ? t(snapshot ? "installed.snapping" : "switch.installing") : t("switch.install")}
           </Button>
         )}
-        {done && stopped && server.capabilities.includes("server.power") && (
+        {done && !done.pending && stopped && server.capabilities.includes("server.power") && (
           <Button disabled={busy !== undefined} onClick={() => void start()}>
             {busy === "start" && <CubeSpinner />} {t("switch.start")}
           </Button>

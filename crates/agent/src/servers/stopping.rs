@@ -40,12 +40,12 @@ impl Supervisor {
     }
 
     /// Waits while the server stops: it still writes its world, and a start would remove its container. `None` when
-    /// another start goes on already or a later stop called this one off.
-    pub(super) async fn turn(&self, id: &str) -> Result<Option<Turn>> {
+    /// another start goes on already, a later stop called this one off or the stop does not end.
+    pub(super) async fn turn(&self, id: &str) -> Option<Turn> {
         match lock(&self.inner.awaiting).entry(id.to_owned()) {
             Entry::Occupied(mut other) => {
                 other.insert(false);
-                return Ok(None);
+                return None;
             }
             Entry::Vacant(free) => free.insert(false),
         };
@@ -55,10 +55,13 @@ impl Supervisor {
                 tokio::time::sleep(POLL).await;
             }
         };
-        let waited = tokio::time::timeout(STOP_GRACE * 2, ended).await;
-        waited.context("the server is still stopping; try again later")?;
+        if tokio::time::timeout(STOP_GRACE * 2, ended).await.is_err() {
+            // Not a failure of the server: the phase stays, so that no other start removes its container either.
+            log(&format!("server {id}: it is still stopping, so it was not started"));
+            return None;
+        }
         let called_off = lock(&self.inner.awaiting).get(id).copied().unwrap_or_default();
-        Ok((!called_off).then_some(turn))
+        (!called_off).then_some(turn)
     }
 
     async fn halt(&self, id: &str, kill: bool) -> Result<()> {
@@ -142,13 +145,13 @@ mod tests {
         let waiting = supervisor.clone();
         let first = tokio::spawn(async move { waiting.turn("s1").await });
         tokio::time::sleep(POLL).await;
-        assert!(supervisor.turn("s1").await.unwrap().is_none(), "a second start leaves it to the first");
+        assert!(supervisor.turn("s1").await.is_none(), "a second start leaves it to the first");
         assert!(!first.is_finished());
 
         supervisor.report("s1", ServerPhase::Offline, "");
-        let turn = first.await.unwrap().unwrap();
+        let turn = first.await.unwrap();
         assert!(turn.is_some());
-        assert!(supervisor.turn("s1").await.unwrap().is_none(), "the first has not reported yet");
+        assert!(supervisor.turn("s1").await.is_none(), "the first has not reported yet");
         drop(turn);
 
         supervisor.report("s1", ServerPhase::Stopping, "");
@@ -157,7 +160,7 @@ mod tests {
         tokio::time::sleep(POLL).await;
         *lock(&supervisor.inner.awaiting).get_mut("s1").unwrap() = true;
         supervisor.report("s1", ServerPhase::Offline, "");
-        assert!(late.await.unwrap().unwrap().is_none(), "a stop calls a waiting start off");
+        assert!(late.await.unwrap().is_none(), "a stop calls a waiting start off");
         assert!(lock(&supervisor.inner.awaiting).is_empty());
     }
 }

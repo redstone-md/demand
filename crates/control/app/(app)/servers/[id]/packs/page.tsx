@@ -21,7 +21,7 @@ export default function ServerPacksPage({ data }: PageProps<"/servers/[id]/packs
     <section className="@container flex min-h-0 flex-1 flex-col rounded-2xl border bg-card">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-3 border-b px-4 py-4 @4xl:px-6">
         <Button asChild size="icon" variant="ghost">
-          <Link href={`/servers/${server.id}/plugins`} aria-label={t("back")} title={t("back")}>
+          <Link href={`/servers/${server.id}/${server.capabilities.includes("server.files") ? "plugins" : "settings"}`} aria-label={t("back")} title={t("back")}>
             <ArrowLeft />
           </Link>
         </Button>

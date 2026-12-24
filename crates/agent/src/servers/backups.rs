@@ -2,6 +2,7 @@
 //! to the gateway. While it runs, the server cannot start.
 
 use std::collections::HashSet;
+use std::collections::hash_map::Entry;
 use std::process::Stdio;
 
 use anyhow::{Context, Result, bail};
@@ -59,7 +60,7 @@ impl Supervisor {
         if backups.contains(id) {
             bail!("a backup, restore or copy of this server is running; start it when it ends");
         }
-        lock(&self.inner.launching).insert(id.to_owned());
+        *lock(&self.inner.launching).entry(id.to_owned()).or_default() += 1;
         self.inner.checks.give_way(id);
         Ok(Launch { supervisor: self.clone(), id: id.to_owned() })
     }
@@ -67,7 +68,7 @@ impl Supervisor {
     /// Keeps starts and backups of the server away while files move, until the guard drops.
     pub(super) fn reserve(&self, id: &str) -> Result<Reserved> {
         let mut backups = lock(&self.inner.backups);
-        if lock(&self.inner.launching).contains(id) {
+        if lock(&self.inner.launching).contains_key(id) {
             bail!("the server is starting");
         }
         if !backups.insert(id.to_owned()) {
@@ -105,7 +106,7 @@ impl Supervisor {
         if backups.contains(id) || lock(&self.inner.reading).contains(id) {
             bail!(demand_protocol::FILES_BUSY);
         }
-        if lock(&self.inner.launching).contains(id) {
+        if lock(&self.inner.launching).contains_key(id) {
             bail!("the server is starting");
         }
         if matches!(
@@ -204,7 +205,13 @@ pub(super) struct Launch {
 
 impl Drop for Launch {
     fn drop(&mut self) {
-        lock(&self.supervisor.inner.launching).remove(&self.id);
+        if let Entry::Occupied(mut starts) = lock(&self.supervisor.inner.launching).entry(std::mem::take(&mut self.id))
+        {
+            *starts.get_mut() -= 1;
+            if *starts.get() == 0 {
+                starts.remove();
+            }
+        }
     }
 }
 

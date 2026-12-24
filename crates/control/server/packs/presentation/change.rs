@@ -7,14 +7,14 @@ use voltrs::log;
 use voltrs::prelude::*;
 
 use crate::access::domain::Capability;
-use crate::app::{Notice, ResultExt, now};
+use crate::app::{ResultExt, now};
 use crate::auth::presentation::guards::signed_in;
 use crate::games::Games;
 use crate::machines::Machines;
 use crate::machines::domain::{ConsoleEvent, RunPhase};
 use crate::packs::Packs;
 use crate::packs::application::Prepared;
-use crate::packs::domain::{PackSource, set_aside};
+use crate::packs::domain::{PackSource, ServerPack, set_aside};
 use crate::saves::Saves;
 use crate::saves::domain::GameRule;
 use crate::servers::Servers;
@@ -61,6 +61,13 @@ pub struct ChangeServerPack {
     pub memory: bool,
 }
 
+#[model]
+pub struct PackChange {
+    message: String,
+    /// The change goes on in the background; the server has its old pack until it ends.
+    pending: bool,
+}
+
 /// What happens to a stopped server's files before it gets the pack.
 #[derive(Clone, Copy, Default)]
 struct Before {
@@ -77,7 +84,7 @@ pub fn takes_packs(egg: &Egg) -> bool {
 /// Changes the version of a server's pack; its next start installs it, with another loader or game when the
 /// version needs one.
 #[action(guard = signed_in)]
-async fn update_server_pack(ctx: Ctx, input: UpdateServerPack) -> Result<Notice> {
+async fn update_server_pack(ctx: Ctx, input: UpdateServerPack) -> Result<PackChange> {
     let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     let packs = ctx.state::<Packs>().service();
     let pack = packs.of_server(&server.id).await?.ok_or_else(Error::not_found)?;
@@ -88,7 +95,7 @@ async fn update_server_pack(ctx: Ctx, input: UpdateServerPack) -> Result<Notice>
 
 /// Makes a modpack the pack of a Minecraft: Java Edition server, whatever it runs now; its next start installs it.
 #[action(guard = signed_in)]
-async fn change_server_pack(ctx: Ctx, input: ChangeServerPack) -> Result<Notice> {
+async fn change_server_pack(ctx: Ctx, input: ChangeServerPack) -> Result<PackChange> {
     let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     if input.new_world || input.clean {
         server_for(&ctx, &input.id, Capability::ServerFiles).await?;
@@ -102,7 +109,7 @@ async fn change_server_pack(ctx: Ctx, input: ChangeServerPack) -> Result<Notice>
     change(ctx, server, next, before, input.memory).await
 }
 
-async fn change(ctx: Ctx, server: Server, next: Prepared, before: Before, memory: bool) -> Result<Notice> {
+async fn change(ctx: Ctx, server: Server, next: Prepared, before: Before, memory: bool) -> Result<PackChange> {
     let egg = ctx.state::<Games>().catalog.egg(next.egg).await?.ok_or_else(Error::not_found)?;
     let inner = ctx.clone();
     // A task of its own: a browser that leaves must not stop it between the snapshot and the change.
@@ -113,10 +120,15 @@ async fn change(ctx: Ctx, server: Server, next: Prepared, before: Before, memory
                 snapshot(&inner, &server).await?;
             }
             if before.new_world || before.clean {
+                let now_on = inner.state::<Packs>().service().of_server(&id).await?;
+                let version = |pack: &ServerPack| (pack.source, pack.project.clone(), pack.version.clone());
+                let again = now_on.is_some_and(|pack| version(&pack) == version(&next.pack));
                 let world = before.new_world.then_some(next.pack.title.as_str());
-                let moves = if before.clean { set_aside(now()) } else { Vec::new() };
+                let moves = if before.clean { set_aside(now(), again) } else { Vec::new() };
                 inner.state::<Saves>().service.start_over(&server, world, moves).await?;
             }
+            // Read again: its settings may have been saved during the snapshot.
+            let server = server_for(&inner, &id, Capability::ServerSettings).await?;
             assign(&inner, server, &egg, next, memory).await
         };
         let done = done.await;
@@ -127,9 +139,9 @@ async fn change(ctx: Ctx, server: Server, next: Prepared, before: Before, memory
     });
     match tokio::time::timeout(WAIT, work).await {
         Ok(done) => done.or_internal("the update stopped early")??,
-        Err(_) => return Ok(Notice { message: STILL_SAVING.into() }),
+        Err(_) => return Ok(PackChange { message: STILL_SAVING.into(), pending: true }),
     }
-    Ok(Notice { message: SAVED.into() })
+    Ok(PackChange { message: SAVED.into(), pending: false })
 }
 
 async fn assign(ctx: &Ctx, server: Server, egg: &Egg, prepared: Prepared, memory: bool) -> Result<()> {

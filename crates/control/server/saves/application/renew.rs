@@ -21,7 +21,7 @@ const STORED: &str = "The files of this server are in its backup, not on a machi
 impl SaveService {
     /// Puts an empty save called `world` in play, if named, and makes `aside`, all of it or none. The server must
     /// be stopped; one that never started has nothing to change.
-    pub async fn start_over(&self, server: &Server, world: Option<&str>, aside: Vec<Move>) -> Result<()> {
+    pub async fn start_over(&self, server: &Server, world: Option<&str>, mut aside: Vec<Move>) -> Result<()> {
         let app = self.app()?;
         let machines = &app.state::<Machines>().service;
         if server.machine_id.is_none() || server.restore_pending {
@@ -43,6 +43,9 @@ impl SaveService {
             shelf.repair(&mut saves).await?;
             shelf.renew(&app.state::<Servers>().service, &mut saves, name).await?;
         }
+        // A world may be called `config`.
+        let worlds = shelf.layout.paths();
+        aside.retain(|(from, _)| !worlds.contains(from));
         if aside.is_empty() { Ok(()) } else { Disk::of(server, machines)?.exchange(aside).await }
     }
 }

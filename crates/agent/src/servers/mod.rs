@@ -86,7 +86,8 @@ struct Inner {
     /// Where each server lives, as control last said.
     homes: Homes,
     /// Servers whose start is under way; a backup cannot claim them until it ends.
-    launching: Mutex<HashSet<String>>,
+    /// Counted, since a second start of a server ends before the first.
+    launching: Mutex<HashMap<String, usize>>,
     /// Running backup workers by request id, for fresh drive tokens from the gateway.
     tokens: Mutex<HashMap<u64, mpsc::UnboundedSender<String>>>,
     output: Mutex<Output>,
@@ -184,7 +185,7 @@ impl Supervisor {
     async fn run(&self, spec: ServerSpec) -> Result<()> {
         let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
         let _launch = self.launch(&spec.id)?;
-        let Some(turn) = self.turn(&spec.id).await? else { return Ok(()) };
+        let Some(turn) = self.turn(&spec.id).await else { return Ok(()) };
         let phase = self.phase(&spec.id);
         if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online)) {
             return Ok(());
