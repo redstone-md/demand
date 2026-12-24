@@ -32,6 +32,9 @@ pub struct Installed {
     pub files: Files,
     /// What an install that did not finish was writing, so the next one knows these files as its own.
     pub pending: Files,
+    /// The loader and libraries an installer brought with the pack. A pack of another kind leaves them, since its
+    /// loader may use the same; another installer's pack replaces them.
+    pub brought: Files,
 }
 
 impl Installed {

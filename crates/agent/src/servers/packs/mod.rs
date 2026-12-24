@@ -162,12 +162,13 @@ fn files_of(count: usize) -> String {
 /// Changes the server's files to the downloaded pack; returns the client mods it left out.
 fn put_in_place(root: &Path, pack: &Pack) -> Result<(Report, Vec<String>), String> {
     let dir = open(root)?;
-    let before = Installed::read(&dir);
+    let before = installer::noted(&dir)?;
     let change = Change { site: Site { dir: &dir }, before: &before, first: false };
     let mut contents = Contents::read(&dir, pack, |path| change.present(path))?;
     let dropped = if pack.drop_client_mods { drop_client_mods(&dir, &mut contents)? } else { Vec::new() };
     Site::room(root, contents.bytes)?;
     let report = apply::replace(&dir, before, &mut contents, &pack.id)?;
+    installer::forget(&dir)?;
     let site = Site { dir: &dir };
     site.clear(Path::new(CACHE)).map_err(|error| super::browse::explain(CACHE, error))?;
     Ok((report, dropped))

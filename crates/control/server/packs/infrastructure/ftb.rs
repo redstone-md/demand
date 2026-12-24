@@ -19,6 +19,10 @@ const FRESH: Duration = Duration::from_secs(3600);
 const PARALLEL: usize = 8;
 const UNREACHABLE: &str = "Feed The Beast cannot be reached right now; try again in a minute.";
 
+/// How long an old list serves after a refresh failed.
+const RETRY: Duration = Duration::from_secs(60);
+
+/// The packs, and until when they need no refresh.
 type Listed = (Instant, Arc<Vec<FtbProject>>);
 
 pub struct Ftb {
@@ -47,16 +51,20 @@ impl Ftb {
     /// Every public pack with a version Demand can install.
     pub async fn all(&self) -> Result<Arc<Vec<FtbProject>>> {
         let mut listed = self.listed.lock().await;
-        if let Some((_, packs)) = listed.as_ref().filter(|(at, _)| at.elapsed() < FRESH) {
+        if let Some((_, packs)) = listed.as_ref().filter(|(until, _)| Instant::now() < *until) {
             return Ok(packs.clone());
         }
         match self.ask_all().await {
             Ok(packs) => {
                 let packs = Arc::new(packs);
-                *listed = Some((Instant::now(), packs.clone()));
+                *listed = Some((Instant::now() + FRESH, packs.clone()));
                 Ok(packs)
             }
-            Err(error) => listed.as_ref().map(|(_, old)| old.clone()).ok_or(error),
+            Err(error) => {
+                let Some((until, old)) = listed.as_mut() else { return Err(error) };
+                *until = Instant::now() + RETRY;
+                Ok(old.clone())
+            }
         }
     }
 

@@ -166,6 +166,14 @@ pub struct FtbFile {
 }
 
 impl FtbPack {
+    /// Refuses versions Demand cannot install on a server; the launcher runs them all the same.
+    pub fn for_server(&self) -> Result<(), String> {
+        // `sort_versions` puts the newer one first.
+        let mut both = vec![self.runtime.game_version.clone(), OLDEST.to_owned()];
+        sort_versions(&mut both);
+        if both.last().is_some_and(|oldest| oldest == OLDEST) { Ok(()) } else { Err(TOO_OLD.into()) }
+    }
+
     /// Names of files only a server gets.
     pub fn server_only(&self) -> HashSet<String> {
         let own = self.files.iter().filter(|file| file.server_only);
@@ -182,6 +190,9 @@ impl TryFrom<FtbListing> for FtbPack {
         for file in listing.files {
             let folder = file.path.trim_start_matches("./").trim_matches('/');
             let path = if folder.is_empty() { file.name } else { format!("{folder}/{}", file.name) };
+            if path.split('/').any(|part| matches!(part, "" | "." | "..")) {
+                return Err(format!("The pack names a file outside the server: {path}"));
+            }
             let known: Vec<String> = std::iter::once(file.url).chain(file.mirrors).collect();
             let on =
                 |hosts: &[&str]| known.iter().find(|url| host(url).is_some_and(|host| hosts.contains(&host.as_str())));
@@ -206,12 +217,6 @@ impl TryFrom<FtbListing> for FtbPack {
 
 fn runtime(targets: &[Target]) -> Result<Runtime, String> {
     let game = targets.iter().find(|target| target.kind == "game").ok_or(UNKNOWN)?;
-    // `sort_versions` puts the newer one first.
-    let mut both = vec![game.version.clone(), OLDEST.to_owned()];
-    sort_versions(&mut both);
-    if both.last().is_none_or(|oldest| oldest != OLDEST) {
-        return Err(TOO_OLD.into());
-    }
     let loader = targets.iter().filter(|target| target.kind == "modloader");
     let loader = loader.filter_map(|target| Some((Loader::parse(&target.name)?, target.version.clone()))).next();
     let (loader, loader_version) = loader.ok_or(NO_LOADER)?;
@@ -255,8 +260,9 @@ mod tests {
         let paths: Vec<_> = pack.files.iter().map(|file| (file.path.as_str(), file.client_only)).collect();
         assert_eq!(paths, [("mods/a.jar", false), ("options.txt", true), ("mods/server.jar", false)]);
         assert!(pack.server_only().contains("server.jar"));
-        assert!(listing("1.7.10", &[]).is_ok());
-        assert!(listing("1.6.4", &[]).is_err());
+        assert!(listing("1.7.10", &[]).unwrap().for_server().is_ok());
+        assert!(listing("1.6.4", &[]).unwrap().for_server().is_err());
+        assert!(listing("1.21.1", &[file("./mods/../..", "a.jar", own)]).is_err());
         assert!(listing("1.21.1", &[file("./mods", "a.jar", r#""url":"https://evil.example/a""#)]).is_err());
     }
 }

@@ -58,9 +58,16 @@ impl Technic {
         } else {
             self.get(address(&["search"], &[("q", text)])).await?
         };
-        let asked = stream::iter(found.modpacks).map(|hit| async move { self.pack(&hit.slug).await.ok() });
-        let packs: Vec<_> = asked.buffered(PARALLEL).collect().await;
-        Ok(packs.into_iter().flatten().filter(|pack| pack.archive().is_some()).collect())
+        let asked = stream::iter(found.modpacks).map(|hit| async move { self.pack(&hit.slug).await });
+        let answers: Vec<_> = asked.buffered(PARALLEL).collect().await;
+        if !answers.is_empty()
+            && answers
+                .iter()
+                .all(|answer| answer.as_ref().is_err_and(|error| error.status() == StatusCode::BAD_GATEWAY))
+        {
+            return Err(unreachable());
+        }
+        Ok(answers.into_iter().flatten().filter(|pack| pack.archive().is_some()).collect())
     }
 
     pub async fn pack(&self, slug: &str) -> Result<Arc<TechnicPack>> {

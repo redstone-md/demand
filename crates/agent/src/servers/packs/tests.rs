@@ -147,7 +147,13 @@ async fn files_the_installer_brought_go_with_the_next_pack() {
     adopt(&server.0, &brought).await.unwrap();
     assert!(!needs(&server.0, &brought).await.unwrap().files);
 
+    // Another installer finds none of the loader's files, and one that is cut short leaves a list behind.
     server.write("config/kept", "mine");
+    installer::prepare(&server.0).unwrap();
+    assert!(server.read("mods/new.jar").is_none() && server.read("libraries/forge.jar").is_none());
+    server.write("mods/new.jar", "new");
+    server.write("libraries/forge.jar", "forge");
+    server.write(".demand/installer.files", "mods/new.jar\nlibraries/forge.jar\n");
     put_in_place(&server.0, &server.pack("2", &[], &[("overrides/config/d", "2")])).unwrap();
     assert!(server.read("mods/new.jar").is_none());
     assert_eq!(server.read("config/kept").unwrap(), "mine");

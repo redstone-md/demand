@@ -63,6 +63,7 @@ impl PackService {
 
     pub(super) async fn ftb_plan(&self, id: &str, version: &str) -> Result<Plan> {
         let pack = self.ftb_files(number(id)?, number(version)?).await?;
+        pack.for_server().map_err(refused)?;
         let mut plan = Plan::of(pack.runtime);
         for file in pack.files {
             if file.client_only {
