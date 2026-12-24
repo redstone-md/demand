@@ -14,7 +14,7 @@ use tokio_stream::wrappers::ReceiverStream;
 use tonic::Code;
 
 use crate::facts::Probe;
-use crate::servers::{Feeds, PLAYER_QUERIES, Supervisor};
+use crate::servers::{Feeds, Supervisor, queries};
 use crate::state::StateDir;
 use crate::tls::{self, Trust};
 
@@ -123,7 +123,7 @@ async fn session(
         facts: Some(probe.facts()),
         watches_preemption: true,
         features: FEATURES.iter().map(|feature| i32::from(*feature)).collect(),
-        player_queries: PLAYER_QUERIES.map(i32::from).to_vec(),
+        player_queries: queries().map(i32::from).collect(),
     };
     let _ = outbound.send(AgentMessage { body: Some(agent_message::Body::Hello(hello)) }).await;
     let mut inbound = match client.connect(ReceiverStream::new(receiver)).await {

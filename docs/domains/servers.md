@@ -64,8 +64,9 @@ them on the machine for TCP and UDP beside the server's own:
 | egg variables that end in `PORT` | `QUERY_PORT` of Rust, `RELIABLE_PORT` of Satisfactory |
 | a fixed distance from the server's port, for a few games | Valheim +1 and +2, ARK +1, Multi Theft Auto +123 |
 
-Ports for administration (RCON, telnet, SSH, metrics, TeamSpeak's ServerQuery)
+Ports for administration (RCON, telnet, SSH, metrics, Palworld's REST API, TeamSpeak's ServerQuery)
 stay inside the container, because their eggs often come with a known password.
+A published port with the same number is refused.
 
 - A new server gets numbers none of the owner's servers use: the form proposes
   the egg's defaults, moved up where one is taken, and fills in a required port
@@ -127,7 +128,7 @@ goes to sleep with its last server (see [Lifecycle](lifecycle.md#sleep-on-idle))
 
 | Part | Behaviour |
 |---|---|
-| Counting | the agent asks the game every 30 s while it is online: Minecraft Java and Bedrock, and Steam games that answer A2S ([games.md](games.md#player-query-protocols)) |
+| Counting | the agent asks the game every 30 s while it is online: Minecraft, Steam games that answer A2S, and ten more games ([games.md](games.md#player-query-protocols)) |
 | Other games, or a failed query | no count is sent; the count is unknown and the server never stops for being empty. The forms show the sleep settings only for games with a query |
 | Timer | `lifecycle` checks every 15 s; the clock starts at the first count of 0 after the server is online and resets on any player, on an unknown or stale (over 90 s) count, and on a restart of the control plane |
 | Stop | written into the console as a `system` line by *Demand*: "stopped the server after 10 min without players" |
@@ -138,7 +139,7 @@ goes to sleep with its last server (see [Lifecycle](lifecycle.md#sleep-on-idle))
 
 The **Players** tab (`/servers/[id]/players`, `server.view`) shows the agent's
 last count, the limit and the names the game gives. Without names or a count it says
-why: the game reports none, crossplay is on, the query port is not set, the
+why: the game reports none, crossplay is on, a setting the query needs is missing, the
 agent is too old, or the game has not answered.
 
 Minecraft players are shown with the head of their skin; players of other games

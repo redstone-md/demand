@@ -41,7 +41,7 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
     let context =
         Context { env: env.clone(), ip: BIND_IP.into(), port: server.port, memory: u64::from(server.memory_mb) };
     let startup = egg.startup.first().map(|command| render(&command.command, &context)).unwrap_or_default();
-    let (players, query_ports) = probe(egg, server);
+    let players = probe(egg, server);
     ServerSpec {
         id: server.id.clone(),
         image: server.image.clone(),
@@ -66,8 +66,9 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
             })
             .chain(eula(server, egg))
             .collect(),
-        players: players.into(),
-        query_ports,
+        players: players.query.into(),
+        query_ports: players.ports,
+        query_secret: players.secret.into(),
         extra_ports: server.extra_ports().into_iter().map(u32::from).collect(),
         pack: None,
         epoch: 0,

@@ -157,6 +157,20 @@
                 "in:1690800"
             ],
             "sort": 9
+        },
+        {
+            "name": "API Token",
+            "description": "Only needed to count players when the server has a password for joining. Run server.GenerateAPIToken in the console of the in-game Server Manager and paste the token here, then restart the server.",
+            "env_variable": "SERVER_API_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:1024"
+            ],
+            "sort": 10
         }
     ]
 }

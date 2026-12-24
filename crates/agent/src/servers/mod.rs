@@ -41,8 +41,8 @@ use crashes::{Crashes, InstallFailed};
 use docker::DockerRuntime;
 use files::own;
 use output::Output;
-pub use players::PLAYER_QUERIES;
 use players::Probe;
+pub use players::queries;
 
 /// Console messages waiting for the gateway session before new ones are dropped.
 const CONSOLE_BACKLOG: usize = 64;

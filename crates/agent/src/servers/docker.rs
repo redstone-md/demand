@@ -3,8 +3,9 @@
 //! Containers are named `demand-<server id>` and labelled with the id, so the agent finds them again after
 //! a restart. The data directory is bind-mounted where Pterodactyl images expect it.
 
+mod inspect;
+
 use std::collections::HashMap;
-use std::net::IpAddr;
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -13,13 +14,15 @@ use bollard::container::LogOutput;
 use bollard::errors::Error as DockerError;
 use bollard::models::{ContainerCreateBody, ContainerSummaryStateEnum, HostConfig};
 use bollard::query_parameters::{
-    AttachContainerOptionsBuilder, CreateContainerOptionsBuilder, CreateImageOptionsBuilder, InspectContainerOptions,
+    AttachContainerOptionsBuilder, CreateContainerOptionsBuilder, CreateImageOptionsBuilder,
     KillContainerOptionsBuilder, ListContainersOptionsBuilder, LogsOptionsBuilder, RemoveContainerOptionsBuilder,
 };
 use demand_protocol::container_memory_mb;
 use demand_protocol::v1::{Installer, ServerSpec};
 use futures_util::{Stream, StreamExt};
 use tokio::io::AsyncWriteExt;
+
+pub use inspect::Ending;
 
 use super::players::Probe;
 use super::publish::published;
@@ -49,13 +52,6 @@ pub struct Running {
 #[derive(Debug)]
 pub struct Exit {
     pub code: i64,
-}
-
-/// What the daemon knows about an ended container beyond its exit code.
-#[derive(Debug, Default)]
-pub struct Ending {
-    pub oom_killed: bool,
-    pub uptime_seconds: u64,
 }
 
 impl DockerRuntime {
@@ -173,33 +169,9 @@ impl DockerRuntime {
             .filter_map(|chunk| async move { chunk.ok().map(|chunk| text(&chunk)) })
     }
 
-    /// The server container's own address on Docker's network, where the host reaches every port the game
-    /// opened, published or not.
-    pub async fn address(&self, id: &str) -> Result<IpAddr> {
-        let options = None::<bollard::query_parameters::InspectContainerOptions>;
-        let found =
-            self.docker.inspect_container(&container(id), options).await.context("cannot inspect the server")?;
-        let networks = found.network_settings.and_then(|settings| settings.networks).unwrap_or_default();
-        networks
-            .into_values()
-            .filter_map(|network| network.ip_address?.parse().ok())
-            .next()
-            .context("the server's container has no address")
-    }
-
     /// Waits for the server's container to exit.
     pub async fn exited(&self, id: &str) -> Result<Exit> {
         self.wait(&container(id)).await
-    }
-
-    /// How the server's ended container is recorded, read before `discard` deletes it.
-    pub async fn ending(&self, id: &str) -> Ending {
-        let inspected = self.docker.inspect_container(&container(id), None::<InspectContainerOptions>).await;
-        let Some(state) = inspected.ok().and_then(|inspected| inspected.state) else { return Ending::default() };
-        Ending {
-            oom_killed: state.oom_killed.unwrap_or_default(),
-            uptime_seconds: uptime(state.started_at.as_deref(), state.finished_at.as_deref()),
-        }
     }
 
     /// Writes a line to the server's console.
@@ -259,15 +231,6 @@ impl DockerRuntime {
 
 fn container(id: &str) -> String {
     format!("demand-{id}")
-}
-
-/// Seconds between two of the daemon's RFC 3339 times.
-fn uptime(started: Option<&str>, finished: Option<&str>) -> u64 {
-    let time = |text: Option<&str>| text?.parse::<rustic_core::jiff::Timestamp>().ok();
-    match (time(started), time(finished)) {
-        (Some(started), Some(finished)) => (finished.as_second() - started.as_second()).max(0) as u64,
-        _ => 0,
-    }
 }
 
 fn labels(spec: &ServerSpec) -> HashMap<String, String> {

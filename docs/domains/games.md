@@ -197,7 +197,7 @@ egg keeps the same overlay across updates.
 ```yaml
 egg: 5da37ef6-58da-4169-90a6-e683e1721247   # Paper
 players:
-  protocol: minecraft-slp        # minecraft-slp | a2s | rcon | log-regex | none
+  protocol: minecraft-slp        # one of the player query protocols below, or none
 idle:
   after: 10m                     # no players for this long → sleep
 save:
@@ -225,8 +225,8 @@ Without an overlay, defaults come from the egg's tags and images:
 | tag `minecraft`, or a Java image with `server.properties` in `config.files` | `minecraft-slp` | `minecraft` |
 | Bedrock | `bedrock-ping` | `bedrock` |
 | SteamCMD game | `a2s` on the query port | start from UI, bot or link |
-| TeamSpeak 3 | `ts3-serverquery` | `first-contact` |
-| Mumble | `mumble-ping` | `first-contact` |
+| TeamSpeak 3 | `teamspeak` | `first-contact` |
+| Mumble | `mumble` | `first-contact` |
 | anything else | `none` | start from UI, bot or link |
 
 With `players: none` the server sleeps only on a schedule or a manual stop.
@@ -238,12 +238,16 @@ With `players: none` the server sleeps only on a schedule or a manual stop.
 | `minecraft-slp` | Minecraft Java | TCP, Server List Ping: count, limit, up to 12 names |
 | `bedrock-ping` | Minecraft Bedrock | UDP, RakNet unconnected ping: count and limit, no names |
 | `a2s` | Source and most SteamCMD games | UDP, `A2S_INFO` for the count, `A2S_PLAYER` for names |
-| `rcon` | games with Source RCON | TCP, a command the overlay names |
-| `ts3-serverquery` | TeamSpeak 3 | TCP, ServerQuery `clientlist`, query clients excluded |
-| `mumble-ping` | Mumble | UDP, the server's ping packet carries the user count |
-| `log-regex` | games that log joins and leaves | the agent's log stream |
+| `palworld` | Palworld | HTTP, its REST API inside the container: `metrics` for count and limit, `players` for names |
+| `satisfactory` | Satisfactory | HTTPS on the server's port, `QueryServerState`: count and limit |
+| `ark-ascended` | ARK: Survival Ascended | TCP, `ListPlayers` over Source RCON: count and names |
+| `teamspeak` | TeamSpeak 3 | TCP, ServerQuery `serverlist`: clients without the query clients, and the slots |
+| `mumble` | Mumble | UDP, the server list ping: users and limit |
+| `factorio-console` | Factorio | the server's console: `/players online count` |
+| `terraria-console`, `tshock-console` | Terraria, tModLoader; TShock | the server's console: `playing`; count and names, TShock also the limit |
+| `dont-starve-console` | Don't Starve Together | the console of the main shard: a line of Lua that prints the count |
 
-Implemented: `minecraft-slp`, `bedrock-ping` and `a2s`. The overlay is not, so
+All of them are implemented. The overlay is not, so
 the control plane picks the query from the egg itself
 (`servers/application/players/query.rs`): Java by its `server.properties`,
 Bedrock by `bedrock_server` in the start command, Steam games by the program
@@ -259,10 +263,53 @@ the start command runs:
 | Rust, ARK: Survival Evolved, Enshrouded, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad | the egg variable `QUERY_PORT` |
 | V Rising | the egg variable `VR_QUERY_PORT`, or `QUERY_PORT` with BepInEx |
 
-Every other game has no query, Palworld, Satisfactory, ARK: Survival Ascended,
-Factorio, Terraria, Velocity, TeamSpeak and Mumble among them: its count stays
-unknown. A game joins the table only when its answer is known to carry the
-real count, because an empty server is put to sleep.
+The other protocols belong to the games of the first table, also known by their
+start command. Every other game has no query, Velocity and TeamSpeak 6 among them:
+its count stays unknown. A game joins the tables only when its answer is known to
+carry the real count, because an empty server is put to sleep.
+
+### How sure each count is
+
+| Game | Checked against | Source | What leaves the count unknown |
+|---|---|---|---|
+| Factorio | server 2.1.28 with the egg's image and start command, empty; no client was available, so the count with players is from the wiki | [console commands](https://wiki.factorio.com/Console) | |
+| Terraria | server 1.4.6.2, the same way, with none, one and two connected test clients | the texts `CLI.NoPlayers`, `CLI.OnePlayerConnected` and `CLI.PlayersConnected` in the server | `language=` in `serverconfig.txt` other than English |
+| tModLoader | not run; it leaves vanilla's command as it is | [its changes to `Main.cs`](https://github.com/tModLoader/tModLoader/blob/1.4.4/patches/tModLoader/Terraria/Main.cs.patch) | the egg's `LANGUAGE` other than 1 |
+| TShock | server 6.2.1 from its official image, run in the egg's image, with none and two test clients | [`ListConnectedPlayers`](https://github.com/Pryaxis/TShock/blob/general-devel/TShockAPI/Commands.cs) | |
+| Mumble | server 1.5.915, the egg's image and start command, with none and one test client | [`Server::handlePing`](https://github.com/mumble-voip/mumble/blob/master/src/murmur/Server.cpp) | `allowping=false` |
+| TeamSpeak 3 | server 3.13.9, the egg's image and start command, with query clients only; no voice client was available | the ServerQuery manual in the server's `serverquerydocs` | no `SERVERADMIN_PASSWORD`: a guest may not see who is online (error 2568); `raw` missing in `QUERY_PROTOCOLS_VAR` |
+| Palworld | a fake built from the documentation | [REST API](https://docs.palworldgame.com/category/rest-api) | `REST_API_ENABLED` off, no admin password |
+| Satisfactory | a fake built from the documentation | [HTTPS API](https://satisfactory.wiki.gg/wiki/Dedicated_servers/HTTPS_API), a copy of the `DedicatedServerAPIDocs.md` that comes with the game | a password for joining without `SERVER_API_TOKEN` |
+| ARK: Survival Ascended | a fake built from what others read; there is no official description of the answer | [`ListPlayers`](https://ark.wiki.gg/wiki/Console_commands), [a server manager that reads it](https://github.com/azixus/ARK_Ascended_Docker/blob/master/scripts/manager/manager.sh), [Source RCON](https://developer.valvesoftware.com/wiki/Source_RCON_Protocol) | any line that is not the next player or `No Players Connected` |
+| Don't Starve Together | fake output; the Lua was read against the game's scripts | [`shard_players`](https://github.com/taichunmin/dont-starve-together-game-scripts/blob/master/components/shard_players.lua), which adds up all shards, and [`GetPlayerClientTable`](https://github.com/taichunmin/dont-starve-together-game-scripts/blob/master/networking.lua) for people who still choose a character | the world is not loaded yet |
+
+Decisions behind them:
+
+- **Palworld** calls RCON deprecated and about to stop working, and it cuts names with
+  letters beyond ASCII ([RCON](https://docs.palworldgame.com/api/rcon)), so the REST API is asked. The built-in egg got
+  the settings `REST_API_ENABLED` (on for new servers) and `REST_API_PORT`; a server from
+  before them keeps the API off until its owner turns it on, and the Players tab says so.
+- **Satisfactory**'s documentation asks other programs to use an API token. The egg has the
+  setting `SERVER_API_TOKEN` for it. Without one the agent signs in as a player without a password,
+  which works while the server has none for joining, and drops the sign-in after the
+  answer.
+- **Factorio** needs no RCON, which the egg leaves off. `/players` is not a script
+  command: it asks for no confirmation and keeps achievements.
+- Ports that answer to a password (Palworld's API, RCON, ServerQuery) are never published
+  on the machine ([servers.md](servers.md)). The agent gets the name of the variable with the password, reads
+  the value from the container and does not log it.
+
+### Asking on the console
+
+The agent types the command into the server's console every 30 s and reads the
+lines that follow. The question and its answer are taken out of what the console
+page shows; the game's own log files still have them.
+
+Joins and leaves in the log are not counted. On TShock a chat message with a line break
+prints a line of its own, so a player could write `Bob has left.` and empty a full
+server; a restarted agent would also have missed lines. An answer can be forged the same way, but the game's
+own answer comes too. The agent listens for one more second, and two answers that differ
+leave the count unknown. An answer has to be the whole line, so ordinary chat never is one.
 
 ## Voice servers and companions
 

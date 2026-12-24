@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Players are counted in ten more games, so their empty servers go to sleep too: Palworld,
+  Satisfactory, ARK: Survival Ascended, Factorio, Terraria, tModLoader, TShock, Don't Starve
+  Together, TeamSpeak 3 and Mumble. When a game needs a setting for it, such as Palworld's
+  REST API on servers created before this version, the Players tab says which. Needs agents
+  of this version. See [games.md](docs/domains/games.md#how-sure-each-count-is).
 - Restart: one button stops the server and starts it again by itself, whether the
   page stays open or not.
 - Minecraft players are kept through a restart, a planned move and, without
