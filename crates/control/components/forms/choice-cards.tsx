@@ -51,8 +51,11 @@ export function ChoiceCards({ id, name, options, defaultValue, describedBy }: Ch
           )}
           <span
             aria-hidden="true"
-            hidden={pictures}
-            className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-muted-foreground/50 peer-checked:border-primary peer-checked:bg-primary [&[hidden]]:hidden after:size-1.5 after:scale-0 after:rounded-full after:bg-primary-foreground after:transition-transform peer-checked:after:scale-100 motion-reduce:after:transition-none"
+            className={cn(
+              "grid size-4 shrink-0 place-items-center rounded-full border border-muted-foreground/50 peer-checked:border-primary peer-checked:bg-primary after:size-1.5 after:scale-0 after:rounded-full after:bg-primary-foreground after:transition-transform peer-checked:after:scale-100 motion-reduce:after:transition-none",
+              // On the picture, so a short name still fits beside the others.
+              pictures ? "absolute top-2 right-2 bg-background" : "mt-0.5",
+            )}
           />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{option.label}</span>
