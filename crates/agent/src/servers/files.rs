@@ -27,6 +27,20 @@ fn chown_tree(path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// The container's `/etc/passwd`, written under `root`. Images do not name the user the game runs as, and some
+/// games, Valheim among them, crash when they look their user up.
+pub async fn passwd(root: &Path) -> Result<PathBuf> {
+    let path = root.join("container.passwd");
+    let text = format!(
+        "root:x:0:0:root:/root:/bin/sh\ncontainer:x:{CONTAINER_USER}:{CONTAINER_USER}::/home/container:/bin/sh\n"
+    );
+    // Rewriting it on every start would empty it for a moment under the servers that run.
+    if tokio::fs::read_to_string(&path).await.ok().as_deref() != Some(&text) {
+        tokio::fs::write(&path, text).await.context("cannot write the container's user list")?;
+    }
+    Ok(path)
+}
+
 /// `root` joined with a relative path that cannot leave it, lexically or through a symbolic link.
 ///
 /// The game owns its files and can plant links; the agent runs as root, so a followed link
