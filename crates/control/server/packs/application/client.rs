@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use voltrs::Result;
+use voltrs::{Error, Result};
 
 use super::curse_plan::{blocked, holds, remote};
 use super::{PackService, curse, refused};
@@ -10,6 +10,8 @@ use crate::curseforge::domain::{Class, Mod};
 use crate::packs::domain::{
     ClientFile, ClientPack, Manifest, MissingFile, Origin, PackSource, Plan, RemoteFile, ServerPack, Side,
 };
+
+const TECHNIC: &str = "Technic hands its packs out only to its own launcher. Players install this pack there.";
 
 impl PackService {
     /// What a player needs to join a server that runs `pack`.
@@ -19,6 +21,9 @@ impl PackService {
             PackSource::Curseforge => {
                 self.curseforge_client(curse::number(&pack.project)?, curse::number(&pack.version)?).await?
             }
+            // The launcher takes FTB's own list, which already has the SHA-256 of every file.
+            PackSource::Ftb => return Err(Error::not_found()),
+            PackSource::Technic => return Err(refused(TECHNIC)),
             PackSource::File => listed(self.file_files(&pack.version, Side::Client).await?),
         };
         client.id = pack.id();

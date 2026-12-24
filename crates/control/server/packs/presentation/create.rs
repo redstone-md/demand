@@ -1,7 +1,5 @@
 //! A new server from a pack: the pack says what it runs, so only its name, memory and place are asked.
 
-use std::collections::BTreeMap;
-
 use voltrs::prelude::*;
 
 use crate::access::domain::Capability;
@@ -52,7 +50,7 @@ async fn create_pack_server(ctx: Ctx, input: CreatePackServer) -> Result<()> {
     let packs = ctx.state::<Packs>().service();
     let prepared = packs.prepare(input.source, &input.project, &input.version).await?;
     let runtime = &prepared.pack.runtime;
-    let egg = ctx.state::<Games>().catalog.egg(runtime.loader.egg()).await?.ok_or_else(Error::not_found)?;
+    let egg = ctx.state::<Games>().catalog.egg(prepared.egg).await?.ok_or_else(Error::not_found)?;
     let taken = ctx.state::<Servers>().service.taken_ports(&owner.id, &ctx.state::<Machines>().service).await?;
     let or = |value: String, default: String| if value.trim().is_empty() { default } else { value };
     let form = CreateServer {
@@ -69,7 +67,7 @@ async fn create_pack_server(ctx: Ctx, input: CreatePackServer) -> Result<()> {
         wake_on_join: input.wake_on_join.unwrap_or_default(),
         auto_restart: String::new(),
         next: String::new(),
-        fields: software_fields(&egg, &[&runtime.variables(), &BTreeMap::new()]),
+        fields: software_fields(&egg, &[&prepared.variables]),
     };
     let server = create(&ctx, form).await?;
     packs.assign(prepared.pack, &server.id).await?;

@@ -4,6 +4,7 @@
 mod apply;
 mod contents;
 mod download;
+mod installer;
 mod marker;
 mod sides;
 #[cfg(test)]
@@ -26,6 +27,7 @@ use marker::Installed;
 const REPORT: Duration = Duration::from_secs(3);
 /// Names listed in one console line.
 const LISTED: usize = 30;
+const KEPT: &str = "Kept because you or the game changed them";
 /// Said when a start came without the files this machine needs.
 pub const UNRESOLVED: &str = "The list of the modpack's files could not be loaded, and this version is not installed here. Start the server again.";
 
@@ -54,6 +56,12 @@ pub async fn note_loader(data: &Path, loader: &str) -> Result<()> {
     noted.await.map_err(|error| anyhow!(error))
 }
 
+/// Notes the files the installer brought as those of `pack`.
+pub async fn adopt(data: &Path, pack: &Pack) -> Result<()> {
+    let (data, id, loader) = (data.to_owned(), pack.id.clone(), pack.loader.clone());
+    blocking(move || installer::adopt(&data, id, loader)).await.map_err(|error| anyhow!(error))
+}
+
 impl Supervisor {
     /// Installs `pack`; returns false when the server was asked to stop meanwhile. What is downloaded by then
     /// stays for the next start.
@@ -66,9 +74,18 @@ impl Supervisor {
                 id,
                 &format!("The modpack is installed: {} files written, {} removed.", report.written, report.removed),
             );
-            self.tell_list(id, "Kept because you or the game changed them", &report.kept);
+            self.tell_list(id, KEPT, &report.kept);
         }
         Ok(installed.is_some())
+    }
+
+    /// Clears the way for a pack the egg's installer brings: what the one before left goes first.
+    pub(super) async fn make_way(&self, id: &str, data: &Path, pack: &Pack) -> Result<()> {
+        self.tell(id, &format!("Installing {}", pack.title));
+        let root = data.to_owned();
+        let report = blocking(move || installer::prepare(&root)).await.map_err(|error| anyhow!(error))?;
+        self.tell_list(id, KEPT, &report.kept);
+        Ok(())
     }
 
     async fn replace_pack(&self, id: &str, data: &Path, pack: Pack) -> Result<Option<Report>, String> {
@@ -145,12 +162,13 @@ fn files_of(count: usize) -> String {
 /// Changes the server's files to the downloaded pack; returns the client mods it left out.
 fn put_in_place(root: &Path, pack: &Pack) -> Result<(Report, Vec<String>), String> {
     let dir = open(root)?;
-    let before = Installed::read(&dir);
+    let before = installer::noted(&dir)?;
     let change = Change { site: Site { dir: &dir }, before: &before, first: false };
     let mut contents = Contents::read(&dir, pack, |path| change.present(path))?;
     let dropped = if pack.drop_client_mods { drop_client_mods(&dir, &mut contents)? } else { Vec::new() };
     Site::room(root, contents.bytes)?;
     let report = apply::replace(&dir, before, &mut contents, &pack.id)?;
+    installer::forget(&dir)?;
     let site = Site { dir: &dir };
     site.clear(Path::new(CACHE)).map_err(|error| super::browse::explain(CACHE, error))?;
     Ok((report, dropped))

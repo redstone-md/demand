@@ -24,7 +24,7 @@ use crate::auth::application::AccountService;
 use crate::auth::domain::SettingRepository;
 use crate::clouds::application::Sealer;
 use crate::launcher::domain::{Content, LauncherServer, LauncherServerRepository, PlayerRepository, TextureRepository};
-use crate::launcher::infrastructure::{Ftb, Records, Store, Web};
+use crate::launcher::infrastructure::{Records, Store, Web};
 
 pub use accounts::NewInvite;
 pub use build::{BuildPhase, BuildState};
@@ -71,7 +71,6 @@ pub struct LauncherService {
     news_lock: tokio::sync::Mutex<()>,
     store: Arc<Store>,
     web: Web,
-    ftb: Ftb,
     /// The panel's address, which is also the launcher's and the login server's.
     address: String,
     app: OnceLock<AppHandle>,
@@ -104,7 +103,6 @@ impl LauncherService {
             news_lock: tokio::sync::Mutex::default(),
             store: Arc::new(store),
             web: Web::new(),
-            ftb: Ftb::new(),
             address,
             app: OnceLock::new(),
             joins: Joins::default(),

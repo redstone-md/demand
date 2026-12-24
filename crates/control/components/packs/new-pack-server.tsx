@@ -39,6 +39,8 @@ export function NewPackServer({ page }: { page: NewPackServerPage }) {
   const { pending, formAction, field, status } = useActionForm(createPackServer, FIELDS);
   const title = details.value?.card.title;
   const suggested = plan.value ? Math.min(page.memory.max, Math.max(page.memory.min, plan.value.memoryMb)) : page.memory.default;
+  const mods = plan.value?.mods;
+  const hint = plan.value && (mods == null ? t("new.memoryGuess", { memory: formatMemory(suggested) }) : t("new.memoryHint", { memory: formatMemory(suggested), mods }));
   const machines = [
     { value: "auto", label: servers("form.auto"), hint: servers("form.autoHint") },
     ...page.machines.map((machine) => ({ value: machine.id, label: machine.online ? machine.name : servers("form.offline", { name: machine.name }) })),
@@ -82,7 +84,7 @@ export function NewPackServer({ page }: { page: NewPackServerPage }) {
                 type: "memory",
                 min: page.memory.min,
                 max: page.memory.max,
-                hint: plan.value && t("new.memoryHint", { memory: formatMemory(suggested), mods: plan.value.mods }),
+                hint,
                 defaultValue: String(suggested),
               })}
             </div>

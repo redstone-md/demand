@@ -217,9 +217,14 @@ impl Supervisor {
             self.report(&spec.id, ServerPhase::Installing, "");
             anyhow::bail!(packs::UNRESOLVED);
         }
-        if let Some(installer) = spec.installer.as_ref().filter(|_| needs.loader || !marker.exists()) {
+        let brought = spec.pack.as_ref().filter(|pack| pack.from_installer);
+        // Such a pack is all the installer brings; data that has it needs no other run on a new machine.
+        let install = if brought.is_some() { needs.files } else { needs.loader || !marker.exists() };
+        if let Some(installer) = spec.installer.as_ref().filter(|_| install) {
             self.report(&spec.id, ServerPhase::Installing, "");
-            if needs.loader {
+            if let Some(pack) = brought {
+                self.make_way(&spec.id, &data, pack).await?;
+            } else if needs.loader {
                 packs::note_loader(&data, "").await?;
             }
             let script = self.inner.root.join(format!("{}.install.sh", spec.id));
@@ -230,10 +235,14 @@ impl Supervisor {
             if exit.code != 0 {
                 return Err(InstallFailed::new(exit, &output).into());
             }
+            if let Some(pack) = brought {
+                packs::adopt(&data, pack).await?;
+            }
         }
         tokio::fs::write(&marker, b"").await?;
         if let Some(pack) = &spec.pack
             && needs.loader
+            && !pack.from_installer
             && spec.installer.is_some()
         {
             packs::note_loader(&data, &pack.loader).await?;
@@ -243,6 +252,7 @@ impl Supervisor {
         }
         if let Some(pack) = spec.pack.clone()
             && needs.files
+            && !pack.from_installer
         {
             self.report(&spec.id, ServerPhase::Installing, "");
             let installed = self.install_pack(&spec.id, &data, pack).await?;

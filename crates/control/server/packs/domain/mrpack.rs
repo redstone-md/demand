@@ -137,7 +137,7 @@ pub fn read_index(json: &str, archive: RemoteFile, entries: &[String], side: Sid
     let packed = overrides.iter().map(|folder| super::manifest::mods_in(entries, folder)).sum::<usize>();
     let mods = files.iter().filter(|file| file.path.starts_with("mods/")).count() + packed;
     let archive = (!overrides.is_empty()).then_some(archive);
-    Ok(Plan { runtime, archive, overrides, files, mods, left_out, server_pack: false, blocked: Vec::new() })
+    Ok(Plan { archive, overrides, files, mods, left_out, ..Plan::of(runtime) })
 }
 
 fn runtime(dependencies: &HashMap<String, String>) -> Result<Runtime, String> {

@@ -12,6 +12,8 @@ whose settings lacked what counting players needs:
 - `palworld.json` has the variables `REST_API_ENABLED` and `REST_API_PORT`, which its config parser already reads;
 - `satisfactory.json` has the variable `SERVER_API_TOKEN`, which only Demand reads.
 
+`minecraft-technic.json` is Demand's own: it installs the server files of any pack of the Technic platform.
+
 Both repositories' eggs are MIT-licensed; the licence and copyright notices below apply to the files listed under them.
 An admin changes a built-in egg by duplicating it in the console.
 

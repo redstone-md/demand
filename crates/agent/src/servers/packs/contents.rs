@@ -38,6 +38,7 @@ pub struct Item {
 
 pub type Archive = ZipArchive<BufReader<std::fs::File>>;
 
+#[derive(Default)]
 pub struct Contents {
     pub items: BTreeMap<String, Item>,
     pub archive: Option<Archive>,
@@ -100,7 +101,7 @@ impl Contents {
 }
 
 /// Whether a path belongs to the agent, the installer or Demand rather than to a pack.
-fn reserved(path: &Path) -> bool {
+pub fn reserved(path: &Path) -> bool {
     let mut parts = path.components();
     let Some(Component::Normal(first)) = parts.next() else { return true };
     let first = first.to_string_lossy().to_lowercase();

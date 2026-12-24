@@ -106,6 +106,10 @@ message Pack {
   repeated string left_out = 8;
   // The list of files could not be loaded: only an agent that has this pack installed can start.
   bool unresolved = 9;
+  // The egg's installer brings the files and names each it wrote, one path a line, in
+  // `.demand/installer.files`; `files` and `archive` are empty. What the previous pack left is removed before
+  // the installer runs, which it does for every other `id`. Needs FEATURE_PACK_SOURCES.
+  bool from_installer = 10;
 }
 
 message PackFile {

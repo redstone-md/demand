@@ -20,5 +20,11 @@ export const packErrorsEn = {
   packNoArchive: "The file is not a readable archive.",
   packBadIndex: "The pack's index cannot be read.",
   packNoGame: "The pack does not name its Minecraft version.",
+  packFtbOld: "This version is for a Minecraft older than 1.7.10, whose Forge Demand does not install.",
+  packFtbClient: "This version has files only for the player's game.",
+  packTechnicDown: "Technic cannot be reached right now; try again in a minute.",
+  packTechnicNone: "The pack's author offers no server files Demand can download.",
+  packTechnicOld: "Technic only hands out the newest version of a pack. Reload the page to see it.",
+  packTechnicLauncher: "Technic hands its packs out only to its own launcher. Players install this pack there.",
   packBrokenOff: "The upload was interrupted; start it again.",
 };

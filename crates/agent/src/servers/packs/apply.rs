@@ -144,7 +144,13 @@ pub fn replace(dir: &Dir, before: Installed, contents: &mut Contents, id: &str) 
     let files = contents.files();
     let mut pending = before.pending.clone();
     pending.extend(files.clone());
-    let started = Installed { id: String::new(), loader: before.loader.clone(), files: before.files.clone(), pending };
+    let started = Installed {
+        id: String::new(),
+        loader: before.loader.clone(),
+        files: before.files.clone(),
+        pending,
+        brought: before.brought.clone(),
+    };
     started.write(dir)?;
     let report = Change { site: Site { dir }, before: &before, first }.apply(contents)?;
     Installed { id: id.to_owned(), loader: before.loader, files, ..Installed::default() }.write(dir)?;

@@ -7,7 +7,7 @@ use zip::write::SimpleFileOptions;
 
 use super::download::cached;
 use super::marker::Installed;
-use super::{download, needs, put_in_place};
+use super::{adopt, download, installer, needs, put_in_place};
 
 struct Server(PathBuf);
 
@@ -129,6 +129,35 @@ async fn an_install_cut_short_knows_its_files_the_next_time() {
     put_in_place(&server.0, &other).unwrap();
     assert!(server.read("config/c").is_none() && server.read("mods/a.jar").is_none());
     assert_eq!(server.read("config/d").unwrap(), "2");
+}
+
+#[tokio::test]
+async fn files_the_installer_brought_go_with_the_next_pack() {
+    let server = Server::new("installer");
+    put_in_place(&server.0, &server.pack("1", &[("mods/old.jar", "old")], &[("overrides/c", "c")])).unwrap();
+    installer::prepare(&server.0).unwrap();
+    assert!(server.read("mods/old.jar").is_none());
+
+    server.write("mods/new.jar", "new");
+    server.write("config/kept", "pack");
+    server.write("libraries/forge.jar", "forge");
+    server.write(".demand/installer.files", "./mods/new.jar\nconfig/kept\nlibraries/forge.jar\ngone\n");
+    let brought =
+        Pack { id: "technic:t:1".into(), loader: "technic 1".into(), from_installer: true, ..Pack::default() };
+    adopt(&server.0, &brought).await.unwrap();
+    assert!(!needs(&server.0, &brought).await.unwrap().files);
+
+    // Another installer finds none of the loader's files, and one that is cut short leaves a list behind.
+    server.write("config/kept", "mine");
+    installer::prepare(&server.0).unwrap();
+    assert!(server.read("mods/new.jar").is_none() && server.read("libraries/forge.jar").is_none());
+    server.write("mods/new.jar", "new");
+    server.write("libraries/forge.jar", "forge");
+    server.write(".demand/installer.files", "mods/new.jar\nlibraries/forge.jar\n");
+    put_in_place(&server.0, &server.pack("2", &[], &[("overrides/config/d", "2")])).unwrap();
+    assert!(server.read("mods/new.jar").is_none());
+    assert_eq!(server.read("config/kept").unwrap(), "mine");
+    assert_eq!(server.read("libraries/forge.jar").unwrap(), "forge");
 }
 
 #[test]

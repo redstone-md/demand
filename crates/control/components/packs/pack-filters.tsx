@@ -20,10 +20,11 @@ interface PackFiltersBarProps {
 export function PackFiltersBar({ page, filters, onChange }: PackFiltersBarProps) {
   const t = useTranslations("packs");
   const { source } = filters;
+  const byName = source === "technic";
   const categories = page.categories.filter((category) => !source || category.sources.includes(source));
   const pickSource = (next: PackFilters["source"]) => {
     const kept = page.categories.find((category) => category.id === filters.category);
-    onChange({ source: next, category: kept && next && !kept.sources.includes(next) ? null : filters.category });
+    onChange({ source: next, category: kept && next && next !== "technic" && !kept.sources.includes(next) ? null : filters.category });
   };
   const chip = (id: string | null, label: string) => (
     <button
@@ -41,8 +42,8 @@ export function PackFiltersBar({ page, filters, onChange }: PackFiltersBarProps)
   );
   return (
     <div className="grid min-w-0 gap-3">
-      <div className="grid min-w-0 gap-3 @4xl:flex @4xl:items-center">
-        <div className="relative min-w-0 @4xl:flex-1">
+      <div className={cn("grid min-w-0 items-center gap-3 @4xl:grid-cols-[minmax(0,1fr)_auto]", !byName && "@7xl:grid-cols-[minmax(0,1fr)_auto_28rem]")}>
+        <div className="relative min-w-0">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             type="search"
@@ -53,7 +54,7 @@ export function PackFiltersBar({ page, filters, onChange }: PackFiltersBarProps)
             className="h-10 pl-9"
           />
         </div>
-        <div role="group" aria-label={t("sources.label")} className="grid grid-cols-3 rounded-lg bg-muted p-1 @4xl:flex">
+        <div role="group" aria-label={t("sources.label")} className="grid grid-cols-6 rounded-lg bg-muted p-1 *:col-span-2 *:nth-[n+4]:col-span-3 @xl:flex @xl:*:flex-1">
           {[null, ...SOURCES].map((name) => (
             <button
               key={name ?? "all"}
@@ -61,7 +62,7 @@ export function PackFiltersBar({ page, filters, onChange }: PackFiltersBarProps)
               aria-pressed={source === name}
               onClick={() => pickSource(name)}
               className={cn(
-                "flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                "flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                 source === name ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -70,40 +71,46 @@ export function PackFiltersBar({ page, filters, onChange }: PackFiltersBarProps)
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-2 gap-2 @lg:grid-cols-3 @4xl:flex @4xl:w-128 @4xl:shrink-0">
-          <NativeSelect value={filters.loader ?? ""} onChange={(event) => onChange({ loader: LOADERS.find((loader) => loader === event.target.value) ?? null })} aria-label={t("loaders.label")}>
-            <option value="">{t("loaders.all")}</option>
-            {LOADERS.map((loader) => (
-              <option key={loader} value={loader}>
-                {t(`loaders.${loader}`)}
-              </option>
-            ))}
-          </NativeSelect>
-          {page.gameVersions.length > 0 && (
-            <NativeSelect value={filters.gameVersion ?? ""} onChange={(event) => onChange({ gameVersion: event.target.value || null })} aria-label={t("version.label")}>
-              <option value="">{t("version.all")}</option>
-              {page.gameVersions.map((version) => (
-                <option key={version} value={version}>
-                  {version}
+        {!byName && (
+          <div className="grid grid-cols-2 gap-2 @lg:grid-cols-3 @4xl:col-span-2 @7xl:col-span-1">
+            <NativeSelect value={filters.loader ?? ""} onChange={(event) => onChange({ loader: LOADERS.find((loader) => loader === event.target.value) ?? null })} aria-label={t("loaders.label")}>
+              <option value="">{t("loaders.all")}</option>
+              {LOADERS.map((loader) => (
+                <option key={loader} value={loader}>
+                  {t(`loaders.${loader}`)}
                 </option>
               ))}
             </NativeSelect>
-          )}
-          <div className="col-span-2 @lg:col-span-1 @4xl:w-full">
-            <NativeSelect value={filters.sort} onChange={(event) => onChange({ sort: event.target.value })} aria-label={t("sorts.label")}>
-              {SORTS.map((sort) => (
-                <option key={sort} value={sort}>
-                  {t(`sorts.${sort}`)}
-                </option>
-              ))}
-            </NativeSelect>
+            {page.gameVersions.length > 0 && (
+              <NativeSelect value={filters.gameVersion ?? ""} onChange={(event) => onChange({ gameVersion: event.target.value || null })} aria-label={t("version.label")}>
+                <option value="">{t("version.all")}</option>
+                {page.gameVersions.map((version) => (
+                  <option key={version} value={version}>
+                    {version}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+            <div className="col-span-2 @lg:col-span-1">
+              <NativeSelect value={filters.sort} onChange={(event) => onChange({ sort: event.target.value })} aria-label={t("sorts.label")}>
+                {SORTS.map((sort) => (
+                  <option key={sort} value={sort}>
+                    {t(`sorts.${sort}`)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
           </div>
+        )}
+      </div>
+      {byName ? (
+        <p className="py-1 text-sm text-muted-foreground">{t("technic")}</p>
+      ) : (
+        <div role="group" aria-label={t("categories.label")} className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] @4xl:mx-0 @4xl:flex-wrap @4xl:px-0">
+          {chip(null, t("categories.all"))}
+          {categories.map(({ id }) => chip(id, t(`categories.${id}` as "categories.all")))}
         </div>
-      </div>
-      <div role="group" aria-label={t("categories.label")} className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] @4xl:mx-0 @4xl:flex-wrap @4xl:px-0">
-        {chip(null, t("categories.all"))}
-        {categories.map(({ id }) => chip(id, t(`categories.${id}` as "categories.all")))}
-      </div>
+      )}
     </div>
   );
 }

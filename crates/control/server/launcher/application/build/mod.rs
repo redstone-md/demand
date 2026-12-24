@@ -15,7 +15,7 @@ use crate::app::now;
 use crate::launcher::domain::{Content, LauncherServer};
 use crate::machines::Machines;
 use crate::packs::Packs;
-use crate::packs::domain::Loader;
+use crate::packs::domain::{Loader, PackSource};
 use crate::plugins::Plugins;
 use crate::plugins::application::configured_version;
 use crate::plugins::domain::Software;
@@ -162,7 +162,11 @@ impl LauncherService {
     /// Where the server's files come from; `None` when neither its settings nor its disk tell.
     async fn recipe(&self, server: &Server, disk: Option<&Disk>) -> Result<Option<Recipe>> {
         if let Some(pack) = self.app()?.state::<Packs>().service().of_server(&server.id).await? {
-            return Ok(Some(Recipe::Pack(Box::new(pack))));
+            let ids = (pack.project.parse(), pack.version.parse());
+            return Ok(Some(match (pack.source, ids) {
+                (PackSource::Ftb, (Ok(project), Ok(version))) => Recipe::Ftb(project, version),
+                _ => Recipe::Pack(Box::new(pack)),
+            }));
         }
         let Some(disk) = disk else { return Ok(None) };
         if let Some((pack, version)) = disk.ftb().await? {

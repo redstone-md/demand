@@ -47,7 +47,12 @@ impl PackService {
 
     /// Leaves out what Modrinth lists as client mods though the pack asks for them on a server, as many do.
     pub(super) async fn drop_client_mods(&self, plan: &mut Plan) {
-        let hashes: Vec<String> = plan.files.iter().filter_map(|file| file.file.sha1.clone()).collect();
+        let hashes: Vec<String> = plan
+            .files
+            .iter()
+            .filter(|file| file.path.starts_with("mods/"))
+            .filter_map(|file| file.file.sha1.clone())
+            .collect();
         let client = self.twins(&hashes).await.client;
         let (dropped, kept): (Vec<PlanFile>, _) = std::mem::take(&mut plan.files).into_iter().partition(|file| {
             file.path.starts_with("mods/") && file.file.sha1.as_ref().is_some_and(|sha1| client.contains(sha1))

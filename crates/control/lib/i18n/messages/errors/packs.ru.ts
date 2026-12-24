@@ -21,5 +21,11 @@ export const packErrorsRu: typeof packErrorsEn = {
   packNoArchive: "Файл не читается как архив.",
   packBadIndex: "Описание сборки внутри файла не читается.",
   packNoGame: "В сборке не указана версия Minecraft.",
+  packFtbOld: "Эта версия для Minecraft старше 1.7.10, а такой Forge Demand не ставит.",
+  packFtbClient: "В этой версии есть только файлы для игры у игрока.",
+  packTechnicDown: "Technic сейчас не отвечает, попробуйте через минуту.",
+  packTechnicNone: "Автор сборки не выложил файлы для сервера, которые Demand может скачать.",
+  packTechnicOld: "Technic отдаёт только последнюю версию сборки. Обновите страницу, чтобы её увидеть.",
+  packTechnicLauncher: "Technic отдаёт сборки только своему лаунчеру. Игроки ставят эту сборку в нём.",
   packBrokenOff: "Загрузка прервалась, начните её заново.",
 };

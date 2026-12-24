@@ -16,13 +16,13 @@ use crate::servers::trees::site::Site;
 pub const FOLDER: &str = ".demand";
 const MARKER: &str = ".demand/pack.json";
 const DRAFT: &str = ".demand/pack.json.part";
-/// A pack of ten thousand files stays far below this.
+/// The largest pack, of forty thousand files, stays below this.
 const MAX_BYTES: u64 = 32 << 20;
 
 /// SHA-1 by path.
 pub type Files = BTreeMap<String, String>;
 
-#[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Installed {
     /// Empty while no pack is fully installed.
@@ -32,6 +32,9 @@ pub struct Installed {
     pub files: Files,
     /// What an install that did not finish was writing, so the next one knows these files as its own.
     pub pending: Files,
+    /// The loader and libraries an installer brought with the pack. A pack of another kind leaves them, since its
+    /// loader may use the same; another installer's pack replaces them.
+    pub brought: Files,
 }
 
 impl Installed {

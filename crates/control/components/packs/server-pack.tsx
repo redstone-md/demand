@@ -36,7 +36,7 @@ export function ServerPack({ serverId, pack }: { serverId: string; pack: ServerP
             <span className="min-w-0 truncate" title={pack.versionName}>
               {pack.versionName}
             </span>
-            <Badge variant="secondary">{t(`loaders.${pack.loader}`)}</Badge>
+            {pack.loader && <Badge variant="secondary">{t(`loaders.${pack.loader}`)}</Badge>}
             <Badge variant="outline" className="font-mono font-normal">
               {pack.gameVersion}
             </Badge>

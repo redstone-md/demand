@@ -13,6 +13,8 @@ const IMAGE_HOSTS: &[&str] = &[
     "cdn.modrinth.com",
     "cdn-raw.modrinth.com",
     "media.forgecdn.net",
+    "cdn.feed-the-beast.com",
+    "cdn.technicpack.net",
     "wsrv.nl",
     "i.imgur.com",
     "img.shields.io",

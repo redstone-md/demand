@@ -12,6 +12,7 @@ use crate::games::Games;
 use crate::machines::Machines;
 use crate::machines::domain::{ConsoleEvent, RunPhase};
 use crate::packs::Packs;
+use crate::packs::application::Prepared;
 use crate::packs::domain::{Loader, PackSource, PackVersion, ServerPack};
 use crate::servers::Servers;
 use crate::servers::domain::Server;
@@ -45,7 +46,8 @@ pub struct ServerPackView {
     version: String,
     title: String,
     version_name: String,
-    loader: Loader,
+    /// `None` when the pack brought its own.
+    loader: Option<Loader>,
     loader_version: String,
     game_version: String,
     /// False until a start has installed this version.
@@ -78,12 +80,12 @@ impl ServerPackView {
 
     fn new(pack: ServerPack, installed: bool, can_change: bool) -> Self {
         Self {
+            loader: pack.loader(),
             source: pack.source,
             project: pack.project,
             version: pack.version,
             title: pack.title,
             version_name: pack.version_name,
-            loader: pack.runtime.loader,
             loader_version: pack.runtime.loader_version,
             game_version: pack.runtime.game_version,
             installed,
@@ -114,8 +116,8 @@ async fn update_server_pack(ctx: Ctx, input: UpdateServerPack) -> Result<Notice>
     let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     let packs = ctx.state::<Packs>().service();
     let pack = packs.of_server(&server.id).await?.ok_or_else(Error::not_found)?;
-    let next = packs.prepare(pack.source, &pack.project, &input.version).await?.pack;
-    let egg = ctx.state::<Games>().catalog.egg(next.runtime.loader.egg()).await?.ok_or_else(Error::not_found)?;
+    let next = packs.prepare(pack.source, &pack.project, &input.version).await?;
+    let egg = ctx.state::<Games>().catalog.egg(next.egg).await?.ok_or_else(Error::not_found)?;
     let change = change(ctx.clone(), server.clone(), egg, next);
     if !input.snapshot.is_some_and(|value| value == "on" || value == "true") {
         change.await?;
@@ -134,13 +136,13 @@ async fn update_server_pack(ctx: Ctx, input: UpdateServerPack) -> Result<Notice>
     Ok(Notice { message: SAVED.into() })
 }
 
-async fn change(ctx: Ctx, server: Server, egg: Egg, next: ServerPack) -> Result<()> {
-    let runtime = next.runtime.clone();
+async fn change(ctx: Ctx, server: Server, egg: Egg, prepared: Prepared) -> Result<()> {
+    let next = prepared.pack;
     let detail = format!("{} {}", next.title, next.version_name);
-    let image = runtime.image(&egg).unwrap_or_else(|| server.image.clone());
+    let image = next.runtime.image(&egg).unwrap_or_else(|| server.image.clone());
     let id = server.id.clone();
     let service = &ctx.state::<Servers>().service;
-    let changed = service.change_software(server, &egg, image, &runtime.variables()).await?;
+    let changed = service.change_software(server, &egg, image, &prepared.variables).await?;
     ctx.state::<Packs>().service().assign(next, &id).await?;
     audit(&ctx, &changed, ConsoleEvent::Settings, &detail);
     ctx.revalidate_prefix(&format!("/servers/{id}"));

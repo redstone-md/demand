@@ -36,14 +36,10 @@ impl PackService {
         let folder = manifest.folder();
         let packed = holds(&entries, &folder);
         let mut plan = Plan {
-            runtime,
             archive: packed.then_some(archive),
             overrides: if packed { vec![folder.clone()] } else { Vec::new() },
-            files: Vec::new(),
             mods: mods_in(&entries, &folder),
-            left_out: Vec::new(),
-            server_pack: false,
-            blocked: Vec::new(),
+            ..Plan::of(runtime)
         };
         self.add_mods(&manifest, &mut plan).await?;
         Ok(plan)
@@ -75,14 +71,11 @@ impl PackService {
         let Some(archive) = remote(&server) else { return Ok(None) };
         let entries = self.list(&archive.url).await?.entries;
         Ok(server_root(&entries).map(|root| Plan {
-            runtime: runtime.clone(),
             mods: mods_in(&entries, &root),
             archive: Some(archive),
             overrides: vec![root],
-            files: Vec::new(),
-            left_out: Vec::new(),
             server_pack: true,
-            blocked: Vec::new(),
+            ..Plan::of(runtime.clone())
         }))
     }
 

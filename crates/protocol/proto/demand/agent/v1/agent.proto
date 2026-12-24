@@ -96,6 +96,8 @@ enum Feature {
   FEATURE_JAVA_AGENT = 14;
   // Downloads files whose url is `demand:<sha512>` with Fetch.
   FEATURE_GATEWAY_FILES = 15;
+  // Downloads from Feed The Beast's file servers and honours Pack.from_installer.
+  FEATURE_PACK_SOURCES = 16;
 }
 
 // What does not change while the agent runs.

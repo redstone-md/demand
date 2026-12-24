@@ -43,6 +43,10 @@ impl ServerService {
         if spec.pack.as_ref().is_some_and(uploaded) && machines.lacks(machine_id, Feature::GatewayFiles) {
             return Err(Error::bad_request(NO_PACKS));
         }
+        let newer = |pack: &Pack| pack.from_installer || pack.id.starts_with("ftb:") && !pack.unresolved;
+        if spec.pack.as_ref().is_some_and(newer) && machines.lacks(machine_id, Feature::PackSources) {
+            return Err(Error::bad_request(NO_PACKS));
+        }
         if let Some(launcher) = self.launcher.get() {
             let extras = launcher.extras_for(server).await?;
             if extras.java_agent.is_some() && machines.lacks(machine_id, Feature::JavaAgent) {
