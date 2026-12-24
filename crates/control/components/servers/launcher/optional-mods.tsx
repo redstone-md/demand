@@ -129,7 +129,10 @@ function Choice({ serverId, onView, onClose }: Omit<OptionalModsProps, "count"> 
             </Button>
           </div>
         ) : (
-          <div className="grid gap-3 p-3">
+          <div aria-busy="true" className="grid gap-3 p-3">
+            <span role="status" className="sr-only">
+              {t("loading")}
+            </span>
             {[0, 1, 2, 3, 4].map((row) => (
               <Skeleton key={row} className="h-12 rounded-lg" />
             ))}
@@ -142,7 +145,7 @@ function Choice({ serverId, onView, onClose }: Omit<OptionalModsProps, "count"> 
         </p>
       )}
       <DialogFooter>
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" disabled={pending} onClick={onClose}>
           {t("cancel")}
         </Button>
         <Button disabled={pending || choices.length === 0} onClick={() => void save()}>

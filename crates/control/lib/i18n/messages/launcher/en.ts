@@ -78,6 +78,7 @@ export const launcherEn = {
     nothing: "No such mods",
     empty: "This server has no mods.",
     failed: "The mods could not be loaded",
+    loading: "Loading the mods",
     retry: "Try again",
     save: "Save",
     cancel: "Cancel",

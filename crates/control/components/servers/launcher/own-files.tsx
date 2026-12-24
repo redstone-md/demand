@@ -26,7 +26,7 @@ export function OwnFiles({ view, disabled, onChange }: OwnFilesProps) {
           {t("ownHint")}
         </p>
       </div>
-      <div className="grid gap-2 @md:grid-cols-3">
+      <div className="grid gap-2 @md:grid-cols-[repeat(3,auto)]">
         {KINDS.map((kind) => (
           <label
             key={kind}

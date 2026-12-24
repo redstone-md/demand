@@ -80,6 +80,7 @@ export const launcherRu: typeof launcherEn = {
     nothing: "Таких модов нет",
     empty: "На этом сервере нет модов.",
     failed: "Не удалось загрузить моды",
+    loading: "Загружаем моды",
     retry: "Повторить",
     save: "Сохранить",
     cancel: "Отмена",

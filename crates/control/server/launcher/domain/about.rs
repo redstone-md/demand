@@ -55,10 +55,15 @@ impl About {
         let file = path.rsplit('/').next().unwrap_or(path);
         let name = file.strip_suffix(".jar").unwrap_or(file);
         let key = |stem: &str| -> String { format!("{FILE}{}", stem.to_lowercase()).chars().take(MAX_KEY).collect() };
-        let short = key(&name[..version_at(name)]);
-        let short = if short == FILE || taken.contains(&short) { key(name) } else { short };
-        taken.insert(short.clone());
-        Self { key: short, name: name.to_owned(), ..Self::default() }
+        // The number comes first so that cutting a long name cannot take it off.
+        let numbered = (2..).map(|n| key(&format!("{n}-{name}")));
+        let key = [key(&name[..version_at(name)]), key(name)]
+            .into_iter()
+            .chain(numbered)
+            .find(|key| key != FILE && !taken.contains(key))
+            .unwrap_or_default();
+        taken.insert(key.clone());
+        Self { key, name: name.to_owned(), ..Self::default() }
     }
 }
 
@@ -94,8 +99,10 @@ mod tests {
         assert_ne!(key("create-1.21.1-6.0.jar"), key("create-addition-1.21.1.jar"));
         let mut taken = HashSet::new();
         assert_eq!(key("AE2-Things-1.4.jar"), "file:ae2-things");
-        let two = ["mods/lib-1.jar", "mods/lib-2.jar"].map(|path| About::of_file(path, &mut taken).key);
-        assert_ne!(two[0], two[1]);
+        for path in ["mods/lib-1.jar", "mods/lib-2.jar", "mods/a/lib-2.jar", "mods/b/lib-2.jar"] {
+            About::of_file(path, &mut taken);
+        }
+        assert_eq!(taken.len(), 4);
         assert_ne!(key("-1.jar"), key("-2.jar"));
     }
 }
