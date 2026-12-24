@@ -6,12 +6,14 @@ pub mod domain;
 mod infrastructure;
 pub mod presentation;
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use voltrs::{App, AppHandle, log};
 
 use crate::app::{Module, Services};
+use crate::clouds::application::Sealer;
 use crate::servers::Servers;
 use application::LauncherService;
 
@@ -40,9 +42,13 @@ impl Module for LauncherModule {
 
     fn register(&self, app: App, services: &Services) -> App {
         let config = &services.config;
+        let sealer = Sealer::load(config.master_key.as_deref(), Path::new(&config.master_key_file))
+            .inspect_err(|error| log::error(&format!("players' skins cannot be signed: {}", error.message())))
+            .ok();
         let service = LauncherService::new(
             crate::auth::accounts(services),
             infrastructure::records(services),
+            sealer,
             infrastructure::Store::new(config.launcher_dir.clone().into()),
             config.app_url.clone(),
         );

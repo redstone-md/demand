@@ -123,3 +123,30 @@ pub mod digest {
 
     impl ActiveModelBehavior for ActiveModel {}
 }
+
+/// `launcher_textures`: what players wear.
+pub mod texture {
+    use sea_orm::entity::prelude::*;
+
+    #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
+    #[sea_orm(table_name = "launcher_textures")]
+    pub struct Model {
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub player_id: String,
+        /// `skin` or `cape`.
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub part: String,
+        #[sea_orm(indexed)]
+        pub sha256: String,
+        /// A skin with thin arms.
+        pub slim: bool,
+        /// 64 by 64 pixels at most, so it fits the smallest type of every database.
+        #[sea_orm(column_type = "Blob")]
+        pub png: Vec<u8>,
+    }
+
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
+}

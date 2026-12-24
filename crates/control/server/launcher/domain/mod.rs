@@ -1,11 +1,15 @@
 //! The launcher's own things: its players, their invites, and what a player's game is made of.
 
 mod content;
+mod look;
 mod player;
 mod server;
+mod skin;
 mod wire;
 
 pub use content::{Content, ContentFile, Engine, Missing, Source, accepts};
+pub use look::{LauncherLink, Look, MAX_NEWS, Palette, Post, WirePalette};
 pub use player::{Invite, Player, PlayerRepository, Token, TokenKind, new_code, profile_id, valid_name};
 pub use server::{LauncherServer, LauncherServerRepository};
+pub use skin::{SkinPart, Texture, TextureRepository};
 pub use wire::{API_VERSION, Handshake, InstanceInfo, InstanceStatus, Manifest, WireLoader};

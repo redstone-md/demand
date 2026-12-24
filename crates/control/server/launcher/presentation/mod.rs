@@ -5,4 +5,7 @@ mod api;
 mod instances;
 mod login;
 mod panel;
+mod play;
+mod skins;
+mod studio;
 mod views;

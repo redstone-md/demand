@@ -5,7 +5,10 @@ mod accounts;
 mod build;
 mod joins;
 mod launch;
+mod look;
 mod sessions;
+mod signer;
+mod skins;
 #[cfg(test)]
 mod tests;
 
@@ -18,12 +21,15 @@ use tokio::sync::{OnceCell, Semaphore};
 use voltrs::{AppHandle, Error, Result};
 
 use crate::auth::application::AccountService;
-use crate::launcher::domain::{Content, LauncherServer, LauncherServerRepository, PlayerRepository};
+use crate::auth::domain::SettingRepository;
+use crate::clouds::application::Sealer;
+use crate::launcher::domain::{Content, LauncherServer, LauncherServerRepository, PlayerRepository, TextureRepository};
 use crate::launcher::infrastructure::{Ftb, Records, Store, Web};
 
 pub use accounts::NewInvite;
 pub use build::{BuildPhase, BuildState};
 pub use joins::Joins;
+pub use signer::Signer;
 
 /// Servers whose files are gathered at once.
 const BUILDS: usize = 2;
@@ -56,6 +62,13 @@ pub struct LauncherService {
     players: Arc<dyn PlayerRepository>,
     servers: Arc<dyn LauncherServerRepository>,
     digests: Arc<dyn DigestBook>,
+    textures: Arc<dyn TextureRepository>,
+    settings: Arc<dyn SettingRepository>,
+    /// `None` when the instance has no usable master key.
+    sealer: Option<Sealer>,
+    signer: OnceCell<Arc<Signer>>,
+    /// Posts are one list: changed by one at a time.
+    news_lock: tokio::sync::Mutex<()>,
     store: Arc<Store>,
     web: Web,
     ftb: Ftb,
@@ -72,12 +85,23 @@ pub struct LauncherService {
 }
 
 impl LauncherService {
-    pub fn new(accounts: Arc<AccountService>, records: Records, store: Store, address: String) -> Arc<Self> {
+    pub fn new(
+        accounts: Arc<AccountService>,
+        records: Records,
+        sealer: Option<Sealer>,
+        store: Store,
+        address: String,
+    ) -> Arc<Self> {
         Arc::new(Self {
             accounts,
             players: records.players,
             servers: records.servers,
             digests: records.digests,
+            textures: records.textures,
+            settings: records.settings,
+            sealer,
+            signer: OnceCell::new(),
+            news_lock: tokio::sync::Mutex::default(),
             store: Arc::new(store),
             web: Web::new(),
             ftb: Ftb::new(),

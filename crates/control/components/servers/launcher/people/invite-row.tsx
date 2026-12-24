@@ -25,6 +25,7 @@ export function InviteRow({ invite, address, onChanged }: { invite: PlayerInvite
       await onChanged();
     } catch (failure) {
       notify({ title: actionMessage(failure) ?? "", variant: "destructive" });
+    } finally {
       setPending(false);
     }
   };

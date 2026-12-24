@@ -13,6 +13,11 @@ and [Semantic Versioning](https://semver.org/).
   CurseForge, FTB servers and mods you added. Players have accounts of their own, made with
   an invite code, and nobody can join under someone else's name. Turn it on per server in the
   Launcher tab. Needs agents of this version. See [launcher.md](docs/domains/launcher.md).
+- Skins and capes in the players' launcher, visible to everyone on the server. Players choose
+  the skin themselves, capes come from you.
+- The launcher's own look: title, colours, links and news, with a preview, at
+  `/servers/launcher`.
+- An invite to the launcher is one link: its page has the download, the address and the code.
 
 ## [0.1.0-rc.6] - 2026-12-24
 

@@ -54,13 +54,14 @@ fn brief(player: &Player) -> Value {
     json!({ "id": player.profile_id, "name": player.name })
 }
 
-fn profile(player: &Player) -> Value {
-    json!({ "id": player.profile_id, "name": player.name, "properties": [] })
+async fn shown(ctx: &Ctx, player: Option<Player>) -> Reply {
+    let Some(player) = player else { return Ok(empty()) };
+    Ok(Response::json(&service(ctx).profile(&player).await?))
 }
 
 #[get("/api/yggdrasil")]
 async fn meta(ctx: Ctx) -> Response {
-    Response::json(&service(&ctx).login_meta())
+    reply(service(&ctx).login_meta().await.map(|meta| Response::json(&meta)).map_err(Refusal::from))
 }
 
 #[derive(Deserialize)]
@@ -201,7 +202,7 @@ async fn has_joined(ctx: Ctx) -> Response {
         let (name, secret) = (ctx.query_param("username"), ctx.query_param("serverId"));
         let (Some(name), Some(secret)) = (name, secret) else { return Ok(empty()) };
         let player = service(&ctx).joined(&secret, &name).await?;
-        Ok(player.map_or_else(empty, |player| Response::json(&profile(&player))))
+        shown(&ctx, player).await
     };
     reply(asked.await)
 }
@@ -212,7 +213,7 @@ async fn by_id(ctx: Ctx) -> Response {
         ASK.check(&ctx).await?;
         let id = ctx.param("id").unwrap_or_default().replace('-', "").to_ascii_lowercase();
         let player = service(&ctx).by_profile(&id).await?;
-        Ok(player.map_or_else(empty, |player| Response::json(&profile(&player))))
+        shown(&ctx, player).await
     };
     reply(asked.await)
 }

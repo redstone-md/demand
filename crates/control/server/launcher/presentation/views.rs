@@ -6,7 +6,7 @@ use url::{Host, Url};
 use voltrs::prelude::*;
 
 use crate::launcher::application::{BuildPhase, BuildState};
-use crate::launcher::domain::{Content, Invite, LauncherServer, Player};
+use crate::launcher::domain::{Content, Invite, LauncherServer, Player, SkinPart, Texture};
 
 /// Why players cannot use the panel's address in the launcher.
 #[model]
@@ -65,6 +65,10 @@ pub struct LauncherPlayerView {
     /// Unix seconds.
     pub created_at: i64,
     pub seen_at: Option<i64>,
+    pub skin_url: Option<String>,
+    /// The skin has thin arms.
+    pub slim: bool,
+    pub cape_url: Option<String>,
 }
 
 #[model]
@@ -107,10 +111,11 @@ pub struct LauncherView {
 impl LauncherView {
     pub fn new(address: &str, stored: Option<LauncherServer>) -> Self {
         let stored = stored.as_ref();
+        let (address, problem) = self::address(address);
         Self {
             available: true,
-            address: address.strip_prefix("https://").unwrap_or(address).to_owned(),
-            problem: problem(address),
+            address,
+            problem,
             enabled: stored.is_some_and(|server| server.enabled),
             description: stored.map(|server| server.description.clone()).unwrap_or_default(),
             own_mods: stored.is_some_and(|server| server.own_mods),
@@ -159,10 +164,14 @@ impl FilesView {
     }
 }
 
-impl From<Player> for LauncherPlayerView {
-    fn from(player: Player) -> Self {
+impl LauncherPlayerView {
+    pub fn new(player: Player, worn: &[Texture]) -> Self {
+        let on = |part: SkinPart| worn.iter().find(|worn| worn.player_id == player.id && worn.part == part);
+        let (skin, cape) = (on(SkinPart::Skin), on(SkinPart::Cape));
+        let picture = |texture: &Texture| format!("/api/yggdrasil/textures/{}", texture.sha256);
+        let (skin_url, slim, cape_url) = (skin.map(picture), skin.is_some_and(|skin| skin.slim), cape.map(picture));
         let Player { id, name, blocked, created_at, seen_at, .. } = player;
-        Self { id, name, blocked, created_at, seen_at }
+        Self { id, name, blocked, created_at, seen_at, skin_url, slim, cape_url }
     }
 }
 
@@ -171,6 +180,11 @@ impl From<Invite> for PlayerInviteView {
         let Invite { id, code, name, uses_left, expires_at, .. } = invite;
         Self { id, code, name, uses_left, expires_at }
     }
+}
+
+/// The panel's address as players enter it, and what is wrong with it.
+pub fn address(address: &str) -> (String, Option<AddressProblem>) {
+    (address.strip_prefix("https://").unwrap_or(address).to_owned(), problem(address))
 }
 
 fn problem(address: &str) -> Option<AddressProblem> {

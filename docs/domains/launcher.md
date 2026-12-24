@@ -50,6 +50,30 @@ Players and invites need the `members.manage` capability, the rest of the tab
 `server.settings`. The launcher at one address lists the servers of the account
 that set the panel up, not those of other accounts on the instance.
 
+## Skins and capes
+
+Players choose a skin in the launcher. The owner gives capes, and can change a skin
+too, under "Skin and cape" in a player's menu. A skin is a PNG of 64 by 64 or 64 by 32
+pixels, a cape of 64 by 32 or 22 by 17. Files are drawn anew before they are stored, so
+nothing but pixels reaches the games. Heads in the panel come from the same skin.
+
+Games show only textures signed by their login server. Demand signs with an RSA key of
+its own, made at the first use and kept in the settings, sealed with the master key.
+With another master key players join without skins, and the panel's log says so, until
+the old one is put back.
+
+## Look and news
+
+`/servers/launcher` ("Look and news" on the tab) holds what all servers in the launcher
+share: its title and colours, up to 8 links, 30 posts, players and invites. It needs
+`members.manage`. Posts are Markdown.
+
+## Invite link
+
+An invite is one link, `/play/<code>`: the launcher's download, the address and the
+code, in the order they are needed. The page is open to anyone who has the code and
+names the servers; with a wrong or used up code it says nothing about the instance.
+
 ## Files for players
 
 | The server runs | The list comes from |
@@ -72,6 +96,9 @@ redirect. It serves only the files no site has: a pack's configuration and mods 
 owner uploaded. They lie in `LAUNCHER_DIR`. Mods whose authors allow downloads only
 from CurseForge itself are listed on the tab. Uploading the same file to the server's
 mods fills the gap.
+
+Files with the same contents stand far apart in the list. Relic loads them in order, some at
+once, and stops when two equal ones overlap.
 
 Demand looks for changes every two minutes and after a failure again in 15 minutes.
 "Gather again" does it now.
@@ -100,6 +127,8 @@ servers, not their addresses.
 | Path | For |
 |---|---|
 | `/api/v1/…` | the launcher: accounts, servers, files |
+| `/play/<code>` | invited players |
+| `/api/yggdrasil/textures/<sha256>` | games: skins and capes |
 | `/api/yggdrasil/…` | games and servers: who joins. Mojang's interface in the form authlib-injector defines |
 
 Sign-in and registration are limited per address and per name.
@@ -113,3 +142,6 @@ Sign-in and registration are limited per address and per name.
 | `launcher_tokens` | hashes of the tokens of launchers (180 days) and games (7 days) |
 | `launcher_servers` | per server: on or off, description, choices, the `online-mode` to put back |
 | `launcher_digests` | SHA-256 of files by the digest their publisher gives |
+| `launcher_textures` | skins and capes |
+
+The look, the posts and the sealed signing key are in the instance's settings.

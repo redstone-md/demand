@@ -27,7 +27,13 @@ pub fn answered(result: Result<Response>) -> Response {
         if error.status().is_server_error() {
             voltrs::log::error(&format!("the launcher's request failed: {error}"));
         }
-        let message = if code == "internal" { "Something went wrong." } else { error.message() };
+        // The launcher shows one line, so it gets what is wrong with the first field.
+        let field = error.field_errors().and_then(|fields| fields.values().flatten().next());
+        let message = match field {
+            Some(field) => field.as_str(),
+            None if code == "internal" => "Something went wrong.",
+            None => error.message(),
+        };
         Response::json(&json!({ "code": code, "message": message })).status(error.status())
     })
 }

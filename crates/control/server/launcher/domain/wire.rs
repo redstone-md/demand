@@ -1,5 +1,7 @@
 //! What the launcher reads: version 1 of the API of Relic hosts. Names and shapes are the launcher's.
 
+use std::collections::HashMap;
+
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -121,6 +123,30 @@ impl From<ContentFile> for ManifestFile {
     }
 }
 
+/// Puts files of the same contents as far from each other as the list allows. Relic loads the list in order, a few
+/// files at a time, each into a part named after its digest: two equal ones at once break each other, and the
+/// whole installation with them. Packs have hundreds of such files, mostly configuration.
+fn apart(files: Vec<ContentFile>) -> Vec<ContentFile> {
+    let mut copies = HashMap::<String, usize>::new();
+    for file in &files {
+        *copies.entry(file.sha256.clone()).or_default() += 1;
+    }
+    let single = copies.values().filter(|count| **count == 1).count();
+    let mut singles = 0;
+    let mut seen = HashMap::<String, usize>::new();
+    let mut placed: Vec<(f64, ContentFile)> = Vec::with_capacity(files.len());
+    for file in files {
+        let of = copies[&file.sha256];
+        let (before, of) =
+            if of == 1 { (&mut singles, single) } else { (seen.entry(file.sha256.clone()).or_default(), of) };
+        let place = (*before as f64 + 0.5) / of as f64;
+        *before += 1;
+        placed.push((place, file));
+    }
+    placed.sort_by(|one, other| one.0.total_cmp(&other.0));
+    placed.into_iter().map(|(_, file)| file).collect()
+}
+
 impl Manifest {
     pub fn new(instance_id: String, content: Content, own_mods: bool) -> Self {
         Self {
@@ -130,8 +156,38 @@ impl Manifest {
             loader: WireLoader::from(&content.engine),
             java_runtime: JavaRuntime { major_version: content.engine.java(), vendor: "temurin" },
             policy: if own_mods { "permissive" } else { "optional" },
-            files: content.files.into_iter().map(ManifestFile::from).collect(),
+            files: apart(content.files).into_iter().map(ManifestFile::from).collect(),
             protected_paths: PROTECTED,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::launcher::domain::Source;
+
+    #[test]
+    fn equal_files_are_never_loaded_at_once() {
+        let file = |at: usize| ContentFile {
+            path: format!("config/{at}.toml"),
+            // A folder of fifty equal files, two pairs, and others.
+            sha256: if at < 50 {
+                "same".into()
+            } else if at < 54 {
+                format!("pair{}", at / 2)
+            } else {
+                at.to_string()
+            },
+            size: 1,
+            optional: false,
+            extra: false,
+            source: Source::Kept,
+        };
+        let order = apart((0..1000).map(file).collect());
+        assert_eq!(order.len(), 1000);
+        for (at, file) in order.iter().enumerate() {
+            assert!(order[at + 1..].iter().take(12).all(|next| next.sha256 != file.sha256), "{}", file.path);
         }
     }
 }

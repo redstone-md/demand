@@ -1,14 +1,14 @@
 //! Players, their invites and their sessions.
 
 use async_trait::async_trait;
+use sea_orm::TransactionTrait;
 use sea_orm::sea_query::{Expr, ExprTrait};
 use sea_orm::{
     ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, SqlErr,
-    TransactionTrait,
 };
 use voltrs::Result;
 
-use super::entity::{invite, player, token};
+use super::entity::{invite, player, texture, token};
 use crate::app::ResultExt;
 use crate::launcher::domain::{Invite, Player, PlayerRepository, Token, TokenKind};
 
@@ -143,8 +143,13 @@ impl PlayerRepository for SqlPlayers {
     }
 
     async fn delete(&self, id: &str) -> Result<()> {
-        self.drop_tokens(id, None).await?;
-        player::Entity::delete_by_id(id).exec(&self.db).await.or_internal(SAVE).map(drop)
+        let all = self.db.begin().await.or_internal(SAVE)?;
+        let tokens = token::Entity::delete_many().filter(token::Column::PlayerId.eq(id));
+        tokens.exec(&all).await.or_internal(SAVE)?;
+        let textures = texture::Entity::delete_many().filter(texture::Column::PlayerId.eq(id));
+        textures.exec(&all).await.or_internal(SAVE)?;
+        player::Entity::delete_by_id(id).exec(&all).await.or_internal(SAVE)?;
+        all.commit().await.or_internal(SAVE)
     }
 
     async fn invite_by_code(&self, owner_id: &str, code: &str) -> Result<Option<Invite>> {
