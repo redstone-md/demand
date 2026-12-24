@@ -98,6 +98,8 @@ enum Feature {
   FEATURE_GATEWAY_FILES = 15;
   // Downloads from Feed The Beast's file servers and honours Pack.from_installer.
   FEATURE_PACK_SOURCES = 16;
+  // Answers ArchivePaths.
+  FEATURE_ARCHIVES = 17;
 }
 
 // What does not change while the agent runs.
@@ -380,6 +382,7 @@ message FileRequest {
     UnpackArchive unpack = 13;
     MeasurePaths measure = 14;
     AppendFile append = 15;
+    ArchivePaths archive = 16;
   }
 }
 

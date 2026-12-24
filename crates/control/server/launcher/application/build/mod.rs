@@ -3,7 +3,6 @@
 
 mod base;
 mod digests;
-mod disk;
 mod extras;
 
 use std::sync::Arc;
@@ -15,6 +14,7 @@ use crate::app::now;
 use crate::launcher::domain::{Content, LauncherServer};
 use crate::machines::Machines;
 use crate::packs::Packs;
+use crate::packs::application::Disk;
 use crate::packs::domain::{Loader, PackSource};
 use crate::plugins::Plugins;
 use crate::plugins::application::configured_version;
@@ -22,7 +22,6 @@ use crate::plugins::domain::Software;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
 use base::{Recipe, no_engine};
-use disk::Disk;
 use extras::{Mods, target};
 
 /// How long a build that failed waits before it is tried again by itself, in seconds.

@@ -20,11 +20,11 @@ interface PackFiltersBarProps {
 export function PackFiltersBar({ shelf, filters, onChange }: PackFiltersBarProps) {
   const t = useTranslations("packs");
   const { source } = filters;
-  const byName = source === "technic";
+  const byName = source === "technic" || source === "file";
   const categories = shelf.categories.filter((category) => !source || category.sources.includes(source));
   const pickSource = (next: PackFilters["source"]) => {
     const kept = shelf.categories.find((category) => category.id === filters.category);
-    onChange({ source: next, category: kept && next && next !== "technic" && !kept.sources.includes(next) ? null : filters.category });
+    onChange({ source: next, category: kept && next && next !== "technic" && next !== "file" && !kept.sources.includes(next) ? null : filters.category });
   };
   const chip = (id: string | null, label: string) => (
     <button
@@ -54,8 +54,8 @@ export function PackFiltersBar({ shelf, filters, onChange }: PackFiltersBarProps
             className="h-10 pl-9"
           />
         </div>
-        <div role="group" aria-label={t("sources.label")} className="grid grid-cols-6 rounded-lg bg-muted p-1 *:col-span-2 *:nth-[n+4]:col-span-3 @xl:flex @xl:*:flex-auto">
-          {[null, ...SOURCES].map((name) => (
+        <div role="group" aria-label={t("sources.label")} className="grid grid-cols-3 rounded-lg bg-muted p-1 @xl:flex @xl:*:flex-auto">
+          {([null, ...SOURCES, "file"] as const).map((name) => (
             <button
               key={name ?? "all"}
               type="button"
@@ -67,7 +67,7 @@ export function PackFiltersBar({ shelf, filters, onChange }: PackFiltersBarProps
               )}
             >
               {name && <SourceIcon source={name} className="size-3.5" />}
-              {name ? SOURCE_NAMES[name] : t("sources.all")}
+              {name === "file" ? t("sources.own") : name ? SOURCE_NAMES[name] : t("sources.all")}
             </button>
           ))}
         </div>
@@ -104,7 +104,7 @@ export function PackFiltersBar({ shelf, filters, onChange }: PackFiltersBarProps
         )}
       </div>
       {byName ? (
-        <p className="py-1 text-sm text-muted-foreground">{t("technic")}</p>
+        <p className="py-1 text-sm text-muted-foreground">{source === "file" ? t("own.text") : t("technic")}</p>
       ) : (
         <div role="group" aria-label={t("categories.label")} className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] @4xl:mx-0 @4xl:flex-wrap @4xl:px-0">
           {chip(null, t("categories.all"))}

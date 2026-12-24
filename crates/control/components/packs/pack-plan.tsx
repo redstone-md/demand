@@ -1,12 +1,11 @@
 import type { PackCard, PackPreview } from "@volt/api";
-import { Boxes, Coffee, Download, ExternalLink, Gamepad2, Hammer, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ExternalLink, TriangleAlert } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { formatBytes } from "@/components/machines/format";
 import { PackArt } from "@/components/packs/pack-card";
+import { PackFacts } from "@/components/packs/pack-facts";
 import { ProjectIcon } from "@/components/servers/plugins/project-icon";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 
 /** Blocked mods listed by name. */
 const NAMED = 8;
@@ -21,15 +20,6 @@ interface PackPlanProps {
 /** What a server of a pack gets: its picture, then loader, game, Java and mods, or why it cannot be installed. */
 export function PackPlan({ card, version, plan, error }: PackPlanProps) {
   const t = useTranslations("packs");
-  const facts: { icon: LucideIcon; label: string; value?: string | null }[] = [
-    { icon: Gamepad2, label: t("new.game"), value: plan?.gameVersion },
-    { icon: Hammer, label: t("new.loader"), value: plan && (plan.loader ? `${t(`loaders.${plan.loader}`)} ${plan.loaderVersion}` : t("new.ownLoader")) },
-    { icon: Coffee, label: t("new.java"), value: plan && String(plan.java) },
-    { icon: Boxes, label: t("new.mods"), value: plan && (plan.mods == null ? null : String(plan.mods)) },
-    { icon: Download, label: t("new.size"), value: plan && (plan.size == null ? null : formatBytes(plan.size)) },
-  ];
-  // What only the installed pack tells has no line.
-  const known = facts.filter((fact) => fact.value !== null);
   return (
     <aside data-reveal className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card @max-5xl:order-first">
       <div className="relative isolate flex min-h-32 flex-1 flex-col justify-end p-5 @5xl:min-h-56">
@@ -50,20 +40,7 @@ export function PackPlan({ card, version, plan, error }: PackPlanProps) {
           {error}
         </p>
       ) : (
-        <dl className="grid shrink-0 gap-3 border-t @max-5xl:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] px-5 py-4 text-sm" aria-busy={!plan}>
-          {!plan && (
-            <span role="status" className="sr-only">
-              {t("new.checking")}
-            </span>
-          )}
-          {known.map(({ icon, icon: Icon, label, value }) => (
-            <div key={label} className="flex h-5 items-center gap-2.5">
-              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <dt className={cn("text-muted-foreground", (icon === Hammer || icon === Download) && "@max-5xl:sr-only")}>{label}</dt>
-              <dd className="min-w-0 @5xl:ml-auto truncate font-medium tabular-nums">{value ?? <Skeleton className="h-4 w-20" />}</dd>
-            </div>
-          ))}
-        </dl>
+        <PackFacts plan={plan} className="shrink-0 border-t px-5 py-4" />
       )}
       {plan && plan.blocked.length > 0 && <Blocked plan={plan} />}
       {plan && plan.blocked.length === 0 && (plan.serverPack || plan.leftOut.length > 0) && (

@@ -51,16 +51,17 @@ export function PackBadges({ pack }: { pack: Pick<PackCard, "loaders" | "gameVer
 /** A pack in the catalogue; the whole card opens its details. */
 export function PackTile({ pack, onOpen }: { pack: PackCard; onOpen: (pack: PackCard) => void }) {
   const t = useTranslations("packs");
+  const own = pack.source === "file";
   const locale = useLocale();
   return (
     <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border bg-muted/20 transition-colors focus-within:ring-[3px] focus-within:ring-ring/50 hover:border-primary/60">
-      <PackArt pack={pack} className="h-28" />
+      {!own && <PackArt pack={pack} className="h-28" />}
       <span className="absolute top-2.5 right-2.5 grid size-7 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur-sm" title={SOURCE_NAMES[pack.source]}>
         <SourceIcon source={pack.source} className="size-3.5" />
         <span className="sr-only">{SOURCE_NAMES[pack.source]}</span>
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2 px-4 pb-4">
-        <ProjectIcon title={pack.title} iconUrl={pack.icon} className="relative -mt-9 size-14 rounded-xl shadow-lg" />
+      <div className={cn("flex min-w-0 flex-1 flex-col gap-2 px-4 pb-4", own && "pt-4")}>
+        <ProjectIcon title={pack.title} iconUrl={pack.icon} className={cn("relative size-14 rounded-xl shadow-lg", !own && "-mt-9")} />
         <div className="min-w-0">
           <h3 className="truncate leading-tight font-semibold">
             <button type="button" onClick={() => onOpen(pack)} className="max-w-full cursor-pointer truncate text-left outline-none after:absolute after:inset-0">
@@ -68,12 +69,18 @@ export function PackTile({ pack, onOpen }: { pack: PackCard; onOpen: (pack: Pack
             </button>
           </h3>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="truncate">{t("by", { author: pack.author })}</span>
-            <span aria-hidden="true">·</span>
-            <span className="flex shrink-0 items-center gap-1 tabular-nums" title={t("downloads", { count: compactNumber(pack.downloads, locale) })}>
-              <Download className="size-3" aria-hidden="true" />
-              {compactNumber(pack.downloads, locale)}
-            </span>
+            {own ? (
+              <span className="truncate">{pack.author ? t("own.from", { server: pack.author }) : t("own.uploaded")}</span>
+            ) : (
+              <>
+                <span className="truncate">{t("by", { author: pack.author })}</span>
+                <span aria-hidden="true">·</span>
+                <span className="flex shrink-0 items-center gap-1 tabular-nums" title={t("downloads", { count: compactNumber(pack.downloads, locale) })}>
+                  <Download className="size-3" aria-hidden="true" />
+                  {compactNumber(pack.downloads, locale)}
+                </span>
+              </>
+            )}
           </p>
         </div>
         <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">{pack.summary}</p>

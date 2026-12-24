@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 
 use demand_protocol::v1::unpack_archive::Source;
 use demand_protocol::v1::{
-    AppendFile, CopyPath, MeasurePaths, MovePaths, PathMove, UnpackArchive, file_reply, file_request,
+    AppendFile, ArchiveEntry, ArchivePaths, CopyPath, MeasurePaths, MovePaths, PathMove, UnpackArchive, file_reply,
+    file_request,
 };
 use file_request::Op;
 use zip::write::SimpleFileOptions;
@@ -163,4 +164,25 @@ fn an_upload_takes_its_parts_in_order() {
     assert_eq!(data.text(".demand/uploads/a.zip").as_deref(), Some("onetwo"));
     assert_eq!(part(0, "new"), DONE);
     assert_eq!(data.text(".demand/uploads/a.zip").as_deref(), Some("new"));
+}
+
+#[tokio::test]
+async fn an_archive_holds_the_named_files_and_no_links() {
+    let data = Data::new("pack");
+    data.put("config/a/b.toml", "b");
+    data.put("mods/x.jar", "jar");
+    data.put("secret", "s");
+    std::os::unix::fs::symlink("../secret", data.0.join("config/link")).unwrap();
+    let entries = [("config", "overrides/config"), ("mods/x.jar", "overrides/mods/x.jar"), ("kubejs", "overrides/k")];
+    let entries = entries.map(|(from, name)| ArchiveEntry { from: from.into(), name: name.into() });
+    let request = |max_bytes| ArchivePaths { to: ".demand/out.zip".into(), entries: entries.to_vec(), max_bytes };
+    assert!(matches!(run(&data.0, Op::Archive(request(3))), file_reply::Result::Error(_)));
+    assert!(!data.0.join(".demand/out.zip").exists());
+
+    assert_eq!(run(&data.0, Op::Archive(request(0))), DONE);
+    let file = std::fs::File::open(data.0.join(".demand/out.zip")).unwrap();
+    let archive = zip::ZipArchive::new(file).unwrap();
+    let mut names: Vec<String> = archive.file_names().map(|name| name.unwrap().into_owned()).collect();
+    names.sort();
+    assert_eq!(names, ["overrides/config/a/b.toml", "overrides/mods/x.jar"]);
 }

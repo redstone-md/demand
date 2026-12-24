@@ -11,9 +11,9 @@ use zip::ZipArchive;
 
 use super::super::LauncherService;
 use super::base::{Base, Wanted, kept, stored};
-use super::disk::Disk;
 use crate::launcher::domain::{ContentFile, Missing, Source};
 use crate::machines::Machines;
+use crate::packs::application::Disk;
 use crate::packs::domain::{Loader, RemoteFile};
 use crate::plugins::Plugins;
 use crate::plugins::application::{DISABLED, Installed, Target};

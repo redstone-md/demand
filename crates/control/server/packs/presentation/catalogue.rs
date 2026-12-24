@@ -2,7 +2,7 @@
 
 use voltrs::prelude::*;
 
-use crate::auth::presentation::guards::signed_in;
+use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::curseforge::CurseForge;
 use crate::packs::Packs;
 use crate::packs::domain::{
@@ -15,7 +15,8 @@ const MAX_VERSION: usize = 20;
 /// What to look for. Every field may be left out.
 #[model]
 pub struct SearchPacks {
-    /// `modrinth`, `curseforge`, `ftb` or `technic`; all when left out. Technic only finds packs by name.
+    /// `modrinth`, `curseforge`, `ftb` or `technic`; all when left out. `file` finds the viewer's own packs.
+    /// Technic only finds packs by name.
     pub source: Option<PackSource>,
     #[serde(default)]
     pub query: String,
@@ -80,7 +81,11 @@ async fn search_packs(ctx: Ctx, input: SearchPacks) -> Result<PackResults> {
         sort: input.sort.as_deref().and_then(PackSort::parse).unwrap_or_default(),
         page: input.page,
     };
-    let found = ctx.state::<Packs>().service().search(input.source, &query).await?;
+    let packs = ctx.state::<Packs>().service();
+    let found = match input.source {
+        Some(PackSource::File) => packs.search_library(&current_user(&ctx)?.id, &query).await?,
+        source => packs.search(source, &query).await?,
+    };
     let curseforge_ready = ctx.state::<CurseForge>().service.ready().await?;
     Ok(PackResults { packs: found.cards, more: found.more, problems: found.problems, curseforge_ready })
 }

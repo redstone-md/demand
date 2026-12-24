@@ -64,6 +64,8 @@ time = "0.3"
 rustls-pki-types = "1"
 ammonia = "4"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+# Hands packs of up to a gigabyte to browsers without a copy in memory.
+memmap2 = "0.9"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64"] }
 
 [dev-dependencies]

@@ -1,20 +1,24 @@
 //! A server's files on its machine, and what they say about the game it runs.
 
 use std::sync::Arc;
+use std::time::Duration;
 
-use demand_protocol::v1::{Feature, FileEntry, FileKind, ListFiles, ReadFile, file_reply, file_request};
+use demand_protocol::v1::{
+    ArchiveEntry, ArchivePaths, DeleteFile, Feature, FileEntry, FileKind, ListFiles, ReadFile, file_reply, file_request,
+};
 use voltrs::{Error, Result};
 
-use crate::launcher::domain::Engine;
 use crate::machines::application::MachineService;
-use crate::packs::domain::Loader;
+use crate::packs::domain::{Engine, Loader};
 use crate::plugins::domain::exact_game_version;
 
 /// The most an agent reads at once.
-const PART: u64 = 1 << 20;
+pub const PART: u64 = 1 << 20;
 /// The largest jar taken from a server.
 const MAX_JAR: u64 = 256 << 20;
-const OLD_AGENT: &str = "The agent on this server's machine is too old for the launcher; update it.";
+/// Packing a large folder of configs on a slow disk.
+const PACKING: Duration = Duration::from_secs(20 * 60);
+const OLD_AGENT: &str = "The agent on this server's machine is too old for this; update it.";
 
 /// Where loaders keep the version a server runs, by loader; NeoForge for 1.20.1 still had Forge's name.
 const LOADERS: [(Loader, &str); 4] = [
@@ -47,7 +51,7 @@ impl Disk {
     }
 
     /// A folder's entries, newest first; none when there is no such folder.
-    async fn list(&self, path: &str) -> Vec<FileEntry> {
+    pub async fn list(&self, path: &str) -> Vec<FileEntry> {
         match self.ask(file_request::Op::List(ListFiles { path: path.into() })).await {
             Ok(file_reply::Result::List(mut list)) => {
                 list.entries.sort_by_key(|entry| std::cmp::Reverse(entry.modified));
@@ -61,7 +65,7 @@ impl Disk {
         self.list(path).await.into_iter().filter(|entry| entry.kind() == FileKind::Folder).map(|entry| entry.name)
     }
 
-    async fn part(&self, path: &str, offset: u64) -> Result<Vec<u8>> {
+    pub async fn part(&self, path: &str, offset: u64) -> Result<Vec<u8>> {
         if self.machines.lacks(&self.machine_id, Feature::JavaAgent) {
             return Err(Error::bad_request(OLD_AGENT));
         }
@@ -82,9 +86,22 @@ impl Disk {
                 return Ok(content);
             }
             if content.len() as u64 > MAX_JAR {
-                return Err(Error::bad_request(format!("{path} is too large for the launcher.")));
+                return Err(Error::bad_request(format!("{path} is too large.")));
             }
         }
+    }
+
+    /// Packs `entries` into a ZIP in the server's own folder.
+    pub async fn pack(&self, to: &str, entries: Vec<ArchiveEntry>, max_bytes: u64) -> Result<()> {
+        if self.machines.lacks(&self.machine_id, Feature::Archives) {
+            return Err(Error::bad_request(OLD_AGENT));
+        }
+        let op = file_request::Op::Archive(ArchivePaths { to: to.into(), entries, max_bytes });
+        self.machines.file_within(&self.machine_id, &self.server_id, op, PACKING).await.map(drop)
+    }
+
+    pub async fn delete(&self, path: &str) -> Result<()> {
+        self.ask(file_request::Op::Delete(DeleteFile { path: path.into() })).await.map(drop)
     }
 
     /// The pack and version FTB's installer put here.

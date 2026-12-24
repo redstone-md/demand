@@ -10,10 +10,10 @@ use voltrs::{Error, Result};
 use super::super::{Digested, LauncherService};
 use super::{broken, failed};
 use crate::app::ResultExt;
-use crate::launcher::domain::{ContentFile, Engine, Missing, Source, accepts};
+use crate::launcher::domain::{ContentFile, Missing, Source, accepts};
 use crate::launcher::infrastructure::{Store, unpack};
 use crate::packs::Packs;
-use crate::packs::domain::{ClientPack, MissingFile, Origin, RemoteFile, ServerPack};
+use crate::packs::domain::{ClientPack, Engine, MissingFile, Origin, RemoteFile, ServerPack};
 
 /// Where a server's files come from.
 pub enum Recipe {

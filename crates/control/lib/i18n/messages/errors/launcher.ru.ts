@@ -4,7 +4,7 @@ import type { launcherErrorsEn } from "./launcher.en";
 export const launcherErrorsRu: typeof launcherErrorsEn = {
   launcherElsewhere: "В лаунчере могут быть только серверы аккаунта, который настраивал эту панель.",
   launcherNoJava: "Лаунчер работает только с серверами Minecraft Java.",
-  launcherOldAgent: "Агент на машине этого сервера слишком старый для лаунчера, обновите его.",
+  launcherOldAgent: "Агент на машине этого сервера слишком старый для этого, обновите его.",
   launcherOldAgentStart: "Агент на машине этого сервера слишком старый для лаунчера. Обновите его или выключите лаунчер.",
   launcherNoEngine: "Загрузчик и версия игры пока неизвестны. Запустите сервер один раз.",
   launcherName: "От 3 до 16 латинских букв, цифр или подчёркиваний.",
@@ -16,7 +16,7 @@ export const launcherErrorsRu: typeof launcherErrorsEn = {
   launcherFtbUnknown: "У Feed The Beast нет такой версии сборки.",
   launcherFtbFile: "Feed The Beast не отдаёт файл {file}.",
   launcherLoad: "Не удалось загрузить {file}: {why}",
-  launcherLarge: "Файл {file} слишком большой для лаунчера.",
+  launcherLarge: "Файл {file} слишком большой.",
   launcherArchive: "Архив сборки не читается.",
   launcherText: "От 1 до {max} символов.",
   launcherColors: "Цвета пишутся так: #34d47f.",

@@ -1,19 +1,23 @@
 //! Packs of servers on SQLite, PostgreSQL and MySQL.
 
 mod entity;
+mod library;
 mod migration;
+mod saved;
 
 use async_trait::async_trait;
 use sea_orm::sea_query::Expr;
 use sea_orm::{ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
 use voltrs::{Error, Result};
 
+pub use library::SqlLibrary;
+
 use crate::app::ResultExt;
 use crate::packs::domain::{Loader, PackRepository, PackSource, Runtime, ServerPack};
 
 /// The packs module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreatePacks)]
+    vec![Box::new(migration::CreatePacks), Box::new(migration::CreateLibrary)]
 }
 
 pub struct SqlPacks {

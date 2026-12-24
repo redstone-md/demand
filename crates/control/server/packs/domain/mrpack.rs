@@ -9,7 +9,7 @@ use super::{Loader, Plan, PlanFile, RemoteFile, Runtime, download_allowed};
 /// The file of the archive that lists what the pack needs.
 pub const INDEX: &str = "modrinth.index.json";
 /// Version 1 of the format, the only one so far.
-const FORMAT: u32 = 1;
+pub(super) const FORMAT: u32 = 1;
 const MAX_FILES: usize = 5000;
 
 /// Whose files are asked for.
@@ -142,16 +142,10 @@ pub fn read_index(json: &str, archive: RemoteFile, entries: &[String], side: Sid
 
 fn runtime(dependencies: &HashMap<String, String>) -> Result<Runtime, String> {
     let game_version = dependencies.get("minecraft").ok_or("The pack does not name its Minecraft version.")?.clone();
-    let names = [
-        ("neoforge", Loader::Neoforge),
-        ("forge", Loader::Forge),
-        ("fabric-loader", Loader::Fabric),
-        ("quilt-loader", Loader::Quilt),
-    ];
-    names
+    [Loader::Neoforge, Loader::Forge, Loader::Fabric, Loader::Quilt]
         .into_iter()
-        .find_map(|(name, loader)| {
-            let loader_version = dependencies.get(name)?.clone();
+        .find_map(|loader| {
+            let loader_version = dependencies.get(loader.dependency())?.clone();
             Some(Runtime { loader, loader_version, game_version: game_version.clone() })
         })
         .ok_or_else(|| "The pack has no mod loader Demand can install.".into())
