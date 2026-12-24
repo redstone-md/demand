@@ -108,8 +108,8 @@ curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/inst
 or aarch64 with systemd and Docker. It:
 
 1. checks Docker, or installs it with `--install-docker`;
-2. downloads `demand-agent-linux-<arch>` from the latest release and checks it
-   against `SHA256SUMS`;
+2. downloads `demand-agent-linux-<arch>` from the release of `--version`, or the latest, and checks
+   it against `SHA256SUMS`; the command in the panel names the panel's own release;
 3. installs it to `/usr/local/bin/demand-agent`;
 4. runs `demand-agent join`, which saves the enrolment in
    `/var/lib/demand-agent`;

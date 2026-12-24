@@ -52,6 +52,11 @@ and [Semantic Versioning](https://semver.org/).
   of the worker.
 - A backup no longer fails when only the cleanup of older snapshots does.
 
+### Fixed
+
+- The command that adds a machine installs the agent of the panel's own release. With
+  only pre-releases published it ended with a 404.
+
 ## [0.1.0-rc.6] - 2026-12-22
 
 ### Added
