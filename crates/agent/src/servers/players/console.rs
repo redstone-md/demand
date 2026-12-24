@@ -17,8 +17,9 @@ use crate::servers::{Supervisor, lock};
 
 /// How long a game may take to answer. A line that comes later counts for nothing.
 const TIMEOUT: Duration = Duration::from_secs(5);
-/// How long to listen for a second, different answer after the first.
-const SETTLE: Duration = Duration::from_secs(1);
+/// How long to listen for a second, different answer after the first: the game's own may come last, and it has as
+/// long as if it were alone.
+const SETTLE: Duration = TIMEOUT;
 
 /// A question typed into a server's console, with the answers heard so far.
 pub struct Question {
