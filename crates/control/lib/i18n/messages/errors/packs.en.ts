@@ -14,4 +14,11 @@ export const packErrorsEn = {
   packOldAgent: "The agent on this server's machine is too old to install modpacks; update it.",
   packSaved: "The next start installs the new version.",
   packSnapshot: "The snapshot is still being taken. The new version is saved once it is done.",
+  packGone: "This instance does not have the pack's file any more. Upload it again.",
+  packNoIndex: "This is not an .mrpack file: it has no modrinth.index.json.",
+  packCurse: "This is a CurseForge pack. Find it in the catalogue instead.",
+  packNoArchive: "The file is not a readable archive.",
+  packBadIndex: "The pack's index cannot be read.",
+  packNoGame: "The pack does not name its Minecraft version.",
+  packBrokenOff: "The upload was interrupted; start it again.",
 };

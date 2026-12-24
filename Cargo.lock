@@ -2057,6 +2057,7 @@ dependencies = [
  "a2s",
  "anyhow",
  "bollard",
+ "bytes",
  "cap-std",
  "clap",
  "craftping",

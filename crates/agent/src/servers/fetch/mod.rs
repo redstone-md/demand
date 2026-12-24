@@ -1,21 +1,24 @@
 //! Downloads into a server's data directory: plugins, mods, modpacks and maps.
 //!
 //! The agent runs as root and fetches what the control plane names, so it fetches only over HTTPS from the file
-//! servers of Modrinth and CurseForge, redirects included, caps the size, and accepts a file only when its
-//! digest matches.
+//! servers of Modrinth and CurseForge, redirects included, or from the gateway it is connected to, caps the size,
+//! and accepts a file only when its digest matches.
 
 mod digest;
+mod gateway;
 mod install;
 
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use bytes::Bytes;
 use demand_protocol::v1::RemoteFile;
-use futures_util::StreamExt;
+use futures_util::{Stream, StreamExt};
 use reqwest::{Client, Url, redirect};
 use tokio::io::AsyncWriteExt;
 
 use digest::Expected;
+pub use gateway::reach;
 pub use install::download;
 
 /// Hosts files may come from: Modrinth's CDN, then CurseForge's, whose first host redirects to the second.
@@ -48,7 +51,7 @@ pub fn allowed(url: &Url) -> bool {
 /// Refuses a file the agent would not fetch: from another host, or without a checksum.
 pub fn check(file: &RemoteFile) -> Result<(Url, Expected), String> {
     let url = Url::parse(&file.url).map_err(|_| "The download address is not valid.".to_owned())?;
-    if !allowed(&url) {
+    if !allowed(&url) && gateway::file(&url).is_none() {
         return Err("Downloads from this address are not allowed.".into());
     }
     Ok((url, Expected::of(file)?))
@@ -62,7 +65,11 @@ pub async fn save(file: &RemoteFile, into: std::fs::File, max_bytes: u64) -> Res
     if file.size > limit {
         return Err(TOO_LARGE.into());
     }
-    stream(url, tokio::fs::File::from_std(into), limit, expected).await
+    let into = tokio::fs::File::from_std(into);
+    match gateway::file(&url) {
+        Some(sha512) => write(gateway::stream(sha512).await?, into, limit, expected).await,
+        None => write(Box::pin(web(url, limit).await?), into, limit, expected).await,
+    }
 }
 
 fn client() -> Result<&'static Client, String> {
@@ -91,19 +98,30 @@ fn client() -> Result<&'static Client, String> {
     Ok(CLIENT.get_or_init(|| client))
 }
 
-/// Writes the response body to `file`, at most `limit` bytes, and checks its digest.
-async fn stream(url: Url, mut file: tokio::fs::File, limit: u64, expected: Expected) -> Result<(), String> {
-    let failed = |error: reqwest::Error| format!("The download failed: {error}");
+fn failed(error: impl std::fmt::Display) -> String {
+    format!("The download failed: {error}")
+}
+
+async fn web(url: Url, limit: u64) -> Result<impl Stream<Item = Result<Bytes, String>>, String> {
     let response = client()?.get(url).send().await.map_err(failed)?;
     let response = response.error_for_status().map_err(failed)?;
     if response.content_length().is_some_and(|length| length > limit) {
         return Err(TOO_LARGE.into());
     }
+    Ok(response.bytes_stream().map(|chunk| chunk.map_err(failed)))
+}
+
+/// Writes `body` to `file`, at most `limit` bytes, and checks its digest.
+async fn write(
+    mut body: impl Stream<Item = Result<Bytes, String>> + Unpin,
+    mut file: tokio::fs::File,
+    limit: u64,
+    expected: Expected,
+) -> Result<(), String> {
     let mut hasher = expected.hasher();
     let mut written = 0u64;
-    let mut body = response.bytes_stream();
     while let Some(chunk) = body.next().await {
-        let chunk = chunk.map_err(failed)?;
+        let chunk = chunk?;
         written += chunk.len() as u64;
         if written > limit {
             return Err(TOO_LARGE.into());

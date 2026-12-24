@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::io::{self, Read, Seek, SeekFrom};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -66,8 +67,14 @@ impl ArchiveReader {
     }
 }
 
-fn listing(remote: Remote, file: &str) -> zip::result::ZipResult<Listing> {
-    let mut archive = ZipArchive::new(remote)?;
+/// The names in an archive on this machine's disk and the text of `file`.
+pub async fn read_local(path: PathBuf, file: &'static str) -> Result<Listing, String> {
+    let read = tokio::task::spawn_blocking(move || listing(std::fs::File::open(path)?, file));
+    read.await.ok().and_then(Result::ok).ok_or_else(|| "The file is not a readable archive.".to_owned())
+}
+
+fn listing(source: impl Read + Seek, file: &str) -> zip::result::ZipResult<Listing> {
+    let mut archive = ZipArchive::new(source)?;
     if archive.len() > MAX_ENTRIES {
         return Err(io::Error::other("too many entries").into());
     }

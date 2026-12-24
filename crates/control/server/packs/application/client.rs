@@ -8,17 +8,18 @@ use super::curse_plan::{blocked, holds, remote};
 use super::{PackService, curse, refused};
 use crate::curseforge::domain::{Class, Mod};
 use crate::packs::domain::{
-    ClientFile, ClientPack, Manifest, MissingFile, Origin, PackSource, RemoteFile, ServerPack, Side,
+    ClientFile, ClientPack, Manifest, MissingFile, Origin, PackSource, Plan, RemoteFile, ServerPack, Side,
 };
 
 impl PackService {
     /// What a player needs to join a server that runs `pack`.
     pub async fn client_pack(&self, pack: &ServerPack) -> Result<ClientPack> {
         let mut client = match pack.source {
-            PackSource::Modrinth => self.modrinth_client(&pack.project, &pack.version).await?,
+            PackSource::Modrinth => listed(self.modrinth_files(&pack.project, &pack.version, Side::Client).await?),
             PackSource::Curseforge => {
                 self.curseforge_client(curse::number(&pack.project)?, curse::number(&pack.version)?).await?
             }
+            PackSource::File => listed(self.file_files(&pack.version, Side::Client).await?),
         };
         client.id = pack.id();
         // The server runs the loader it was set up with.
@@ -37,25 +38,6 @@ impl PackService {
     /// The same file at an address that needs no key.
     pub async fn loadable(&self, file: RemoteFile) -> Result<RemoteFile> {
         Ok(RemoteFile { url: self.curseforge.direct_url(&file.url).await?, ..file })
-    }
-
-    async fn modrinth_client(&self, project: &str, version: &str) -> Result<ClientPack> {
-        let plan = self.modrinth_files(project, version, Side::Client).await?;
-        let files = plan.files.into_iter().map(|file| ClientFile {
-            path: file.path,
-            file: file.file,
-            origin: Origin::Address,
-            optional: file.optional,
-        });
-        Ok(ClientPack {
-            id: String::new(),
-            runtime: plan.runtime,
-            archive: plan.archive,
-            overrides: plan.overrides,
-            files: files.collect(),
-            missing: Vec::new(),
-            server_only: plan.left_out.into_iter().collect(),
-        })
     }
 
     /// Always from the pack's manifest: the archive its author made for servers lacks the client's mods.
@@ -111,6 +93,25 @@ impl PackService {
             }
         }
         Ok((files, missing))
+    }
+}
+
+/// A pack in Modrinth's format, whose index names the client's files.
+fn listed(plan: Plan) -> ClientPack {
+    let files = plan.files.into_iter().map(|file| ClientFile {
+        path: file.path,
+        file: file.file,
+        origin: Origin::Address,
+        optional: file.optional,
+    });
+    ClientPack {
+        id: String::new(),
+        runtime: plan.runtime,
+        archive: plan.archive,
+        overrides: plan.overrides,
+        files: files.collect(),
+        missing: Vec::new(),
+        server_only: plan.left_out.into_iter().collect(),
     }
 }
 

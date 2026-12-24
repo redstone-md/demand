@@ -113,8 +113,14 @@ impl LauncherService {
     ) -> Result<Vec<(String, (ContentFile, Option<String>))>> {
         let scratch = self.store.scratch().await?;
         let path = scratch.path().join("pack.zip");
-        let archive = self.app()?.state::<Packs>().service().loadable(archive).await?;
-        self.web.download(&archive, &path).await.map_err(broken)?;
+        let packs = self.app()?.state::<Packs>().service();
+        let path = match packs.local(&archive) {
+            Some(uploaded) => uploaded,
+            None => {
+                self.web.download(&packs.loadable(archive).await?, &path).await.map_err(broken)?;
+                path
+            }
+        };
         let store = self.store.clone();
         let unpacked = spawn_blocking(move || {
             let mut files = Vec::new();

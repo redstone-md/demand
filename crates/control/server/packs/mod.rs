@@ -45,17 +45,21 @@ impl Module for PacksModule {
 
     fn register(&self, app: App, services: &Services) -> App {
         let packs = infrastructure::packs(services);
+        let folder = services.config.packs_dir.clone();
         app.state(Packs::default()).on_start(move |app| {
-            let packs = packs.clone();
+            let (packs, folder) = (packs.clone(), folder.clone());
             async move {
                 let service = Arc::new(PackService::new(
                     packs,
                     app.state::<Plugins>().service.clone(),
                     app.state::<CurseForge>().service.clone(),
                     infrastructure::ArchiveReader::new(),
+                    infrastructure::Uploads::new(folder.into()),
                 ));
                 app.state::<Servers>().service.set_packs(service.clone());
+                app.state::<Machines>().service.share_files(service.clone());
                 app.state::<Machines>().service.add_stop_observer(Arc::new(InstallWatch(service.clone())));
+                service.tidy_uploads().await;
                 let _ = app.state::<Packs>().service.set(service);
                 Ok(())
             }

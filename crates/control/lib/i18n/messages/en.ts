@@ -230,6 +230,7 @@ export const en = {
     offline: "No connection: what you see may be out of date",
   },
   common: {
+    file: { pick: "Choose a file", drop: "or drop it here", change: "Another file", uploading: "{done} of {total}" },
     steps: { label: "Steps", back: "Back", next: "Next" },
     page: "Page {page} of {pages}",
     previous: "Previous",

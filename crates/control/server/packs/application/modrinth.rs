@@ -6,12 +6,11 @@ use voltrs::{Error, Result};
 use super::{PAGE, PackService, VERSIONS, refused};
 use crate::app::markup::clean_markdown;
 use crate::packs::domain::{
-    Loader, PackCard, PackDetails, PackQuery, PackSort, PackSource, PackVersion, Picture, Plan, RemoteFile, Side,
-    Slice, read_index, sort_versions,
+    INDEX, Loader, PackCard, PackDetails, PackQuery, PackSort, PackSource, PackVersion, Picture, Plan, RemoteFile,
+    Side, Slice, read_index, sort_versions,
 };
 use crate::plugins::domain::{SearchHit, Version};
 
-const INDEX: &str = "modrinth.index.json";
 const SITE: &str = "https://modrinth.com/modpack";
 /// Modrinth refuses offsets past this.
 const MAX_OFFSET: u32 = 10_000;

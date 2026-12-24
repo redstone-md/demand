@@ -19,7 +19,7 @@ pub use client::{ClientFile, ClientPack, MissingFile, Origin};
 pub use loader::{Loader, Runtime, java_for};
 pub use manifest::{Manifest, mods_in, server_root};
 pub use memory::suggested_memory;
-pub use mrpack::{Side, read_index};
+pub use mrpack::{About, INDEX, Side, read_about, read_index};
 pub use plan::{Blocked, Plan, PlanFile, RemoteFile, download_allowed};
 
 /// A catalogue of modpacks.
@@ -29,6 +29,8 @@ pub use plan::{Blocked, Plan, PlanFile, RemoteFile, download_allowed};
 pub enum PackSource {
     Modrinth,
     Curseforge,
+    /// An `.mrpack` somebody uploaded. Its project and its version are both the SHA-512 of the file.
+    File,
 }
 
 impl PackSource {
@@ -36,11 +38,12 @@ impl PackSource {
         match self {
             Self::Modrinth => "modrinth",
             Self::Curseforge => "curseforge",
+            Self::File => "file",
         }
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        [Self::Modrinth, Self::Curseforge].into_iter().find(|source| source.as_str() == value)
+        [Self::Modrinth, Self::Curseforge, Self::File].into_iter().find(|source| source.as_str() == value)
     }
 }
 
@@ -61,7 +64,10 @@ pub struct ServerPack {
 impl ServerPack {
     /// The id an agent compares with what it installed.
     pub fn id(&self) -> String {
-        format!("{}:{}:{}", self.source.as_str(), self.project, self.version)
+        match self.source {
+            PackSource::File => format!("{}:{}", self.source.as_str(), self.version),
+            _ => format!("{}:{}:{}", self.source.as_str(), self.project, self.version),
+        }
     }
 }
 
@@ -73,4 +79,6 @@ pub trait PackRepository: Send + Sync {
     /// Notes where `version` is installed; a server that has moved on to another version is left alone.
     async fn mark_installed(&self, server_id: &str, version: &str, machine_id: Option<&str>) -> Result<()>;
     async fn delete(&self, server_id: &str) -> Result<()>;
+    /// The uploaded files servers are made from, by their SHA-512.
+    async fn uploads(&self) -> Result<Vec<String>>;
 }

@@ -41,13 +41,22 @@ message UnpackArchive {
   uint32 max_files = 6;
 }
 
-// A file the agent downloads over HTTPS, only from hosts it allows, and keeps only if the digest matches.
+// A file the agent downloads over HTTPS, only from hosts it allows, or with Fetch, and keeps only if the digest
+// matches.
 message RemoteFile {
   string url = 1;
   // Lowercase hex digests; at least one is required, and sha512 wins when both are set.
   string sha512 = 2;
   string sha1 = 3;
   uint64 size = 4;
+}
+
+message FetchFile {
+  string sha512 = 1;
+}
+
+message FileChunk {
+  bytes data = 1;
 }
 
 // Size and age of files or folders; those that do not exist are left out of the answer.

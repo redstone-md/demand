@@ -1,6 +1,7 @@
 //! The gRPC endpoint agents dial: TLS with the instance's own authority, and a client certificate for
 //! every call but `Enrol`. It runs as a background task beside the web server, on its own port.
 
+mod files;
 mod session;
 
 use std::net::SocketAddr;

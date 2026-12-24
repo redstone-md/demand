@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { CubeSpinner } from "@/components/motion/cube-loader";
-import { SOURCE_NAMES } from "@/components/packs/source";
+import { SOURCE_NAMES, SourceIcon } from "@/components/packs/source";
 import { UpdatePackDialog } from "@/components/packs/update-pack-dialog";
 import { ProjectIcon } from "@/components/servers/plugins/project-icon";
 import { ToneBadge } from "@/components/servers/plugins/tone-badge";
@@ -43,7 +43,11 @@ export function ServerPack({ serverId, pack }: { serverId: string; pack: ServerP
           </p>
         </div>
         <p role="status" className="flex min-w-0 items-center gap-2 text-sm">
-          {news === undefined ? (
+          {pack.source === "file" ? (
+            <span className="flex items-center gap-2 text-muted-foreground">
+              <SourceIcon source="file" /> {t("upload.origin")}
+            </span>
+          ) : news === undefined ? (
             <span className="flex items-center gap-2 text-muted-foreground">
               <CubeSpinner /> {t("installed.checking")}
             </span>
@@ -60,9 +64,15 @@ export function ServerPack({ serverId, pack }: { serverId: string; pack: ServerP
           )}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          {news && (
+          {news?.url && (
             <Button asChild size="icon" variant="ghost">
-              <a href={news.url} target="_blank" rel="noreferrer" aria-label={t("installed.open", { source: SOURCE_NAMES[pack.source] })} title={t("installed.open", { source: SOURCE_NAMES[pack.source] })}>
+              <a
+                href={news.url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={t("installed.open", { source: SOURCE_NAMES[pack.source] })}
+                title={t("installed.open", { source: SOURCE_NAMES[pack.source] })}
+              >
                 <ExternalLink />
               </a>
             </Button>

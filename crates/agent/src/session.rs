@@ -26,7 +26,7 @@ const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
 
-const FEATURES: [Feature; 11] = [
+const FEATURES: [Feature; 12] = [
     Feature::CrashReports,
     Feature::CrashSnapshots,
     Feature::DeleteRepository,
@@ -38,6 +38,7 @@ const FEATURES: [Feature; 11] = [
     Feature::SnapshotChecks,
     Feature::KeepsPlayers,
     Feature::JavaAgent,
+    Feature::GatewayFiles,
 ];
 
 /// Bridges this machine serves, links it keeps to bridges, and its watch for being taken back; all outlive
@@ -94,6 +95,7 @@ pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
         let ended = match tls::channel(&enrolment.gateway, trust.clone(), Some(&identity)).await {
             Ok(channel) => {
                 let client = GatewayClient::new(channel).max_decoding_message_size(MAX_MESSAGE);
+                crate::servers::reach_gateway(client.clone());
                 session(client, &mut probe, &supervisor, &mut feeds, &mut relays).await
             }
             Err(error) => Ended::Lost(format!("{error:#}")),

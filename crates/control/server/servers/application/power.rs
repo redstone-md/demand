@@ -1,7 +1,8 @@
 //! Starting and stopping a server on its machine, and where it is.
 
 use demand_eggs::Egg;
-use demand_protocol::v1::{ControlMessage, Feature, StartServer, StopServer, control_message};
+use demand_protocol::GATEWAY_FILE;
+use demand_protocol::v1::{ControlMessage, Feature, Pack, StartServer, StopServer, control_message};
 use std::sync::Arc;
 use voltrs::{Error, Result};
 
@@ -36,6 +37,10 @@ impl ServerService {
             spec.pack = packs.pack_for(server, machine_id).await?;
         }
         if spec.pack.is_some() && machines.lacks(machine_id, Feature::Packs) {
+            return Err(Error::bad_request(NO_PACKS));
+        }
+        let uploaded = |pack: &Pack| pack.archive.as_ref().is_some_and(|file| file.url.starts_with(GATEWAY_FILE));
+        if spec.pack.as_ref().is_some_and(uploaded) && machines.lacks(machine_id, Feature::GatewayFiles) {
             return Err(Error::bad_request(NO_PACKS));
         }
         if let Some(launcher) = self.launcher.get() {

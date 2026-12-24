@@ -6,6 +6,8 @@ use serde::Deserialize;
 
 use super::{Loader, Plan, PlanFile, RemoteFile, Runtime, download_allowed};
 
+/// The file of the archive that lists what the pack needs.
+pub const INDEX: &str = "modrinth.index.json";
 /// Version 1 of the format, the only one so far.
 const FORMAT: u32 = 1;
 const MAX_FILES: usize = 5000;
@@ -48,6 +50,28 @@ struct IndexFile {
     downloads: Vec<String>,
     #[serde(default)]
     file_size: u64,
+}
+
+/// What a pack says about itself.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct About {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub version_id: String,
+    #[serde(default)]
+    pub summary: Option<String>,
+}
+
+/// The longest name and version shown; both are the author's text and are stored.
+const MAX_LABEL: usize = 100;
+
+pub fn read_about(json: &str) -> Result<About, String> {
+    let about: About = serde_json::from_str(json).map_err(|_| "The pack's index cannot be read.".to_owned())?;
+    let short = |text: &str| -> String { text.trim().chars().filter(|c| !c.is_control()).take(MAX_LABEL).collect() };
+    let name = Some(short(&about.name)).filter(|name| !name.is_empty()).unwrap_or_else(|| "Modpack".into());
+    Ok(About { name, version_id: short(&about.version_id), ..about })
 }
 
 #[derive(Default, Deserialize)]

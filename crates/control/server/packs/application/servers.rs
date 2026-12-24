@@ -33,7 +33,8 @@ impl PackService {
         let pack = ServerPack {
             server_id: String::new(),
             source,
-            project: project.to_owned(),
+            // Another file is another project: nothing ties two uploads together.
+            project: if source == PackSource::File { version } else { project }.to_owned(),
             version: version.to_owned(),
             title,
             version_name,
@@ -56,6 +57,7 @@ impl PackService {
                     tokio::try_join!(self.curseforge.project(project), self.curseforge.file(project, version))?;
                 Ok((project.name, super::curse::name(&file)))
             }
+            PackSource::File => self.file_about(version).await.map(|about| (about.name, about.version_id)),
         }
     }
 

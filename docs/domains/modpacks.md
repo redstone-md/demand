@@ -1,7 +1,7 @@
 # Modpacks
 
 A Minecraft: Java Edition server can be made from a modpack of Modrinth or
-CurseForge. The person picks the pack, a name, memory and a machine; the mod
+CurseForge, or from an `.mrpack` file you upload. The person picks the pack, a name, memory and a machine; the mod
 loader, its exact version, the game version and the Java image come from the pack.
 Modrinth works without setup, CurseForge needs a key. The module is
 `crates/control/server/packs`.
@@ -9,7 +9,7 @@ Modrinth works without setup, CurseForge needs a key. The module is
 | Page | What it does |
 |---|---|
 | `/servers/new/in/[game]/packs` | the catalogue: search, source, category, loader, game version, order |
-| `/servers/new/in/[game]/packs/[source]/[project]` | the form of a new server; `?version=` picks a version |
+| `/servers/new/in/[game]/packs/[source]/[project]` | the form of a new server; `?version=` picks a version. The source is `modrinth`, `curseforge` or `file` |
 | `/servers/[id]/plugins` and `/servers/[id]/settings` | the server's pack: version, whether a newer one is out, changing it |
 
 | Action | What it does |
@@ -20,6 +20,8 @@ Modrinth works without setup, CurseForge needs a key. The module is
 | `create_pack_server` | makes the server |
 | `check_server_pack` | whether a newer version is out |
 | `update_server_pack` | sets another version, with a snapshot first when asked |
+
+| `upload_pack_part`, `finish_pack_upload`, `discard_pack_upload` | an `.mrpack` sent in parts of up to 8 MiB |
 
 All of them are MCP tools as well. The generic eggs that install a pack by its
 project id stay, and FTB packs are installed only by theirs.
@@ -61,6 +63,27 @@ GitHub and GitLab, which Modrinth's pack format allows.
 
 Suggested memory follows the number of mods, from 3 GB to 12 GB
 (`packs/domain/memory.rs`). The owner can change it.
+
+## Your own .mrpack
+
+"Upload .mrpack" on the catalogue page takes a file of up to 1 GiB, as Modrinth App,
+Prism Launcher and others export it. The panel checks that it is a pack it can install
+and opens the usual form. A pack that lists files from sites other than the ones above is
+refused, and so is a CurseForge export, which has another format.
+
+The file lies in `PACKS_DIR` on the panel, named by its SHA-512, and that digest is both
+its project and its version for the actions above. It stays while a server uses it: another
+machine needs it to install the pack, and the players' launcher to list its files. A file no
+server uses goes after a day, or earlier when such files take more than 8 GiB. Clean-up runs
+at the panel's start and after each upload.
+
+Agents get the file through their gateway connection with the `Fetch` call, so a machine
+does not have to reach the panel's website. The agent needs `FEATURE_GATEWAY_FILES`; an
+older one gets a refusal that asks to update it.
+
+There is no source to ask for updates. To change the version, upload the new file on the
+server's page; the change then works as below. Going back to an older version means
+uploading it again.
 
 ## Changing the version
 

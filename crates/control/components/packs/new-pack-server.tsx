@@ -9,6 +9,7 @@ import { Stepper } from "@/components/forms/stepper";
 import { useActionForm } from "@/components/forms/use-action-form";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { PackPlan } from "@/components/packs/pack-plan";
+import { SourceIcon } from "@/components/packs/source";
 import { usePackMarks } from "@/components/packs/use-pack-marks";
 import { usePackVersions } from "@/components/packs/use-pack-versions";
 import { VersionPicker } from "@/components/packs/version-picker";
@@ -45,7 +46,7 @@ export function NewPackServer({ page }: { page: NewPackServerPage }) {
   const ready = plan.value && plan.value.blocked.length === 0;
   return (
     <form action={formAction} className="grid min-h-0 flex-1 gap-4 @5xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <HiddenInputs values={{ source, project, version: versionId, owner: page.owner, wakeOnJoin: "on" }} />
+      <HiddenInputs values={{ source, project, version: versionId, owner: page.owner, market: "ondemand", wakeOnJoin: "on" }} />
       <section data-reveal className="@container flex min-h-0 min-w-0 flex-col rounded-2xl border bg-card">
         <div className="border-b px-5 py-4 @4xl:px-8">
           <Stepper label={steps("label")} steps={marks} current={2} />
@@ -64,7 +65,14 @@ export function NewPackServer({ page }: { page: NewPackServerPage }) {
                 <Label asChild>
                   <span>{t("new.version")}</span>
                 </Label>
-                <VersionButton list={list} source={source} project={project} version={version} onPick={setPicked} />
+                {source === "file" ? (
+                  <p className="flex h-9 min-w-0 items-center gap-2 text-sm">
+                    <SourceIcon source="file" className="text-muted-foreground" />
+                    <span className="truncate">{version ? version.name || t("upload.unnamed") : t("loading")}</span>
+                  </p>
+                ) : (
+                  <VersionButton list={list} source={source} project={project} version={version} onPick={setPicked} />
+                )}
               </div>
             </div>
             <div key={`memory:${plan.value?.version ?? ""}`}>

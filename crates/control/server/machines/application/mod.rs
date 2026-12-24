@@ -8,6 +8,7 @@ mod console;
 mod copies;
 mod crashes;
 mod enrolment;
+mod files;
 mod history;
 mod live;
 mod observer;
@@ -30,6 +31,7 @@ pub use console::ConsoleSlice;
 pub use copies::CopyStream;
 use copies::CopyStreams;
 pub use crashes::CrashObserver;
+pub use files::SharedFiles;
 pub use history::{History, HistoryRange};
 pub use live::{Attached, Heartbeat, Live, LiveStatus, OnlineServer, Outbound};
 pub use observer::AgentObserver;
@@ -87,6 +89,7 @@ pub struct MachineService {
     waker: OnceLock<Arc<dyn Waker>>,
     provisioner: OnceLock<Arc<dyn Provisioner>>,
     stop_observers: RwLock<Vec<Arc<dyn StopObserver>>>,
+    shared_files: OnceLock<Arc<dyn SharedFiles>>,
     crash_observer: OnceLock<Arc<dyn CrashObserver>>,
     agent_observers: RwLock<Vec<Arc<dyn AgentObserver>>>,
     preemption_observer: OnceLock<Arc<dyn PreemptionObserver>>,
@@ -117,6 +120,7 @@ impl MachineService {
             waker: OnceLock::new(),
             provisioner: OnceLock::new(),
             stop_observers: RwLock::default(),
+            shared_files: OnceLock::new(),
             crash_observer: OnceLock::new(),
             agent_observers: RwLock::default(),
             preemption_observer: OnceLock::new(),
