@@ -6,6 +6,7 @@ use voltrs::prelude::*;
 use crate::access::domain::Capability;
 use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
+use crate::app::Services;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::machines::Machines;
 
@@ -52,7 +53,7 @@ async fn add_machine(ctx: Ctx, input: AddMachine) -> Result<JoinCommand> {
     ctx.revalidate_path("/machines");
     Ok(JoinCommand {
         message: format!("Run this on {} as root.", issued.token.name),
-        install: issued.install_command(),
+        install: issued.install_command(&ctx.state::<Services>().config.agent_download_url),
         command: issued.command,
         expires_at: issued.token.expires_at,
     })
