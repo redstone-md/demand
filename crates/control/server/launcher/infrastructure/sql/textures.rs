@@ -39,12 +39,9 @@ impl TextureRepository for SqlTextures {
         saved.or_internal(SAVE).map(drop)
     }
 
-    async fn take_off(&self, player_id: &str, part: Option<SkinPart>) -> Result<()> {
-        let mut dropped = Entity::delete_many().filter(Column::PlayerId.eq(player_id));
-        if let Some(part) = part {
-            dropped = dropped.filter(Column::Part.eq(part.as_str()));
-        }
-        dropped.exec(&self.db).await.or_internal(SAVE).map(drop)
+    async fn take_off(&self, player_id: &str, part: SkinPart) -> Result<()> {
+        let worn = Entity::delete_many().filter(Column::PlayerId.eq(player_id)).filter(Column::Part.eq(part.as_str()));
+        worn.exec(&self.db).await.or_internal(SAVE).map(drop)
     }
 
     async fn of(&self, player_ids: &[String]) -> Result<Vec<Texture>> {

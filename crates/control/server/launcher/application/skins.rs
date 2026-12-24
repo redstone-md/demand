@@ -7,6 +7,7 @@ use base64::engine::general_purpose::STANDARD;
 use bytes::Bytes;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
+use uuid::Uuid;
 use voltrs::{Error, Result, log};
 
 use super::{LauncherService, Signer};
@@ -37,22 +38,27 @@ impl LauncherService {
 
     pub async fn undress(&self, id: &str, part: SkinPart) -> Result<Player> {
         let player = self.mine(id).await?;
-        self.textures.take_off(&player.id, Some(part)).await?;
+        self.textures.take_off(&player.id, part).await?;
         Ok(player)
     }
 
     pub async fn take_off(&self, player_id: &str, part: SkinPart) -> Result<()> {
-        self.textures.take_off(player_id, Some(part)).await
+        self.textures.take_off(player_id, part).await
     }
 
     pub async fn texture(&self, sha256: &str) -> Result<Option<Bytes>> {
         self.textures.picture(sha256).await
     }
 
-    /// The skin of the launcher player with this name, for the panel's own pictures of players.
-    pub async fn skin_of(&self, name: &str) -> Result<Option<Bytes>> {
-        let Some(player) = self.players.by_name(&self.owner().await?, name).await? else { return Ok(None) };
-        let worn = self.worn(&[player.id]).await?;
+    /// The launcher player a server means by this name and id. Somebody with a Mojang account may bear the same
+    /// name on a server outside the launcher.
+    pub async fn known(&self, name: &str, id: Option<Uuid>) -> Result<Option<Player>> {
+        let player = self.players.by_name(&self.owner().await?, name).await?;
+        Ok(player.filter(|player| id.is_none_or(|id| player.profile_id == id.simple().to_string())))
+    }
+
+    pub async fn skin_of(&self, player: &Player) -> Result<Option<Bytes>> {
+        let worn = self.worn(std::slice::from_ref(&player.id)).await?;
         match worn.iter().find(|texture| texture.part == SkinPart::Skin) {
             Some(skin) => self.texture(&skin.sha256).await,
             None => Ok(None),

@@ -6,13 +6,15 @@ use super::answer::service;
 use super::panel::{manages, people};
 use super::views::{AddressProblem, PeopleView, address};
 use crate::app::Notice;
-use crate::auth::presentation::guards::signed_in;
+use crate::auth::domain::User;
+use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::launcher::domain::{LauncherLink, Look, Palette, Post, SkinPart};
 use crate::servers::Servers;
 
 /// The launcher as players see it at this address.
 #[model]
 pub struct StudioPage {
+    pub viewer: User,
     /// What players enter in the launcher.
     pub address: String,
     pub problem: Option<AddressProblem>,
@@ -88,7 +90,7 @@ async fn view(ctx: &Ctx) -> Result<StudioPage> {
     let (address, problem) = address(service.address());
     let servers = listed(ctx).await?;
     let (look, news, people) = (service.look().await?, service.news().await?, people(ctx).await?);
-    Ok(StudioPage { address, problem, look, news, people, servers })
+    Ok(StudioPage { viewer: current_user(ctx)?, address, problem, look, news, people, servers })
 }
 
 /// The players' launcher: its look, links, news, players and invites.

@@ -1,4 +1,5 @@
-//! Skins and capes: players put them on in the launcher, games load them by their digest.
+//! Skins and capes: players choose a skin in the launcher, games load both by their digest. Capes are the owner's
+//! to give, in the panel.
 
 use voltrs::http::{HeaderValue, header};
 use voltrs::prelude::*;
@@ -12,28 +13,24 @@ const CHANGE: RateLimit = RateLimit::new("launcher-skin", 30, 600);
 /// Nothing under a digest ever changes.
 const FOREVER: HeaderValue = HeaderValue::from_static("public, max-age=31536000, immutable");
 
-fn part(ctx: &Ctx) -> Result<SkinPart> {
-    ctx.param("part").and_then(SkinPart::parse).ok_or_else(Error::not_found)
-}
-
 /// The body is the picture itself.
-#[put("/api/v1/account/[part]")]
+#[put("/api/v1/account/skin")]
 async fn put_on(ctx: Ctx) -> Response {
     let changed = async {
-        let (part, player) = (part(&ctx)?, player(&ctx).await?);
+        let player = player(&ctx).await?;
         CHANGE.check(&ctx).await?;
         let slim = ctx.query_param("model").as_deref() == Some("slim");
-        service(&ctx).wear(&player.id, part, ctx.body(), slim).await?;
+        service(&ctx).wear(&player.id, SkinPart::Skin, ctx.body(), slim).await?;
         Ok(Response::json(&account(&ctx, &player).await?))
     };
     answered(changed.await)
 }
 
-#[delete("/api/v1/account/[part]")]
+#[delete("/api/v1/account/skin")]
 async fn take_off(ctx: Ctx) -> Response {
     let changed = async {
-        let (part, player) = (part(&ctx)?, player(&ctx).await?);
-        service(&ctx).take_off(&player.id, part).await?;
+        let player = player(&ctx).await?;
+        service(&ctx).take_off(&player.id, SkinPart::Skin).await?;
         Ok(Response::json(&account(&ctx, &player).await?))
     };
     answered(changed.await)

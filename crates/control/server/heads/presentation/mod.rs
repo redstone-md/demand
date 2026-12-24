@@ -21,13 +21,17 @@ async fn head(ctx: Ctx) -> Result<Response> {
     let name = ctx.param("name").filter(|name| valid_name(name)).ok_or_else(Error::not_found)?;
     let id = ctx.query_param("id").and_then(|id| Uuid::parse_str(&id).ok());
     // Players of the launcher have skins Mojang knows nothing of.
-    if let Ok(Some(skin)) = ctx.state::<Launcher>().service.skin_of(name).await
+    let launcher = &ctx.state::<Launcher>().service;
+    let player = launcher.known(name, id).await.ok().flatten();
+    if let Some(player) = &player
+        && let Ok(Some(skin)) = launcher.skin_of(player).await
         && let Some(head) = cut(&skin)
     {
         return Ok(shown(head, WORN));
     }
     let head = ctx.state::<Heads>().service.head(name, id).await;
-    Ok(shown(head.picture, head.keep))
+    let keep = if player.is_some() { head.keep.min(WORN) } else { head.keep };
+    Ok(shown(head.picture, keep))
 }
 
 fn shown(picture: Bytes, keep: Duration) -> Response {

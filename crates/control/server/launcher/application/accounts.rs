@@ -195,7 +195,6 @@ impl LauncherService {
     /// Deletes the account; whoever takes the name next gets its things on the servers.
     pub async fn remove(&self, id: &str) -> Result<Player> {
         let player = self.mine(id).await?;
-        self.textures.take_off(&player.id, None).await?;
         self.players.delete(&player.id).await?;
         Ok(player)
     }

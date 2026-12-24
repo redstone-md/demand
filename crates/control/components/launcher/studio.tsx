@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 import { cn } from "@/lib/utils";
 
+const CARD = "@container grid min-w-0 content-start rounded-2xl border bg-card p-5 @xl:p-6";
+
 /** Everything about the launcher that all servers in it share. */
 export function Studio({ initial }: { initial: StudioPage }) {
   const t = useTranslations("launcher.studio");
@@ -28,9 +30,12 @@ export function Studio({ initial }: { initial: StudioPage }) {
   const changed = JSON.stringify(look) !== JSON.stringify(saved);
 
   const refresh = useCallback(async () => {
-    const next = await launcherStudio().catch(() => null);
-    if (next) setPeople(next.people);
-  }, []);
+    try {
+      setPeople((await launcherStudio()).people);
+    } catch (failure) {
+      notify({ title: actionMessage(failure) ?? "", variant: "destructive" });
+    }
+  }, [notify, actionMessage]);
   const save = async () => {
     setPending(true);
     try {
@@ -48,16 +53,18 @@ export function Studio({ initial }: { initial: StudioPage }) {
   /** An editor with the launcher beside it, so every change shows at once. */
   const beside = (editor: ReactNode, form: boolean) => (
     <div className="grid gap-3.5 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <form
-        data-reveal
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-        className="@container grid content-start gap-5 rounded-2xl border bg-card p-5 @xl:p-6"
-      >
-        {editor}
-        {form && (
+      {form ? (
+        <form
+          data-reveal
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+          className={cn(CARD, "gap-5")}
+        >
+          <fieldset disabled={pending} className="min-w-0">
+            {editor}
+          </fieldset>
           <div className={cn("sticky bottom-0 z-10 -mx-5 -mb-5 flex min-h-17 items-center justify-end gap-2 rounded-b-2xl px-5 py-4 @xl:-mx-6 @xl:-mb-6 @xl:px-6", changed && "border-t bg-card/95 backdrop-blur")}>
             {changed && (
               <>
@@ -70,8 +77,12 @@ export function Studio({ initial }: { initial: StudioPage }) {
               </>
             )}
           </div>
-        )}
-      </form>
+        </form>
+      ) : (
+        <section data-reveal className={CARD}>
+          {editor}
+        </section>
+      )}
       <LauncherPreview className={form ? "@max-3xl:order-first" : undefined} look={look} news={news} servers={initial.servers.map((server) => server.name)} />
     </div>
   );

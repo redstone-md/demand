@@ -141,6 +141,7 @@ pub mod texture {
         /// A skin with thin arms.
         pub slim: bool,
         /// 64 by 64 pixels at most, so it fits the smallest type of every database.
+        #[sea_orm(column_type = "Blob")]
         pub png: Vec<u8>,
     }
 

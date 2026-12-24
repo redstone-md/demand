@@ -16,7 +16,7 @@ export const metadata = { title: "Join the game", robots: { index: false } };
 export default function PlayPage({ data }: PageProps<"/play/[code]">) {
   const t = useTranslations("launcher.play");
   const locale = useLocale();
-  const { invite, address, title } = data;
+  const { invite, title } = data;
   if (!invite) {
     return (
       <Frame id="over" title={t("overTitle")} text={t("overText")} header={<TopBar />} scene={{ picture: "cherry", state: "asleep" }} stage={null}>
@@ -41,7 +41,7 @@ export default function PlayPage({ data }: PageProps<"/play/[code]">) {
         </a>
       </Button>,
     ],
-    [t("add"), value(address, t("copyAddress"))],
+    [t("add"), value(invite.address, t("copyAddress"))],
     [invite.name ? t("registerNamed", { name: invite.name }) : t("register"), value(invite.code, t("copyCode"))],
   ];
   return (

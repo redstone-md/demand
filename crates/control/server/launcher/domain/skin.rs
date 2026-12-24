@@ -4,11 +4,13 @@ use std::io::Cursor;
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use image::{ImageFormat, ImageReader, RgbaImage, imageops};
+use image::{ImageFormat, ImageReader, Limits, RgbaImage, imageops};
 use voltrs::prelude::*;
 
 /// Larger than any real skin; editors add little to the pixels.
 pub const MAX_FILE: usize = 256 * 1024;
+/// Memory a file may take while it is read; its compressed notes can grow to much more than its pixels.
+const MAX_DECODED: u64 = 1024 * 1024;
 
 #[model]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,7 +38,13 @@ impl SkinPart {
         if file.len() > MAX_FILE {
             return Err(refused("The picture is too large."));
         }
-        let reader = || ImageReader::with_format(Cursor::new(file), ImageFormat::Png);
+        let reader = || {
+            let mut limits = Limits::default();
+            limits.max_alloc = Some(MAX_DECODED);
+            let mut reader = ImageReader::with_format(Cursor::new(file), ImageFormat::Png);
+            reader.limits(limits);
+            reader
+        };
         // The size is read first: a few bytes can claim a picture that takes gigabytes.
         let size = reader().into_dimensions().map_err(|_| refused("Choose a PNG picture."))?;
         let fits = match self {
@@ -75,8 +83,7 @@ pub struct Texture {
 pub trait TextureRepository: Send + Sync {
     /// Puts it on in place of what the player wore there.
     async fn put(&self, texture: &Texture, png: &[u8]) -> Result<()>;
-    /// Takes off `part`, or everything.
-    async fn take_off(&self, player_id: &str, part: Option<SkinPart>) -> Result<()>;
+    async fn take_off(&self, player_id: &str, part: SkinPart) -> Result<()>;
     async fn of(&self, player_ids: &[String]) -> Result<Vec<Texture>>;
     /// The picture, while somebody wears it.
     async fn picture(&self, sha256: &str) -> Result<Option<Bytes>>;
