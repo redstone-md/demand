@@ -92,7 +92,13 @@ impl Plan {
     /// The built-in egg a server of this pack runs, and the variables that install it.
     pub fn software(&self) -> (&'static str, BTreeMap<String, String>) {
         match &self.installer {
-            Some(archive) => (TECHNIC_EGG, BTreeMap::from([(TECHNIC_ARCHIVE.to_owned(), archive.clone())])),
+            Some(archive) => (
+                TECHNIC_EGG,
+                BTreeMap::from([
+                    (TECHNIC_ARCHIVE.to_owned(), archive.clone()),
+                    ("MC_VERSION".to_owned(), self.runtime.game_version.clone()),
+                ]),
+            ),
             None => (self.runtime.loader.egg(), self.runtime.variables()),
         }
     }

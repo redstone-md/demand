@@ -1,7 +1,7 @@
 import type { Capability } from "@volt/api";
 import { DatabaseBackup, Earth, FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, Rocket, SlidersHorizontal, SquareTerminal, Users } from "lucide-react";
 
-export type ServerTab = "overview" | "console" | "players" | "files" | "properties" | "plugins" | "saves" | "launcher" | "backups" | "settings" | "game";
+export type ServerTab = "overview" | "console" | "players" | "files" | "properties" | "plugins" | "saves" | "launcher" | "backups" | "settings" | "game" | "packs";
 
 /** Each tab with the capability its page needs. */
 const TABS = [
@@ -27,5 +27,9 @@ const JAVA: ReadonlySet<ServerTab> = new Set(["properties", "launcher"]);
 export const visibleTabs = (java: boolean, capabilities: Capability[]): TabLink[] =>
   TABS.filter((tab) => (java || !JAVA.has(tab.id)) && capabilities.includes(tab.needs));
 
+/** The tab that stands for a page without one: the catalogue of modpacks belongs to the mods. */
+export const rowTab = (tab: ServerTab): ServerTab => (tab === "packs" ? "plugins" : tab);
+
 /** The tab a route segment below `/servers/<id>` opens. */
-export const tabOfSegment = (segment: string | null): ServerTab => TABS.find((tab) => tab.path === `/${segment}`)?.id ?? "overview";
+export const tabOfSegment = (segment: string | null): ServerTab =>
+  segment === "packs" ? "packs" : (TABS.find((tab) => tab.path === `/${segment}`)?.id ?? "overview");

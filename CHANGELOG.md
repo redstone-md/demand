@@ -21,10 +21,12 @@ and [Semantic Versioning](https://semver.org/).
 - A server from your own `.mrpack`: upload the file on the modpacks page. A newer file on the
   server's page updates the pack. Needs agents of this version. See
   [modpacks.md](docs/domains/modpacks.md#your-own-mrpack).
-
 - Packs of Feed The Beast and Technic in the modpack catalogue, beside Modrinth and CurseForge,
   without a key. Needs agents of this version. See
   [modpacks.md](docs/domains/modpacks.md#sources).
+- Any Minecraft: Java Edition server can get another modpack, or its first one, from its Mods
+  tab. The old world stays among the saves and the old mods move to a folder of their own. See
+  [modpacks.md](docs/domains/modpacks.md#another-pack).
 
 ### Changed
 
@@ -35,8 +37,9 @@ and [Semantic Versioning](https://semver.org/).
 
 - Packs for Minecraft 1.7.10 and 1.8.9 with an early Forge build asked for a build that does
   not exist.
-
 - Creating a server from a modpack on its page failed with "missing field `market`".
+- Starting a server that was still stopping cut off the save of its world, and Demand then took
+  the running server for a stopped one. The start now waits for the stop.
 
 ## [0.1.0-rc.6] - 2026-12-24
 

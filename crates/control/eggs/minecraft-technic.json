@@ -48,6 +48,17 @@
             "rules": "required|string|max:1000",
             "sort": null,
             "field_type": "text"
+        },
+        {
+            "name": "Minecraft version",
+            "description": "The game version of the pack, by which Demand picks mods. It does not change what is installed.",
+            "env_variable": "MC_VERSION",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:20",
+            "sort": null,
+            "field_type": "text"
         }
     ]
 }

@@ -20,6 +20,7 @@ use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::ServerRun;
 use crate::moves::presentation::SafetyPanel;
+use crate::packs::presentation::change::takes_packs;
 use crate::packs::presentation::server::ServerPackView;
 use crate::room::presentation::hint::{RoomPanel, StartHint};
 use crate::room::presentation::machine::MachineRoom;
@@ -116,6 +117,14 @@ pub(crate) struct ServerDetailPage {
     room: RoomPanel,
     /// The modpack the server was made from.
     pack: Option<ServerPackView>,
+    /// Whether the viewer may give the server another modpack.
+    takes_packs: bool,
+}
+
+impl ServerDetailPage {
+    pub(crate) fn takes_packs(&self) -> bool {
+        self.takes_packs
+    }
 }
 
 #[model]
@@ -150,6 +159,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
     let capabilities = actor.capabilities(&server.owner_id, Some(&server.id));
     let settings = capabilities.contains(&Capability::ServerSettings);
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?;
+    let takes_packs = settings && egg.as_ref().is_some_and(takes_packs);
     let subject = ServerView::art_subject(&server);
     let egg_name = egg.as_ref().map_or(subject.egg_name, |egg| egg.name.as_str());
     let of_egg = Subject { server_id: None, egg_name, ..subject };
@@ -200,6 +210,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
         domain,
         room,
         pack,
+        takes_packs,
     })
 }
 

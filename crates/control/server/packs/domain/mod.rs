@@ -1,5 +1,6 @@
 //! Modpacks: where they come from, what a version of one needs, and the pack a server is made from.
 
+mod aside;
 mod catalogue;
 mod client;
 mod ftb;
@@ -13,6 +14,7 @@ mod technic;
 use async_trait::async_trait;
 use voltrs::prelude::*;
 
+pub use aside::set_aside;
 pub use catalogue::{
     CATEGORIES, Category, PackCard, PackDetails, PackPreview, PackQuery, PackSort, PackVersion, Picture, Slice,
     sort_versions,

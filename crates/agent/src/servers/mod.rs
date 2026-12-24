@@ -68,6 +68,8 @@ struct Inner {
     stops: Mutex<HashMap<String, String>>,
     /// Servers asked to stop before their container exists; `run` checks it before each step.
     halted: Mutex<HashSet<String>>,
+    /// Servers with a start that waits for the stop before it.
+    awaiting: Mutex<HashSet<String>>,
     /// Deleted servers, whose late reports from a watcher or a start are dropped.
     removed: Mutex<HashSet<String>>,
     /// Servers with a backup, restore or copy running; they cannot start meanwhile.
@@ -115,6 +117,7 @@ impl Inner {
             statuses: Mutex::default(),
             stops: Mutex::default(),
             halted: Mutex::default(),
+            awaiting: Mutex::default(),
             removed: Mutex::default(),
             backups: Mutex::default(),
             checks: Checks::default(),
@@ -196,11 +199,16 @@ impl Supervisor {
     async fn run(&self, spec: ServerSpec) -> Result<()> {
         let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
         let _launch = self.launch(&spec.id)?;
-        let phase = self.phase(&spec.id);
-        if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online)) {
+        lock(&self.inner.halted).remove(&spec.id);
+        if !self.stopped(&spec.id).await? {
             return Ok(());
         }
-        lock(&self.inner.halted).remove(&spec.id);
+        let phase = self.phase(&spec.id);
+        if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting | ServerPhase::Online))
+            || self.halted(&spec.id)
+        {
+            return Ok(());
+        }
         let data = self.data(&spec.id)?;
         anyhow::ensure!(self.inner.homes.may_start(&spec.id, spec.epoch), "this server lives on another machine now");
         if spec.epoch > 0 {

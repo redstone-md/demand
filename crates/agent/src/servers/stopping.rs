@@ -11,6 +11,8 @@ use crate::session::log;
 
 /// How long a server may take to stop after its stop command before it is killed.
 const STOP_GRACE: Duration = Duration::from_secs(60);
+/// How often a start looks whether the stop before it is over.
+const POLL: Duration = Duration::from_millis(200);
 /// Longer console input is refused: no game reads a line this long.
 const MAX_INPUT: usize = 1000;
 
@@ -24,6 +26,26 @@ impl Supervisor {
         });
     }
 
+    /// Waits while the server stops: it still writes its world, and a start would remove its container. Returns
+    /// whether to go on; `false` when another start waits already.
+    pub(super) async fn stopped(&self, id: &str) -> Result<bool> {
+        if self.phase(id) != Some(ServerPhase::Stopping) {
+            return Ok(true);
+        }
+        if !lock(&self.inner.awaiting).insert(id.to_owned()) {
+            return Ok(false);
+        }
+        let ended = async {
+            while self.phase(id) == Some(ServerPhase::Stopping) {
+                tokio::time::sleep(POLL).await;
+            }
+        };
+        let waited = tokio::time::timeout(STOP_GRACE * 2, ended).await;
+        lock(&self.inner.awaiting).remove(id);
+        waited.context("the server is still stopping; try again later")?;
+        Ok(true)
+    }
+
     async fn halt(&self, id: &str, kill: bool) -> Result<()> {
         let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
         let phase = self.phase(id);
@@ -33,8 +55,9 @@ impl Supervisor {
         ) {
             return Ok(());
         }
-        // The container may not exist yet: `run` sees the mark before it creates one.
-        if matches!(phase, Some(ServerPhase::Installing | ServerPhase::Starting)) {
+        // The container may not exist yet: `run` sees the mark before it creates one. So does a start that waits
+        // for the stop before this one.
+        if phase != Some(ServerPhase::Online) {
             lock(&self.inner.halted).insert(id.to_owned());
         }
         self.report(id, ServerPhase::Stopping, "");
@@ -79,5 +102,33 @@ impl Supervisor {
                 log(&format!("server {id}: cannot send console input: {error:#}"));
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use tokio::sync::mpsc;
+
+    use super::super::{Inner, ProxiedPorts};
+    use super::*;
+
+    #[tokio::test]
+    async fn one_start_waits_until_the_server_stopped() {
+        let root = std::env::temp_dir().join(format!("demand-stopping-{}", std::process::id()));
+        let (updates, _receiver) = mpsc::unbounded_channel();
+        let inner = Inner::new(None, &root, updates, mpsc::channel(1).0, ProxiedPorts::default());
+        let supervisor = Supervisor { inner: Arc::new(inner) };
+        supervisor.report("s1", ServerPhase::Stopping, "");
+
+        let waiting = supervisor.clone();
+        let first = tokio::spawn(async move { waiting.stopped("s1").await });
+        tokio::time::sleep(POLL).await;
+        assert!(!supervisor.stopped("s1").await.unwrap(), "a second start leaves it to the first");
+        assert!(!first.is_finished());
+
+        supervisor.report("s1", ServerPhase::Offline, "");
+        assert!(first.await.unwrap().unwrap());
     }
 }

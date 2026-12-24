@@ -1,4 +1,4 @@
-import type { PackCard, PackCataloguePage } from "@volt/api";
+import type { PackCard, PackShelf, PackVersion } from "@volt/api";
 import { KeyRound, PackageSearch, TriangleAlert } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -19,13 +19,19 @@ import { cn } from "@/lib/utils";
 const START: PackFilters = { query: "", source: null, category: null, loader: null, gameVersion: null, sort: "popular" };
 const GRID = "grid gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4";
 
+interface PackCatalogueProps {
+  shelf: PackShelf;
+  /** Takes a pack and its chosen version, if any; without it the pack leads to a new server. */
+  onPick?: (pack: PackCard, version?: PackVersion) => void;
+}
+
 /** The packs of every source: filters that stay, and cards that scroll below them. */
-export function PackCatalogue({ page }: { page: PackCataloguePage }) {
+export function PackCatalogue({ shelf, onPick }: PackCatalogueProps) {
   const t = useTranslations("packs");
   const text = useServerText();
   const [filters, setFilters] = useState(START);
   const [opened, setOpened] = useState<PackCard | null>(null);
-  const keyless = filters.source === "curseforge" && !page.curseforgeReady;
+  const keyless = filters.source === "curseforge" && !shelf.curseforgeReady;
   // Technic finds packs by their name only; the filters come back with another source.
   const asked = filters.source === "technic" ? { ...START, source: filters.source, query: filters.query } : filters;
   const search = usePackSearch(asked, !keyless);
@@ -56,11 +62,11 @@ export function PackCatalogue({ page }: { page: PackCataloguePage }) {
   return (
     <>
       <div className="border-b px-4 py-4 @4xl:px-6">
-        <PackFiltersBar page={page} filters={filters} onChange={(change) => setFilters((current) => ({ ...current, ...change }))} />
+        <PackFiltersBar shelf={shelf} filters={filters} onChange={(change) => setFilters((current) => ({ ...current, ...change }))} />
       </div>
       <div className="min-h-0 flex-1 px-4 py-4 tall:overflow-y-auto @4xl:px-6">
         {keyless ? (
-          <CurseForgeKey canAdd={page.canAddKey} />
+          <CurseForgeKey canAdd={shelf.canAddKey} />
         ) : (
           <>
             {search.problems.map((problem) => (
@@ -110,7 +116,17 @@ export function PackCatalogue({ page }: { page: PackCataloguePage }) {
           </>
         )}
       </div>
-      <PackDialog pack={opened} onClose={() => setOpened(null)} />
+      <PackDialog
+        pack={opened}
+        onClose={() => setOpened(null)}
+        onPick={
+          onPick &&
+          ((pack, version) => {
+            setOpened(null);
+            onPick(pack, version);
+          })
+        }
+      />
     </>
   );
 }

@@ -3,13 +3,13 @@ import { useTranslations } from "use-intl";
 
 import { CubeLoader } from "@/components/motion/cube-loader";
 import { UnsavedContext } from "@/components/servers/frame/unsaved";
-import type { ServerTab, TabLink } from "@/components/servers/frame/tabs";
+import { rowTab, type ServerTab, type TabLink } from "@/components/servers/frame/tabs";
 import { useSwipe } from "@/lib/gestures/use-swipe";
 import { gsap, motionAllowed } from "@/lib/motion/gsap";
 import { cn } from "@/lib/utils";
 
 /** Tabs whose content sizes itself to the space left and scrolls inside, instead of scrolling as a whole. */
-const FIXED: ReadonlySet<ServerTab> = new Set(["overview", "console", "players", "files", "properties", "settings", "game", "saves", "launcher", "backups"]);
+const FIXED: ReadonlySet<ServerTab> = new Set(["overview", "console", "players", "files", "properties", "settings", "game", "saves", "launcher", "backups", "packs"]);
 
 interface TabPanelsProps {
   tabs: TabLink[];
@@ -36,13 +36,14 @@ export function TabPanels({ tabs, active, next, onUnsaved, onOpen, children }: T
   const body = useRef<HTMLDivElement>(null);
   const before = useRef(shown);
 
-  const at = tabs.findIndex((tab) => tab.id === shown);
+  const at = tabs.findIndex((tab) => tab.id === rowTab(shown));
   useSwipe(body, { has: (step) => tabs[at + step] !== undefined, onSwipe: (step) => onOpen(tabs[at + step]) });
 
   useLayoutEffect(() => {
     if (before.current === shown || !body.current) return;
-    const place = (tab: ServerTab) => tabs.findIndex((item) => item.id === tab);
-    const side = place(shown) > place(before.current) ? 1 : -1;
+    const place = (tab: ServerTab) => tabs.findIndex((item) => item.id === rowTab(tab));
+    // The catalogue of packs lies behind the tab it belongs to.
+    const side = place(shown) > place(before.current) || shown === "packs" ? 1 : -1;
     before.current = shown;
     pinTabs(body.current);
     const panel = body.current.querySelector(`[data-tab="${shown}"]`);

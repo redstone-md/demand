@@ -12,6 +12,8 @@ export const packErrorsEn = {
   packNoManifest: "This version has no manifest, so Demand cannot tell what it needs.",
   packBlocked: "Only CurseForge's own app may download these mods: {mods}.",
   packOldAgent: "The agent on this server's machine is too old to install modpacks; update it.",
+  packNotJava: "Only Minecraft: Java Edition servers run modpacks.",
+  packStored: "The files of this server are in its backup, not on a machine. Start and stop it once first.",
   packSaved: "The next start installs the new version.",
   packSnapshot: "The snapshot is still being taken. The new version is saved once it is done.",
   packGone: "This instance does not have the pack's file any more. Upload it again.",

@@ -1,4 +1,4 @@
-import type { PackCataloguePage } from "@volt/api";
+import type { PackShelf } from "@volt/api";
 import { Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -11,19 +11,19 @@ import { cn } from "@/lib/utils";
 const SORTS = ["popular", "downloads", "updated", "newest"] as const;
 
 interface PackFiltersBarProps {
-  page: Pick<PackCataloguePage, "categories" | "gameVersions">;
+  shelf: Pick<PackShelf, "categories" | "gameVersions">;
   filters: PackFilters;
   onChange: (change: Partial<PackFilters>) => void;
 }
 
 /** Search, source, loader, game version and order of the catalogue, with its categories below. */
-export function PackFiltersBar({ page, filters, onChange }: PackFiltersBarProps) {
+export function PackFiltersBar({ shelf, filters, onChange }: PackFiltersBarProps) {
   const t = useTranslations("packs");
   const { source } = filters;
   const byName = source === "technic";
-  const categories = page.categories.filter((category) => !source || category.sources.includes(source));
+  const categories = shelf.categories.filter((category) => !source || category.sources.includes(source));
   const pickSource = (next: PackFilters["source"]) => {
-    const kept = page.categories.find((category) => category.id === filters.category);
+    const kept = shelf.categories.find((category) => category.id === filters.category);
     onChange({ source: next, category: kept && next && next !== "technic" && !kept.sources.includes(next) ? null : filters.category });
   };
   const chip = (id: string | null, label: string) => (
@@ -54,7 +54,7 @@ export function PackFiltersBar({ page, filters, onChange }: PackFiltersBarProps)
             className="h-10 pl-9"
           />
         </div>
-        <div role="group" aria-label={t("sources.label")} className="grid grid-cols-6 rounded-lg bg-muted p-1 *:col-span-2 *:nth-[n+4]:col-span-3 @xl:flex @xl:*:flex-1">
+        <div role="group" aria-label={t("sources.label")} className="grid grid-cols-6 rounded-lg bg-muted p-1 *:col-span-2 *:nth-[n+4]:col-span-3 @xl:flex @xl:*:flex-auto">
           {[null, ...SOURCES].map((name) => (
             <button
               key={name ?? "all"}
@@ -81,10 +81,10 @@ export function PackFiltersBar({ page, filters, onChange }: PackFiltersBarProps)
                 </option>
               ))}
             </NativeSelect>
-            {page.gameVersions.length > 0 && (
+            {shelf.gameVersions.length > 0 && (
               <NativeSelect value={filters.gameVersion ?? ""} onChange={(event) => onChange({ gameVersion: event.target.value || null })} aria-label={t("version.label")}>
                 <option value="">{t("version.all")}</option>
-                {page.gameVersions.map((version) => (
+                {shelf.gameVersions.map((version) => (
                   <option key={version} value={version}>
                     {version}
                   </option>

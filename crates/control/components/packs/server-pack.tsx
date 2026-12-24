@@ -1,7 +1,8 @@
 import { checkServerPack, type PackVersion, type ServerPackNews, type ServerPackView } from "@volt/api";
-import { ArrowUpCircle, CheckCircle2, ExternalLink, Replace } from "lucide-react";
+import { ArrowUpCircle, CheckCircle2, ExternalLink, PackageSearch, Replace } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
+import Link from "volt-rs/link";
 
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { SOURCE_NAMES, SourceIcon } from "@/components/packs/source";
@@ -75,6 +76,13 @@ export function ServerPack({ serverId, pack }: { serverId: string; pack: ServerP
               >
                 <ExternalLink />
               </a>
+            </Button>
+          )}
+          {pack.canChange && (
+            <Button asChild size="sm" variant="ghost">
+              <Link href={`/servers/${serverId}/packs`}>
+                <PackageSearch /> {t("installed.other")}
+              </Link>
             </Button>
           )}
           {pack.canChange && (

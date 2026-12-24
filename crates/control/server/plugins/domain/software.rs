@@ -47,6 +47,8 @@ impl Software {
             ("quilt", Self::Quilt),
             ("fabric", Self::Fabric),
             ("forge", Self::Forge),
+            // The loader of nearly all its packs.
+            ("technic", Self::Forge),
         ];
         table.into_iter().find(|(word, _)| has(word)).map(|(_, software)| software)
     }

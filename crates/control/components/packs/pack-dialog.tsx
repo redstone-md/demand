@@ -17,8 +17,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
+type OnPick = (pack: PackCard, version?: PackVersion) => void;
+
 /** A pack in full: what it is, how it looks and its versions, with the way to a server of it. */
-export function PackDialog({ pack, onClose }: { pack: PackCard | null; onClose: () => void }) {
+export function PackDialog({ pack, onClose, onPick }: { pack: PackCard | null; onClose: () => void; onPick?: OnPick }) {
   // The last pack stays while the dialog closes.
   const [shown, setShown] = useState(pack);
   useEffect(() => {
@@ -27,13 +29,13 @@ export function PackDialog({ pack, onClose }: { pack: PackCard | null; onClose: 
   return (
     <Dialog open={pack !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 md:h-[min(50rem,88dvh)] sm:max-w-4xl">
-        {(pack ?? shown) && <Pack key={(pack ?? shown)?.id} pack={(pack ?? shown) as PackCard} />}
+        {(pack ?? shown) && <Pack key={(pack ?? shown)?.id} pack={(pack ?? shown) as PackCard} onPick={onPick} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function Pack({ pack }: { pack: PackCard }) {
+function Pack({ pack, onPick }: { pack: PackCard; onPick?: OnPick }) {
   const t = useTranslations("packs");
   const locale = useLocale();
   const actionMessage = useActionMessage();
@@ -116,11 +118,17 @@ function Pack({ pack }: { pack: PackCard }) {
           {pack.installable ? (
             <>
               {chosen && <span className="max-w-52 truncate text-sm text-muted-foreground max-sm:hidden">{t("details.selected", { version: chosen.name })}</span>}
-              <Button asChild size="lg">
-                <Link href={packHref(pack.source, pack.id, version?.id)}>
-                  {t("details.create")} <ArrowRight />
-                </Link>
-              </Button>
+              {onPick ? (
+                <Button size="lg" onClick={() => onPick(pack, chosen)}>
+                  {t("details.pick")} <ArrowRight />
+                </Button>
+              ) : (
+                <Button asChild size="lg">
+                  <Link href={packHref(pack.source, pack.id, version?.id)}>
+                    {t("details.create")} <ArrowRight />
+                  </Link>
+                </Button>
+              )}
             </>
           ) : (
             <p className="text-right text-sm text-muted-foreground">

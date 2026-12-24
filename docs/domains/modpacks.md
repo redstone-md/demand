@@ -10,6 +10,7 @@ CurseForge needs a key, the others work without setup. The module is
 |---|---|
 | `/servers/new/in/[game]/packs` | the catalogue: search, source, category, loader, game version, order |
 | `/servers/new/in/[game]/packs/[source]/[project]` | the form of a new server; `?version=` picks a version. The source is `modrinth`, `curseforge`, `ftb`, `technic` or `file` |
+| `/servers/[id]/packs` | the catalogue for an existing server |
 | `/servers/[id]/plugins` and `/servers/[id]/settings` | the server's pack: version, whether a newer one is out, changing it |
 
 | Action | What it does |
@@ -18,6 +19,7 @@ CurseForge needs a key, the others work without setup. The module is
 | `read_pack`, `pack_versions`, `pack_changelog` | one pack |
 | `plan_pack` | what a version needs: loader, mods, size, memory, what is left out or blocked |
 | `create_pack_server` | makes the server |
+| `change_server_pack` | gives a server another pack, with the choices under [Another pack](#another-pack) |
 | `check_server_pack` | whether a newer version is out |
 | `update_server_pack` | sets another version, with a snapshot first when asked |
 | `upload_pack_part`, `finish_pack_upload`, `discard_pack_upload` | an `.mrpack` sent in parts of up to 8 MiB |
@@ -123,6 +125,24 @@ An update is offered when a newer version exists for the same game version and
 loader, and a beta only to someone who runs a beta. Any version can be chosen by
 hand. The change happens at the next start. With a storage connected and the server
 stopped, a snapshot can be taken first; if it fails, the version stays.
+
+## Another pack
+
+Every Minecraft: Java Edition server can get another pack, also one that had none. The
+catalogue at `/servers/[id]/packs` is the same as for new servers, with the server's own
+`.mrpack` upload. The next start installs the pack with its loader, game version and Java.
+
+Before that the owner chooses what happens to a stopped server's files:
+
+| Choice | What it does | Default |
+|---|---|---|
+| Snapshot | a snapshot to the server's storage; if it fails, nothing changes | on, with a storage |
+| New world | an empty [save](saves.md) named after the pack is put in play; the world of before stays in the list | on |
+| Old mods and settings aside | `mods`, `coremods`, `config`, `defaultconfigs`, `kubejs`, `scripts`, `openloader`, `global_packs` and `patchouli_books` move to `old-packs/<time>/`; the owner deletes them when they are no longer needed | on |
+| Memory | raised to what `plan_pack` suggests, never lowered | on, when the server has less |
+
+`plugins`, `server.properties` and the lists of players stay. A server whose files are only in
+its backup has to run once first.
 
 ## The CurseForge key
 
