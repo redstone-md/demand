@@ -232,6 +232,7 @@ export const ru: Messages = {
     offline: "Нет связи: данные на экране могли устареть",
   },
   common: {
+    file: { pick: "Выбрать файл", drop: "или перетащите его сюда", change: "Другой файл", uploading: "{done} из {total}" },
     steps: { label: "Шаги", back: "Назад", next: "Дальше" },
     page: "Страница {page} из {pages}",
     previous: "Назад",

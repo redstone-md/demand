@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use cap_std::ambient_authority;
 use cap_std::fs::Dir;
+use demand_protocol::GATEWAY_FILE;
 use demand_protocol::v1::{Pack, RemoteFile};
 use futures_util::{StreamExt, TryStreamExt, stream};
 
@@ -88,7 +89,8 @@ impl Queue {
 
 async fn one(root: PathBuf, remote: RemoteFile) -> Result<(), String> {
     let (done, temp) = (cached(&remote), cached(&remote).with_extension("part"));
-    let name = remote.url.rsplit('/').next().unwrap_or_default().to_owned();
+    let uploaded = remote.url.starts_with(GATEWAY_FILE);
+    let name = if uploaded { "the pack" } else { remote.url.rsplit('/').next().unwrap_or_default() }.to_owned();
     for attempt in 1.. {
         let (at, to) = (root.clone(), temp.clone());
         let file = blocking(move || {

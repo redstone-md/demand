@@ -1,16 +1,14 @@
 import { importSave, type SaveJob, type SaveRules } from "@volt/api";
-import { FileArchive, UploadCloud } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 
-import { formatBytes } from "@/components/machines/format";
+import { FileDrop } from "@/components/forms/file-drop";
 import { PlayNow, type PlayState } from "@/components/servers/saves/play-now";
 import type { useSaveUpload } from "@/components/servers/saves/use-save-upload";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 interface ImportDialogProps {
@@ -31,7 +29,6 @@ export function ImportDialog({ serverId, rules, state, upload, open, dropped, on
   const actions = useTranslations("saves.actions");
   const actionMessage = useActionMessage();
   const nameId = useId();
-  const picker = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
   const [play, setPlay] = useState(false);
@@ -40,8 +37,7 @@ export function ImportDialog({ serverId, rules, state, upload, open, dropped, on
   const ending = rules.file || "zip";
   const pending = upload.sent !== null || starting;
 
-  const take = (next: File | undefined) => {
-    if (!next) return;
+  const take = (next: File) => {
     const right = next.name.toLowerCase().endsWith(`.${ending}`);
     setFile(right ? next : null);
     setError(right ? undefined : rules.file ? t("wrongFile", { file: rules.file }) : t("wrong"));
@@ -84,54 +80,7 @@ export function ImportDialog({ serverId, rules, state, upload, open, dropped, on
             <DialogTitle>{t("title")}</DialogTitle>
             <DialogDescription>{rules.file ? t("file", { file: rules.file }) : t("text")}</DialogDescription>
           </DialogHeader>
-          <input
-            ref={picker}
-            type="file"
-            accept={`.${ending}`}
-            className="hidden"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={(event) => {
-              take(event.target.files?.[0]);
-              // Reset so the same file can be picked again.
-              event.target.value = "";
-            }}
-          />
-          {file ? (
-            <div className="grid min-w-0 gap-3 rounded-xl border bg-muted/30 p-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <FileArchive className="size-5 shrink-0 text-link" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{file.name}</p>
-                  <p role="status" className="text-xs text-muted-foreground tabular-nums">
-                    {upload.sent === null ? formatBytes(file.size) : t("uploading", { done: formatBytes(upload.sent), total: formatBytes(file.size) })}
-                  </p>
-                </div>
-                {!pending && (
-                  <Button type="button" size="sm" variant="ghost" onClick={() => picker.current?.click()}>
-                    {t("change")}
-                  </Button>
-                )}
-              </div>
-              {pending && <Progress value={starting ? 100 : ((upload.sent ?? 0) / Math.max(file.size, 1)) * 100} aria-label={file.name} />}
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => picker.current?.click()}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                take(event.dataTransfer.files[0]);
-              }}
-              className="grid justify-items-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-8 text-sm transition-colors outline-none hover:border-primary/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <UploadCloud className="mb-1 size-8 text-muted-foreground" aria-hidden="true" />
-              <span className="font-medium">{t("pick")}</span>
-              <span className="text-muted-foreground max-lg:hidden">{t("drop")}</span>
-            </button>
-          )}
+          <FileDrop ending={ending} file={file} onPick={take} sent={upload.sent} working={starting} />
           <div className="grid gap-2">
             <Label htmlFor={nameId}>{t("name")}</Label>
             <Input id={nameId} value={name} maxLength={60} disabled={pending} placeholder={t("auto")} autoComplete="off" onChange={(event) => setName(event.target.value)} />

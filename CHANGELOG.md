@@ -18,6 +18,13 @@ and [Semantic Versioning](https://semver.org/).
 - The launcher's own look: title, colours, links and news, with a preview, at
   `/servers/launcher`.
 - An invite to the launcher is one link: its page has the download, the address and the code.
+- A server from your own `.mrpack`: upload the file on the modpacks page. A newer file on the
+  server's page updates the pack. Needs agents of this version. See
+  [modpacks.md](docs/domains/modpacks.md#your-own-mrpack).
+
+### Fixed
+
+- Creating a server from a modpack on its page failed with "missing field `market`".
 
 ## [0.1.0-rc.6] - 2026-12-24
 

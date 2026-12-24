@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use demand_protocol::v1::{
-    AgentMessage, ControlMessage, EnrolRequest, EnrolResponse, Facts, Runtime, TransferFrame, Welcome, agent_message,
-    control_message, gateway_server, transfer_frame,
+    AgentMessage, ControlMessage, EnrolRequest, EnrolResponse, Facts, FetchFile, Runtime, TransferFrame, Welcome,
+    agent_message, control_message, gateway_server, transfer_frame,
 };
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
@@ -106,6 +106,13 @@ impl gateway_server::Gateway for Gateway {
             }
         });
         Ok(Response::new(Box::pin(ReceiverStream::new(inbound).map(Ok))))
+    }
+
+    type FetchStream = super::files::Chunks;
+
+    async fn fetch(&self, request: Request<FetchFile>) -> Result<Response<Self::FetchStream>, Status> {
+        self.caller(&request).await?;
+        super::files::send(&self.service, &request.into_inner().sha512).await.map(Response::new)
     }
 }
 

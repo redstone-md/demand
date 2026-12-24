@@ -18,6 +18,9 @@ service Gateway {
   // other, but both reach it. Requires the client certificate, and only the two machines control named for the
   // transfer are paired.
   rpc Transfer(stream TransferFrame) returns (stream TransferFrame);
+  // A file somebody uploaded to the panel, named by its digest: a RemoteFile whose url is `demand:<sha512>`.
+  // Requires the client certificate.
+  rpc Fetch(FetchFile) returns (stream FileChunk);
 }
 
 message EnrolRequest {
@@ -91,6 +94,8 @@ enum Feature {
   FEATURE_KEEPS_PLAYERS = 12;
   // Honours ServerSpec.java_agent.
   FEATURE_JAVA_AGENT = 14;
+  // Downloads files whose url is `demand:<sha512>` with Fetch.
+  FEATURE_GATEWAY_FILES = 15;
 }
 
 // What does not change while the agent runs.

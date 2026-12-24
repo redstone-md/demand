@@ -26,6 +26,7 @@ The control plane reads environment variables. In development, copy
 | `PLAYER_HEADS` | on | `off` stops the panel from asking Mojang for the skins of Minecraft players; every head is then drawn. See [servers](domains/servers.md#players) |
 | `ART_CACHE_DIR` | `data/art-cache` | Where fetched artwork and player heads are kept, about 20 MB with every known game. Safe to delete |
 | `LAUNCHER_DIR` | `data/launcher` | What players of the [launcher](domains/launcher.md) load from the panel: lists of files, packs' configuration, uploaded mods. Gathered again when deleted |
+| `PACKS_DIR` | `data/packs` | [Modpacks people uploaded](domains/modpacks.md#your-own-mrpack). Keep it with the database: a server made from one needs its file when it moves to another machine |
 | `CURSEFORGE_API_KEY` | unset | Your own CurseForge API key for modpacks and maps; empty means an admin can enter one in the panel. It contains `$`: see [CurseForge](domains/modpacks.md#the-curseforge-key) |
 | `CURSEFORGE_API_URL` | `https://api.curseforge.com` | A fake of CurseForge's API, for testing |
 | `AGENT_DOWNLOAD_URL` | `$APP_URL/downloads/demand-agent-linux-{arch}` | Where cloud machines download the agent; `{arch}` becomes `amd64` or `arm64`. Put the binaries in `crates/control/public/downloads/` to serve them from the console |
@@ -54,6 +55,7 @@ The images in `deploy/docker/` change some defaults and add a few variables;
 | `MASTER_KEY_FILE` | `/data/master.key` | Master key in the `/data` volume |
 | `ART_CACHE_DIR` | `/data/art-cache` | Game artwork in the `/data` volume |
 | `LAUNCHER_DIR` | `/data/launcher` | Files for players' launchers in the `/data` volume |
+| `PACKS_DIR` | `/data/packs` | Uploaded modpacks in the `/data` volume |
 | `PUID`, `PGID` | `1000` | Owner of `/data`; the control plane runs as this user |
 | `AGENT_DOWNLOAD_URL` | the image's release on GitHub | `https://github.com/redstone-md/demand/releases/download/vX.Y.Z/demand-agent-linux-{arch}`; `latest/download` in images built locally |
 | `DEMAND_GATEWAY`, `DEMAND_JOIN_TOKEN` | unset | Agent image: enrol on the first start |

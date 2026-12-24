@@ -7,6 +7,7 @@ mod curse_plan;
 mod modrinth;
 mod servers;
 mod twins;
+mod uploads;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -18,7 +19,7 @@ use crate::packs::domain::{
     PackCard, PackDetails, PackPreview, PackQuery, PackRepository, PackSource, PackVersion, Plan, Slice,
     suggested_memory,
 };
-use crate::packs::infrastructure::ArchiveReader;
+use crate::packs::infrastructure::{ArchiveReader, Uploads};
 use crate::plugins::application::PluginService;
 
 pub use servers::InstallWatch;
@@ -34,6 +35,7 @@ pub struct PackService {
     plugins: Arc<PluginService>,
     curseforge: Arc<CurseForgeService>,
     archives: ArchiveReader,
+    uploads: Uploads,
     /// The version each server was last started with, until it is known whether it got installed.
     started: Mutex<HashMap<String, String>>,
 }
@@ -51,8 +53,9 @@ impl PackService {
         plugins: Arc<PluginService>,
         curseforge: Arc<CurseForgeService>,
         archives: ArchiveReader,
+        uploads: Uploads,
     ) -> Self {
-        Self { packs, plugins, curseforge, archives, started: Mutex::default() }
+        Self { packs, plugins, curseforge, archives, uploads, started: Mutex::default() }
     }
 
     /// Searches one source, or both when `source` is `None`: then their results alternate, the more downloaded
@@ -61,6 +64,7 @@ impl PackService {
         match source {
             Some(PackSource::Modrinth) => self.search_modrinth(query).await.map(Results::from),
             Some(PackSource::Curseforge) => self.search_curseforge(query).await.map(Results::from),
+            Some(PackSource::File) => Ok(empty().into()),
             None if !self.curseforge.ready().await? => self.search_modrinth(query).await.map(Results::from),
             None => {
                 let has =
@@ -90,6 +94,7 @@ impl PackService {
         match source {
             PackSource::Modrinth => self.modrinth_details(id).await,
             PackSource::Curseforge => self.curseforge_details(curse::number(id)?).await,
+            PackSource::File => self.file_details(id).await,
         }
     }
 
@@ -98,6 +103,7 @@ impl PackService {
         match source {
             PackSource::Modrinth => self.modrinth_details(id).await.map(|details| details.card),
             PackSource::Curseforge => self.curseforge_card(curse::number(id)?).await,
+            PackSource::File => self.file_details(id).await.map(|details| details.card),
         }
     }
 
@@ -106,6 +112,7 @@ impl PackService {
         match source {
             PackSource::Modrinth => self.modrinth_versions(id, page).await,
             PackSource::Curseforge => self.curseforge_versions(curse::number(id)?, page).await,
+            PackSource::File => self.file_version(id).await.map(|version| Slice { items: vec![version], more: false }),
         }
     }
 
@@ -114,6 +121,7 @@ impl PackService {
         match source {
             PackSource::Modrinth => self.modrinth_changelog(id, version).await,
             PackSource::Curseforge => self.curseforge_changelog(curse::number(id)?, curse::number(version)?).await,
+            PackSource::File => Ok(String::new()),
         }
     }
 
@@ -139,6 +147,7 @@ impl PackService {
         match source {
             PackSource::Modrinth => self.modrinth_plan(id, version).await,
             PackSource::Curseforge => self.curseforge_plan(curse::number(id)?, curse::number(version)?).await,
+            PackSource::File => self.file_plan(version).await,
         }
     }
 }

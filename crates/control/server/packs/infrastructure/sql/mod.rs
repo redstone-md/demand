@@ -84,4 +84,13 @@ impl PackRepository for SqlPacks {
         entity::Entity::delete_by_id(server_id).exec(&self.db).await.or_internal("cannot delete the modpack")?;
         Ok(())
     }
+
+    async fn uploads(&self) -> Result<Vec<String>> {
+        let rows = entity::Entity::find()
+            .filter(entity::Column::Source.eq(PackSource::File.as_str()))
+            .all(&self.db)
+            .await
+            .or_internal("cannot read the modpacks")?;
+        Ok(rows.into_iter().map(|row| row.version_id).collect())
+    }
 }

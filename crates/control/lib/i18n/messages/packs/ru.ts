@@ -80,9 +80,20 @@ export const packsRu: typeof packsEn = {
     blockedText: "Эти моды может скачивать только приложение CurseForge. Попробуйте другую версию сборки.",
     moreBlocked: "и ещё {count}",
   },
+  upload: {
+    open: "Загрузить .mrpack",
+    title: "Сервер из своей сборки",
+    text: "Файл .mrpack до 1 ГБ. Его сохраняют Modrinth App, Prism Launcher и другие лаунчеры.",
+    checking: "Смотрим, что внутри",
+    wrong: "Нужен файл .mrpack.",
+    unnamed: "Без номера версии",
+    origin: "Из вашего файла",
+    update: "Загрузите новый .mrpack, он установится при следующем запуске. Миры и файлы, которые вы меняли, останутся.",
+    same: "Этот файл уже установлен.",
+  },
   teaser: {
     title: "Начать со сборки",
-    text: "Тысячи сборок с Modrinth и CurseForge. Загрузчик, версия игры и Java подберутся сами.",
+    text: "Тысячи сборок с Modrinth и CurseForge. Можно загрузить и свой .mrpack.",
     open: "Смотреть сборки",
   },
   installed: {

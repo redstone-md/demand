@@ -7,7 +7,7 @@ use sea_orm::entity::prelude::*;
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub server_id: String,
-    /// `modrinth` or `curseforge`.
+    /// `modrinth`, `curseforge` or `file`.
     pub source: String,
     pub project_id: String,
     pub version_id: String,

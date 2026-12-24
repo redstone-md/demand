@@ -79,9 +79,20 @@ export const packsEn = {
     blockedText: "Only the CurseForge app may download these mods. Try another version of the pack.",
     moreBlocked: "and {count} more",
   },
+  upload: {
+    open: "Upload .mrpack",
+    title: "A server from your own pack",
+    text: "An .mrpack file of up to 1 GB. Modrinth App, Prism Launcher and other launchers save them.",
+    checking: "Looking inside",
+    wrong: "Choose an .mrpack file.",
+    unnamed: "No version number",
+    origin: "From your file",
+    update: "Upload a new .mrpack; the next start installs it. Worlds and files you edited stay.",
+    same: "This file is already installed.",
+  },
   teaser: {
     title: "Start from a modpack",
-    text: "Thousands of packs from Modrinth and CurseForge. The loader, game version and Java are chosen for you.",
+    text: "Thousands of packs from Modrinth and CurseForge. Or upload your own .mrpack.",
     open: "Browse modpacks",
   },
   installed: {

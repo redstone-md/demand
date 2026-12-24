@@ -40,6 +40,8 @@ pub struct Config {
     pub art_cache_dir: String,
     /// Files the launcher's players need that no site hands out, and each server's list; made again when lost.
     pub launcher_dir: String,
+    /// Modpacks people uploaded, kept while a server uses them.
+    pub packs_dir: String,
     /// An EC2 emulator such as LocalStack, for tests.
     pub ec2_endpoint: Option<String>,
     /// A fake of Compute Engine and its token endpoint, for tests.
@@ -94,6 +96,7 @@ impl Config {
             player_heads: !off("PLAYER_HEADS"),
             art_cache_dir: var("ART_CACHE_DIR").unwrap_or_else(|| "data/art-cache".into()),
             launcher_dir: var("LAUNCHER_DIR").unwrap_or_else(|| "data/launcher".into()),
+            packs_dir: var("PACKS_DIR").unwrap_or_else(|| "data/packs".into()),
             ec2_endpoint: var("AWS_ENDPOINT_URL_EC2"),
             gcp_endpoint: var("GCP_ENDPOINT_URL"),
             curseforge_api_key: var("CURSEFORGE_API_KEY"),

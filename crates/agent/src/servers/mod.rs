@@ -42,6 +42,7 @@ use crate::session::log;
 use checks::Checks;
 use crashes::{Crashes, InstallFailed};
 use docker::DockerRuntime;
+pub use fetch::reach as reach_gateway;
 use files::own;
 use output::Output;
 use players::Probe;

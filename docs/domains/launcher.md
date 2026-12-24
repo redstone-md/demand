@@ -78,7 +78,7 @@ names the servers; with a wrong or used up code it says nothing about the instan
 
 | The server runs | The list comes from |
 |---|---|
-| a pack installed by Demand | the pack itself, with the mods only players need. See [modpacks.md](modpacks.md) |
+| a pack installed by Demand, from a site or your own file | the pack itself, with the mods only players need. See [modpacks.md](modpacks.md) |
 | a pack from the FTB installer (`.manifest.json`) | FTB's API |
 | anything else | the loader and version found on the server |
 

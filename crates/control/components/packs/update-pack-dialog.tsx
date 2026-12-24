@@ -1,10 +1,11 @@
-import { updateServerPack, type PackVersion, type ServerPackView } from "@volt/api";
+import { packVersions, updateServerPack, type PackVersion, type ServerPackView } from "@volt/api";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
 import { CubeSpinner } from "@/components/motion/cube-loader";
+import { PackUpload } from "@/components/packs/pack-upload";
 import { usePackVersions } from "@/components/packs/use-pack-versions";
 import { VersionPicker } from "@/components/packs/version-picker";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +41,8 @@ function Update({ serverId, pack, target, canSnapshot, onClose }: UpdatePackDial
   const text = useServerText();
   const actionMessage = useActionMessage();
   const snapshotId = useId();
-  const list = usePackVersions(pack.source, pack.project);
+  const uploaded = pack.source === "file";
+  const list = usePackVersions(uploaded ? undefined : pack.source, pack.project);
   const [version, setVersion] = useState(target === "choose" ? undefined : target);
   const [snapshot, setSnapshot] = useState(canSnapshot);
   const [saving, setSaving] = useState(false);
@@ -70,7 +72,7 @@ function Update({ serverId, pack, target, canSnapshot, onClose }: UpdatePackDial
     <>
       <DialogHeader>
         <DialogTitle>{t("installed.dialogTitle", { name: pack.title })}</DialogTitle>
-        <DialogDescription>{t("installed.dialogText")}</DialogDescription>
+        <DialogDescription>{t(uploaded ? "upload.update" : "installed.dialogText")}</DialogDescription>
       </DialogHeader>
       {notice ? (
         <p role="status" className="py-4 text-sm">
@@ -78,14 +80,23 @@ function Update({ serverId, pack, target, canSnapshot, onClose }: UpdatePackDial
         </p>
       ) : (
         <div className="-mx-6 min-h-0 flex-1 overflow-y-auto px-6">
-          <VersionPicker
-            source={pack.source}
-            project={pack.project}
-            list={list}
-            selected={version?.id}
-            onSelect={setVersion}
-            mark={(item) => item.id === pack.version && <Badge>{t("installed.current")}</Badge>}
-          />
+          {uploaded ? (
+            <PackUpload onDone={async (id) => setVersion((await packVersions({ source: "file", project: id })).versions[0])} />
+          ) : (
+            <VersionPicker
+              source={pack.source}
+              project={pack.project}
+              list={list}
+              selected={version?.id}
+              onSelect={setVersion}
+              mark={(item) => item.id === pack.version && <Badge>{t("installed.current")}</Badge>}
+            />
+          )}
+          {uploaded && same && (
+            <p role="status" className="mt-3 text-sm text-muted-foreground">
+              {t("upload.same")}
+            </p>
+          )}
         </div>
       )}
       {!notice && version && !same && (
