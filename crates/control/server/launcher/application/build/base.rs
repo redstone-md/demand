@@ -74,7 +74,7 @@ impl LauncherService {
         let files = pack.files.into_iter().filter(|file| !file.server_only).map(|file| {
             let source = Source::Web { url: file.url };
             let (path, sha256, size, optional) = (file.path, file.sha256, file.size, file.optional);
-            let content = ContentFile { path: path.clone(), sha256, size, optional, extra: false, source };
+            let content = ContentFile { path: path.clone(), sha256, size, optional, extra: false, source, about: None };
             (path, (content, Some(file.sha1)))
         });
         Ok(Base { engine: pack.runtime.into(), files: files.collect(), missing: Vec::new(), server_only })
@@ -146,7 +146,15 @@ pub(super) fn kept(store: &Arc<Store>, content: &[u8]) -> Result<(Digested, Stri
 }
 
 pub(super) fn stored(path: String, file: Digested, extra: bool) -> ContentFile {
-    ContentFile { path, sha256: file.sha256, size: file.size, optional: false, extra, source: Source::Kept }
+    ContentFile {
+        path,
+        sha256: file.sha256,
+        size: file.size,
+        optional: false,
+        extra,
+        source: Source::Kept,
+        about: None,
+    }
 }
 
 impl From<MissingFile> for Missing {

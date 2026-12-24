@@ -2,6 +2,7 @@
 //! background, since a pack's files may have to be read once to learn their SHA-256.
 
 mod base;
+mod choices;
 mod digests;
 mod extras;
 
@@ -28,6 +29,8 @@ use extras::{Mods, target};
 const RETRY: i64 = 15 * 60;
 /// The mods on the server's disk are not known yet.
 const UNSEEN: &str = "unseen";
+/// Starts the fingerprint of every list; a new one has them all made again.
+const FORMAT: &str = "2 ";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BuildPhase {
@@ -141,7 +144,12 @@ impl LauncherService {
             (None, Some((_, seen))) => seen.to_owned(),
             (None, None) => UNSEEN.to_owned(),
         };
-        let fingerprint = format!("{id}\n{seen}");
+        let fingerprint = format!("{FORMAT}{id}\n{seen}");
+        let dated = |content: &Arc<Content>| !content.fingerprint.starts_with(FORMAT);
+        if mods.is_none() && before.as_ref().is_some_and(dated) {
+            // Nothing is known about the mods in it before the server's machine answers.
+            return Ok(BuildPhase::Done);
+        }
         if !anew && before.as_ref().is_some_and(|content| content.fingerprint == fingerprint) {
             return Ok(BuildPhase::Done);
         }
@@ -154,7 +162,8 @@ impl LauncherService {
                 (self.without_mods(base, before), missing)
             }
         };
-        self.store.save(server_id, Content::new(fingerprint, engine, files, missing)).await?;
+        let files = self.describe(files).await?;
+        self.settle(server_id, Content::new(fingerprint, engine, files, missing)).await?;
         Ok(BuildPhase::Done)
     }
 

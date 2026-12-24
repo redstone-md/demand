@@ -40,6 +40,7 @@ async fn instance(
         art.banner_url.map(|url| if url.starts_with('/') { format!("{}{url}", service(ctx).address()) } else { url });
     let status = status(ctx, viewer, server).await?;
     let address = if viewer.is_some() { address(ctx, &listed, server).await? } else { String::new() };
+    let build_id = listed.build(content);
     Ok(InstanceInfo {
         banner_url: banner,
         id: server.id.clone(),
@@ -51,7 +52,7 @@ async fn instance(
         status,
         players_online: players.as_ref().map_or(0, |players| players.online),
         players_max: players.and_then(|players| players.max).unwrap_or(0),
-        build_id: content.build,
+        build_id,
     })
 }
 

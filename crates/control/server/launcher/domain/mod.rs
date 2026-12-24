@@ -1,5 +1,6 @@
 //! The launcher's own things: its players, their invites, and what a player's game is made of.
 
+mod about;
 mod content;
 mod look;
 mod player;
@@ -7,6 +8,7 @@ mod server;
 mod skin;
 mod wire;
 
+pub use about::{About, icon};
 pub use content::{Content, ContentFile, Missing, Source, accepts};
 pub use look::{LauncherLink, Look, MAX_NEWS, Palette, Post, WirePalette};
 pub use player::{Invite, Player, PlayerRepository, Token, TokenKind, new_code, profile_id, valid_name};

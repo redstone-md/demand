@@ -6,6 +6,7 @@ export const launcherErrorsEn = {
   launcherOldAgentStart: "The agent on this server's machine is too old for the players' launcher; update it or turn the launcher off.",
   launcherNoEngine: "The server's loader and game version are not known yet. Start the server once.",
   launcherName: "Use 3 to 16 letters, digits or underscores.",
+  launcherModNeeded: "{mod} is not a mod players can do without.",
   launcherTaken: "This name is taken.",
   launcherCodeForName: "There is already a code for this name.",
   launcherManyInvites: "There are too many open invites. Delete some first.",

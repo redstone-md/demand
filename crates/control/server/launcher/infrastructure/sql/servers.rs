@@ -7,7 +7,7 @@ use sea_orm::sea_query::OnConflict;
 use sea_orm::{ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
 use voltrs::Result;
 
-use super::entity::{digest, server};
+use super::entity::{choice, digest, server};
 use crate::app::ResultExt;
 use crate::launcher::application::{DigestBook, Digested};
 use crate::launcher::domain::{LauncherServer, LauncherServerRepository};
@@ -37,6 +37,8 @@ impl From<server::Model> for LauncherServer {
             online_before: row.online_before,
             restore: row.restore,
             address: row.address,
+            own_resource_packs: row.own_resource_packs,
+            own_shaders: row.own_shaders,
         }
     }
 }
@@ -64,6 +66,8 @@ impl LauncherServerRepository for SqlServers {
             online_before: Set(stored.online_before),
             restore: Set(stored.restore),
             address: Set(stored.address.clone()),
+            own_resource_packs: Set(stored.own_resource_packs),
+            own_shaders: Set(stored.own_shaders),
         };
         let mut conflict = OnConflict::column(server::Column::ServerId);
         conflict.update_columns([
@@ -74,12 +78,37 @@ impl LauncherServerRepository for SqlServers {
             server::Column::OnlineBefore,
             server::Column::Restore,
             server::Column::Address,
+            server::Column::OwnResourcePacks,
+            server::Column::OwnShaders,
         ]);
         let saved = server::Entity::insert(row).on_conflict(conflict).exec_without_returning(&self.db).await;
         saved.or_internal("cannot save the launcher's server").map(drop)
     }
 
+    async fn choices(&self, server_id: &str) -> Result<HashMap<String, bool>> {
+        let rows = choice::Entity::find().filter(choice::Column::ServerId.eq(server_id)).all(&self.db).await;
+        let rows = rows.or_internal("cannot read the choice of mods")?;
+        Ok(rows.into_iter().map(|row| (row.mod_key, row.optional)).collect())
+    }
+
+    async fn choose(&self, server_id: &str, choices: &[(String, bool)]) -> Result<()> {
+        for chunk in choices.chunks(CHUNK) {
+            let rows = chunk.iter().map(|(key, optional)| choice::ActiveModel {
+                server_id: Set(server_id.to_owned()),
+                mod_key: Set(key.clone()),
+                optional: Set(*optional),
+            });
+            let mut conflict = OnConflict::columns([choice::Column::ServerId, choice::Column::ModKey]);
+            conflict.update_column(choice::Column::Optional);
+            let saved = choice::Entity::insert_many(rows).on_conflict(conflict).exec_without_returning(&self.db).await;
+            saved.or_internal("cannot save the choice of mods")?;
+        }
+        Ok(())
+    }
+
     async fn delete(&self, server_id: &str) -> Result<()> {
+        let choices = choice::Entity::delete_many().filter(choice::Column::ServerId.eq(server_id));
+        choices.exec(&self.db).await.or_internal("cannot delete the choice of mods")?;
         let deleted = server::Entity::delete_by_id(server_id).exec(&self.db).await;
         deleted.or_internal("cannot delete the launcher's server").map(drop)
     }

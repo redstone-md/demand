@@ -70,6 +70,8 @@ pub struct LauncherService {
     /// Posts are one list: changed by one at a time.
     news_lock: tokio::sync::Mutex<()>,
     store: Arc<Store>,
+    /// Lists of files are completed one at a time.
+    settling: tokio::sync::Mutex<()>,
     web: Web,
     /// The panel's address, which is also the launcher's and the login server's.
     address: String,
@@ -102,6 +104,7 @@ impl LauncherService {
             signer: OnceCell::new(),
             news_lock: tokio::sync::Mutex::default(),
             store: Arc::new(store),
+            settling: tokio::sync::Mutex::default(),
             web: Web::new(),
             address,
             app: OnceLock::new(),

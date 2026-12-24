@@ -35,23 +35,25 @@ export function LauncherPanel({ server, initial }: LauncherPanelProps) {
   return (
     <Toasts>
       {view.enabled ? (
-        <div className="grid min-h-0 flex-1 gap-3.5 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="flex min-h-0 min-w-0 flex-col gap-3.5 tall:overflow-y-auto tall:overscroll-contain">
-            <FilesCard server={server} view={view} onView={put} />
+        <div className="grid min-h-0 flex-1 content-start gap-3.5 tall:overflow-y-auto tall:overscroll-contain @4xl:grid-cols-2 @4xl:grid-rows-[auto_minmax(14rem,1fr)] @4xl:content-stretch">
+          <FilesCard server={server} view={view} onView={put} />
+          <div className="flex min-w-0 flex-col @4xl:col-start-2 @4xl:min-h-0 @4xl:row-span-2 @4xl:row-start-1 @4xl:tall:overflow-y-auto">
             <SettingsCard server={server} view={view} onView={put} />
           </div>
-          <PeopleCard
-            people={view.people}
-            address={view.address}
-            onChanged={refresh}
-            more={
-              <Button asChild size="sm" variant="outline">
-                <Link href="/servers/launcher#look">
-                  <Palette /> {look("open")}
-                </Link>
-              </Button>
-            }
-          />
+          <div className="flex min-w-0 flex-col @4xl:min-h-0">
+            <PeopleCard
+              people={view.people}
+              address={view.address}
+              onChanged={refresh}
+              more={
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/servers/launcher#look">
+                    <Palette /> {look("open")}
+                  </Link>
+                </Button>
+              }
+            />
+          </div>
         </div>
       ) : (
         <LauncherOff server={server} view={view} onView={put} />

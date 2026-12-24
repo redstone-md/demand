@@ -124,6 +124,7 @@ impl Store {
         };
         while let Some(list) = lists.next_entry().await? {
             let content: Content = serde_json::from_slice(&fs::read(list.path()).await?)?;
+            used.extend(content.icons().map(|(_, icon)| icon.to_owned()));
             used.extend(content.files.into_iter().filter(|file| file.source == Source::Kept).map(|file| file.sha256));
         }
         Ok(used)

@@ -7,6 +7,8 @@ import Link from "volt-rs/link";
 import { BentoTile } from "@/components/app/bento-tile";
 import { useUnsaved } from "@/components/servers/frame/unsaved";
 import { useNotify } from "@/components/servers/plugins/toasts";
+import { OwnFiles } from "@/components/servers/launcher/own-files";
+import { OptionalMods } from "@/components/servers/launcher/optional-mods";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -37,8 +39,8 @@ export function SettingsCard({ server, view, onView }: SettingsCardProps) {
   const save = async (change: Partial<LauncherSettings>) => {
     setPending(true);
     try {
-      const { enabled, ownMods, starts } = view;
-      onView(await setLauncher({ id: server.id, enabled, ownMods, starts, description: view.description, ...change }));
+      const { enabled, ownMods, ownResourcePacks, ownShaders, starts } = view;
+      onView(await setLauncher({ id: server.id, enabled, ownMods, ownResourcePacks, ownShaders, starts, description: view.description, ...change }));
       return true;
     } catch (failure) {
       notify({ title: actionMessage(failure) ?? t("turnOff.failed"), variant: "destructive" });
@@ -47,28 +49,25 @@ export function SettingsCard({ server, view, onView }: SettingsCardProps) {
       setPending(false);
     }
   };
-  const toggle = (key: "starts" | "ownMods") => (
-    <div className="flex items-center justify-between gap-4">
-      <div className="grid gap-0.5">
-        <Label htmlFor={`${id}-${key}`}>{t(`settings.${key}`)}</Label>
-        <p id={`${id}-${key}-hint`} className="text-xs text-muted-foreground">
-          {t(`settings.${key}Hint`)}
-        </p>
-      </div>
-      <Switch id={`${id}-${key}`} checked={view[key]} disabled={pending} aria-describedby={`${id}-${key}-hint`} onCheckedChange={(on) => void save({ [key]: on })} />
-    </div>
-  );
   return (
     <BentoTile
       title={t("settings.title")}
-      className="shrink-0"
+      className="flex-1 shrink-0"
       controls={
         <Button size="sm" variant="ghost" className="text-danger hover:text-danger" disabled={pending} onClick={() => setAsked(true)}>
           <Power /> {t("turnOff.submit")}
         </Button>
       }
     >
-      {toggle("starts")}
+      <div className="flex items-center justify-between gap-4">
+        <div className="grid gap-0.5">
+          <Label htmlFor={`${id}-starts`}>{t("settings.starts")}</Label>
+          <p id={`${id}-starts-hint`} className="text-xs text-muted-foreground">
+            {t("settings.startsHint")}
+          </p>
+        </div>
+        <Switch id={`${id}-starts`} checked={view.starts} disabled={pending} aria-describedby={`${id}-starts-hint`} onCheckedChange={(starts) => void save({ starts })} />
+      </div>
       {view.starts && !view.wakes && (
         <p className="-mt-1 rounded-xl border bg-muted/40 px-4 py-3 text-sm">
           {t("settings.waiting")}{" "}
@@ -77,7 +76,8 @@ export function SettingsCard({ server, view, onView }: SettingsCardProps) {
           </Link>
         </p>
       )}
-      {toggle("ownMods")}
+      {(view.files?.mods ?? 0) > 0 && <OptionalMods serverId={server.id} count={view.files?.optional ?? 0} onView={onView} />}
+      <OwnFiles view={view} disabled={pending} onChange={(change) => void save(change)} />
       <form
         className="grid gap-2"
         onSubmit={async (event) => {

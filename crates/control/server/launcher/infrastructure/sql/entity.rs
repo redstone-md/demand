@@ -96,6 +96,29 @@ pub mod server {
         pub online_before: Option<bool>,
         pub restore: bool,
         pub address: Option<String>,
+        pub own_resource_packs: bool,
+        pub own_shaders: bool,
+    }
+
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
+}
+
+/// `launcher_mods`: the mods owners decided about.
+pub mod choice {
+    use sea_orm::entity::prelude::*;
+
+    #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
+    #[sea_orm(table_name = "launcher_mods")]
+    pub struct Model {
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub server_id: String,
+        /// The mod's key, the same in all its versions.
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub mod_key: String,
+        pub optional: bool,
     }
 
     #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

@@ -103,6 +103,23 @@ once, and stops when two equal ones overlap.
 Demand looks for changes every two minutes and after a failure again in 15 minutes.
 "Gather again" does it now.
 
+## What players choose
+
+"Optional mods" on the tab lists every mod players get. A mod made optional is off in Relic
+until the player switches it on; one that the pack leaves to the player starts out optional.
+Mods whose authors say on Modrinth that both sides need them cannot be optional. Of mods
+Modrinth does not know nobody can tell, so the list says to check them.
+
+- Names, descriptions, icons and dependencies come from Modrinth. Icons are redrawn as PNG
+  and served by the panel. Relic brings a mod's optional dependencies along with it.
+- A choice belongs to the mod's Modrinth project, or to its file name up to the version, and
+  so outlives updates.
+- "Players may add their own" allows mods, resource packs and shaders one by one. Where it is
+  off, Relic removes what the server did not send before the game starts. By default resource
+  packs and shaders are allowed, mods are not.
+
+Changes reach open launchers with the next look at the server; nothing is gathered again.
+
 ## Play
 
 1. The launcher asks for the list, loads what changed and signs in to the game.
@@ -141,6 +158,7 @@ Sign-in and registration are limited per address and per name.
 | `launcher_invites` | open codes, readable so the owner can send them again |
 | `launcher_tokens` | hashes of the tokens of launchers (180 days) and games (7 days) |
 | `launcher_servers` | per server: on or off, description, choices, the `online-mode` to put back |
+| `launcher_mods` | mods the owner made optional, or not |
 | `launcher_digests` | SHA-256 of files by the digest their publisher gives |
 | `launcher_textures` | skins and capes |
 

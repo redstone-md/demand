@@ -44,6 +44,8 @@ pub struct FilesView {
     /// Empty before the files were gathered once.
     pub game_version: String,
     pub mods: u32,
+    /// Mods players switch on themselves.
+    pub optional: u32,
     pub bytes: u64,
     /// Unix seconds.
     pub built_at: Option<i64>,
@@ -98,6 +100,8 @@ pub struct LauncherView {
     pub enabled: bool,
     pub description: String,
     pub own_mods: bool,
+    pub own_resource_packs: bool,
+    pub own_shaders: bool,
     pub starts: bool,
     pub files: Option<FilesView>,
     /// The server checks Mojang accounts now, so its players would come back as new ones; `None` when unknown.
@@ -119,6 +123,8 @@ impl LauncherView {
             enabled: stored.is_some_and(|server| server.enabled),
             description: stored.map(|server| server.description.clone()).unwrap_or_default(),
             own_mods: stored.is_some_and(|server| server.own_mods),
+            own_resource_packs: stored.is_none_or(|server| server.own_resource_packs),
+            own_shaders: stored.is_none_or(|server| server.own_shaders),
             starts: stored.is_none_or(|server| server.starts),
             files: None,
             checks_accounts: None,
@@ -157,6 +163,10 @@ impl FilesView {
             loader_version: engine.map(|engine| engine.loader_version.clone()).unwrap_or_default(),
             game_version: engine.map(|engine| engine.game_version.clone()).unwrap_or_default(),
             mods: content.map_or(0, |content| u32::try_from(content.mods()).unwrap_or(u32::MAX)),
+            optional: content.map_or(0, |content| {
+                let optional = content.files.iter().filter(|file| file.optional && file.about.is_some());
+                u32::try_from(optional.count()).unwrap_or(u32::MAX)
+            }),
             bytes: content.map_or(0, |content| content.files.iter().map(|file| file.size).sum()),
             built_at: content.map(|content| content.built_at),
             missing: missing.map(|mod_| MissingView { name: mod_.name.clone(), url: mod_.url.clone() }).collect(),

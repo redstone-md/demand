@@ -24,6 +24,9 @@ const MODS: &str = "mods";
 const FABRIC: &str = "fabric.mod.json";
 const MAX_DESCRIPTION: u64 = 1 << 20;
 
+/// A file with its SHA-1, when that is known.
+type Traced = (ContentFile, Option<String>);
+
 /// The server's folder of mods, as far as its machine answers.
 pub struct Mods {
     pub disk: Disk,
@@ -59,7 +62,7 @@ impl LauncherService {
         server_id: &str,
         mut base: Base,
         mods: &Mods,
-    ) -> Result<(Vec<ContentFile>, Vec<Missing>)> {
+    ) -> Result<(Vec<Traced>, Vec<Missing>)> {
         let app = self.app()?;
         let plugins = &app.state::<Plugins>().service;
         let installed = plugins.installed(&mods.target, &app.state::<Machines>().service).await?.items;
@@ -106,7 +109,7 @@ impl LauncherService {
         for (file, sha1) in self.learn(server_id, wanted).await? {
             base.files.insert(file.path.clone(), (file, sha1));
         }
-        let files = base.files.into_values().map(|(file, _)| file).collect();
+        let files = base.files.into_values().collect();
         Ok((files, base.missing.into_iter().map(Missing::from).collect()))
     }
 
@@ -139,9 +142,10 @@ impl LauncherService {
         &self,
         base: Base,
         before: Option<Arc<crate::launcher::domain::Content>>,
-    ) -> Vec<ContentFile> {
-        let mut files: Vec<ContentFile> = base.files.into_values().map(|(file, _)| file).collect();
-        files.extend(before.iter().flat_map(|content| content.files.iter().filter(|file| file.extra)).cloned());
+    ) -> Vec<Traced> {
+        let mut files: Vec<Traced> = base.files.into_values().collect();
+        let extra = before.iter().flat_map(|content| content.files.iter().filter(|file| file.extra));
+        files.extend(extra.map(|file| (file.clone(), None)));
         files
     }
 }
