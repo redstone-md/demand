@@ -14,7 +14,9 @@ fn split(name: &str) -> (Option<&str>, &str) {
 }
 
 fn header(line: &str) -> Option<&str> {
-    line.trim().strip_prefix('[')?.strip_suffix(']')
+    let (section, rest) = line.trim_start().strip_prefix('[')?.split_once(']')?;
+    let rest = rest.trim_start();
+    (rest.is_empty() || rest.starts_with([';', '#'])).then(|| section.trim())
 }
 
 /// Sets each key in its section, adding what the file lacks.
@@ -65,10 +67,15 @@ mod tests {
 
     #[test]
     fn only_the_named_keys_of_their_sections_change() {
-        let text = "; port=1\nport=64738\n\n[NETWORK]\nname = old\n\n[SHARD]\nname = Master\n";
-        let values =
-            [("port", "5000"), ("NETWORK.name", "Fun = 1"), ("NETWORK.pause", "true"), ("[/Script/A.B].Max", "8")];
-        let expected = "; port=1\nport=5000\n\n[NETWORK]\nname = Fun = 1\npause=true\n\n[SHARD]\nname = Master\n\n\
+        let text = "; port=1\nport=64738\n\n[NETWORK]\nname = old\n\n[ SHARD ] ; x\nname = Master\n";
+        let values = [
+            ("port", "5000"),
+            ("NETWORK.name", "Fun = 1"),
+            ("NETWORK.pause", "true"),
+            ("SHARD.name", "Main"),
+            ("[/Script/A.B].Max", "8"),
+        ];
+        let expected = "; port=1\nport=5000\n\n[NETWORK]\nname = Fun = 1\npause=true\n\n[ SHARD ] ; x\nname = Main\n\n\
             [/Script/A.B]\nMax=8\n";
         assert_eq!(apply(text, &patch("ini", &values)), expected);
         assert_eq!(apply("", &patch("ini", &[("A.b", "1\n[C]")])), "[A]\nb=1 [C]\n");

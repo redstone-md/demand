@@ -28,7 +28,10 @@ fn set(node: &mut Value, path: &[&str], text: &str) {
         return;
     }
     if child.is_null() {
-        *child = Value::Object(Default::default());
+        *child = match rest[0].parse::<usize>() {
+            Ok(at) => Value::Array(vec![Value::Null; usize::from(at == 0)]),
+            Err(_) => Value::Object(Default::default()),
+        };
     }
     set(child, rest, text);
 }
@@ -73,13 +76,14 @@ mod tests {
             ("public", "True"),
             ("listeners[0].host", "0.0.0.0:1"),
             ("listeners[1].host", "nowhere"),
+            ("ports[0].udp", "5"),
             ("tags", "gone"),
             ("game.password", "1234"),
             ("game.port", "2001"),
         ];
         apply(&mut file, &patch("json", &values));
         let expected = json!({"name": "7", "slots": 16, "public": true, "listeners": [{"host": "0.0.0.0:1"}],
-            "tags": ["t"], "game": {"password": "1234", "port": 2001}});
+            "tags": ["t"], "game": {"password": "1234", "port": 2001}, "ports": [{"udp": 5}]});
         assert_eq!(file, expected);
     }
 }

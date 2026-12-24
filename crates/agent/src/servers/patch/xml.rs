@@ -33,21 +33,18 @@ pub fn apply(text: &str, patch: &FilePatch) -> Result<String> {
                 at.push(name(&tag));
                 match left.remove(at.join(".").as_str()) {
                     Some(value) => element(&mut writer, tag, value)?,
+                    None if left.keys().any(|path| parent(path) == Some(&at.join("."))) => {
+                        let end = tag.to_end().into_owned();
+                        writer.write_event(Event::Start(tag))?;
+                        add_missing(&mut writer, &mut left, &at.join("."))?;
+                        writer.write_event(Event::End(end))?;
+                    }
                     None => writer.write_event(Event::Empty(tag))?,
                 }
                 at.pop();
             }
             Event::End(tag) => {
-                let parent = at.join(".");
-                let missing: Vec<&str> = left
-                    .keys()
-                    .copied()
-                    .filter(|path| path.rsplit_once('.').is_some_and(|(up, _)| up == parent))
-                    .collect();
-                for path in missing {
-                    let value = left.remove(path).unwrap_or_default();
-                    element(&mut writer, BytesStart::new(&path[parent.len() + 1..]), value)?;
-                }
+                add_missing(&mut writer, &mut left, &at.join("."))?;
                 writer.write_event(Event::End(tag))?;
                 at.pop();
             }
@@ -60,6 +57,20 @@ pub fn apply(text: &str, patch: &FilePatch) -> Result<String> {
 
 fn name(tag: &BytesStart) -> String {
     tag.name().as_ref().to_owned()
+}
+
+fn parent(path: &str) -> Option<&str> {
+    path.rsplit_once('.').map(|(parent, _)| parent)
+}
+
+/// Writes the values still in `left` that belong right under `within`.
+fn add_missing(writer: &mut Writer<Vec<u8>>, left: &mut BTreeMap<&str, &str>, within: &str) -> Result<()> {
+    let missing: Vec<&str> = left.keys().copied().filter(|path| parent(path) == Some(within)).collect();
+    for path in missing {
+        let value = left.remove(path).unwrap_or_default();
+        element(writer, BytesStart::new(&path[within.len() + 1..]), value)?;
+    }
+    Ok(())
 }
 
 fn element(writer: &mut Writer<Vec<u8>>, tag: BytesStart, text: &str) -> Result<()> {
@@ -77,11 +88,11 @@ mod tests {
 
     #[test]
     fn elements_change_and_the_rest_stays() {
-        let text =
-            "<?xml version=\"1.0\"?>\n<C a=\"1\">\n  <!-- x -->\n  <S><Max>4</Max><Name /></S>\n  <Max>9</Max>\n</C>";
-        let values = [("C.S.Max", "16"), ("C.S.Name", "A & <B>"), ("C.S.Port", "1"), ("C.No.Where", "2")];
+        let text = "<?xml version=\"1.0\"?>\n<C a=\"1\">\n  <!-- x -->\n  <S><Max>4</Max><Name /></S>\n  <Max>9</Max><E/>\n</C>";
+        let values =
+            [("C.S.Max", "16"), ("C.S.Name", "A & <B>"), ("C.S.Port", "1"), ("C.No.Where", "2"), ("C.E.Up", "3")];
         let expected = "<?xml version=\"1.0\"?>\n<C a=\"1\">\n  <!-- x -->\n  \
-            <S><Max>16</Max><Name >A &amp; &lt;B&gt;</Name><Port>1</Port></S>\n  <Max>9</Max>\n</C>";
+            <S><Max>16</Max><Name >A &amp; &lt;B&gt;</Name><Port>1</Port></S>\n  <Max>9</Max><E><Up>3</Up></E>\n</C>";
         assert_eq!(apply(text, &patch("xml", &values)).unwrap(), expected);
         assert!(apply("<C><S>", &patch("xml", &values)).is_err());
     }
