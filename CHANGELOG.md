@@ -5,8 +5,15 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0-rc.6] - 2026-12-24
+
 ### Added
 
+- Limbo: a player who joins a sleeping Minecraft server is no longer sent away.
+  They wait on a small island with the progress of the start and get to the server
+  by themselves (1.20.5 and later). With Forge, NeoForge and older clients they wait
+  on the login screen instead. Needs agents of this version. See
+  [bridges.md](docs/domains/bridges.md#limbo).
 - Players are counted in ten more games, so their empty servers go to sleep too: Palworld,
   Satisfactory, ARK: Survival Ascended, Factorio, Terraria, tModLoader, TShock, Don't Starve
   Together, TeamSpeak 3 and Mumble. When a game needs a setting for it, such as Palworld's
@@ -56,21 +63,8 @@ and [Semantic Versioning](https://semver.org/).
 - Restoring from a damaged repository ends with a readable reason instead of a crash
   of the worker.
 - A backup no longer fails when only the cleanup of older snapshots does.
-
-### Fixed
-
 - The command that adds a machine installs the agent of the panel's own release. With
   only pre-releases published it ended with a 404.
-
-## [0.1.0-rc.6] - 2026-12-22
-
-### Added
-
-- Limbo: a player who joins a sleeping Minecraft server is no longer sent away.
-  They wait on a small island with the progress of the start and get to the server
-  by themselves (1.20.5 and later). With Forge, NeoForge and older clients they wait
-  on the login screen instead. Needs agents of this version. See
-  [bridges.md](docs/domains/bridges.md#limbo).
 
 ## [0.1.0-rc.5] - 2026-12-22
 
