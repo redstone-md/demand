@@ -86,7 +86,7 @@ impl Supervisor {
         self.data(id)?;
         let mut backups = lock(&self.inner.backups);
         if backups.contains(id) || lock(&self.inner.reading).contains(id) {
-            bail!("another backup, restore or copy of this server is running");
+            bail!(demand_protocol::FILES_BUSY);
         }
         if lock(&self.inner.launching).contains(id) {
             bail!("the server is starting");

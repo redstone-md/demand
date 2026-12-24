@@ -19,7 +19,7 @@ use crate::state::StateDir;
 use crate::tls::{self, Trust};
 
 const FIRST_RETRY: Duration = Duration::from_secs(1);
-const LAST_RETRY: Duration = Duration::from_secs(60);
+const LAST_RETRY: Duration = Duration::from_secs(20);
 /// A session that lasted this long resets the backoff.
 const STABLE: Duration = Duration::from_secs(120);
 const DEFAULT_HEARTBEAT: u32 = 30;

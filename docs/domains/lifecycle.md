@@ -14,7 +14,8 @@ the scheduler and the job queue.
 | Restart after a crash | `lifecycle/application/restart.rs` | done, off by default, see [Crashes](#crashes) |
 | The Restart button | `lifecycle/application/again.rs` | done, see [servers.md](servers.md) |
 | Making room: putting an empty server to sleep for another | `room` | done, see [servers.md](servers.md#admission-on-start) |
-| Durable reconciler, job queue, scheduler | — | planned; the on-demand steps run as in-memory tasks |
+| Finishing what a restart of the panel cut short | `jobs` | done, see [Jobs that survive a restart](#jobs-that-survive-a-restart) |
+| Reconciler, scheduler | — | planned |
 
 The phases the UI shows today are the agent's: `Offline`, `Installing`,
 `Starting`, `Online`, `Stopping`, `Failed`, plus `Waking` while a cloud
@@ -182,9 +183,33 @@ needs a stopped server. When the backup fails, the server still restarts,
 since keeping it down would not save the files either; the Backups tab shows
 the failed job. The machine is held awake from the crash to the restart.
 
-Pending restarts live in memory. After a restart of the panel, or for a
-crash that happened while the agent was disconnected, the server stays
-stopped and only the reason is shown.
+A pending restart survives a restart of the panel; the count of earlier ones
+starts again. After a crash that happened while the agent was disconnected the
+server stays stopped and only the reason is shown.
+
+## Jobs that survive a restart
+
+Work that takes a while has a row in `server_jobs` from its start to its end,
+whether it ends well or not. What is still there when the panel starts was cut
+short, and the `jobs` module finishes it:
+
+| Job | After the restart |
+|---|---|
+| Restart button, restart after a crash | the server starts once it is down and its backup is done |
+| Start that waits for other servers to stop | asked for again, so room is made for it as it is now |
+| Wake on another or a new machine | started again; the world is restored or copied first |
+| Knock during a stop, a backup or a release | counts as a new knock |
+| Backup, also one made by hand | taken again, once the agent has finished the one it was at |
+| Release of an idle server | goes on, unless the server runs again |
+
+Each server waits up to 90 s for its machine to connect. A start acts for the
+person who asked, with the access they have now. It is dropped when they are
+gone, when it is over an hour old (a knock: 15 minutes), and by any power button
+pressed since. When a restart was asked for and the server never went down, it is
+not restarted again.
+
+Not covered: a restore, which the agent ends on its own; a change of the save,
+after which the server may stay stopped; plugin and modpack installs.
 
 ## Saving before stop
 
@@ -380,7 +405,7 @@ more than a minute is left; the client retries.
 | The agent reports nothing within 2 minutes of the start | the wake fails with "did not report the server starting" instead of waiting 20 minutes; the machine stays assigned |
 | Minecraft EULA not accepted | the wake is refused before any machine is created |
 | Control plane stops between creating a cloud machine and storing it on the server | the VM is left with no server pointing at it and is billed; it shows on the Clouds page, delete it there |
-| Control plane restarts mid-wake or mid-release | the in-memory task and stage history are lost. A release cut short leaves the machine assigned and sleeping, billed as `sleep`, until the server next runs and idles, or the owner deletes the machine from Clouds. A wake leaves its machine marked `restore_pending`: a minute after the restart that machine is put to sleep if it is a cloud machine made for the server alone, and the next Start or knock wakes again on it and restores before starting, never starting an empty world |
+| Control plane restarts mid-wake or mid-release | the stages so far are forgotten; the work goes on, see [Jobs that survive a restart](#jobs-that-survive-a-restart). A wake leaves its machine marked `restore_pending`, so the world is restored before the server starts, never an empty one started |
 | Drive token expires during a long job | the job fails as above; see [storage.md](storage.md#cloud-drives) |
 
 ### Walkthrough: a $2 VPS, Google Drive and AWS credits

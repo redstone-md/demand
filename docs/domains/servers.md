@@ -496,9 +496,8 @@ until it starts again. Stop calls the start off; the servers already stopping
 still go down. If one of them is not offline within 5 minutes, nothing starts and
 the page keeps the reason until the next start.
 
-Swaps and those notes live in memory. After a restart of the panel in the middle
-of a swap, the old server finishes stopping, the new one is simply stopped, and
-Start works again at once.
+Those notes live in memory. A swap that a restart of the panel cuts short goes on
+after it, see [lifecycle.md](lifecycle.md#jobs-that-survive-a-restart).
 
 ### Who may put a server to sleep
 

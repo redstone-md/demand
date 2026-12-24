@@ -13,6 +13,7 @@ use crate::art::domain::ArtScope;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::crashes::Crashes;
+use crate::jobs::Jobs;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::RunPhase;
@@ -94,6 +95,7 @@ async fn delete_with_backups(ctx: Ctx, server: Server) -> Result<()> {
 
 async fn delete(ctx: &Ctx, server: &Server) -> Result<()> {
     ctx.state::<Lifecycle>().restarts.cancel(&server.id);
+    ctx.state::<Jobs>().service.forget(&server.id).await;
     ctx.state::<Servers>().service.delete(server, &ctx.state::<Machines>().service).await?;
     // The server is gone either way; a bridge left behind only keeps its port until the next change.
     if let Err(error) = ctx.state::<Bridges>().service.forget(&server.id, server.machine_id.as_deref()).await {

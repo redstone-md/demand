@@ -387,7 +387,7 @@ For cloud VMs the same command will travel in cloud-init user data.
 The gateway closes a session after three missed heartbeats and keeps HTTP/2
 keepalives every 30 s. Online state and the latest heartbeat live in memory;
 the database keeps the reported facts and the last connect or disconnect. The
-agent reconnects with backoff from 1 s to 60 s and exits when the gateway
+agent reconnects with backoff from 1 s to 20 s and exits when the gateway
 answers that the machine was removed.
 
 ### Usage history

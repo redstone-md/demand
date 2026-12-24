@@ -19,7 +19,7 @@ pub struct Starter {
 
 impl Starter {
     /// What the console calls the start.
-    pub(super) fn event(&self) -> ConsoleEvent {
+    pub fn event(&self) -> ConsoleEvent {
         match (&self.restart, &self.actor) {
             (Some(_), _) => ConsoleEvent::Restart,
             (None, Some(_)) => ConsoleEvent::Start,
@@ -29,7 +29,7 @@ impl Starter {
 
     /// Whether the start may create a cloud machine. It is billed to the owner, so only they, someone managing
     /// their clouds, or a bridge they allowed to creates one.
-    pub(super) fn may_create(&self, server: &Server) -> bool {
+    pub fn may_create(&self, server: &Server) -> bool {
         match &self.actor {
             Some(actor) => actor.can(&server.owner_id, Capability::CloudsManage, None),
             None => self.create_machine,

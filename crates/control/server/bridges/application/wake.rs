@@ -13,6 +13,8 @@ use super::BridgeService;
 use super::knock::{KnockSteps, Outcome, Standing};
 use crate::app::now_ms;
 use crate::bridges::domain::{Bridge, Knock, bridge_state, knock};
+use crate::jobs::Jobs;
+use crate::jobs::domain::Job;
 use crate::lifecycle::Lifecycle;
 use crate::machines::domain::RunPhase;
 use crate::moves::Moves;
@@ -116,6 +118,7 @@ impl BridgeService {
         match self.knocks.knock(server_id, now_ms(), &steps).await? {
             Outcome::Refused(why) => log::info(&format!("server {server_id} not woken: {why}")),
             Outcome::TooSoon(wait) => {
+                self.app()?.state::<Jobs>().service.begin(&Job::knock(server_id)).await;
                 let wait = Duration::from_millis(u64::try_from(wait).unwrap_or(0));
                 let id = server_id.to_owned();
                 self.spawn(format!("delayed wake of server {id}"), move |me| async move {
@@ -124,6 +127,7 @@ impl BridgeService {
                 });
             }
             Outcome::Remembered => {
+                self.app()?.state::<Jobs>().service.begin(&Job::knock(server_id)).await;
                 log::info(&format!("server {server_id} starts for a player once its world is saved"));
                 self.push_bridges(machine_id).await;
             }
@@ -131,6 +135,17 @@ impl BridgeService {
             Outcome::Started | Outcome::AlreadyUp => self.push_bridges(machine_id).await,
         }
         Ok(())
+    }
+
+    /// Whether a player's knock waits for the server's world to be saved.
+    pub fn knock_waits(&self, server_id: &str) -> bool {
+        self.knocks.waits(server_id, now_ms())
+    }
+
+    /// A knock that waited when Demand was restarted counts as one made now.
+    pub async fn knock_again(&self, server_id: &str) -> Result<()> {
+        let Some(bridge) = self.bridges.get(server_id).await? else { return Ok(()) };
+        self.wake(&bridge.machine_id, server_id).await
     }
 
     /// What a waiting knock waited for may have ended: starts the server if so, and keeps its machine from
@@ -142,7 +157,11 @@ impl BridgeService {
         let Some(bridge) = self.bridges.get(server_id).await? else { return Ok(()) };
         let Some(server) = self.servers()?.find(server_id).await? else { return Ok(()) };
         let steps = Live { service: self, server: &server, bridge: &bridge };
-        if !self.knocks.settle(server_id, now_ms(), &steps).await? {
+        let started = self.knocks.settle(server_id, now_ms(), &steps).await;
+        if !self.knocks.waits(server_id, now_ms()) {
+            self.app()?.state::<Jobs>().service.end(&Job::knock_id(server_id)).await;
+        }
+        if !started? {
             return Ok(());
         }
         self.push_bridges(&bridge.machine_id).await;

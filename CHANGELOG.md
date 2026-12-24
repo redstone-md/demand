@@ -26,6 +26,14 @@ and [Semantic Versioning](https://semver.org/).
   channel has its language and its choice of events. See
   [notifications.md](docs/domains/notifications.md).
 
+### Changed
+
+- A restart or an update of the panel no longer drops what it was doing: restarts,
+  wakes, starts that wait for room, backups after a stop and releases of idle
+  machines go on by themselves. See
+  [lifecycle.md](docs/domains/lifecycle.md#jobs-that-survive-a-restart).
+- Agents find the panel again within 20 seconds of its return instead of a minute.
+
 ## [0.1.0-rc.6] - 2026-12-22
 
 ### Added
