@@ -54,7 +54,7 @@ export function PackFiltersBar({ shelf, filters, onChange }: PackFiltersBarProps
             className="h-10 pl-9"
           />
         </div>
-        <div role="group" aria-label={t("sources.label")} className="grid grid-cols-3 rounded-lg bg-muted p-1 @xl:flex @xl:*:flex-auto">
+        <div role="group" aria-label={t("sources.label")} className="grid grid-cols-[repeat(3,auto)] rounded-lg bg-muted p-1 @xl:flex @xl:*:flex-auto">
           {([null, ...SOURCES, "file"] as const).map((name) => (
             <button
               key={name ?? "all"}
@@ -62,12 +62,12 @@ export function PackFiltersBar({ shelf, filters, onChange }: PackFiltersBarProps
               aria-pressed={source === name}
               onClick={() => pickSource(name)}
               className={cn(
-                "flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                "flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-1.5 text-sm @md:px-3 font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                 source === name ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {name && <SourceIcon source={name} className="size-3.5" />}
-              {name === "file" ? t("sources.own") : name ? SOURCE_NAMES[name] : t("sources.all")}
+              {name && <SourceIcon source={name} className="size-3.5 shrink-0 @max-xs:hidden" />}
+              <span className="truncate">{name === "file" ? t("sources.own") : name ? SOURCE_NAMES[name] : t("sources.all")}</span>
             </button>
           ))}
         </div>

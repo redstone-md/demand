@@ -73,7 +73,11 @@ impl<W: Write + Seek> Zip<W> {
         }
         let Ok(meta) = dir.symlink_metadata(from) else { return Ok(()) };
         if meta.is_dir() {
-            for item in dir.read_dir(from)? {
+            let items = match dir.read_dir(from) {
+                Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+                items => items?,
+            };
+            for item in items {
                 let item = item?.file_name();
                 // Names that are not UTF-8 cannot be told in an archive.
                 let Some(inner) = item.to_str() else { continue };
