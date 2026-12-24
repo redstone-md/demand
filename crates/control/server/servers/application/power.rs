@@ -8,14 +8,21 @@ use voltrs::{Error, Result};
 use super::{NO_MACHINE, ServerService, launch, present};
 use crate::machines::application::{MachineService, OFFLINE};
 use crate::machines::domain::{RunPhase, ServerRun};
-use crate::servers::domain::{PackDirectory, Server};
+use crate::servers::domain::{LaunchDirectory, PackDirectory, Server};
 
+const NO_LAUNCHER: &str =
+    "The agent on this server's machine is too old for the players' launcher; update it or turn the launcher off.";
 const NO_PACKS: &str = "The agent on this server's machine is too old to install modpacks; update it.";
 
 impl ServerService {
     /// Lets the packs module say what a server made from a modpack installs; set once.
     pub fn set_packs(&self, packs: Arc<dyn PackDirectory>) {
         let _ = self.packs.set(packs);
+    }
+
+    /// Lets the launcher module say what a server its players join starts with; set once.
+    pub fn set_launcher(&self, launcher: Arc<dyn LaunchDirectory>) {
+        let _ = self.launcher.set(launcher);
     }
 
     /// Installs the server on its machine the first time, then starts it. An automatic server without a
@@ -30,6 +37,14 @@ impl ServerService {
         }
         if spec.pack.is_some() && machines.lacks(machine_id, Feature::Packs) {
             return Err(Error::bad_request(NO_PACKS));
+        }
+        if let Some(launcher) = self.launcher.get() {
+            let extras = launcher.extras_for(server).await?;
+            if extras.java_agent.is_some() && machines.lacks(machine_id, Feature::JavaAgent) {
+                return Err(Error::bad_request(NO_LAUNCHER));
+            }
+            spec.java_agent = extras.java_agent;
+            spec.files.extend(extras.files);
         }
         spec.epoch = self.epoch(&server.id).await?;
         spec.fronted_ports = self.fronted_ports(server).await?;

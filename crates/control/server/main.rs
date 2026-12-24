@@ -16,6 +16,7 @@ mod domains;
 mod games;
 mod heads;
 mod jobs;
+mod launcher;
 mod lifecycle;
 mod machines;
 mod mail;

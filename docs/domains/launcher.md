@@ -1,0 +1,115 @@
+# Players' launcher
+
+Demand is a host for [Relic](https://github.com/redstone-md/relic), a Minecraft
+launcher. A player enters the panel's address in it once, signs in, presses Play
+and is on the server: the launcher installs the game, the loader, Java and the
+server's mods. The **Launcher** tab of a Minecraft Java server
+(`/servers/[id]/launcher`, module `crates/control/server/launcher`) turns this on.
+It is off by default and set per server.
+
+Relic is a separate program. Demand speaks version 1 of its protocol and needs no
+change in it.
+
+## What turning it on changes
+
+| From the next start | Why |
+|---|---|
+| `online-mode=true`, `enforce-secure-profile=false` in `server.properties` | the server checks who joins; launcher players have no chat keys from Mojang |
+| the start gets [authlib-injector](https://github.com/yushijinhun/authlib-injector) as a Java agent | the check asks this panel, not Mojang |
+
+So only players with a launcher account can join, and nobody joins under another
+player's name. A player's id is the one a server without Mojang's check gives the
+name (`OfflinePlayer:<name>`, MD5). On a server that ran with `online-mode=false`
+players therefore keep their inventories. On one that checked Mojang accounts they
+become new players; the tab says so before it asks.
+
+Turning it off takes the server out of the launcher at once. The next start goes
+without the agent and with the `online-mode` the server had before.
+
+The agent of the machine loads the jar itself, checks its SHA-512 and mounts it
+read-only, so nothing is added to the server's files. It needs an agent as new as
+the panel; with an older one the start is refused with a message.
+
+## Accounts
+
+A player has a name and a password, no email and no access to the panel. One
+account works on all servers in the launcher.
+
+- An account needs an invite code. A code for one name works once and keeps that
+  name free for it. A code for any name works 1 to 100 times. Codes end after 1 to
+  365 days.
+- Names are compared without regard to capitals, but kept as the owner or the player
+  wrote them, since the id depends on them.
+- A name comes with its things and rights on the servers. Invite people who have
+  already played, operators above all, by name.
+- "New password" gives a code that sets one, for a day. Blocking ends the player's
+  sessions; it does not remove them from a running game.
+- Deleting an account frees the name.
+
+Players and invites need the `members.manage` capability, the rest of the tab
+`server.settings`. The launcher at one address lists the servers of the account
+that set the panel up, not those of other accounts on the instance.
+
+## Files for players
+
+| The server runs | The list comes from |
+|---|---|
+| a pack installed by Demand | the pack itself, with the mods only players need. See [modpacks.md](modpacks.md) |
+| a pack from the FTB installer (`.manifest.json`) | FTB's API |
+| anything else | the loader and version found on the server |
+
+The server's own `mods/` folder is then laid over it: mods the owner added go to the
+players, other versions replace the pack's, switched off ones are left out. Mods that
+run only on a server stay there.
+
+The launcher checks every file by SHA-256. Modrinth and CurseForge do not publish it,
+so Demand reads such a file once and remembers the digest. A large CurseForge pack
+takes some minutes the first time. The list is kept, so players can prepare the game
+while the machine is off.
+
+Players load from Modrinth, CurseForge or FTB directly; the panel answers with a
+redirect. It serves only the files no site has: a pack's configuration and mods the
+owner uploaded. They lie in `LAUNCHER_DIR`. Mods whose authors allow downloads only
+from CurseForge itself are listed on the tab. Uploading the same file to the server's
+mods fills the gap.
+
+Demand looks for changes every two minutes and after a failure again in 15 minutes.
+"Gather again" does it now.
+
+## Play
+
+1. The launcher asks for the list, loads what changed and signs in to the game.
+2. With "Play starts the server" on, that sign-in starts a sleeping server, by the
+   same rules as the Start button. No cloud machine is created for it.
+3. The game joins by itself when the server runs, starts right now, or sleeps behind a
+   bridge that wakes it. In the last case the player waits in the
+   [limbo](bridges.md#limbo), also through a restart.
+
+After a crash players have to join again: the connection is encrypted, so the bridge
+cannot move them.
+
+## Addresses
+
+The launcher takes plain HTTP only inside a home network, and `APP_URL` must be
+reachable for the players and from the game's container. The tab names the problem
+when it is `localhost` or public without HTTPS.
+
+Before a player signs in, the launcher gets the names and pictures of the listed
+servers, not their addresses.
+
+| Path | For |
+|---|---|
+| `/api/v1/…` | the launcher: accounts, servers, files |
+| `/api/yggdrasil/…` | games and servers: who joins. Mojang's interface in the form authlib-injector defines |
+
+Sign-in and registration are limited per address and per name.
+
+## Tables
+
+| Table | Holds |
+|---|---|
+| `launcher_players` | names, ids, Argon2 hashes of passwords, hashes of reset codes |
+| `launcher_invites` | open codes, readable so the owner can send them again |
+| `launcher_tokens` | hashes of the tokens of launchers (180 days) and games (7 days) |
+| `launcher_servers` | per server: on or off, description, choices, the `online-mode` to put back |
+| `launcher_digests` | SHA-256 of files by the digest their publisher gives |

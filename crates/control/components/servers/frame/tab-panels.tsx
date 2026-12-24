@@ -9,7 +9,7 @@ import { gsap, motionAllowed } from "@/lib/motion/gsap";
 import { cn } from "@/lib/utils";
 
 /** Tabs whose content sizes itself to the space left and scrolls inside, instead of scrolling as a whole. */
-const FIXED: ReadonlySet<ServerTab> = new Set(["overview", "console", "players", "files", "properties", "settings", "game", "saves", "backups"]);
+const FIXED: ReadonlySet<ServerTab> = new Set(["overview", "console", "players", "files", "properties", "settings", "game", "saves", "launcher", "backups"]);
 
 interface TabPanelsProps {
   tabs: TabLink[];

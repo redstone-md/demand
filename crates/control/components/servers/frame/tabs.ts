@@ -1,7 +1,7 @@
 import type { Capability } from "@volt/api";
-import { DatabaseBackup, Earth, FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, SlidersHorizontal, SquareTerminal, Users } from "lucide-react";
+import { DatabaseBackup, Earth, FileCog, FolderOpen, Gamepad2, LayoutDashboard, Puzzle, Rocket, SlidersHorizontal, SquareTerminal, Users } from "lucide-react";
 
-export type ServerTab = "overview" | "console" | "players" | "files" | "properties" | "plugins" | "saves" | "backups" | "settings" | "game";
+export type ServerTab = "overview" | "console" | "players" | "files" | "properties" | "plugins" | "saves" | "launcher" | "backups" | "settings" | "game";
 
 /** Each tab with the capability its page needs. */
 const TABS = [
@@ -12,6 +12,7 @@ const TABS = [
   { id: "properties", path: "/properties", icon: FileCog, needs: "server.settings" },
   { id: "plugins", path: "/plugins", icon: Puzzle, needs: "server.files" },
   { id: "saves", path: "/saves", icon: Earth, needs: "server.files" },
+  { id: "launcher", path: "/launcher", icon: Rocket, needs: "server.settings" },
   { id: "backups", path: "/backups", icon: DatabaseBackup, needs: "server.backups" },
   { id: "settings", path: "/settings", icon: SlidersHorizontal, needs: "server.settings" },
   { id: "game", path: "/game", icon: Gamepad2, needs: "server.settings" },
@@ -19,9 +20,12 @@ const TABS = [
 
 export type TabLink = (typeof TABS)[number];
 
-/** The tabs a viewer sees; Properties is there only for Minecraft Java servers. */
-export const visibleTabs = (properties: boolean, capabilities: Capability[]): TabLink[] =>
-  TABS.filter((tab) => (properties || tab.id !== "properties") && capabilities.includes(tab.needs));
+/** Tabs only Minecraft Java servers have. */
+const JAVA: ReadonlySet<ServerTab> = new Set(["properties", "launcher"]);
+
+/** The tabs a viewer sees; `java` tells a Minecraft Java server. */
+export const visibleTabs = (java: boolean, capabilities: Capability[]): TabLink[] =>
+  TABS.filter((tab) => (java || !JAVA.has(tab.id)) && capabilities.includes(tab.needs));
 
 /** The tab a route segment below `/servers/<id>` opens. */
 export const tabOfSegment = (segment: string | null): ServerTab => TABS.find((tab) => tab.path === `/${segment}`)?.id ?? "overview";

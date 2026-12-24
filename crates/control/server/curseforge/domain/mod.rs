@@ -17,6 +17,8 @@ pub const MAX_RESULTS: u32 = 10_000;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
     Mods,
+    ResourcePacks,
+    Shaders,
     Worlds,
     Modpacks,
 }
@@ -25,8 +27,20 @@ impl Class {
     pub fn id(self) -> u32 {
         match self {
             Self::Mods => 6,
+            Self::ResourcePacks => 12,
+            Self::Shaders => 6552,
             Self::Worlds => 17,
             Self::Modpacks => 4471,
+        }
+    }
+
+    /// The folder of the game its files go to; `None` for what is no single file there.
+    pub fn folder(self) -> Option<&'static str> {
+        match self {
+            Self::Mods => Some("mods"),
+            Self::ResourcePacks => Some("resourcepacks"),
+            Self::Shaders => Some("shaderpacks"),
+            Self::Worlds | Self::Modpacks => None,
         }
     }
 }

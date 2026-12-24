@@ -115,7 +115,7 @@ export const serversEn = {
     copyFailed: "Could not copy",
     leave: "This server has changes you have not saved. Leave without saving?",
   },
-  tabs: { label: "Server sections", unsaved: "Unsaved changes", overview: "Overview", console: "Console", players: "Players", settings: "Settings", game: "Game", files: "Files", properties: "Properties", plugins: "Plugins", mods: "Mods", saves: "Saves", backups: "Backups" },
+  tabs: { label: "Server sections", unsaved: "Unsaved changes", overview: "Overview", console: "Console", players: "Players", settings: "Settings", game: "Game", files: "Files", properties: "Properties", plugins: "Plugins", mods: "Mods", saves: "Saves", launcher: "Launcher", backups: "Backups" },
   overview: {
     lastCrash: "Last crash",
     limit: "Limit",

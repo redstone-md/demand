@@ -1,0 +1,8 @@
+//! HTTP side of the launcher: Relic's API, the login server of the game, and the panel's tab.
+
+mod answer;
+mod api;
+mod instances;
+mod login;
+mod panel;
+mod views;

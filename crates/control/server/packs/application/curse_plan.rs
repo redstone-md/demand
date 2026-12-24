@@ -18,8 +18,39 @@ const MANIFEST: &str = "manifest.json";
 const APP_ONLY: &str = "The author of this pack lets only CurseForge's own app download it.";
 const NO_MANIFEST: &str = "This version has no manifest, so Demand cannot tell what it needs.";
 
+/// A version of a CurseForge pack, read from its archive.
+pub(super) struct Version {
+    file: File,
+    pub archive: RemoteFile,
+    pub manifest: Manifest,
+    pub runtime: Runtime,
+    pub entries: Vec<String>,
+}
+
 impl PackService {
     pub(super) async fn curseforge_plan(&self, project: u32, version: u32) -> Result<Plan> {
+        let Version { file, archive, manifest, runtime, entries } = self.curse_version(project, version).await?;
+        if let Some(plan) = self.server_files(project, &file, &runtime).await? {
+            return Ok(plan);
+        }
+        let folder = manifest.folder();
+        let packed = holds(&entries, &folder);
+        let mut plan = Plan {
+            runtime,
+            archive: packed.then_some(archive),
+            overrides: if packed { vec![folder.clone()] } else { Vec::new() },
+            files: Vec::new(),
+            mods: mods_in(&entries, &folder),
+            left_out: Vec::new(),
+            server_pack: false,
+            blocked: Vec::new(),
+        };
+        self.add_mods(&manifest, &mut plan).await?;
+        Ok(plan)
+    }
+
+    /// One version of a pack, with what its manifest says.
+    pub(super) async fn curse_version(&self, project: u32, version: u32) -> Result<Version> {
         let file = self.curseforge.file(project, version).await?;
         if file.mod_id != project {
             return Err(Error::not_found());
@@ -28,24 +59,7 @@ impl PackService {
         let listing = self.list(&archive.url).await?;
         let manifest = Manifest::parse(&listing.text.ok_or_else(|| refused(NO_MANIFEST))?).map_err(refused)?;
         let runtime = manifest.runtime().map_err(refused)?;
-
-        if let Some(plan) = self.server_files(project, &file, &runtime).await? {
-            return Ok(plan);
-        }
-        let folder = manifest.overrides.trim_matches('/').to_owned();
-        let packed = listing.entries.iter().any(|entry| entry.starts_with(&format!("{folder}/")));
-        let mut plan = Plan {
-            runtime,
-            archive: packed.then_some(archive),
-            overrides: if packed { vec![folder.clone()] } else { Vec::new() },
-            files: Vec::new(),
-            mods: mods_in(&listing.entries, &folder),
-            left_out: Vec::new(),
-            server_pack: false,
-            blocked: Vec::new(),
-        };
-        self.add_mods(&manifest, &mut plan).await?;
-        Ok(plan)
+        Ok(Version { file, archive, manifest, runtime, entries: listing.entries })
     }
 
     /// The author's archive for servers; `None` when there is none, or it holds no mods but something that would
@@ -107,7 +121,11 @@ impl PackService {
             match remote(file).or_else(|| twin.cloned()) {
                 Some(remote) => {
                     plan.mods += 1;
-                    plan.files.push(PlanFile { path: format!("mods/{}", file.file_name), file: remote });
+                    plan.files.push(PlanFile {
+                        path: format!("mods/{}", file.file_name),
+                        file: remote,
+                        optional: false,
+                    });
                 }
                 None => plan.blocked.push(blocked(project, file.file_name.clone())),
             }
@@ -137,14 +155,19 @@ impl PackService {
     }
 }
 
+/// Whether an archive with `entries` holds anything in `folder`.
+pub(super) fn holds(entries: &[String], folder: &str) -> bool {
+    entries.iter().any(|entry| entry.starts_with(&format!("{folder}/")))
+}
+
 /// The file's address and digest; `None` when its author forbids downloads by other programs.
-fn remote(file: &File) -> Option<RemoteFile> {
+pub(super) fn remote(file: &File) -> Option<RemoteFile> {
     let url = file.url().filter(|url| download_allowed(url))?;
     // CurseForge has no SHA-512, and the agent installs nothing without a digest.
     Some(RemoteFile { url: url.to_owned(), sha512: None, sha1: Some(file.sha1()?.to_owned()), size: file.file_length })
 }
 
-fn blocked(project: Option<&Mod>, name: String) -> Blocked {
+pub(super) fn blocked(project: Option<&Mod>, name: String) -> Blocked {
     Blocked {
         name: project.map_or(name, |project| project.name.clone()),
         url: project.and_then(Mod::page).map(str::to_owned),

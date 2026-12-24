@@ -1,6 +1,7 @@
 //! Use cases of modpacks: the catalogue of both sources, what a version needs, servers made from packs, and
 //! the list of files a server's agent installs.
 
+mod client;
 mod curse;
 mod curse_plan;
 mod modrinth;

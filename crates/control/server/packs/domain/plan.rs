@@ -34,6 +34,8 @@ pub struct PlanFile {
     /// Below the server's data directory, with `/`.
     pub path: String,
     pub file: RemoteFile,
+    /// The player may do without it. Never set for a server.
+    pub optional: bool,
 }
 
 /// A mod only CurseForge's own app may download, or one that is gone.

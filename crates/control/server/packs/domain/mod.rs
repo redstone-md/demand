@@ -1,6 +1,7 @@
 //! Modpacks: where they come from, what a version of one needs, and the pack a server is made from.
 
 mod catalogue;
+mod client;
 mod loader;
 mod manifest;
 mod memory;
@@ -14,10 +15,11 @@ pub use catalogue::{
     CATEGORIES, Category, PackCard, PackDetails, PackPreview, PackQuery, PackSort, PackVersion, Picture, Slice,
     sort_versions,
 };
-pub use loader::{Loader, Runtime};
+pub use client::{ClientFile, ClientPack, MissingFile, Origin};
+pub use loader::{Loader, Runtime, java_for};
 pub use manifest::{Manifest, mods_in, server_root};
 pub use memory::suggested_memory;
-pub use mrpack::read_index;
+pub use mrpack::{Side, read_index};
 pub use plan::{Blocked, Plan, PlanFile, RemoteFile, download_allowed};
 
 /// A catalogue of modpacks.

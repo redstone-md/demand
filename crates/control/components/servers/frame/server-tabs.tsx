@@ -52,7 +52,7 @@ export function ServerTabs({ tabs, active, content, unsaved, hrefOf, onOpen }: S
             onNavigate={() => onOpen(id)}
             aria-current={id === active ? "page" : undefined}
             className={cn(
-              "relative flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:py-1.5",
+              "relative flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:py-1.5",
               id === active ? "text-foreground [&_svg]:text-link" : "text-muted-foreground hover:text-foreground",
             )}
           >

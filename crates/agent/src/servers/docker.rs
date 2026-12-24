@@ -24,6 +24,7 @@ use tokio::io::AsyncWriteExt;
 
 pub use inspect::Ending;
 
+use super::java_agent::Prepared;
 use super::players::Probe;
 use super::publish::published;
 
@@ -133,25 +134,29 @@ impl DockerRuntime {
     }
 
     /// Creates and starts the server's container, replacing an old one of the same server. `passwd` names its user.
-    pub async fn start(&self, spec: &ServerSpec, data: &Path, passwd: &Path) -> Result<()> {
+    pub async fn start(&self, spec: &ServerSpec, data: &Path, passwd: &Path, agent: Option<&Prepared>) -> Result<()> {
         self.pull(&spec.image).await?;
         let name = container(&spec.id);
         self.remove(&name).await?;
         let ports = published(spec);
+        let mut env = environment(spec);
+        let mut binds =
+            vec![format!("{}:/home/container", data.display()), format!("{}:/etc/passwd:ro", passwd.display())];
+        if let Some(agent) = agent {
+            agent.add_to(&mut env);
+            binds.push(agent.bind());
+        }
         let body = ContainerCreateBody {
             image: Some(spec.image.clone()),
             user: Some(format!("{CONTAINER_USER}:{CONTAINER_USER}")),
-            env: Some(environment(spec)),
+            env: Some(env),
             labels: Some(labels(spec)),
             exposed_ports: Some(ports.keys().cloned().collect()),
             tty: Some(true),
             open_stdin: Some(true),
             attach_stdin: Some(true),
             host_config: Some(HostConfig {
-                binds: Some(vec![
-                    format!("{}:/home/container", data.display()),
-                    format!("{}:/etc/passwd:ro", passwd.display()),
-                ]),
+                binds: Some(binds),
                 tmpfs: Some(HashMap::from([("/tmp".into(), TMP.into())])),
                 memory: Some(bytes(container_memory_mb(spec.memory_mb))),
                 memory_swap: Some(bytes(container_memory_mb(spec.memory_mb))),

@@ -33,6 +33,7 @@ or use the hosted version.
 - **Your clouds and your machines:** GCP, Azure, AWS, Yandex Cloud, Hetzner and others with your own credits, or a home PC, NAS or VPS; your own machines are used first, for free.
 - **Your machines are one pool:** a server runs wherever there is room and takes its world along, from the panel's own host to a laptop; friends keep one address, and a spare copy takes over when a machine is off.
 - **Plugins and mods from Modrinth:** search, install with dependencies, update, turn off and remove them from the server's page; each download is checked against its hash.
+- **A launcher for your players:** they press Play in [Relic](https://github.com/redstone-md/relic) and are on the server, with the game, its mods and Java installed for them; accounts by invite code, and nobody joins under another name.
 - **Several worlds on one server:** switch between saves in seconds, import a world as a ZIP, or install a Minecraft map from CurseForge.
 - **Backups where you want them:** encrypted restic-compatible snapshots after each stop and on demand, to S3, R2, B2, MinIO, a local disk, Google Drive, Dropbox, OneDrive, Yandex Disk or the included Demand storage; SFTP comes next.
 - **Backups that are checked:** about once a week Demand restores the newest backup on trial while the server sleeps, compares every file and shows the result; starting the server always goes first.

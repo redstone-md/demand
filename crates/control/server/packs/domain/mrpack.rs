@@ -9,8 +9,23 @@ use super::{Loader, Plan, PlanFile, RemoteFile, Runtime, download_allowed};
 /// Version 1 of the format, the only one so far.
 const FORMAT: u32 = 1;
 const MAX_FILES: usize = 5000;
-/// The format's folders for a server, in the order they apply.
-const OVERRIDES: [&str; 2] = ["overrides", "server-overrides"];
+
+/// Whose files are asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Server,
+    Client,
+}
+
+impl Side {
+    /// The format's folders, in the order they apply.
+    fn overrides(self) -> [&'static str; 2] {
+        match self {
+            Self::Server => ["overrides", "server-overrides"],
+            Self::Client => ["overrides", "client-overrides"],
+        }
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,10 +60,21 @@ struct Hashes {
 struct Env {
     #[serde(default)]
     server: String,
+    #[serde(default)]
+    client: String,
 }
 
-/// Turns `modrinth.index.json` into a plan. `entries` are the paths in the archive.
-pub fn read_index(json: &str, archive: RemoteFile, entries: &[String]) -> Result<Plan, String> {
+impl Env {
+    fn of(&self, side: Side) -> &str {
+        match side {
+            Side::Server => &self.server,
+            Side::Client => &self.client,
+        }
+    }
+}
+
+/// Turns `modrinth.index.json` into a plan for one side. `entries` are the paths in the archive.
+pub fn read_index(json: &str, archive: RemoteFile, entries: &[String], side: Side) -> Result<Plan, String> {
     let index: Index = serde_json::from_str(json).map_err(|_| "The pack's index cannot be read.".to_owned())?;
     if index.format_version != FORMAT {
         return Err("The pack uses a newer format than this version of Demand reads.".into());
@@ -60,22 +86,29 @@ pub fn read_index(json: &str, archive: RemoteFile, entries: &[String]) -> Result
     let mut files = Vec::with_capacity(index.files.len());
     let mut left_out = Vec::new();
     for file in index.files {
-        if file.env.is_some_and(|env| env.server == "unsupported") {
+        let env = file.env.as_ref().map(|env| env.of(side)).unwrap_or_default();
+        if env == "unsupported" {
             left_out.push(name(&file.path));
             continue;
         }
+        let optional = side == Side::Client && env == "optional";
         let url = file
             .downloads
             .into_iter()
             .find(|url| download_allowed(url))
             .ok_or_else(|| format!("{} comes from a site packs may not load files from.", file.path))?;
         let remote = RemoteFile { url, sha512: file.hashes.sha512, sha1: file.hashes.sha1, size: file.file_size };
-        files.push(PlanFile { path: file.path.replace('\\', "/"), file: remote });
+        files.push(PlanFile { path: file.path.replace('\\', "/"), file: remote, optional });
     }
-    let overrides: Vec<String> = OVERRIDES
-        .iter()
+    if side == Side::Client {
+        left_out
+            .extend(entries.iter().filter(|entry| entry.starts_with("server-overrides/mods/")).map(|jar| name(jar)));
+    }
+    let overrides: Vec<String> = side
+        .overrides()
+        .into_iter()
         .filter(|folder| entries.iter().any(|entry| entry.starts_with(&format!("{folder}/"))))
-        .map(|folder| (*folder).to_owned())
+        .map(str::to_owned)
         .collect();
     let packed = overrides.iter().map(|folder| super::manifest::mods_in(entries, folder)).sum::<usize>();
     let mods = files.iter().filter(|file| file.path.starts_with("mods/")).count() + packed;
@@ -116,7 +149,7 @@ mod tests {
               {{"path":"mods/a.jar","hashes":{{"sha1":"aa","sha512":"bb"}},"downloads":["{url}"],"fileSize":5,
                 "env":{{"client":"required","server":"required"}}}},
               {{"path":"mods/hud.jar","hashes":{{"sha1":"cc"}},"downloads":["https://cdn.modrinth.com/h"],"fileSize":5,
-                "env":{{"client":"required","server":"unsupported"}}}}]}}"#
+                "env":{{"client":"optional","server":"unsupported"}}}}]}}"#
         )
     }
 
@@ -126,20 +159,31 @@ mod tests {
 
     #[test]
     fn an_index_leaves_out_client_files_and_takes_the_server_folders() {
-        let entries = ["modrinth.index.json", "overrides/mods/own.jar", "client-overrides/options.txt"].map(Into::into);
-        let plan = read_index(&index("https://cdn.modrinth.com/a"), archive(), &entries).unwrap();
+        let entries = [
+            "modrinth.index.json",
+            "overrides/mods/own.jar",
+            "client-overrides/options.txt",
+            "server-overrides/mods/s.jar",
+        ]
+        .map(Into::into);
+        let plan = read_index(&index("https://cdn.modrinth.com/a"), archive(), &entries, Side::Server).unwrap();
         assert_eq!(plan.runtime.label(), "fabric 0.16.9 1.21.1");
         assert_eq!(plan.files.iter().map(|file| file.path.as_str()).collect::<Vec<_>>(), ["mods/a.jar"]);
         assert_eq!(
             (plan.left_out, plan.overrides, plan.mods),
-            (vec!["hud.jar".to_owned()], vec!["overrides".to_owned()], 2)
+            (vec!["hud.jar".into()], vec!["overrides".into(), "server-overrides".into()], 3)
         );
+        let plan = read_index(&index("https://cdn.modrinth.com/a"), archive(), &entries, Side::Client).unwrap();
+        let files: Vec<_> = plan.files.iter().map(|file| (file.path.as_str(), file.optional)).collect();
+        assert_eq!(files, [("mods/a.jar", false), ("mods/hud.jar", true)]);
+        assert_eq!(plan.overrides, ["overrides", "client-overrides"]);
+        assert_eq!(plan.left_out, ["s.jar"]);
     }
 
     #[test]
     fn a_file_from_another_site_refuses_the_pack() {
         for url in ["https://evil.example/a.jar", "http://cdn.modrinth.com/a.jar"] {
-            assert!(read_index(&index(url), archive(), &[]).unwrap_err().contains("mods/a.jar"));
+            assert!(read_index(&index(url), archive(), &[], Side::Server).unwrap_err().contains("mods/a.jar"));
         }
     }
 }

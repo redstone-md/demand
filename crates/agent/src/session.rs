@@ -26,7 +26,7 @@ const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
 
-const FEATURES: [Feature; 10] = [
+const FEATURES: [Feature; 11] = [
     Feature::CrashReports,
     Feature::CrashSnapshots,
     Feature::DeleteRepository,
@@ -37,6 +37,7 @@ const FEATURES: [Feature; 10] = [
     Feature::FrontDoor,
     Feature::SnapshotChecks,
     Feature::KeepsPlayers,
+    Feature::JavaAgent,
 ];
 
 /// Bridges this machine serves, links it keeps to bridges, and its watch for being taken back; all outlive

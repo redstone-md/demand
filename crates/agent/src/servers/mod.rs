@@ -13,6 +13,7 @@ mod digests;
 mod docker;
 mod fetch;
 mod files;
+mod java_agent;
 mod output;
 mod packs;
 mod patch;
@@ -258,7 +259,8 @@ impl Supervisor {
         if self.halted(&spec.id) {
             return Ok(());
         }
-        runtime.start(&spec, &data, &files::passwd(&self.inner.root).await?).await?;
+        let agent = java_agent::prepare(&self.inner.root, spec.java_agent.as_ref()).await?;
+        runtime.start(&spec, &data, &files::passwd(&self.inner.root).await?, agent.as_ref()).await?;
         let probe = Probe::of(&spec);
         self.watch(spec.id, Some(spec.done), probe);
         Ok(())
