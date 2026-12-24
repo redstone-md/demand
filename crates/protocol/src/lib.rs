@@ -29,6 +29,9 @@ pub fn bridge_server_name(machine_id: &str) -> String {
 /// The port bridges accept reverse tunnels on when the console does not set one.
 pub const DEFAULT_TUNNEL_PORT: u16 = 8444;
 
+/// How an agent refuses work on a server whose files another job holds; the console waits and asks again.
+pub const FILES_BUSY: &str = "another backup, restore or copy of this server is running";
+
 /// The memory limit of a server's container for a server of `memory_mb`. Java eggs size the heap from the
 /// server's memory (`-Xmx` or `MaxRAMPercentage`), and the JVM needs room beyond the heap; with no headroom the
 /// kernel kills the game as soon as players load chunks. The margins follow Pterodactyl Wings.

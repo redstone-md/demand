@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use demand_protocol::FILES_BUSY;
 use demand_protocol::v1::{
     BackupRequest, RestoreSnapshot, TakeSnapshot, backup_repository, backup_request, backup_update,
 };
@@ -11,6 +12,7 @@ use voltrs::{Error, Result, log};
 use super::policy::NO_STORAGE;
 use super::space::Room;
 use super::{BackupJob, BackupJobKind, BackupServer, StorageService};
+use crate::jobs::domain::Job;
 use crate::machines::application::Hold;
 use crate::storage::domain::StorageTarget;
 
@@ -48,7 +50,16 @@ impl StorageService {
         tokio::spawn(async move {
             let queue = me.queue(&server_id);
             let _turn = queue.lock().await;
-            let outcome = me.drive(id, &server_id, &machine_id, request, room.free_bytes).await;
+            // Only a snapshot is taken again after a restart of Demand: a restore could undo what was played since.
+            let record = match request {
+                JobRequest::Snapshot { after_crash } => Some(Job::backup(&server_id, after_crash)),
+                JobRequest::Restore(_) => None,
+            };
+            let work = me.drive(id, &server_id, &machine_id, request, room.free_bytes);
+            let outcome = match (record, me.records.get()) {
+                (Some(job), Some(records)) => records.keep(job, work).await,
+                _ => work.await,
+            };
             if let Err(error) = &outcome {
                 log::info(&format!("backup job of server {server_id} failed: {}", error.message()));
                 if kind == BackupJobKind::Snapshot {
@@ -114,7 +125,13 @@ impl StorageService {
         };
         // A running server writes on, so only a snapshot of a stopped one can hold everything.
         let settled = self.stopped(machine_id, server_id)?.then(|| self.changes.count(server_id));
-        self.run(job, &target, server_id, machine_id, password, op).await?;
+        // An agent goes on with a job through a restart of Demand, which then knows nothing of it.
+        while let Err(error) = self.run(job, &target, server_id, machine_id, password.clone(), op.clone()).await {
+            if !error.message().contains(FILES_BUSY) {
+                return Err(error);
+            }
+            tokio::time::sleep(BUSY_PAUSE).await;
+        }
         match (&request, settled) {
             // Either way the files now are what the latest snapshot holds.
             (JobRequest::Snapshot { .. } | JobRequest::Restore(None), Some(changes)) => {
@@ -168,6 +185,8 @@ impl StorageService {
     }
 }
 
+/// Between two tries while the agent still holds the files for an earlier job.
+const BUSY_PAUSE: Duration = Duration::from_secs(5);
 /// How often a job on a drive gets a fresh token. [`StorageService::access_token`] gives tokens at least
 /// 30 minutes of life, so the agent always holds a valid one.
 const RENEW: Duration = Duration::from_secs(20 * 60);

@@ -7,6 +7,7 @@ use crate::access::domain::Capability;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
+use crate::jobs::Jobs;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::{ConsoleEvent, RunPhase};
@@ -50,6 +51,7 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
     }
     let waiting = restarts.view(&server.id).is_some_and(|restart| restart.pending);
     restarts.cancel(&server.id);
+    ctx.state::<Jobs>().service.decided(&server.id).await;
     if waiting && input.action != Power::Start {
         ctx.state::<Bridges>().service.owner_decided(&server.id);
         ctx.revalidate_path(&format!("/servers/{}", server.id));

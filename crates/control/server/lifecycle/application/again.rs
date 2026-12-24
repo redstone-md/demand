@@ -11,6 +11,8 @@ use voltrs::{Error, Result, log};
 use super::RestartService;
 use super::restart::storage_busy;
 use crate::bridges::Bridges;
+use crate::jobs::Jobs;
+use crate::jobs::domain::{Job, JobKind};
 use crate::machines::Machines;
 use crate::machines::domain::{ConsoleEvent, RunPhase};
 use crate::room::Room;
@@ -30,7 +32,9 @@ impl RestartService {
         self.lock_planned().insert(server.id.clone(), number);
         tokio::spawn(async move {
             let id = server.id.clone();
-            if let Err(error) = me.stop_and_start(server, number, by).await {
+            let Some(app) = me.app.get() else { return };
+            let job = Job::start(JobKind::Restart, &id, &by);
+            if let Err(error) = app.state::<Jobs>().service.keep(job, me.stop_and_start(server, number, by)).await {
                 log::error(&format!("server {id} not restarted: {}", error.message()));
             }
             me.lock_planned().retain(|server_id, planned| *server_id != id || *planned != number);

@@ -24,6 +24,8 @@ pub fn modules() -> Vec<Box<dyn Module>> {
         Box::new(crate::domains::DomainsModule),
         Box::new(crate::bridges::BridgesModule),
         Box::new(crate::notifications::NotificationsModule),
+        // Last to start of those that work on servers: it finishes what they were doing.
+        Box::new(crate::jobs::JobsModule),
         Box::new(crate::mcp::McpModule),
         Box::new(crate::setup::SetupModule),
     ]

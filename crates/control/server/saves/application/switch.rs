@@ -10,6 +10,7 @@ use super::SaveService;
 use super::jobs::SaveStage;
 use crate::access::domain::Actor;
 use crate::bridges::Bridges;
+use crate::jobs::Jobs;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::{ConsoleEvent, RunPhase};
@@ -124,6 +125,7 @@ impl SaveService {
     async fn stop(&self, app: &AppHandle, server: &Server, by: &Switcher) -> Result<()> {
         let (servers, machines) = (&app.state::<Servers>().service, &app.state::<Machines>().service);
         app.state::<Lifecycle>().restarts.cancel(&server.id);
+        app.state::<Jobs>().service.decided(&server.id).await;
         servers.stop(server, false, machines).await?;
         app.state::<Bridges>().service.owner_decided(&server.id);
         servers.note(server, machines, ConsoleEvent::Stop, &by.actor.user.name);

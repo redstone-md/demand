@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use demand_protocol::FILES_BUSY;
 use demand_protocol::v1::{AdoptCopy, RetireServer, copy_command};
 use voltrs::{Error, Result, StatusCode, log};
 
@@ -199,7 +200,7 @@ impl MoveService {
     ) -> Result<()> {
         for _ in 1..BUSY_TRIES {
             match self.step(machine_id, server_id, op()).await {
-                Err(error) if error.message().contains("another backup, restore or copy") => {
+                Err(error) if error.message().contains(FILES_BUSY) => {
                     tokio::time::sleep(Duration::from_secs(1)).await;
                 }
                 other => return other,

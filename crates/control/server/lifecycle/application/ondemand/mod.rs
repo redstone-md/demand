@@ -22,9 +22,12 @@ pub use place::NO_CLOUD_RIGHT;
 
 use crate::auth::Auth;
 use crate::games::Games;
+use crate::jobs::Jobs;
+use crate::jobs::domain::{Job, JobKind};
 use crate::lifecycle::domain::Activity;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
+use crate::room::application::Starter;
 use crate::servers::Servers;
 use crate::servers::application::{WakeClaims, check_eula};
 use crate::servers::domain::{IdlePolicy, Server};
@@ -95,10 +98,9 @@ impl OnDemandService {
         Ok(())
     }
 
-    /// Wakes a server that has to be placed first, in the background; the console tells its start as `event`
-    /// by `actor`. Refused while another wake of the same server runs, so two knocks or clicks never create two
-    /// machines. Without `may_create` it only uses machines the owner already has.
-    pub async fn wake(&self, server: &Server, actor: &str, event: ConsoleEvent, may_create: bool) -> Result<()> {
+    /// Wakes a server that has to be placed first, in the background, for `by`. Refused while another wake of the same server runs, so two knocks or clicks never create two
+    /// machines. Unless `by` may create one, it only uses machines the owner already has.
+    pub async fn wake(&self, server: &Server, by: &Starter) -> Result<()> {
         let app = self.app()?.clone();
         self.not_releasing(&server.id)?;
         let egg = app.state::<Games>().catalog.egg(&server.egg_id).await?;
@@ -107,10 +109,12 @@ impl OnDemandService {
         }
         let claim = app.state::<Servers>().service.claim_wake(&server.id);
         let claim = claim.ok_or_else(|| Error::conflict("This server is already being started."))?;
-        let live = self.live(app, server, (actor, event), may_create).await?;
+        let live = self.live(app, server, (&by.name, by.event()), by.may_create(server)).await?;
+        let job = Job::start(JobKind::Wake, &server.id, by);
         let (me, server) = (self.me()?, server.clone());
         tokio::spawn(async move {
-            if let Err(error) = wake::wake(&live, &me.journal, claim, &server).await {
+            let jobs = &live.app.state::<Jobs>().service;
+            if let Err(error) = jobs.keep(job, wake::wake(&live, &me.journal, claim, &server)).await {
                 log::error(&format!("wake of server {}: {}", server.id, error.message()));
             }
             // Bridges learn the server's state either way, so a failed wake does not stay "starting".
@@ -126,7 +130,12 @@ impl OnDemandService {
         let live = self.live(app, server, ("Demand", ConsoleEvent::Start), false).await?;
         let (me, server) = (self.me()?, server.clone());
         tokio::spawn(async move {
-            let released = release::release(&live, &me.journal, &server).await;
+            let released = live
+                .app
+                .state::<Jobs>()
+                .service
+                .keep(Job::release(&server.id), release::release(&live, &me.journal, &server));
+            let released = released.await;
             drop(claim);
             // Bridges stop saying "saving", and a player who knocked meanwhile gets the server.
             live.moved(&server.id, None).await;
