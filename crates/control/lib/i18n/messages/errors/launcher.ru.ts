@@ -18,4 +18,13 @@ export const launcherErrorsRu: typeof launcherErrorsEn = {
   launcherLoad: "Не удалось загрузить {file}: {why}",
   launcherLarge: "Файл {file} слишком большой для лаунчера.",
   launcherArchive: "Архив сборки не читается.",
+  launcherText: "От 1 до {max} символов.",
+  launcherColors: "Цвета пишутся так: #34d47f.",
+  launcherManyLinks: "Ссылок может быть не больше {max}.",
+  launcherLink: "Введите адреса целиком, например https://discord.gg/abc.",
+  launcherPictureLarge: "Картинка слишком большая.",
+  launcherPicturePng: "Выберите картинку PNG.",
+  launcherSkinSize: "Скин бывает 64×64 или 64×32 пикселя.",
+  launcherCapeSize: "Плащ бывает 64×32 или 22×17 пикселей.",
+  launcherPictureDamaged: "Картинка повреждена.",
 };

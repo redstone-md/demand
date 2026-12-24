@@ -39,9 +39,7 @@ impl LauncherService {
             return Err(Error::bad_request(BAD_NAME));
         }
         let hash = checked(password).await?;
-        let code = code.trim().to_ascii_uppercase();
-        let invite = self.players.invite_by_code(&owner_id, &code).await?;
-        let invite = invite.filter(|invite| invite.expires_at > now() && invite.uses_left > 0);
+        let invite = self.open_invite(code).await?;
         let invite = invite.ok_or_else(|| Error::new(StatusCode::FORBIDDEN, BAD_CODE).public())?;
         let is = |kept: &Option<String>| kept.as_deref().is_some_and(|kept| kept.eq_ignore_ascii_case(name));
         let name = match &invite.name {
@@ -69,6 +67,13 @@ impl LauncherService {
         }
         let token = self.open(&player).await?;
         Ok((player, token))
+    }
+
+    /// The invite with this code, while it still works.
+    pub async fn open_invite(&self, code: &str) -> Result<Option<Invite>> {
+        let code = code.trim().to_ascii_uppercase();
+        let invite = self.players.invite_by_code(&self.owner().await?, &code).await?;
+        Ok(invite.filter(|invite| invite.expires_at > now() && invite.uses_left > 0))
     }
 
     /// The player with this name and password.
@@ -164,7 +169,7 @@ impl LauncherService {
     }
 
     /// One of this address's players.
-    async fn mine(&self, id: &str) -> Result<Player> {
+    pub(super) async fn mine(&self, id: &str) -> Result<Player> {
         let owner = self.owner().await?;
         self.players.player(id).await?.filter(|player| player.owner_id == owner).ok_or_else(Error::not_found)
     }
@@ -190,6 +195,7 @@ impl LauncherService {
     /// Deletes the account; whoever takes the name next gets its things on the servers.
     pub async fn remove(&self, id: &str) -> Result<Player> {
         let player = self.mine(id).await?;
+        self.textures.take_off(&player.id, None).await?;
         self.players.delete(&player.id).await?;
         Ok(player)
     }

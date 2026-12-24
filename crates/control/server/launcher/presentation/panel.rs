@@ -6,7 +6,7 @@ use std::time::Duration;
 use voltrs::prelude::*;
 
 use super::answer::service;
-use super::views::{FilesView, LauncherView, PeopleView, PlayerInviteView};
+use super::views::{FilesView, LauncherPlayerView, LauncherView, PeopleView, PlayerInviteView};
 use crate::access::domain::Capability;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, signed_in};
@@ -107,13 +107,21 @@ async fn view(ctx: &Ctx, server: &Server) -> Result<LauncherView> {
         view.checks_accounts = read.await.unwrap_or_default();
     }
     if view.available && current_actor(ctx)?.can(&owner, Capability::MembersManage, None) {
-        let (players, invites) = (service.players().await?, service.invites().await?);
-        view.people = Some(PeopleView {
-            players: players.into_iter().map(Into::into).collect(),
-            invites: invites.into_iter().map(Into::into).collect(),
-        });
+        view.people = Some(people(ctx).await?);
     }
     Ok(view)
+}
+
+/// Who may play through the launcher, on every server in it.
+pub(super) async fn people(ctx: &Ctx) -> Result<PeopleView> {
+    let service = service(ctx);
+    let (players, invites) = (service.players().await?, service.invites().await?);
+    let ids: Vec<String> = players.iter().map(|player| player.id.clone()).collect();
+    let worn = service.worn(&ids).await?;
+    Ok(PeopleView {
+        players: players.into_iter().map(|player| LauncherPlayerView::new(player, &worn)).collect(),
+        invites: invites.into_iter().map(Into::into).collect(),
+    })
 }
 
 /// The server's place in the players' launcher, how far its files are, and who may play.
@@ -180,7 +188,7 @@ async fn rebuild_launcher(ctx: Ctx, input: LauncherOf) -> Result<LauncherView> {
 }
 
 /// The viewer manages the people of the account whose servers the launcher shows.
-async fn manages(ctx: &Ctx) -> Result<()> {
+pub(super) async fn manages(ctx: &Ctx) -> Result<()> {
     let owner = service(ctx).owner().await?;
     current_actor(ctx)?.require(&owner, Capability::MembersManage, None)
 }

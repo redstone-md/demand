@@ -1,9 +1,11 @@
 import { blockLauncherPlayer, deleteLauncherPlayer, resetPlayerPassword, type LauncherPlayerView } from "@volt/api";
-import { Ban, CircleCheck, Ellipsis, KeyRound, Trash2 } from "lucide-react";
+import { Ban, CircleCheck, Ellipsis, KeyRound, Shirt, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { CopyButton } from "@/components/app/copy-button";
+import { WardrobeDialog } from "@/components/servers/launcher/people/wardrobe-dialog";
+import { PlayerHead } from "@/components/servers/players/player-head";
 import { useNow } from "@/components/servers/console/use-now";
 import { useNotify } from "@/components/servers/plugins/toasts";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
@@ -22,6 +24,7 @@ export function PlayerRow({ player, onChanged }: { player: LauncherPlayerView; o
   const actionMessage = useActionMessage();
   const [pending, setPending] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [dressing, setDressing] = useState(false);
   const [code, setCode] = useState("");
   const [showing, setShowing] = useState(false);
   const { id, name, blocked, seenAt } = player;
@@ -39,10 +42,8 @@ export function PlayerRow({ player, onChanged }: { player: LauncherPlayerView; o
   };
   const seen = seenAt ? (now === null ? "" : t("people.seen", { ago: format.relativeTime(new Date(seenAt * 1000), new Date(now)) })) : t("people.never");
   return (
-    <li className="flex min-w-0 items-center gap-3 px-5 py-2 @xl:px-6">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold uppercase" aria-hidden="true">
-        {name[0]}
-      </span>
+    <li data-gaze className="flex min-w-0 items-center gap-3 px-5 py-2 @xl:px-6">
+      <PlayerHead name={name} size={32} look="hover" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 text-sm font-medium">
           <span className="truncate">{name}</span>
@@ -57,6 +58,9 @@ export function PlayerRow({ player, onChanged }: { player: LauncherPlayerView; o
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => setDressing(true)}>
+            <Shirt /> {t("people.wardrobe")}
+          </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() =>
               void run(async () => {
@@ -88,6 +92,7 @@ export function PlayerRow({ player, onChanged }: { player: LauncherPlayerView; o
           </div>
         </DialogContent>
       </Dialog>
+      <WardrobeDialog player={player} open={dressing} onClose={() => setDressing(false)} onChanged={onChanged} />
       <ConfirmDialog
         open={removing}
         title={t("remove.title", { name })}

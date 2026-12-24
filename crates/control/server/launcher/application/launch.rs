@@ -7,6 +7,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use demand_protocol::v1::{FilePatch, JavaAgent, RemoteFile};
 use serde_json::{Value, json};
+use url::Url;
 use voltrs::{Result, log};
 
 use super::LauncherService;
@@ -42,30 +43,32 @@ impl LauncherService {
     }
 
     /// What the login server says about itself.
-    pub fn login_meta(&self) -> Value {
-        json!({
+    pub async fn login_meta(&self) -> Result<Value> {
+        let host = Url::parse(&self.address).ok().and_then(|url| url.host_str().map(str::to_owned));
+        Ok(json!({
             "meta": {
-                "serverName": "Demand",
+                "serverName": self.look().await?.name,
                 "implementationName": "demand",
                 "implementationVersion": env!("CARGO_PKG_VERSION"),
                 "feature.non_email_login": true,
             },
-            "skinDomains": [],
-        })
+            "skinDomains": host.into_iter().collect::<Vec<_>>(),
+            "signaturePublickey": self.signer().await?.public_pem,
+        }))
     }
 
-    fn java_agent(&self) -> JavaAgent {
+    async fn java_agent(&self) -> Result<JavaAgent> {
         let (url, sha512, size) = INJECTOR;
         // Handed over with the start, so a server comes up while the panel cannot be reached.
-        let meta = STANDARD.encode(self.login_meta().to_string());
-        JavaAgent {
+        let meta = STANDARD.encode(self.login_meta().await?.to_string());
+        Ok(JavaAgent {
             file: Some(RemoteFile { url: url.into(), sha512: sha512.into(), size, ..RemoteFile::default() }),
             argument: self.login_url(),
             options: vec![
                 format!("-Dauthlibinjector.yggdrasil.prefetched={meta}"),
                 "-Dauthlibinjector.noLogFile".into(),
             ],
-        }
+        })
     }
 
     /// Whether the server's file asks for Mojang's check now; `None` when that cannot be read.
@@ -106,7 +109,7 @@ impl LaunchDirectory for LauncherService {
                 self.servers.save(&LauncherServer { online_before, ..listed }).await?;
             }
             let values = [(ONLINE_MODE, "true"), (SECURE_CHAT, "false")];
-            return Ok(LaunchExtras { java_agent: Some(self.java_agent()), files: vec![patch(&values)] });
+            return Ok(LaunchExtras { java_agent: Some(self.java_agent().await?), files: vec![patch(&values)] });
         }
         let Some(before) = listed.online_before.filter(|_| listed.restore) else { return Ok(LaunchExtras::default()) };
         self.servers.save(&LauncherServer { online_before: None, restore: false, ..listed }).await?;

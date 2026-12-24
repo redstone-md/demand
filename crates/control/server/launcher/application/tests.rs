@@ -1,13 +1,20 @@
 //! Accounts of players through the real service, over a fresh SQLite file.
 
+use std::io::Cursor;
 use std::sync::Arc;
+
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+use rsa::pkcs8::DecodePublicKey;
+use serde_json::{Value, json};
 
 use super::{LauncherService, NewInvite};
 use crate::app::Services;
 use crate::cache::Cache;
+use crate::clouds::application::Sealer;
 use crate::config::Config;
 use crate::db::Database;
-use crate::launcher::domain::TokenKind;
+use crate::launcher::domain::{SkinPart, TokenKind};
 use crate::launcher::infrastructure::{Store, records};
 use crate::mail::Mailer;
 
@@ -37,7 +44,8 @@ async fn world() -> World {
         .await
         .unwrap();
     let store = Store::new(dir.path().join("launcher"));
-    let launcher = LauncherService::new(accounts, records(&services), store, "https://play.example.com".into());
+    let sealer = Sealer::load(None, &dir.path().join("master.key")).ok();
+    let launcher = LauncherService::new(accounts, records(&services), sealer, store, "https://play.example.com".into());
     World { launcher, _dir: dir }
 }
 
@@ -109,4 +117,31 @@ async fn a_new_password_ends_the_other_sessions() {
     world.launcher.reset("Steve", &reset, "new password".into()).await.unwrap();
     assert!(!open(&second).await);
     assert!(world.launcher.reset("Steve", &reset, "once again".into()).await.is_err());
+}
+
+#[tokio::test]
+async fn games_get_a_players_skin_signed_with_the_key_the_login_server_names() {
+    let world = world().await;
+    let code = world.code(None, 1).await;
+    world.join("Steve", &code).await.unwrap();
+    let steve = world.launcher.verify("Steve", PASSWORD.into()).await.unwrap();
+    assert_eq!(world.launcher.profile(&steve).await.unwrap()["properties"], json!([]));
+
+    let mut png = Vec::new();
+    image::RgbaImage::new(64, 64).write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+    world.launcher.wear(&steve.id, SkinPart::Skin, &png, true).await.unwrap();
+    let property = world.launcher.profile(&steve).await.unwrap()["properties"][0].clone();
+    let text = |name: &str| property[name].as_str().unwrap().to_owned();
+    let meta = world.launcher.login_meta().await.unwrap();
+    assert_eq!(meta["skinDomains"], json!(["play.example.com"]));
+    let key = rsa::PublicKey::from_public_key_pem(meta["signaturePublickey"].as_str().unwrap()).unwrap();
+    let signature = STANDARD.decode(text("signature")).unwrap();
+    key.pkcs1v15_verify::<sha1::Sha1>(text("value").as_bytes(), &signature).unwrap();
+    let shown: Value = serde_json::from_slice(&STANDARD.decode(text("value")).unwrap()).unwrap();
+    assert_eq!(shown["textures"]["SKIN"]["metadata"]["model"], "slim");
+    let digest = shown["textures"]["SKIN"]["url"].as_str().unwrap().rsplit('/').next().unwrap().to_owned();
+    assert!(world.launcher.texture(&digest).await.unwrap().is_some());
+
+    world.launcher.remove(&steve.id).await.unwrap();
+    assert!(world.launcher.texture(&digest).await.unwrap().is_none());
 }

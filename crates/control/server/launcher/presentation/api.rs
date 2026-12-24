@@ -8,7 +8,9 @@ use voltrs::prelude::*;
 use super::answer::{answered, bearer, empty, player, service};
 use super::instances::instances;
 use crate::auth::presentation::limits::RateLimit;
-use crate::launcher::domain::{API_VERSION, Handshake, Manifest, Player, Source, TokenKind};
+use crate::launcher::domain::{
+    API_VERSION, Handshake, Manifest, Player, Post, SkinPart, Source, TokenKind, WirePalette,
+};
 use crate::packs::Packs;
 use crate::packs::domain::Origin;
 
@@ -34,23 +36,26 @@ async fn hello(ctx: &Ctx) -> Result<Response> {
         Some(token) => service(ctx).signed_in(token, TokenKind::Launcher).await?.map(|(player, _)| player),
         None => None,
     };
+    let look = service(ctx).look().await?;
+    let links = look.links.iter().map(|link| json!({ "label": link.label, "url": link.url, "icon": link.icon() }));
     Ok(Response::json(&Handshake {
         api_version: API_VERSION,
-        server_name: "Demand".into(),
+        server_name: look.name,
         registration: "strict_invite",
         yggdrasil_url: service(ctx).login_url(),
-        theme: json!({ "palette": {
-            "background": "#09090b", "surface": "#18181b", "border": "#27272a",
-            "accent": "#a3e635", "text_primary": "#fafafa", "text_secondary": "#a1a1aa",
-        }}),
-        links: Vec::new(),
+        theme: json!({ "palette": WirePalette::from(look.palette) }),
+        links: links.collect(),
         instances: instances(ctx, viewer.as_ref()).await?,
     }))
 }
 
 #[get("/api/v1/news")]
-async fn news(_ctx: Ctx) -> Response {
-    Response::json(&json!([]))
+async fn news(ctx: Ctx) -> Response {
+    answered(service(&ctx).news().await.map(|news| Response::json(&news.iter().map(posted).collect::<Vec<_>>())))
+}
+
+fn posted(post: &Post) -> Value {
+    json!({ "id": post.id, "title": post.title, "body": post.body, "published_at": post.published_at })
 }
 
 #[derive(Deserialize)]
@@ -67,7 +72,7 @@ async fn login(ctx: Ctx) -> Response {
         let Credentials { username, password, .. } = ctx.json()?;
         attempt(&ctx, &username).await?;
         let (player, token) = service(&ctx).sign_in(&username, password).await?;
-        Ok(Response::json(&json!({ "user": account(&player), "token": token })))
+        Ok(Response::json(&json!({ "user": account(&ctx, &player).await?, "token": token })))
     };
     answered(entered.await)
 }
@@ -78,7 +83,8 @@ async fn register(ctx: Ctx) -> Response {
         REGISTER.check(&ctx).await?;
         let Credentials { username, password, invite } = ctx.json()?;
         let (player, token) = service(&ctx).register(&username, password, &invite.unwrap_or_default()).await?;
-        Ok(Response::json(&json!({ "user": account(&player), "token": token })).status(StatusCode::CREATED))
+        Ok(Response::json(&json!({ "user": account(&ctx, &player).await?, "token": token }))
+            .status(StatusCode::CREATED))
     };
     answered(made.await)
 }
@@ -103,7 +109,8 @@ async fn reset(ctx: Ctx) -> Response {
 
 #[get("/api/v1/auth/me")]
 async fn me(ctx: Ctx) -> Response {
-    answered(player(&ctx).await.map(|player| Response::json(&account(&player))))
+    let read = async { Ok(Response::json(&account(&ctx, &player(&ctx).await?).await?)) };
+    answered(read.await)
 }
 
 #[post("/api/v1/auth/logout")]
@@ -205,14 +212,18 @@ async fn attempt(ctx: &Ctx, name: &str) -> Result<()> {
     Ok(())
 }
 
-fn account(player: &Player) -> Value {
-    json!({
+/// The player as the launcher knows them.
+pub(super) async fn account(ctx: &Ctx, player: &Player) -> Result<Value> {
+    let worn = service(ctx).worn(std::slice::from_ref(&player.id)).await?;
+    let on = |part: SkinPart| worn.iter().find(|texture| texture.part == part);
+    let (skin, cape) = (on(SkinPart::Skin), on(SkinPart::Cape));
+    Ok(json!({
         "id": player.id,
         "username": player.name,
         "role": "player",
         "status": "active",
-        "skin_sha256": null,
-        "skin_model": "classic",
-        "cape_sha256": null,
-    })
+        "skin_sha256": skin.map(|skin| &skin.sha256),
+        "skin_model": if skin.is_some_and(|skin| skin.slim) { "slim" } else { "classic" },
+        "cape_sha256": cape.map(|cape| &cape.sha256),
+    }))
 }

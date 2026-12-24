@@ -17,6 +17,16 @@ codegen-units = 1
 strip = true
 
 # Opening a restic repository runs scrypt; unoptimised it takes seconds, which slows the backup tests.
+# Making the launcher's key takes minutes otherwise.
+[profile.dev.package.crypto-bigint]
+opt-level = 3
+
+[profile.dev.package.crypto-primes]
+opt-level = 3
+
+[profile.dev.package.rsa]
+opt-level = 3
+
 [profile.dev.package.scrypt]
 opt-level = 3
 

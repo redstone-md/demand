@@ -16,4 +16,13 @@ export const launcherErrorsEn = {
   launcherLoad: "{file} could not be loaded: {why}",
   launcherLarge: "{file} is too large for the launcher.",
   launcherArchive: "The pack's archive cannot be read.",
+  launcherText: "Enter 1 to {max} characters.",
+  launcherColors: "Write colours like #34d47f.",
+  launcherManyLinks: "Up to {max} links fit.",
+  launcherLink: "Enter full addresses, such as https://discord.gg/abc.",
+  launcherPictureLarge: "The picture is too large.",
+  launcherPicturePng: "Choose a PNG picture.",
+  launcherSkinSize: "A skin is 64 by 64 or 64 by 32 pixels.",
+  launcherCapeSize: "A cape is 64 by 32 or 22 by 17 pixels.",
+  launcherPictureDamaged: "The picture is damaged.",
 };
