@@ -1,4 +1,4 @@
-//! Running snapshot and restore jobs: the request goes to the server's agent, which works straight against
+//! Running jobs: the request goes to the server's agent, which works straight against
 //! the storage and streams its progress back. The machine stays awake until the job ends.
 
 use std::time::Duration;
@@ -14,7 +14,7 @@ use super::space::Room;
 use super::{BackupJob, BackupJobKind, BackupServer, StorageService};
 use crate::jobs::domain::Job;
 use crate::machines::application::Hold;
-use crate::storage::domain::StorageTarget;
+use crate::storage::domain::{BackupPolicy, StorageTarget};
 
 /// What to run.
 #[derive(Clone, Debug)]
@@ -107,10 +107,7 @@ impl StorageService {
         request: JobRequest,
         free_bytes: Option<u64>,
     ) -> Result<()> {
-        let policy = self.policies.get(server_id).await?.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
-        let target_id = policy.target_id.as_deref().ok_or_else(|| Error::bad_request(NO_STORAGE))?;
-        let target = self.targets.get(target_id).await?.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
-        let password = self.sealer.open(&policy.sealed_password)?;
+        let (policy, target, password) = self.opened(server_id).await?;
         let op = match &request {
             // Exclusions come from egg overlays once they define `backup.exclude`; no egg does yet.
             JobRequest::Snapshot { after_crash } => backup_request::Op::Snapshot(TakeSnapshot {
@@ -118,6 +115,7 @@ impl StorageService {
                 exclude: Vec::new(),
                 after_crash: *after_crash,
                 free_bytes,
+                repair: self.is_broken(server_id).await?,
             }),
             JobRequest::Restore(id) => {
                 backup_request::Op::Restore(RestoreSnapshot { snapshot_id: id.clone().unwrap_or_default() })
@@ -145,6 +143,15 @@ impl StorageService {
         Ok(())
     }
 
+    /// The server's settings, its storage and its repository's password.
+    pub(super) async fn opened(&self, server_id: &str) -> Result<(BackupPolicy, StorageTarget, String)> {
+        let policy = self.policies.get(server_id).await?.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
+        let target_id = policy.target_id.as_deref().ok_or_else(|| Error::bad_request(NO_STORAGE))?;
+        let target = self.targets.get(target_id).await?.ok_or_else(|| Error::bad_request(NO_STORAGE))?;
+        let password = self.sealer.open(&policy.sealed_password)?;
+        Ok((policy, target, password))
+    }
+
     /// Has machine `machine_id` do `op` on the server's repository and follows it as job `job` to its end.
     pub(super) async fn run(
         &self,
@@ -154,7 +161,7 @@ impl StorageService {
         machine_id: &str,
         password: String,
         op: backup_request::Op,
-    ) -> Result<()> {
+    ) -> Result<backup_update::Body> {
         let repository = self.repository(target, server_id, password).await?;
         let renews = matches!(repository.location, Some(backup_repository::Location::Oauth(_)));
         let message = BackupRequest {
@@ -178,7 +185,7 @@ impl StorageService {
             match body {
                 backup_update::Body::Progress(progress) => self.jobs.progress(job, progress),
                 backup_update::Body::Error(error) => return Err(Error::bad_request(error)),
-                _ => return Ok(()),
+                result => return Ok(result),
             }
         }
         Err(Error::bad_request("The machine disconnected before the job ended."))
@@ -191,5 +198,5 @@ const BUSY_PAUSE: Duration = Duration::from_secs(5);
 /// 30 minutes of life, so the agent always holds a valid one.
 const RENEW: Duration = Duration::from_secs(20 * 60);
 const _: () = assert!(RENEW.as_secs() < super::access::MIN_LIFE.as_secs());
-const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
+pub(super) const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
 pub(super) const BUSY: &str = "A backup or restore of this server is already running.";

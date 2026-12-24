@@ -16,6 +16,7 @@ message BackupRequest {
     ListSnapshots list = 6;
     CheckStorage check = 7;
     DeleteRepository delete_repository = 8;
+    CheckSnapshot check_snapshot = 9;
   }
 }
 
@@ -79,6 +80,9 @@ message TakeSnapshot {
   // Free space of the storage as its API reports it; unset when it does not say. The agent refuses a snapshot
   // that may not fit in it, or on the disk of a local folder, before it writes anything.
   optional uint64 free_bytes = 4;
+  // The last check found the repository broken: files whose content is not what their name says are deleted from
+  // the storage and the index is rebuilt first, so the snapshot stores that data anew instead of relying on it.
+  bool repair = 5;
 }
 
 // Replaces a stopped server's data directory with a snapshot.
@@ -99,6 +103,50 @@ message DeleteRepository {
   bool must_exist = 1;
 }
 
+// Restores the newest snapshot into a temporary folder beside the server's data, compares what arrived with the
+// snapshot and deletes the folder. The live data is neither read nor written, so the server may start meanwhile:
+// the agent then ends the check. Only for agents with FEATURE_SNAPSHOT_CHECKS.
+message CheckSnapshot {}
+
+// What a check found.
+message SnapshotCheck {
+  // The snapshot checked; empty when the repository broke before one was found.
+  string snapshot_id = 1;
+  uint64 files = 2;
+  uint64 bytes = 3;
+  // Unset when the snapshot restores.
+  SnapshotProblem problem = 4;
+  // What exactly is wrong, such as the name of a damaged file in the storage.
+  string detail = 5;
+}
+
+enum SnapshotProblem {
+  SNAPSHOT_PROBLEM_UNSPECIFIED = 0;
+  // Files of the repository, or all of it, are gone.
+  SNAPSHOT_PROBLEM_MISSING = 1;
+  // Files of the repository are not what was written.
+  SNAPSHOT_PROBLEM_DAMAGED = 2;
+  // The password does not open the repository.
+  SNAPSHOT_PROBLEM_PASSWORD = 3;
+  // The repository looks whole, but the restored files differ from the snapshot.
+  SNAPSHOT_PROBLEM_DIFFERENT = 4;
+}
+
+// The check says nothing about the snapshot; it can run another time.
+message CheckPostponed {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    // The server starts, or another job of it does.
+    REASON_GAVE_WAY = 1;
+    // The machine's disk cannot take the test copy.
+    REASON_NO_ROOM = 2;
+  }
+  Reason reason = 1;
+  // With REASON_NO_ROOM.
+  uint64 needed_bytes = 2;
+  uint64 free_bytes = 3;
+}
+
 message BackupUpdate {
   uint64 request_id = 1;
   oneof body {
@@ -111,11 +159,15 @@ message BackupUpdate {
     SnapshotList snapshots = 5;
     // RestoreSnapshot, CheckStorage or DeleteRepository succeeded.
     bool done = 6;
+    // CheckSnapshot ended with a verdict.
+    SnapshotCheck snapshot_check = 7;
+    // CheckSnapshot ended without one.
+    CheckPostponed check_postponed = 8;
   }
 }
 
 message BackupProgress {
-  // What runs now: scan, backup, verify, forget, restore.
+  // What runs now: scan, repair, backup, verify, forget, restore, trial, compare, diagnose.
   string stage = 1;
   // From 0 to 100 within the stage.
   uint32 percent = 2;

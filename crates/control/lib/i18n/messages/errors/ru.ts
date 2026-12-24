@@ -1,4 +1,5 @@
 import { actionErrorsRu } from "./actions.ru";
+import { checkErrorsRu } from "./checks.ru";
 import { savesErrorsRu } from "./saves.ru";
 import { notificationErrorsRu } from "./notifications.ru";
 import { packErrorsRu } from "./packs.ru";
@@ -155,6 +156,7 @@ export const errorsRu: typeof errorsEn = {
     artDamaged: "Картинка повреждена",
     ...actionErrorsRu,
     ...savesErrorsRu,
+    ...checkErrorsRu,
     ...packErrorsRu,
     ...notificationErrorsRu,
   },

@@ -33,8 +33,13 @@ pub fn take(
     let backend = store.backend.clone();
     reporter.stage("scan");
     if let Some(free) = free {
-        let earlier = if store.exists()? { open()?.snapshots()? } else { Vec::new() };
+        // A repair may leave nothing to build on, and what it repairs may keep the snapshots from being read.
+        let earlier = if store.exists()? && !op.repair { open()?.snapshots()? } else { Vec::new() };
         room::check(data, &earlier, free)?;
+    }
+    if op.repair {
+        reporter.stage("repair");
+        demand_backup_core::repair(open)?;
     }
     let repository = store.open_or_init()?;
     let before: HashSet<_> = backend.list(FileType::Pack).map_err(rustic)?.into_iter().collect();

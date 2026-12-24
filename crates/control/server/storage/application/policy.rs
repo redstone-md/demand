@@ -58,6 +58,7 @@ impl StorageService {
         self.policies.save(&policy).await?;
         if moved {
             self.usage.forget(&server.id).await?;
+            self.checks.forget(&server.id).await?;
             // The new storage holds no snapshot of it yet.
             self.changed(&server.id);
         }
@@ -65,10 +66,11 @@ impl StorageService {
         Ok(policy)
     }
 
-    /// Forgets a deleted server's usage and snapshot list. Its settings stay: they hold the password of the
+    /// Forgets a deleted server's usage, checks and snapshot list. Its settings stay: they hold the password of the
     /// repository left in the storage.
     pub async fn forget_server(&self, server_id: &str) -> Result<()> {
         self.snapshots.forget(server_id);
+        self.checks.forget(server_id).await?;
         self.usage.forget(server_id).await
     }
 

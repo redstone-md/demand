@@ -20,12 +20,20 @@ pub fn apply<S: Open>(repository: &Repository<S>, keep: u32) -> Result<u32> {
         return Ok(0);
     }
     repository.delete_snapshots(&doomed).map_err(rustic)?;
+    // Pruning fails while an old snapshot needs data the storage lost; the new snapshot is good all the same, and
+    // what is unused goes once that old one is forgotten.
+    if let Err(error) = prune(repository) {
+        crate::log(&format!("unused backup data stays in the storage for now: {error:#}"));
+    }
+    Ok(doomed.len() as u32)
+}
+
+fn prune<S: Open>(repository: &Repository<S>) -> Result<()> {
     // One writer per repository, so packs can go at once instead of waiting a prune cycle; partly used
     // packs are repacked only when a tenth of the repository is waste.
     let options = PruneOptions::default().instant_delete(true).max_unused("10%".parse::<LimitOption>()?);
     let plan = repository.prune_plan(&options).map_err(rustic)?;
-    repository.prune(&options, plan).map_err(rustic)?;
-    Ok(doomed.len() as u32)
+    repository.prune(&options, plan).map_err(rustic)
 }
 
 /// The snapshots past the newest `keep` of clean stops, and past the newest [`KEEP_CRASHED`] taken after a

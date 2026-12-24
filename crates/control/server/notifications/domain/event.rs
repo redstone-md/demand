@@ -90,6 +90,10 @@ pub enum What {
     BackupFailed {
         reason: String,
     },
+    /// A test restore found the latest backup broken.
+    BackupBroken {
+        reason: String,
+    },
     CloudMachineFailed {
         reason: String,
     },
@@ -135,6 +139,8 @@ impl What {
             Self::GaveUp { .. } => (EventKind::ServerCrashed, "gave_up", 30 * MINUTE),
             Self::NoRoom => (EventKind::ServerCrashed, "no_room", 30 * MINUTE),
             Self::BackupFailed { .. } => (EventKind::BackupFailed, "backup", 6 * HOUR),
+            // Checks are a week apart; one asked for by hand is looked at there.
+            Self::BackupBroken { .. } => (EventKind::BackupFailed, "backup_broken", 6 * HOUR),
             Self::CloudMachineFailed { .. } => (EventKind::CloudMachineFailed, "cloud_machine", 30 * MINUTE),
             Self::MachineOffline { .. } => (EventKind::MachineOffline, "offline", 30 * MINUTE),
             // Sent only after an `offline`, which is limited already.
@@ -191,7 +197,9 @@ impl Event {
     /// The page of the panel that shows it.
     pub fn page(&self) -> String {
         match (&self.about, &self.what) {
-            (About::Server(id), What::BackupFailed { .. }) => format!("/servers/{id}/backups"),
+            (About::Server(id), What::BackupFailed { .. } | What::BackupBroken { .. }) => {
+                format!("/servers/{id}/backups")
+            }
             (About::Server(id), _) => format!("/servers/{id}"),
             (About::Machine(id), _) => format!("/machines/{id}"),
             (About::Cloud { .. }, _) => "/clouds".to_owned(),

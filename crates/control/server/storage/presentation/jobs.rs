@@ -1,4 +1,4 @@
-//! Snapshot and restore jobs of a server: start them and poll their progress.
+//! Snapshot, restore and check jobs of a server: start them and poll their progress.
 
 use voltrs::prelude::*;
 
@@ -48,11 +48,23 @@ async fn restore_server(ctx: Ctx, input: RestoreServer) -> Result<BackupJob> {
     run(&ctx, &input.id, JobRequest::Restore(snapshot)).await
 }
 
+#[action(guard = signed_in)]
+async fn check_server_backup(ctx: Ctx, input: BackupServerId) -> Result<BackupJob> {
+    let server = backup_server(&ctx, &input.id).await?;
+    if !stopped(&ctx, &server.id).await? {
+        return Err(Error::bad_request(NOT_STOPPED));
+    }
+    let hold = ctx.state::<Machines>().service.hold(server.machine_id.as_deref().unwrap_or_default());
+    ctx.state::<Storage>().service()?.check(&server, Some(hold))
+}
+
+const NOT_STOPPED: &str = "Stop the server and make sure its machine is online first.";
+
 /// Both jobs need the server stopped on a connected machine.
 async fn run(ctx: &Ctx, id: &str, request: JobRequest) -> Result<BackupJob> {
     let server = backup_server(ctx, id).await?;
     if !stopped(ctx, id).await? {
-        return Err(Error::bad_request("Stop the server and make sure its machine is online first."));
+        return Err(Error::bad_request(NOT_STOPPED));
     }
     let machine_id = server.machine_id.as_deref().unwrap_or_default();
     let event =

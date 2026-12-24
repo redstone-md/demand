@@ -1,6 +1,7 @@
 //! Backup requests: each runs `demand-agent backup-worker` for one stopped server and forwards its updates
 //! to the gateway. While it runs, the server cannot start.
 
+use std::collections::HashSet;
 use std::process::Stdio;
 
 use anyhow::{Context, Result, bail};
@@ -18,12 +19,18 @@ const MAX_FRAME: u32 = 8 << 20;
 
 impl Supervisor {
     pub fn backup(&self, request: BackupRequest) {
+        if matches!(request.op, Some(backup_request::Op::CheckSnapshot(_))) {
+            return self.check_snapshot(request);
+        }
         let supervisor = self.clone();
         tokio::spawn(async move {
             let id = request.request_id;
             let server = request.server_id.clone();
             let result = match supervisor.claim(&request) {
                 Ok(claimed) => {
+                    if claimed {
+                        supervisor.inner.checks.ended(&server).await;
+                    }
                     let result = supervisor.run_worker(request).await;
                     if claimed {
                         lock(&supervisor.inner.backups).remove(&server);
@@ -33,7 +40,7 @@ impl Supervisor {
                 Err(error) => Err(error),
             };
             if let Err(error) = result {
-                supervisor.backup_failed(id, backup_update::Body::Error(format!("{error:#}")));
+                supervisor.backup_update(id, backup_update::Body::Error(format!("{error:#}")));
             }
         });
     }
@@ -53,6 +60,7 @@ impl Supervisor {
             bail!("a backup, restore or copy of this server is running; start it when it ends");
         }
         lock(&self.inner.launching).insert(id.to_owned());
+        self.inner.checks.give_way(id);
         Ok(Launch { supervisor: self.clone(), id: id.to_owned() })
     }
 
@@ -65,6 +73,7 @@ impl Supervisor {
         if !backups.insert(id.to_owned()) {
             bail!("a backup or restore of this server is running");
         }
+        self.inner.checks.give_way(id);
         Ok(Reserved { supervisor: self.clone(), id: id.to_owned() })
     }
 
@@ -85,6 +94,14 @@ impl Supervisor {
     pub(super) fn claim_server(&self, id: &str) -> Result<()> {
         self.data(id)?;
         let mut backups = lock(&self.inner.backups);
+        self.at_rest(&backups, id)?;
+        backups.insert(id.to_owned());
+        self.inner.checks.give_way(id);
+        Ok(())
+    }
+
+    /// Refuses while the server runs, starts or is held by one of `backups`, which the caller keeps locked.
+    pub(super) fn at_rest(&self, backups: &HashSet<String>, id: &str) -> Result<()> {
         if backups.contains(id) || lock(&self.inner.reading).contains(id) {
             bail!(demand_protocol::FILES_BUSY);
         }
@@ -97,12 +114,14 @@ impl Supervisor {
         ) {
             bail!("stop the server first");
         }
-        backups.insert(id.to_owned());
         Ok(())
     }
 
-    async fn run_worker(&self, request: BackupRequest) -> Result<()> {
-        let exe = std::env::current_exe().context("cannot find the agent binary")?;
+    pub(super) async fn run_worker(&self, request: BackupRequest) -> Result<()> {
+        let exe = match &self.inner.worker {
+            Some(worker) => worker.clone(),
+            None => std::env::current_exe().context("cannot find the agent binary")?,
+        };
         let mut child = tokio::process::Command::new(exe)
             .arg("backup-worker")
             .arg("--servers")
@@ -148,7 +167,7 @@ impl Supervisor {
         Ok(())
     }
 
-    fn backup_failed(&self, request_id: u64, body: backup_update::Body) {
+    pub(super) fn backup_update(&self, request_id: u64, body: backup_update::Body) {
         let update = BackupUpdate { request_id, body: Some(body) };
         let _ = self.inner.updates.send(agent_message::Body::BackupUpdate(update));
     }

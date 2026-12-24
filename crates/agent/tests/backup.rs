@@ -1,74 +1,12 @@
 //! Snapshots against a local-disk repository in a temporary folder: a round trip and retention.
 
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+mod scratch;
 
-use demand_agent::backup::{Emit, execute};
-use demand_backup_core::SharedToken;
-use demand_protocol::v1::{
-    BackupRepository, BackupRequest, DeleteRepository, ListSnapshots, LocalLocation, RestoreSnapshot, SnapshotInfo,
-    SnapshotList, TakeSnapshot, backup_repository, backup_request, backup_update,
-};
+use std::path::Path;
 
-struct Scratch(PathBuf);
+use demand_protocol::v1::{DeleteRepository, RestoreSnapshot, TakeSnapshot, backup_request, backup_update};
 
-impl Scratch {
-    fn new(name: &str) -> Self {
-        let root = std::env::temp_dir().join(format!("demand-backup-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(root.join("data/world/region")).unwrap();
-        Self(root)
-    }
-
-    fn data(&self) -> PathBuf {
-        self.0.join("data")
-    }
-
-    fn run(&self, op: backup_request::Op) -> (backup_update::Body, Vec<backup_update::Body>) {
-        let request = BackupRequest {
-            request_id: 1,
-            server_id: "repo".into(),
-            repository: Some(BackupRepository {
-                password: "correct horse".into(),
-                location: Some(backup_repository::Location::Local(LocalLocation {
-                    path: self.0.join("repo").display().to_string(),
-                })),
-            }),
-            op: Some(op),
-        };
-        let updates = Arc::new(Mutex::new(Vec::new()));
-        let sink = updates.clone();
-        let emit: Emit = Arc::new(move |body| sink.lock().unwrap().push(body));
-        let result = execute(&request, &self.data(), &self.0.join("cache"), &SharedToken::default(), emit);
-        let updates = updates.lock().unwrap().clone();
-        (result, updates)
-    }
-
-    fn snapshot(&self, keep_snapshots: u32, after_crash: bool) -> SnapshotInfo {
-        let take = TakeSnapshot { keep_snapshots, exclude: vec!["*.lock".into()], after_crash, free_bytes: None };
-        match self.run(backup_request::Op::Snapshot(take)).0 {
-            backup_update::Body::Snapshot(info) => info,
-            other => panic!("snapshot failed: {other:?}"),
-        }
-    }
-
-    fn list(&self) -> SnapshotList {
-        match self.run(backup_request::Op::List(ListSnapshots {})).0 {
-            backup_update::Body::Snapshots(list) => list,
-            other => panic!("list failed: {other:?}"),
-        }
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-fn write(path: &Path, text: &str) {
-    std::fs::write(path, text).unwrap();
-}
+use scratch::{Scratch, write};
 
 #[test]
 fn a_snapshot_restores_the_files_it_saved() {
@@ -79,8 +17,7 @@ fn a_snapshot_restores_the_files_it_saved() {
     write(&data.join("session.lock"), "busy");
     assert!(scratch.list().snapshots.is_empty());
 
-    let take =
-        TakeSnapshot { keep_snapshots: 10, exclude: vec!["*.lock".into()], after_crash: false, free_bytes: None };
+    let take = TakeSnapshot { keep_snapshots: 10, exclude: vec!["*.lock".into()], ..TakeSnapshot::default() };
     let (result, updates) = scratch.run(backup_request::Op::Snapshot(take));
     let backup_update::Body::Snapshot(first) = result else { panic!("snapshot failed: {result:?}") };
     assert_eq!(first.files, 2);

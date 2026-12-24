@@ -1,4 +1,13 @@
-import { backUpServer, listServerSnapshots, restoreServer, serverBackupJobs, type BackupJob, type SnapshotView } from "@volt/api";
+import {
+  backUpServer,
+  checkServerBackup,
+  listServerSnapshots,
+  restoreServer,
+  serverBackupJobs,
+  type BackupJob,
+  type CheckView,
+  type SnapshotView,
+} from "@volt/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** How often a waiting or running job is polled. */
@@ -9,11 +18,12 @@ const IDLE_POLL_MS = 5000;
 const active = (job: BackupJob) => job.state === "queued" || job.state === "running";
 
 /**
- * The server's snapshots and its snapshot and restore jobs. Jobs are polled while one waits or runs; when one
+ * The server's snapshots with their checks, and its jobs. Jobs are polled while one waits or runs; when one
  * ends, the list is read again and `onFinished` runs, so the page can reload the server's state.
  */
 export function useBackups(serverId: string, enabled: boolean, onFinished: () => void) {
   const [snapshots, setSnapshots] = useState<SnapshotView[] | null>();
+  const [checks, setChecks] = useState<{ all: CheckView[]; broken: CheckView | null }>({ all: [], broken: null });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [jobs, setJobs] = useState<BackupJob[]>([]);
@@ -26,7 +36,9 @@ export function useBackups(serverId: string, enabled: boolean, onFinished: () =>
       setLoading(true);
       setError(undefined);
       try {
-        setSnapshots((await listServerSnapshots({ id: serverId, fresh })).snapshots ?? null);
+        const { snapshots: list, checks: all, broken } = await listServerSnapshots({ id: serverId, fresh });
+        setSnapshots(list ?? null);
+        setChecks({ all, broken: broken ?? null });
       } catch (failure) {
         setError(failure instanceof Error ? failure.message : String(failure));
       } finally {
@@ -70,6 +82,7 @@ export function useBackups(serverId: string, enabled: boolean, onFinished: () =>
   const track = (job: BackupJob) => setJobs((current) => [...current.filter((known) => known.id !== job.id), job]);
   const backUp = async () => track(await backUpServer({ id: serverId }));
   const restore = async (snapshotId: string) => track(await restoreServer({ id: serverId, snapshotId }));
+  const check = async () => track(await checkServerBackup({ id: serverId }));
 
-  return { snapshots, loading, error, refresh: () => load(true), jobs, running, backUp, restore };
+  return { snapshots, checks, loading, error, refresh: () => load(true), jobs, running, backUp, restore, check };
 }

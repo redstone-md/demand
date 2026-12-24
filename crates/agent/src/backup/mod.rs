@@ -4,6 +4,7 @@
 //! The agent runs each request in a child process (`demand-agent backup-worker`) at idle priority, so
 //! chunking and compression do not slow a game and their memory goes back to the system afterwards.
 
+mod check;
 mod progress;
 mod repository;
 mod restore;
@@ -19,6 +20,7 @@ use anyhow::{Context, Result};
 use demand_backup_core::SharedToken;
 use demand_protocol::v1::{BackupRequest, SnapshotList, backup_request, backup_update};
 
+pub use check::{discard_trial, sweep_trials};
 pub use progress::Emit;
 use progress::Reporter;
 
@@ -46,7 +48,7 @@ fn run(
 ) -> Result<backup_update::Body> {
     let repository = request.repository.as_ref().context("the request names no repository")?;
     let reporter = Reporter::new(emit);
-    let store = || repository::store(repository, cache, token, &reporter);
+    let store = || repository::store(repository, Some(cache), token, &reporter);
     Ok(match request.op.as_ref().context("the request names no operation")? {
         backup_request::Op::Snapshot(op) => {
             let free = room::free(op, repository);
@@ -66,6 +68,11 @@ fn run(
             let repository_bytes = if exists { demand_backup_core::size(backend.as_ref())? } else { 0 };
             let space = repository::space(repository);
             backup_update::Body::Snapshots(SnapshotList { snapshots, repository_bytes: Some(repository_bytes), space })
+        }
+        backup_request::Op::CheckSnapshot(_) => {
+            // Without the cache: it would answer for files the storage has lost.
+            let store = || repository::store(repository, None, token, &reporter);
+            check::newest(&store, data, &reporter)?
         }
         backup_request::Op::Check(_) => {
             demand_backup_core::probe(&repository::location(repository)?)?;

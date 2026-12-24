@@ -137,11 +137,6 @@ impl BridgeService {
         Ok(())
     }
 
-    /// Whether a player's knock waits for the server's world to be saved.
-    pub fn knock_waits(&self, server_id: &str) -> bool {
-        self.knocks.waits(server_id, now_ms())
-    }
-
     /// A knock that waited when Demand was restarted counts as one made now.
     pub async fn knock_again(&self, server_id: &str) -> Result<()> {
         let Some(bridge) = self.bridges.get(server_id).await? else { return Ok(()) };

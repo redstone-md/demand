@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
 use demand_backup_core::SharedToken;
-use demand_protocol::v1::{BackupRequest, BackupToken, BackupUpdate, backup_repository};
+use demand_protocol::v1::{BackupRequest, BackupToken, BackupUpdate, backup_repository, backup_request};
 use prost::Message;
 
 use super::execute;
@@ -47,6 +47,7 @@ fn listen(input: &mut impl Read, requests: &std::sync::mpsc::SyncSender<Result<B
     if let Ok(request) = &request {
         token.set(drive_token(request));
     }
+    let abandonable = matches!(&request, Ok(BackupRequest { op: Some(backup_request::Op::CheckSnapshot(_)), .. }));
     if requests.send(request).is_err() {
         return;
     }
@@ -54,6 +55,11 @@ fn listen(input: &mut impl Read, requests: &std::sync::mpsc::SyncSender<Result<B
         if let Ok(update) = BackupToken::decode(frame.as_slice()) {
             token.set(update.access_token);
         }
+    }
+    // The agent keeps the input open while it lives. A check has nobody to report to after that, and must not
+    // go on beside a server the next agent starts; that agent deletes the folder.
+    if abandonable {
+        std::process::exit(1);
     }
 }
 

@@ -30,6 +30,11 @@ and [Semantic Versioning](https://semver.org/).
   bot of your own, whose chat Demand finds by itself, or a Discord webhook. Each
   channel has its language and its choice of events. See
   [notifications.md](docs/domains/notifications.md).
+- Demand checks that backups restore: about once a week, while a server sleeps on a
+  machine that is on, its newest backup is restored into a temporary folder and
+  every file compared. The Backups tab shows the result and has a Check now button.
+  Starting the server ends a check at once. Needs agents of this version. See
+  [storage.md](docs/domains/storage.md#checks).
 
 ### Changed
 
@@ -38,6 +43,14 @@ and [Semantic Versioning](https://semver.org/).
   machines go on by themselves. See
   [lifecycle.md](docs/domains/lifecycle.md#jobs-that-survive-a-restart).
 - Agents find the panel again within 20 seconds of its return instead of a minute.
+- The first backup after a failed check removes damaged files from the storage and
+  stores again what is missing.
+
+### Fixed
+
+- Restoring from a damaged repository ends with a readable reason instead of a crash
+  of the worker.
+- A backup no longer fails when only the cleanup of older snapshots does.
 
 ## [0.1.0-rc.6] - 2026-12-22
 

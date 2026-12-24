@@ -6,9 +6,11 @@ use voltrs::Result;
 
 use crate::machines::domain::RunPhase;
 
+mod check;
 mod kind;
 mod space;
 
+pub use check::{BackupCheck, CheckProblem, CheckRepository, due};
 pub use kind::StorageKind;
 pub use space::{Space, UsageRepository};
 
@@ -96,6 +98,8 @@ pub trait PolicyRepository: Send + Sync {
     async fn delete(&self, server_id: &str) -> Result<()>;
     /// How many servers back up to the target.
     async fn count_using(&self, target_id: &str) -> Result<u64>;
+    /// The settings of every server that backs up somewhere.
+    async fn active(&self) -> Result<Vec<BackupPolicy>>;
     /// The settings of every server that backs up to the target.
     async fn using(&self, target_id: &str) -> Result<Vec<BackupPolicy>>;
 }

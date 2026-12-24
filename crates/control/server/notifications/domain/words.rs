@@ -52,6 +52,12 @@ impl What {
                 "Не удалось сохранить бэкап сервера {name}: {reason}\nЕго файлы остались на машине. Проверьте хранилище \
                  и сделайте бэкап ещё раз.",
             ),
+            Self::BackupBroken { .. } => (
+                "The latest backup of {name} would not restore: {reason}\nBack it up again now: Demand then repairs what \
+                 is damaged in the storage.",
+                "Последний бэкап сервера {name} не восстановится: {reason}\nСделайте бэкап ещё раз: Demand заодно \
+                 починит повреждённое в хранилище.",
+            ),
             Self::CloudMachineFailed { .. } => (
                 "The cloud machine {name} could not be created or started: {reason}\nCheck the cloud, then start the \
                  server again.",
@@ -102,7 +108,7 @@ impl What {
                 vec![("attempt", attempt.to_string()), ("max", max.to_string())]
             }
             Self::GaveUp { attempts } => vec![("attempts", attempts.to_string())],
-            Self::BackupFailed { reason } | Self::CloudMachineFailed { reason } => {
+            Self::BackupFailed { reason } | Self::BackupBroken { reason } | Self::CloudMachineFailed { reason } => {
                 vec![("reason", reason.chars().take(MAX_REASON).collect())]
             }
             Self::MachineOffline { minutes, servers } => {
