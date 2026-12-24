@@ -76,7 +76,7 @@ export function FileDrop({ ending, file, onPick, sent, working = false, classNam
         >
           <UploadCloud className="mb-1 size-8 text-muted-foreground" aria-hidden="true" />
           <span className="font-medium">{t("pick")}</span>
-          <span className="text-muted-foreground max-lg:hidden">{t("drop")}</span>
+          <span className="text-muted-foreground pointer-coarse:hidden">{t("drop")}</span>
         </button>
       )}
     </>

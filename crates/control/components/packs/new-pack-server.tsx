@@ -68,7 +68,7 @@ export function NewPackServer({ page }: { page: NewPackServerPage }) {
                 {source === "file" ? (
                   <p className="flex h-9 min-w-0 items-center gap-2 text-sm">
                     <SourceIcon source="file" className="text-muted-foreground" />
-                    <span className="truncate">{version ? version.name || t("upload.unnamed") : t("loading")}</span>
+                    <span className="truncate">{version ? version.name || t("upload.unnamed") : list.error ? "—" : t("loading")}</span>
                   </p>
                 ) : (
                   <VersionButton list={list} source={source} project={project} version={version} onPick={setPicked} />
