@@ -63,10 +63,7 @@ async fn catalogue(ctx: Ctx) -> Result<PackCataloguePage> {
     let viewer = current_user(&ctx)?;
     let categories = CATEGORIES.iter().map(|category| PackCategory {
         id: category.id.into(),
-        sources: [category.modrinth.map(|_| PackSource::Modrinth), category.curseforge.map(|_| PackSource::Curseforge)]
-            .into_iter()
-            .flatten()
-            .collect(),
+        sources: PackSource::CATALOGUES.into_iter().filter(|source| category.known_at(*source)).collect(),
     });
     Ok(PackCataloguePage {
         game: game(&ctx).await?,

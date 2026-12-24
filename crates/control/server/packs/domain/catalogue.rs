@@ -15,6 +15,13 @@ pub struct PackQuery {
     pub page: u32,
 }
 
+impl PackQuery {
+    /// Whether it asks for more than a name.
+    pub fn filtered(&self) -> bool {
+        self.category.is_some() || self.loader.is_some() || self.game_version.is_some()
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PackSort {
     #[default]
@@ -42,31 +49,47 @@ pub struct Category {
     pub id: &'static str,
     pub modrinth: Option<&'static str>,
     pub curseforge: Option<u32>,
+    /// Its tag at Feed The Beast.
+    pub ftb: Option<&'static str>,
 }
 
-const fn category(id: &'static str, modrinth: Option<&'static str>, curseforge: Option<u32>) -> Category {
-    Category { id, modrinth, curseforge }
+const fn category(
+    id: &'static str,
+    modrinth: Option<&'static str>,
+    curseforge: Option<u32>,
+    ftb: Option<&'static str>,
+) -> Category {
+    Category { id, modrinth, curseforge, ftb }
 }
 
 /// CurseForge's ids are its own and never change.
 pub const CATEGORIES: &[Category] = &[
-    category("adventure", Some("adventure"), Some(4475)),
-    category("technology", Some("technology"), Some(4472)),
-    category("magic", Some("magic"), Some(4473)),
-    category("quests", Some("quests"), Some(4478)),
-    category("combat", Some("combat"), Some(4483)),
-    category("challenging", Some("challenging"), Some(4479)),
-    category("multiplayer", Some("multiplayer"), Some(4484)),
-    category("lightweight", Some("lightweight"), Some(4481)),
-    category("optimization", Some("optimization"), None),
-    category("kitchen-sink", Some("kitchen-sink"), Some(4482)),
-    category("skyblock", None, Some(4736)),
-    category("exploration", None, Some(4476)),
-    category("horror", None, Some(7418)),
-    category("vanilla", None, Some(5128)),
+    category("adventure", Some("adventure"), Some(4475), Some("Adventure")),
+    category("technology", Some("technology"), Some(4472), Some("Tech")),
+    category("magic", Some("magic"), Some(4473), Some("Magic")),
+    category("quests", Some("quests"), Some(4478), Some("Questing")),
+    category("combat", Some("combat"), Some(4483), Some("Combat")),
+    category("challenging", Some("challenging"), Some(4479), Some("Challenge")),
+    category("multiplayer", Some("multiplayer"), Some(4484), None),
+    category("lightweight", Some("lightweight"), Some(4481), Some("Light")),
+    category("optimization", Some("optimization"), None, None),
+    category("kitchen-sink", Some("kitchen-sink"), Some(4482), Some("Kitchen Sink")),
+    category("skyblock", None, Some(4736), Some("Skyblock")),
+    category("exploration", None, Some(4476), Some("Exploration")),
+    category("horror", None, Some(7418), None),
+    category("vanilla", None, Some(5128), None),
 ];
 
 impl Category {
+    pub fn known_at(&self, source: PackSource) -> bool {
+        match source {
+            PackSource::Modrinth => self.modrinth.is_some(),
+            PackSource::Curseforge => self.curseforge.is_some(),
+            PackSource::Ftb => self.ftb.is_some(),
+            PackSource::Technic | PackSource::File => false,
+        }
+    }
+
     pub fn find(id: &str) -> Option<Self> {
         CATEGORIES.iter().copied().find(|category| category.id == id)
     }
@@ -139,13 +162,15 @@ pub struct Slice<T> {
 #[derive(Clone, Debug)]
 pub struct PackPreview {
     pub version: String,
-    pub loader: Loader,
+    /// `None` when the pack's archive brings its own.
+    pub loader: Option<Loader>,
     pub loader_version: String,
     pub game_version: String,
     pub java: u32,
-    pub mods: u32,
+    /// `None` when only the installed pack tells.
+    pub mods: Option<u32>,
     /// Bytes to download on the machine.
-    pub size: u64,
+    pub size: Option<u64>,
     pub memory_mb: u32,
     /// The author published files for servers.
     pub server_pack: bool,

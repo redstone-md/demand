@@ -80,6 +80,7 @@ pub const BUILTIN_EGGS: &[&str] = &[
     include_str!("../../../eggs/minecraft-purpur-geyser.json"),
     include_str!("../../../eggs/minecraft-quilt.json"),
     include_str!("../../../eggs/minecraft-spigot.json"),
+    include_str!("../../../eggs/minecraft-technic.json"),
     include_str!("../../../eggs/minecraft-tekkit.json"),
     include_str!("../../../eggs/minecraft-tekkit-2.json"),
     include_str!("../../../eggs/minecraft-tekkit-classic.json"),

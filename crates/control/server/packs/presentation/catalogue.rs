@@ -15,7 +15,7 @@ const MAX_VERSION: usize = 20;
 /// What to look for. Every field may be left out.
 #[model]
 pub struct SearchPacks {
-    /// `modrinth` or `curseforge`; both when left out.
+    /// `modrinth`, `curseforge`, `ftb` or `technic`; all when left out. Technic only finds packs by name.
     pub source: Option<PackSource>,
     #[serde(default)]
     pub query: String,
@@ -34,7 +34,7 @@ pub struct PackResults {
     more: bool,
     /// Why one of the sources is missing from the results.
     problems: Vec<String>,
-    /// False when this instance has no CurseForge key, so only Modrinth was searched.
+    /// False when this instance has no CurseForge key, so it was not searched.
     curseforge_ready: bool,
 }
 

@@ -19,7 +19,7 @@ use crate::packs::domain::{ClientPack, MissingFile, Origin, RemoteFile, ServerPa
 pub enum Recipe {
     /// A pack Demand installed.
     Pack(Box<ServerPack>),
-    /// A pack FTB's installer put on the server: its id and its version's.
+    /// A pack of Feed The Beast, whoever installed it: its id and its version's.
     Ftb(u64, u64),
     /// No pack: only what is on the server's disk.
     Plain(Engine),
@@ -69,14 +69,15 @@ impl LauncherService {
     }
 
     async fn ftb_base(&self, pack: u64, version: u64) -> Result<Base> {
-        let pack = self.ftb.pack(pack, version).await?;
-        let files = pack.files.into_iter().map(|file| {
+        let pack = self.app()?.state::<Packs>().service().ftb_files(pack, version).await?;
+        let server_only = pack.server_only();
+        let files = pack.files.into_iter().filter(|file| !file.server_only).map(|file| {
             let source = Source::Web { url: file.url };
             let (path, sha256, size, optional) = (file.path, file.sha256, file.size, file.optional);
             let content = ContentFile { path: path.clone(), sha256, size, optional, extra: false, source };
             (path, (content, Some(file.sha1)))
         });
-        Ok(Base { engine: pack.engine, files: files.collect(), missing: Vec::new(), server_only: pack.server_only })
+        Ok(Base { engine: pack.runtime.into(), files: files.collect(), missing: Vec::new(), server_only })
     }
 
     async fn pack_base(&self, server_id: &str, pack: ClientPack) -> Result<Base> {

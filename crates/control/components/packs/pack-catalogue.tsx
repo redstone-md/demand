@@ -19,14 +19,16 @@ import { cn } from "@/lib/utils";
 const START: PackFilters = { query: "", source: null, category: null, loader: null, gameVersion: null, sort: "popular" };
 const GRID = "grid gap-3.5 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4";
 
-/** The packs of Modrinth and CurseForge: filters that stay, and cards that scroll below them. */
+/** The packs of every source: filters that stay, and cards that scroll below them. */
 export function PackCatalogue({ page }: { page: PackCataloguePage }) {
   const t = useTranslations("packs");
   const text = useServerText();
   const [filters, setFilters] = useState(START);
   const [opened, setOpened] = useState<PackCard | null>(null);
   const keyless = filters.source === "curseforge" && !page.curseforgeReady;
-  const search = usePackSearch(filters, !keyless);
+  // Technic finds packs by their name only; the filters come back with another source.
+  const asked = filters.source === "technic" ? { ...START, source: filters.source, query: filters.query } : filters;
+  const search = usePackSearch(asked, !keyless);
   const { packs, loading, error, more } = search;
   const list = useRef<HTMLUListElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);

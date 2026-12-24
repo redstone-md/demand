@@ -1,0 +1,53 @@
+{
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-24T00:00:00+00:00",
+    "name": "Technic Modpack",
+    "author": "demand@redstone.md",
+    "uuid": "b2ed79c9-fa0a-5082-8a0d-0468fdacea0c",
+    "description": "Runs the server files of a modpack from the Technic platform. Demand's pack catalogue fills in the address.",
+    "tags": [
+        "minecraft"
+    ],
+    "features": [
+        "eula",
+        "java_version",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Java 8": "ghcr.io/pelican-eggs/yolks:java_8",
+        "Java 17": "ghcr.io/pelican-eggs/yolks:java_17",
+        "Java 21": "ghcr.io/pelican-eggs/yolks:java_21",
+        "Java 25": "ghcr.io/pelican-eggs/yolks:java_25"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dfml.queryResult=confirm $( [[ ! -f unix_args.txt ]] && printf %s \"-jar technic.jar nogui\" || printf %s \"@unix_args.txt nogui\" )",
+    "config": {
+        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server-ip\": \"0.0.0.0\",\r\n            \"server-port\": \"{{server.build.default.port}}\"\r\n        }\r\n    }\r\n}",
+        "startup": "{\r\n    \"done\": \")! For help, type \"\r\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/ash\n# Installs the archive a Technic modpack's author made for servers.\n#\n# Server files: /mnt/server. Every file put in place is named in .demand/installer.files.\nset -e\ncd /mnt/server\nwork=/mnt/server/.demand/technic\nlist=/mnt/server/.demand/installer.files\nfail() { echo \"$1\"; cd /; rm -rf \"$work\"; exit 1; }\n\nrm -rf \"$work\" \"$list\" unix_args.txt technic.jar\nmkdir -p \"$work/files\"\n\necho \"Downloading the server files of the modpack\"\ncurl -fsSL --retry 3 --proto '=https' --proto-redir '=https' -o \"$work/pack.zip\" \"$SERVER_PACK_URL\" || fail \"The author's server files cannot be downloaded.\"\n[ \"$(head -c 2 \"$work/pack.zip\")\" = PK ] || fail \"The author's link does not lead to a ZIP archive.\"\n\necho \"Unpacking\"\ncode=0\nunzip -q -o \"$work/pack.zip\" -d \"$work/files\" || code=$?\n# 1 stands for warnings, such as about backslashes in paths.\n[ \"$code\" -le 1 ] || fail \"The archive of the server files is damaged.\"\nrm -rf \"$work/pack.zip\" \"$work/files/__MACOSX\"\n\n# Many archives hold one folder with everything in it.\nroot=\"$work/files\"\nfor step in 1 2 3; do\n  [ \"$(ls -A \"$root\" | wc -l)\" = 1 ] || break\n  only=\"$root/$(ls -A \"$root\")\"\n  [ -d \"$only\" ] && [ \"$(basename \"$only\")\" != mods ] || break\n  root=\"$only\"\ndone\ncd \"$root\"\n\n# The author's start script knows the jar best.\njar=\nfor script in *.sh *.bat; do\n  [ -f \"$script\" ] || continue\n  named=$(tr -d '\\r' < \"$script\" | grep -oE -- '-jar +(\"[^\"]+\\.jar\"|[^ \"]+\\.jar)' | head -n 1 | sed -e 's/^-jar *//' -e 's/\"//g')\n  if [ -n \"$named\" ] && [ -f \"$named\" ]; then jar=$named; break; fi\ndone\ncase \"$jar\" in *installer*) jar= ;; esac\nif [ -z \"$jar\" ]; then\n  jar=$(ls -1 *.jar 2>/dev/null | grep -viE 'installer|^minecraft_server' | grep -iE 'forge|fabric|tekkit|server|mcpc|cauldron|thermos|sponge' | head -n 1 || true)\nfi\ninstaller=$(ls -1 *installer*.jar 2>/dev/null | head -n 1 || true)\nif [ -z \"$jar\" ] && [ -n \"$installer\" ]; then\n  echo \"Installing the mod loader\"\n  apk add --no-cache \"${INSTALLER_JAVA:-openjdk17-jre-headless}\" >/dev/null || fail \"Java for the loader's installer cannot be installed.\"\n  java -jar \"$installer\" --installServer || fail \"The mod loader's installer failed.\"\n  rm -f \"$installer\" \"$installer.log\"\n  jar=$(ls -1 *.jar 2>/dev/null | grep -viE '^minecraft_server' | grep -iE 'forge' | head -n 1 || true)\nfi\n# Some authors give the loader's jar the game's name; the game's own has its version in it.\n[ -n \"$jar\" ] || jar=$(ls -1 *.jar 2>/dev/null | grep -viE 'installer|^minecraft_server\\.[0-9]' | head -n 1 || true)\nargs=$(find libraries -name unix_args.txt 2>/dev/null | head -n 1 || true)\nif [ -n \"$args\" ]; then\n  cp \"$args\" unix_args.txt\nelif [ -n \"$jar\" ]; then\n  mv \"$jar\" technic.jar\nelse\n  fail \"The archive holds no server jar Demand can start.\"\nfi\nrm -f *.sh *.bat *.ps1 *.command eula.txt\n\n# What is there already stays: it is yours, or the game's.\necho \"Putting the files in place\"\nfind . -type d | while IFS= read -r folder; do mkdir -p \"/mnt/server/$folder\"; done\nfind . -type f | while IFS= read -r file; do\n  [ -e \"/mnt/server/$file\" ] && continue\n  echo \"$file\" >> \"$list\"\n  mv \"$file\" \"/mnt/server/$file\"\ndone\ncd /mnt/server\nrm -rf \"$work\"\necho \"The modpack is installed.\"\n",
+            "container": "ghcr.io/pelican-eggs/installers:alpine",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server files",
+            "description": "HTTPS address of the ZIP archive the pack's author made for servers.",
+            "env_variable": "SERVER_PACK_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:1000",
+            "sort": null,
+            "field_type": "text"
+        }
+    ]
+}

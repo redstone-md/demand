@@ -67,7 +67,7 @@ function Pack({ pack }: { pack: PackCard }) {
                 <Download className="size-3.5" aria-hidden="true" />
                 {t("downloads", { count: compactNumber(pack.downloads, locale) })}
               </span>
-              <span className="max-sm:hidden">{t("updated", { date: shortDate(pack.updated, locale) })}</span>
+              {pack.updated && <span className="max-sm:hidden">{t("updated", { date: shortDate(pack.updated, locale) })}</span>}
             </DialogDescription>
             <p className="mt-2 flex flex-wrap gap-1.5">
               <PackBadges pack={pack} />

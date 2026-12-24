@@ -22,7 +22,19 @@ and [Semantic Versioning](https://semver.org/).
   server's page updates the pack. Needs agents of this version. See
   [modpacks.md](docs/domains/modpacks.md#your-own-mrpack).
 
+- Packs of Feed The Beast and Technic in the modpack catalogue, beside Modrinth and CurseForge,
+  without a key. Needs agents of this version. See
+  [modpacks.md](docs/domains/modpacks.md#sources).
+
+### Changed
+
+- The built-in eggs that install a modpack by its id are no longer offered for new servers; the
+  catalogue does it. Servers that run one keep it.
+
 ### Fixed
+
+- Packs for Minecraft 1.7.10 and 1.8.9 with an early Forge build asked for a build that does
+  not exist.
 
 - Creating a server from a modpack on its page failed with "missing field `market`".
 

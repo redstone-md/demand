@@ -17,9 +17,10 @@ use crate::servers::fetch;
 use crate::servers::trees::site::Site;
 
 pub const CACHE: &str = ".demand/pack";
-const PARALLEL: usize = 8;
+/// Feed The Beast lists every small config on its own, so many are on their way at once.
+const PARALLEL: usize = 16;
 const ATTEMPTS: u32 = 3;
-const MAX_FILES: usize = 10_000;
+const MAX_FILES: usize = 40_000;
 /// Larger packs do not exist; this bounds a misbehaving control plane.
 const MAX_BYTES: u64 = 40 << 30;
 /// The size a list states can be off, so a file may be somewhat larger; its digest decides.

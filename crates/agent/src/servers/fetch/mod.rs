@@ -1,7 +1,7 @@
 //! Downloads into a server's data directory: plugins, mods, modpacks and maps.
 //!
 //! The agent runs as root and fetches what the control plane names, so it fetches only over HTTPS from the file
-//! servers of Modrinth and CurseForge, redirects included, or from the gateway it is connected to, caps the size,
+//! servers of Modrinth, CurseForge and Feed The Beast, redirects included, or from the gateway it is connected to, caps the size,
 //! and accepts a file only when its digest matches.
 
 mod digest;
@@ -33,6 +33,8 @@ const ALLOWED_HOSTS: &[&str] = &[
     "objects.githubusercontent.com",
     "release-assets.githubusercontent.com",
     "gitlab.com",
+    "files.feed-the-beast.com",
+    "cdn.feed-the-beast.com",
     // The Java agent that lets launcher players in.
     "authlib-injector.yushi.moe",
 ];

@@ -1,20 +1,20 @@
 # Modpacks
 
-A Minecraft: Java Edition server can be made from a modpack of Modrinth or
-CurseForge, or from an `.mrpack` file you upload. The person picks the pack, a name, memory and a machine; the mod
+A Minecraft: Java Edition server can be made from a modpack of Modrinth,
+CurseForge, Feed The Beast (FTB) or Technic, or from an `.mrpack` file you upload. The person picks the pack, a name, memory and a machine; the mod
 loader, its exact version, the game version and the Java image come from the pack.
-Modrinth works without setup, CurseForge needs a key. The module is
+CurseForge needs a key, the others work without setup. The module is
 `crates/control/server/packs`.
 
 | Page | What it does |
 |---|---|
 | `/servers/new/in/[game]/packs` | the catalogue: search, source, category, loader, game version, order |
-| `/servers/new/in/[game]/packs/[source]/[project]` | the form of a new server; `?version=` picks a version. The source is `modrinth`, `curseforge` or `file` |
+| `/servers/new/in/[game]/packs/[source]/[project]` | the form of a new server; `?version=` picks a version. The source is `modrinth`, `curseforge`, `ftb`, `technic` or `file` |
 | `/servers/[id]/plugins` and `/servers/[id]/settings` | the server's pack: version, whether a newer one is out, changing it |
 
 | Action | What it does |
 |---|---|
-| `search_packs` | the catalogue; when one source fails the other still answers |
+| `search_packs` | the catalogue; when one source fails the others still answer |
 | `read_pack`, `pack_versions`, `pack_changelog` | one pack |
 | `plan_pack` | what a version needs: loader, mods, size, memory, what is left out or blocked |
 | `create_pack_server` | makes the server |
@@ -22,8 +22,23 @@ Modrinth works without setup, CurseForge needs a key. The module is
 | `update_server_pack` | sets another version, with a snapshot first when asked |
 | `upload_pack_part`, `finish_pack_upload`, `discard_pack_upload` | an `.mrpack` sent in parts of up to 8 MiB |
 
-All of them are MCP tools as well. The generic eggs that install a pack by its
-project id stay, and FTB packs are installed only by theirs.
+All of them are MCP tools as well. The built-in eggs that install a pack by its id are
+hidden from the library and from the choice of a server program; servers that run one keep
+it, and an admin's own copy of one is shown.
+
+## Sources
+
+| Source | What the catalogue shows | What the server gets |
+|---|---|---|
+| Modrinth | packs that can run on a server | the version's `.mrpack` |
+| CurseForge | all packs; those whose authors forbid other programs are marked | the server pack, or the manifest |
+| FTB | packs with a version for Minecraft 1.7.10 or later | the files of FTB's own list, without those it marks as client-only |
+| Technic | packs whose authors link a ZIP with server files | that ZIP |
+
+FTB's API has about a hundred packs and no filters, so the panel keeps the whole list in
+memory for an hour and searches it itself. Technic's finds packs by name only: its tab has no
+filters, and "All" asks it only when no filter is set. With an empty search it lists what
+people play now.
 
 ## Installing
 
@@ -57,11 +72,29 @@ manifest. When mods in the manifest may be downloaded only by CurseForge's own a
 and Modrinth does not have the same file, the server is not created, and the page
 lists those mods with links.
 
-Downloads come only from the file servers of Modrinth and CurseForge and from
+Downloads come only from the file servers of Modrinth, CurseForge and FTB and from
 GitHub and GitLab, which Modrinth's pack format allows.
 
-Suggested memory follows the number of mods, from 3 GB to 12 GB
+Suggested memory follows the number of mods, from 3 GB to 12 GB;
+for Technic packs, whose mods are not known, the game version
 (`packs/domain/memory.rs`). The owner can change it.
+
+An agent without `FEATURE_PACK_SOURCES` cannot install FTB and Technic packs and gets a
+refusal that asks to update it.
+
+### Technic
+
+A Technic pack is a ZIP its author made for servers, with the loader inside, on any site. The
+panel never loads it. The built-in egg `minecraft-technic.json` does, in the installer's
+container on the machine: it unpacks the ZIP, finds the jar the author's start script names, or
+runs the loader's installer when the ZIP has only that, and writes the files it put in place
+into `.demand/installer.files`. The agent takes that list into `.demand/pack.json`, so the next
+version, or a pack of another source, removes them the same way. Files that are there already
+stay.
+
+Links to pages, cloud folders such as Mega, and archives other than ZIP are not offered.
+Technic hands out only the newest version of a pack. Players install it from Technic's own
+launcher; the [launcher of Demand](launcher.md) cannot give it to them.
 
 ## Your own .mrpack
 

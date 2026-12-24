@@ -1,6 +1,7 @@
 //! Servers made from packs: what a new one gets, moving one to another version, and the files its agent installs
 //! at the start.
 
+use std::collections::BTreeMap;
 use std::sync::PoisonError;
 
 use async_trait::async_trait;
@@ -10,7 +11,7 @@ use voltrs::{Result, StatusCode, log};
 use super::{PackService, refused};
 use crate::machines::application::{Hold, StopObserver};
 use crate::machines::domain::RunPhase;
-use crate::packs::domain::{PackSource, PackVersion, Plan, ServerPack, suggested_memory};
+use crate::packs::domain::{PackSource, PackVersion, Plan, ServerPack};
 use crate::servers::domain::{PackDirectory, Server};
 
 /// Versions looked through for an update.
@@ -21,6 +22,9 @@ const NAMED: usize = 5;
 pub struct Prepared {
     pub pack: ServerPack,
     pub memory_mb: u32,
+    /// The built-in egg it runs on.
+    pub egg: &'static str,
+    pub variables: BTreeMap<String, String>,
 }
 
 impl PackService {
@@ -29,7 +33,8 @@ impl PackService {
         let plan = self.plan(source, project, version).await?;
         installable(&plan)?;
         let (title, version_name) = self.names(source, project, version).await?;
-        let memory_mb = suggested_memory(plan.mods);
+        let memory_mb = plan.memory_mb();
+        let (egg, variables) = plan.software();
         let pack = ServerPack {
             server_id: String::new(),
             source,
@@ -41,7 +46,7 @@ impl PackService {
             runtime: plan.runtime,
             installed_on: None,
         };
-        Ok(Prepared { pack, memory_mb })
+        Ok(Prepared { pack, memory_mb, egg, variables })
     }
 
     async fn names(&self, source: PackSource, project: &str, version: &str) -> Result<(String, String)> {
@@ -57,6 +62,8 @@ impl PackService {
                     tokio::try_join!(self.curseforge.project(project), self.curseforge.file(project, version))?;
                 Ok((project.name, super::curse::name(&file)))
             }
+            PackSource::Ftb => self.ftb_names(project, version).await,
+            PackSource::Technic => self.technic_names(project).await,
             PackSource::File => self.file_about(version).await.map(|about| (about.name, about.version_id)),
         }
     }
@@ -120,6 +127,11 @@ impl PackDirectory for PackService {
     async fn pack_for(&self, server: &Server, machine_id: &str) -> Result<Option<Pack>> {
         let Some(pack) = self.packs.get(&server.id).await? else { return Ok(None) };
         self.started().insert(server.id.clone(), pack.version.clone());
+        if pack.source == PackSource::Technic {
+            // The egg's installer has the archive's address; Technic itself only knows the newest version.
+            let plan = Plan { installer: Some(String::new()), ..Plan::of(pack.runtime.clone()) };
+            return Ok(Some(plan.wire(pack.id(), pack.label())));
+        }
         let unresolved = Pack {
             id: pack.id(),
             title: pack.label(),

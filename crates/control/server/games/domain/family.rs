@@ -3,7 +3,7 @@
 
 use voltrs::prelude::*;
 
-use super::EggSummary;
+use super::{EggOrigin, EggSummary};
 use crate::art::domain::{ArtView, better_name};
 use crate::plugins::domain::{ContentKind, Software};
 
@@ -189,7 +189,7 @@ fn label(name: &str, family: &Family) -> String {
 }
 
 /// Programs most people want, listed before the others of their kind.
-const USUAL: [&str; 8] = ["paper", "neoforge", "forge", "fabric", "curseforge", "modrinth", "ftb", "bedrock"];
+const USUAL: [&str; 5] = ["paper", "neoforge", "forge", "fabric", "bedrock"];
 
 /// One egg of a game, as the pages list it.
 #[model]
@@ -216,7 +216,7 @@ pub struct GameEntry {
 }
 
 impl GameEntry {
-    /// `eggs` as games by name, each family once.
+    /// `eggs` as games by name, each family once, without the built-in eggs that install a pack.
     pub fn group(eggs: Vec<EggSummary>) -> Vec<Self> {
         let mut games: Vec<Self> = Vec::new();
         for egg in eggs {
@@ -231,6 +231,10 @@ impl GameEntry {
                 });
                 continue;
             };
+            // The pack catalogue installs those by itself; servers that run one keep it.
+            if edition.kind == Packs && egg.origin == EggOrigin::Builtin {
+                continue;
+            }
             let Edition { family, kind, label, software } = edition;
             let view = EditionView { egg, label, kind, software: software.map(str::to_owned) };
             match games.iter_mut().find(|game| game.family && game.id == family.id) {

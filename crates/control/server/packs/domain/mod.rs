@@ -2,11 +2,13 @@
 
 mod catalogue;
 mod client;
+mod ftb;
 mod loader;
 mod manifest;
 mod memory;
 mod mrpack;
 mod plan;
+mod technic;
 
 use async_trait::async_trait;
 use voltrs::prelude::*;
@@ -16,11 +18,12 @@ pub use catalogue::{
     sort_versions,
 };
 pub use client::{ClientFile, ClientPack, MissingFile, Origin};
+pub use ftb::{FtbListing, FtbPack, FtbProject, FtbVersion, UNKNOWN as FTB_UNKNOWN};
 pub use loader::{Loader, Runtime, java_for};
 pub use manifest::{Manifest, mods_in, server_root};
-pub use memory::suggested_memory;
 pub use mrpack::{About, INDEX, Side, read_about, read_index};
 pub use plan::{Blocked, Plan, PlanFile, RemoteFile, download_allowed};
+pub use technic::{Picture as TechnicPicture, TECHNIC_ARCHIVE, TECHNIC_EGG, TechnicPack};
 
 /// A catalogue of modpacks.
 #[model]
@@ -29,21 +32,29 @@ pub use plan::{Blocked, Plan, PlanFile, RemoteFile, download_allowed};
 pub enum PackSource {
     Modrinth,
     Curseforge,
+    Ftb,
+    Technic,
     /// An `.mrpack` somebody uploaded. Its project and its version are both the SHA-512 of the file.
     File,
 }
 
 impl PackSource {
+    /// Those that can be searched.
+    pub const CATALOGUES: [Self; 4] = [Self::Modrinth, Self::Curseforge, Self::Ftb, Self::Technic];
+    const ALL: [Self; 5] = [Self::Modrinth, Self::Curseforge, Self::Ftb, Self::Technic, Self::File];
+
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Modrinth => "modrinth",
             Self::Curseforge => "curseforge",
+            Self::Ftb => "ftb",
+            Self::Technic => "technic",
             Self::File => "file",
         }
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        [Self::Modrinth, Self::Curseforge, Self::File].into_iter().find(|source| source.as_str() == value)
+        Self::ALL.into_iter().find(|source| source.as_str() == value)
     }
 }
 
@@ -62,6 +73,11 @@ pub struct ServerPack {
 }
 
 impl ServerPack {
+    /// The loader Demand installs; `None` when the pack's archive brings its own.
+    pub fn loader(&self) -> Option<Loader> {
+        (self.source != PackSource::Technic).then_some(self.runtime.loader)
+    }
+
     /// The id an agent compares with what it installed.
     pub fn id(&self) -> String {
         match self.source {

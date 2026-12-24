@@ -21,13 +21,15 @@ interface PackPlanProps {
 /** What a server of a pack gets: its picture, then loader, game, Java and mods, or why it cannot be installed. */
 export function PackPlan({ card, version, plan, error }: PackPlanProps) {
   const t = useTranslations("packs");
-  const facts: { icon: LucideIcon; label: string; value?: string }[] = [
+  const facts: { icon: LucideIcon; label: string; value?: string | null }[] = [
     { icon: Gamepad2, label: t("new.game"), value: plan?.gameVersion },
-    { icon: Hammer, label: t("new.loader"), value: plan && `${t(`loaders.${plan.loader}`)} ${plan.loaderVersion}` },
+    { icon: Hammer, label: t("new.loader"), value: plan && (plan.loader ? `${t(`loaders.${plan.loader}`)} ${plan.loaderVersion}` : t("new.ownLoader")) },
     { icon: Coffee, label: t("new.java"), value: plan && String(plan.java) },
-    { icon: Boxes, label: t("new.mods"), value: plan && String(plan.mods) },
-    { icon: Download, label: t("new.size"), value: plan && formatBytes(plan.size) },
+    { icon: Boxes, label: t("new.mods"), value: plan && (plan.mods == null ? null : String(plan.mods)) },
+    { icon: Download, label: t("new.size"), value: plan && (plan.size == null ? null : formatBytes(plan.size)) },
   ];
+  // What only the installed pack tells has no line.
+  const known = facts.filter((fact) => fact.value !== null);
   return (
     <aside data-reveal className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card @max-5xl:order-first">
       <div className="relative isolate flex min-h-32 flex-1 flex-col justify-end p-5 @5xl:min-h-56">
@@ -54,7 +56,7 @@ export function PackPlan({ card, version, plan, error }: PackPlanProps) {
               {t("new.checking")}
             </span>
           )}
-          {facts.map(({ icon, icon: Icon, label, value }) => (
+          {known.map(({ icon, icon: Icon, label, value }) => (
             <div key={label} className="flex h-5 items-center gap-2.5">
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <dt className={cn("text-muted-foreground", (icon === Hammer || icon === Download) && "@max-5xl:sr-only")}>{label}</dt>

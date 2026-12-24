@@ -70,13 +70,22 @@ impl Runtime {
             // Its first release was still a build of Forge, numbered like one.
             Loader::Neoforge if game == "1.20.1" => ("NEOFORGE_VERSION", self.prefixed()),
             Loader::Neoforge => ("NEOFORGE_VERSION", self.loader_version.clone()),
-            Loader::Forge if matches!(game.as_str(), "1.7.10" | "1.8.9") && !self.loader_version.ends_with(game) => {
-                ("FORGE_VERSION", format!("{}-{game}", self.prefixed()))
-            }
+            Loader::Forge if self.named_twice() => ("FORGE_VERSION", format!("{}-{game}", self.prefixed())),
             Loader::Forge => ("FORGE_VERSION", self.prefixed()),
             Loader::Fabric | Loader::Quilt => ("LOADER_VERSION", self.loader_version.clone()),
         };
         BTreeMap::from([("MC_VERSION".to_owned(), game.clone()), (name.to_owned(), version)])
+    }
+
+    /// Whether Forge ends the build's name with the game version as well, which it did for a while.
+    fn named_twice(&self) -> bool {
+        let build = self.loader_version.rsplit('.').next().and_then(|build| build.parse::<u32>().ok());
+        let last_plain = match self.game_version.as_str() {
+            "1.7.10" => 1291,
+            "1.8.9" => 1875,
+            _ => return false,
+        };
+        build.is_some_and(|build| build > last_plain)
     }
 
     /// `<game>-<loader>`, how Forge numbers its builds.
@@ -131,6 +140,7 @@ mod tests {
             value(runtime(Loader::Forge, "10.13.4.1614", "1.7.10"), "FORGE_VERSION"),
             "1.7.10-10.13.4.1614-1.7.10"
         );
+        assert_eq!(value(runtime(Loader::Forge, "10.13.2.1291", "1.7.10"), "FORGE_VERSION"), "1.7.10-10.13.2.1291");
         assert_eq!(value(runtime(Loader::Neoforge, "47.1.106", "1.20.1"), "NEOFORGE_VERSION"), "1.20.1-47.1.106");
         assert_eq!(value(runtime(Loader::Neoforge, "21.1.95", "1.21.1"), "NEOFORGE_VERSION"), "21.1.95");
     }

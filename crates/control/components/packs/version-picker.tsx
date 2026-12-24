@@ -67,7 +67,7 @@ export function VersionPicker({ source, project, list, selected, onSelect, mark 
                       {version.gameVersions[0]}
                     </Badge>
                   )}
-                  <span className="text-xs text-muted-foreground tabular-nums">{shortDate(version.published, locale)}</span>
+                  {version.published && <span className="text-xs text-muted-foreground tabular-nums">{shortDate(version.published, locale)}</span>}
                 </span>
               </label>
               {active && <Changes source={source} project={project} version={version.id} />}

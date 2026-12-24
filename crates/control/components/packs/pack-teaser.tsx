@@ -26,6 +26,8 @@ export function PackTeaser({ game }: { game: string }) {
           <span className="flex items-center gap-2 text-sm font-medium text-link">
             <SourceIcon source="modrinth" />
             <SourceIcon source="curseforge" />
+            <SourceIcon source="ftb" />
+            <SourceIcon source="technic" />
             {t("open")}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
           </span>
