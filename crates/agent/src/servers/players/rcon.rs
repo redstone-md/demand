@@ -43,8 +43,9 @@ async fn ask(address: SocketAddr, password: &str, command: &str) -> Result<Strin
     for _ in 0..MAX_PACKETS {
         let packet = match &answer {
             None => receive(&mut stream).await?,
-            Some(_) => match tokio::time::timeout(QUIET, receive(&mut stream)).await {
-                Ok(packet) => packet?,
+            // Only the wait for a packet is short: one that has begun is part of the answer.
+            Some(_) => match tokio::time::timeout(QUIET, stream.peek(&mut [0])).await {
+                Ok(_) => receive(&mut stream).await?,
                 Err(_) => break,
             },
         };

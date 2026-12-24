@@ -66,6 +66,8 @@ impl Output {
             return Vec::new();
         };
         let line = clean(&std::mem::take(&mut server.partial));
+        // Cut off, a number could read as a smaller one.
+        server.question = None;
         server.keep(vec![line])
     }
 

@@ -66,6 +66,7 @@ them on the machine for TCP and UDP beside the server's own:
 
 Ports for administration (RCON, telnet, SSH, metrics, Palworld's REST API, TeamSpeak's ServerQuery)
 stay inside the container, because their eggs often come with a known password.
+A published port with the same number is refused.
 
 - A new server gets numbers none of the owner's servers use: the form proposes
   the egg's defaults, moved up where one is taken, and fills in a required port

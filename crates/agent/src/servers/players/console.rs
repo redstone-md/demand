@@ -17,6 +17,8 @@ use crate::servers::{Supervisor, lock};
 
 /// How long a game may take to answer. A line that comes later counts for nothing.
 const TIMEOUT: Duration = Duration::from_secs(5);
+/// How long typing the question may take.
+const SENDING: Duration = Duration::from_secs(5);
 /// How long to listen for a second, different answer after the first: the game's own may come last, and it has as
 /// long as if it were alone.
 const SETTLE: Duration = TIMEOUT;
@@ -34,16 +36,25 @@ pub struct Question {
 
 impl Question {
     fn new(game: Game) -> Self {
-        let until = Instant::now() + TIMEOUT + SETTLE;
+        // The caller takes the question back earlier, unless it is dropped in the middle.
+        let until = Instant::now() + SENDING + TIMEOUT + SETTLE;
         Self { game, until, counts: Vec::new(), just: None, names: Vec::new(), answered: Arc::default() }
     }
 
-    /// Takes a console line; whether it belongs to the question, so the owner's console does not show it.
+    /// Takes a console line; whether it belongs to the question, so the owner's console does not show it. After the
+    /// answer another count still tells that one was forged, but it may be what the owner asked for, so it is shown.
     pub fn hear(&mut self, line: &str) -> bool {
         if Instant::now() > self.until {
             return false;
         }
-        match self.game.read(line, self.just.take()) {
+        let (over, just) = (!self.counts.is_empty(), self.just.take());
+        match self.game.read(line, just) {
+            Some(Heard::Count(online, max)) if over => {
+                self.counts.push((online, max));
+                return false;
+            }
+            Some(Heard::Names(names)) if just.is_some() => self.names.extend(names),
+            Some(_) if over => return false,
             Some(Heard::Echo) => {}
             Some(Heard::Count(online, max)) => {
                 self.counts.push((online, max));
@@ -73,7 +84,8 @@ impl Supervisor {
         let question = Question::new(game);
         let answered = question.answered.clone();
         lock(&self.inner.output).ask(id, question);
-        let sent = runtime.send(id, game.command()).await;
+        let typing = tokio::time::timeout(SENDING, runtime.send(id, game.command()));
+        let sent = typing.await.context("the console takes no input").flatten();
         if sent.is_ok() && tokio::time::timeout(TIMEOUT, answered.notified()).await.is_ok() {
             tokio::time::sleep(SETTLE).await;
         }
@@ -115,6 +127,23 @@ mod tests {
         let count = count.unwrap();
         assert_eq!((count.online, count.max), (2, Some(8)));
         assert_eq!(count.names, vec!["Alice".to_owned(), "Bob".to_owned()]);
+    }
+
+    #[test]
+    fn what_the_owner_asks_meanwhile_is_shown_to_them() {
+        let own = ": playing\r\nBob (172.17.0.1:41042)\r\n1 player connected.\r\n";
+        let (shown, count) = ask(PlayerQuery::TerrariaConsole, &format!("{own}{own}"));
+        assert_eq!(shown, [": playing", "Bob (172.17.0.1:41042)", "1 player connected."]);
+        assert_eq!(count.unwrap().names, ["Bob"]);
+    }
+
+    #[test]
+    fn an_answer_cut_off_when_the_server_exits_is_no_count() {
+        let mut output = Output::default();
+        output.ask("a", Question::new(Game::DontStarve));
+        output.push("a", "[00:01:02]: demand-players 1");
+        assert_eq!(output.flush("a"), ["[00:01:02]: demand-players 1"]);
+        assert!(output.asked("a").is_none());
     }
 
     #[test]

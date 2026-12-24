@@ -13,6 +13,8 @@ const DONT_STARVE: &str = concat!(
     "print(\"demand-players \"..math.max(n,TheWorld.shard.components.shard_players:GetNumPlayers())) end"
 );
 const DONT_STARVE_ANSWER: &str = "demand-players ";
+/// The longest name Terraria allows.
+const MAX_NAME: usize = 20;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Game {
@@ -96,10 +98,13 @@ fn tshock(line: &str) -> Option<Heard> {
     Some(Heard::Count(number(online)?, number(max)))
 }
 
-/// `Alice, Bob` for two players; a longer list goes over several lines and stays on the console.
+/// `Alice, Bob` for two players; a longer list goes over several lines and stays on the console. A message that got
+/// between, such as `Alice: hello`, does not read as a name.
 fn listed(line: &str, online: u32) -> Option<Heard> {
+    let name = |text: &str| text.chars().count() <= MAX_NAME && !text.starts_with('<') && !text.contains(": ");
     let names: Vec<String> = line.split(", ").map(str::to_owned).collect();
-    (online > 0 && names.len() == online as usize).then_some(Heard::Names(names))
+    let fits = online > 0 && names.len() == online as usize && names.iter().all(|text| name(text));
+    fits.then_some(Heard::Names(names))
 }
 
 /// `[00:01:02]: demand-players 2`

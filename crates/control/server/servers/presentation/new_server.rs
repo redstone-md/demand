@@ -99,7 +99,7 @@ pub(crate) async fn new_form(ctx: &Ctx, owner_id: &str, id: &str) -> Result<(Egg
     let egg = ctx.state::<Games>().catalog.egg(id).await?.ok_or_else(Error::not_found)?;
     let fleet = &ctx.state::<Machines>().service;
     let taken = ctx.state::<Servers>().service.taken_ports(owner_id, fleet).await?;
-    let port = free_port(&egg.name, DEFAULT_PORT, &taken).unwrap_or(DEFAULT_PORT);
+    let port = free_port(&egg, DEFAULT_PORT, &taken).unwrap_or(DEFAULT_PORT);
     let suggested = suggest_ports(&egg, port, &taken);
     let art = ctx.state::<Art>().service.view(Subject { server_id: None, egg_id: id, egg_name: &egg.name }).await?;
     Ok((EggForm::new(&egg, &suggested, art), port))

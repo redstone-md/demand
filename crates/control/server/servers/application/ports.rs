@@ -28,6 +28,13 @@ impl PortConflict {
     }
 }
 
+/// Refuses a published port with the number of one for administration. `game_settings` as for [`PortConflict`].
+pub(super) fn keep_private(server: &Server, game_settings: bool) -> Result<()> {
+    let Some((port, env)) = server.exposed() else { return Ok(()) };
+    let field = if game_settings { variable_field(env) } else { "port".into() };
+    Err(Error::validation([(field, format!("Port {port} is the game's administration port; choose another"))]))
+}
+
 impl ServerService {
     /// Every port the servers placed on `machine_id` publish there.
     pub async fn ports_on(&self, machine_id: &str) -> Result<HashSet<u16>> {

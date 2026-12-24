@@ -17,7 +17,7 @@ export const playersEn = {
     password: "Set the administrator's password in the game settings and restart the server to count players. Until then it never stops for being empty.",
     "query-protocol": "Add raw to the query protocols in the game settings and restart the server to count players. Until then it never stops for being empty.",
     language: "Demand reads the player count in English only. Set the language to 1 in the game settings and restart the server to count players.",
-    token: "The game has not reported its players yet. If it has a password for joining, make a token with server.GenerateAPIToken in the game's server console and set it as API Token in the game settings.",
+    token: "The game has not reported its players yet. If it has a password for joining, make a token with server.GenerateAPIToken in the game's server console and set it as API Token in the game settings, then restart the server.",
     "old-agent": "The agent on this machine is too old to count players in this game. Update it, then restart the server.",
     "no-answer": "The game has not reported its players yet. If it stays so, restart the server; for a Steam game, check its query port too.",
   },
