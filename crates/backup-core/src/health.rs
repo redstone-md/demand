@@ -76,25 +76,30 @@ fn first_flaw(backend: &Arc<dyn WriteBackend>, kind: FileType) -> Result<Option<
     Ok(None)
 }
 
-/// What is wrong with one file. It is read twice before it counts: the first time may have met a hiccup.
+/// What is wrong with one file. Only the same wrong content twice counts as damage, since damaged files are deleted.
 fn examine(backend: &Arc<dyn WriteBackend>, kind: FileType, id: Id) -> Result<Option<Flaw>> {
     let look = || {
         let content = backend.read_full(kind, &id).map_err(rustic)?;
         anyhow::Ok(hex::encode(Sha256::digest(&content)) == id.to_hex().as_str())
     };
-    if look().unwrap_or(false) {
-        return Ok(None);
-    }
-    match look() {
-        Ok(true) => Ok(None),
-        Ok(false) => Ok(Some(Flaw::Damaged(kind, id))),
-        Err(_) => {
-            // If the storage does not even list, nothing was learned about the file.
-            backend.list(kind).map_err(rustic).context("the storage stopped answering")?;
-            Ok(Some(Flaw::Unreadable(kind, id)))
+    let mut wrong = 0;
+    for _ in 0..READS {
+        match look() {
+            Ok(true) => return Ok(None),
+            Ok(false) => wrong += 1,
+            Err(_) => {}
+        }
+        if wrong == 2 {
+            return Ok(Some(Flaw::Damaged(kind, id)));
         }
     }
+    // If the storage does not even list, nothing was learned about the file.
+    backend.list(kind).map_err(rustic).context("the storage stopped answering")?;
+    Ok(Some(Flaw::Unreadable(kind, id)))
 }
+
+/// Tries at one file, so that a hiccup leaves two to tell damage by.
+const READS: usize = 3;
 
 /// Deletes damaged files and rebuilds the index from the packs that are left, so that the next backup stores what
 /// was lost again if the server still has it. Without this it would find the lost data in the index and skip it.

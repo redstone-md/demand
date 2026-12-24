@@ -21,13 +21,13 @@ const REPORT_EVERY: Duration = Duration::from_millis(500);
 pub fn newest(open: &dyn Fn() -> Result<Store>, data: &Path, reporter: &Reporter) -> Result<backup_update::Body> {
     let mut found = SnapshotCheck::default();
     let ended = attempt(open, data, reporter, &mut found);
-    let cleaned = discard_trial(data);
+    // What was learned stands. The next check and the start of the agent delete the folder again.
+    if let Err(error) = discard_trial(data) {
+        crate::log(&format!("cannot delete a checked copy: {error:#}"));
+    }
     let (problem, detail) = match ended {
         Ok(Ended::Postponed(postponed)) => return Ok(backup_update::Body::CheckPostponed(postponed)),
-        Ok(Ended::Compared(None)) => {
-            cleaned?;
-            return Ok(backup_update::Body::SnapshotCheck(found));
-        }
+        Ok(Ended::Compared(None)) => return Ok(backup_update::Body::SnapshotCheck(found)),
         Ok(Ended::Compared(Some(Difference(what)))) => (SnapshotProblem::Different, what),
         Ok(Ended::NoSnapshot) => (SnapshotProblem::Missing, "the storage holds no snapshot".to_owned()),
         Err(error) if error.is::<WrongPassword>() => (SnapshotProblem::Password, error.to_string()),
