@@ -65,8 +65,14 @@ impl Uploads {
         file.flush().await.or_internal("cannot keep the upload")
     }
 
+    /// Drops one unfinished upload; another the account has started since stays.
+    pub async fn discard(&self, user_id: &str, upload: &str) -> Result<()> {
+        let _ = fs::remove_file(self.part(user_id, upload)?).await;
+        Ok(())
+    }
+
     /// Drops what the account has sent of any pack.
-    pub async fn drop_parts(&self, user_id: &str) {
+    async fn drop_parts(&self, user_id: &str) {
         let Ok(mut parts) = fs::read_dir(self.parts()).await else { return };
         while let Ok(Some(part)) = parts.next_entry().await {
             if part.file_name().to_string_lossy().starts_with(&format!("{user_id}_")) {
@@ -154,7 +160,8 @@ mod tests {
         uploads.append("me", ID, 0, b"ab").await.unwrap();
         assert!(uploads.append("me", ID, 5, b"cd").await.is_err(), "a part is missing");
         assert!(uploads.append("me", "../../etc/passwd", 0, b"x").await.is_err());
-        uploads.append("me", ID, 2, b"c").await.unwrap();
+        uploads.discard("me", &ID.replace('0', "f")).await.unwrap();
+        uploads.append("me", ID, 2, b"c").await.expect("another upload was given up, not this one");
         let sha512 = uploads.keep(uploads.part("me", ID).unwrap()).await.unwrap();
         assert_eq!(sha512, hex::encode(Sha512::digest(b"abc")));
         assert!(uploads.path("..").is_none());

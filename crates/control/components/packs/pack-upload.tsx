@@ -1,5 +1,5 @@
 import { discardPackUpload, finishPackUpload, uploadPackPart } from "@volt/api";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { FileDrop } from "@/components/forms/file-drop";
@@ -14,12 +14,19 @@ const ENDING = "mrpack";
 export function PackUpload({ onDone }: { onDone: (id: string) => void | Promise<void> }) {
   const t = useTranslations("packs.upload");
   const actionMessage = useActionMessage();
-  const { sent, send, stop } = usePartUpload({ maxPart: PART, part: uploadPackPart, discard: () => discardPackUpload() });
+  const { sent, send, stop } = usePartUpload({ maxPart: PART, part: uploadPackPart, discard: (upload) => discardPackUpload({ upload }) });
   const [file, setFile] = useState<File | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string>();
-  // A dialog that closes ends the upload.
-  useEffect(() => stop, [stop]);
+  const closed = useRef(false);
+  // A dialog that closes ends the upload, and what the panel answers later no longer counts.
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+      stop();
+    };
+  }, [stop]);
 
   const take = async (next: File) => {
     if (!next.name.toLowerCase().endsWith(`.${ENDING}`)) {
@@ -32,7 +39,8 @@ export function PackUpload({ onDone }: { onDone: (id: string) => void | Promise<
       const upload = await send(next);
       if (!upload) return;
       setWorking(true);
-      await onDone((await finishPackUpload({ upload })).version);
+      const { version } = await finishPackUpload({ upload });
+      if (!closed.current) await onDone(version);
     } catch (failure) {
       setFile(null);
       setError(actionMessage(failure));

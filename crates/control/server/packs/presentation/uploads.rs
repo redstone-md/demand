@@ -42,10 +42,10 @@ async fn upload_pack_part(ctx: Ctx, input: PackPart) -> Result<Notice> {
     Ok(Notice { message: "Uploaded.".into() })
 }
 
-/// Drops what the viewer has sent of an unfinished pack.
+/// Drops the parts of an upload the viewer gave up.
 #[action(guard = signed_in)]
-async fn discard_pack_upload(ctx: Ctx) -> Result<Notice> {
-    ctx.state::<Packs>().service().discard_uploads(&current_user(&ctx)?.id).await;
+async fn discard_pack_upload(ctx: Ctx, input: PackUpload) -> Result<Notice> {
+    ctx.state::<Packs>().service().discard_upload(&current_user(&ctx)?.id, &input.upload).await?;
     Ok(Notice { message: "Deleted.".into() })
 }
 

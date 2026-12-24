@@ -20,7 +20,6 @@ Modrinth works without setup, CurseForge needs a key. The module is
 | `create_pack_server` | makes the server |
 | `check_server_pack` | whether a newer version is out |
 | `update_server_pack` | sets another version, with a snapshot first when asked |
-
 | `upload_pack_part`, `finish_pack_upload`, `discard_pack_upload` | an `.mrpack` sent in parts of up to 8 MiB |
 
 All of them are MCP tools as well. The generic eggs that install a pack by its

@@ -21,8 +21,8 @@ impl PackService {
         self.uploads.append(user_id, upload, offset, content).await
     }
 
-    pub async fn discard_uploads(&self, user_id: &str) {
-        self.uploads.drop_parts(user_id).await;
+    pub async fn discard_upload(&self, user_id: &str, upload: &str) -> Result<()> {
+        self.uploads.discard(user_id, upload).await
     }
 
     /// Keeps a finished upload that is a pack; returns its id.
@@ -30,10 +30,15 @@ impl PackService {
         let part = self.uploads.part(user_id, upload)?;
         let checked = async {
             let (json, listing) = index(part.clone()).await?;
-            read_about(&json).and_then(|_| read_index(&json, archive("", 0), &listing.entries, Side::Server))
+            read_about(&json)?;
+            // The launcher reads the players' side later, so its files are checked now as well.
+            for side in [Side::Server, Side::Client] {
+                read_index(&json, archive("", 0), &listing.entries, side)?;
+            }
+            Ok::<_, String>(())
         };
         if let Err(reason) = checked.await {
-            self.uploads.drop_parts(user_id).await;
+            self.uploads.discard(user_id, upload).await?;
             return Err(refused(reason));
         }
         let kept = self.uploads.keep(part).await?;

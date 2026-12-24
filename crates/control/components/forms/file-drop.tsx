@@ -46,7 +46,7 @@ export function FileDrop({ ending, file, onPick, sent, working = false, classNam
             <FileArchive className="size-5 shrink-0 text-link" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{file.name}</p>
-              <p role="status" className="text-xs text-muted-foreground tabular-nums">
+              <p className="text-xs text-muted-foreground tabular-nums">
                 {sent === null ? formatBytes(file.size) : t("uploading", { done: formatBytes(sent), total: formatBytes(file.size) })}
               </p>
             </div>
