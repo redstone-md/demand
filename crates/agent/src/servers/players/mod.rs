@@ -4,26 +4,33 @@
 //! plane then treats it as unknown and never stops the server for being empty.
 
 mod a2s;
+mod ark;
 mod bedrock;
+mod console;
+mod games;
+mod mumble;
+mod palworld;
 mod probe;
+mod rcon;
+mod satisfactory;
 mod slp;
+mod teamspeak;
+mod web;
 
 use std::io;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use demand_agent::bridge::Games;
 use demand_protocol::v1::{PlayerCount, PlayerQuery, ServerPhase, agent_message};
 
-pub use probe::Probe;
+pub use console::Question;
+pub use probe::{Probe, queries};
 
 use super::Supervisor;
 use crate::session::log;
-
-/// What the control plane may ask this agent for.
-pub const PLAYER_QUERIES: [PlayerQuery; 3] = [PlayerQuery::MinecraftSlp, PlayerQuery::BedrockPing, PlayerQuery::A2s];
 
 /// Matches the architecture's budget of one player query every 30 to 60 seconds.
 const EVERY: Duration = Duration::from_secs(30);
@@ -58,14 +65,17 @@ impl Supervisor {
     /// Queries go to the container's own address: the query port is often not published, a bridge may hold the
     /// game's own, and on the machine's address a wrong port could belong to another, empty server.
     async fn count_players(&self, id: &str, probe: &Probe) -> Result<PlayerCount> {
-        match probe {
-            Probe::MinecraftSlp { port } => {
-                slp::query(self.within(id, *port).await?, self.inner.proxied.contains(*port)).await
+        let port = *probe.ports.first().context("no query port")?;
+        let secret = self.secret(id, probe).await?;
+        let password = || secret.as_deref().context("the server has no password for its query");
+        match probe.query {
+            PlayerQuery::MinecraftSlp => {
+                slp::query(self.within(id, port).await?, self.inner.proxied.contains(port)).await
             }
-            Probe::BedrockPing { port } => bedrock::query(self.within(id, *port).await?).await,
-            Probe::A2s { ports } => {
+            PlayerQuery::BedrockPing => bedrock::query(self.within(id, port).await?).await,
+            PlayerQuery::A2s => {
                 let mut failure = None;
-                for port in ports {
+                for port in &probe.ports {
                     match a2s::query(self.within(id, *port).await?).await {
                         Ok(count) => return Ok(count),
                         Err(error) => failure = Some(error.context(format!("query port {port}"))),
@@ -73,7 +83,24 @@ impl Supervisor {
                 }
                 Err(failure.context("no query port")?)
             }
+            PlayerQuery::Palworld => palworld::query(self.within(id, port).await?, password()?).await,
+            PlayerQuery::Satisfactory => satisfactory::query(self.within(id, port).await?, secret.as_deref()).await,
+            PlayerQuery::ArkAscended => ark::query(self.within(id, port).await?, password()?).await,
+            PlayerQuery::Teamspeak => teamspeak::query(self.within(id, port).await?, password()?).await,
+            PlayerQuery::Mumble => mumble::query(self.within(id, port).await?).await,
+            query @ (PlayerQuery::FactorioConsole
+            | PlayerQuery::TerrariaConsole
+            | PlayerQuery::TshockConsole
+            | PlayerQuery::DontStarveConsole) => self.ask_console(id, query).await,
+            PlayerQuery::Unspecified => bail!("no player query"),
         }
+    }
+
+    /// The password or token of the query, read from the container so that it is kept nowhere else.
+    async fn secret(&self, id: &str, probe: &Probe) -> Result<Option<String>> {
+        let Some(name) = &probe.secret else { return Ok(None) };
+        let runtime = self.inner.runtime.as_ref().context("no container runtime")?;
+        Ok(runtime.variable(id, name).await?.map(|value| value.trim().to_owned()).filter(|value| !value.is_empty()))
     }
 
     /// For bridges on this machine: how to reach the container of a server.

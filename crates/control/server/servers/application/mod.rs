@@ -33,7 +33,7 @@ pub use claim::{WakeClaim, WakeClaims};
 pub use launch::{check_eula, needs_eula};
 pub use placement::Home;
 use players::PlayerQueues;
-use ports::PortConflict;
+use ports::{PortConflict, keep_private};
 use settings::Settings;
 pub use software::software_fields;
 
@@ -106,6 +106,7 @@ impl ServerService {
             updated_at: created,
         };
         self.check_placement(&server, machines).await?;
+        keep_private(&server, true)?;
         if let Some(conflict) = self.conflict(&server).await? {
             return Err(conflict.error(true));
         }
@@ -139,6 +140,7 @@ impl ServerService {
             };
         }
         let before = (server.ports(), server.machine_id.clone());
+        let previous_port = server.port;
         let machine_id = general.machine_id;
         let server = Server {
             name: general.name,
@@ -158,6 +160,9 @@ impl ServerService {
             ..server
         };
         self.check_placement(&server, machines).await?;
+        if server.port != previous_port {
+            keep_private(&server, false)?;
+        }
         // A server that keeps its place and ports takes nothing new, even where it already overlaps another.
         if (server.ports(), &server.machine_id) != (before.0, &before.1)
             && let Some(conflict) = self.conflict(&server).await?
@@ -179,6 +184,7 @@ impl ServerService {
         let variables = settings::settle_variables(egg, fields, &server.variables)?;
         let previous = server.ports();
         let server = Server { egg_name: egg.name.clone(), variables, updated_at: now(), ..server };
+        keep_private(&server, true)?;
         if server.ports() != previous
             && let Some(conflict) = self.conflict(&server).await?
         {

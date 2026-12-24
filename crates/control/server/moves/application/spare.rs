@@ -168,7 +168,7 @@ impl MoveService {
 
     async fn reading(&self, server: &Server) -> Result<LiveCopy> {
         let egg = self.app()?.state::<Games>().catalog.egg(&server.egg_id).await?;
-        let minecraft = egg.is_some_and(|egg| probe(&egg, server).0 == PlayerQuery::MinecraftSlp);
+        let minecraft = egg.is_some_and(|egg| probe(&egg, server).query == PlayerQuery::MinecraftSlp);
         Ok(if minecraft { LiveCopy::Minecraft } else { LiveCopy::Files })
     }
 }

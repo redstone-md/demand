@@ -4,6 +4,7 @@ use std::collections::{HashMap, VecDeque};
 
 use demand_protocol::v1::ConsoleOutput;
 
+use super::players::Question;
 use super::{Supervisor, lock};
 
 /// Lines kept per server.
@@ -23,10 +24,15 @@ struct Server {
     partial: String,
     /// Lines printed since the agent runs; kept ones are the last of them.
     printed: u64,
+    /// A question the agent typed into the console and waits on.
+    question: Option<Question>,
 }
 
 impl Server {
-    fn keep(&mut self, lines: Vec<String>) -> Vec<String> {
+    fn keep(&mut self, mut lines: Vec<String>) -> Vec<String> {
+        if let Some(question) = &mut self.question {
+            lines.retain(|line| !question.hear(line));
+        }
         self.printed += lines.len() as u64;
         for line in &lines {
             if self.lines.len() == KEPT {
@@ -60,6 +66,8 @@ impl Output {
             return Vec::new();
         };
         let line = clean(&std::mem::take(&mut server.partial));
+        // Cut off, a number could read as a smaller one.
+        server.question = None;
         server.keep(vec![line])
     }
 
@@ -88,6 +96,16 @@ impl Output {
         let Some(server) = self.servers.get(id) else { return false };
         let new = usize::try_from(server.printed.saturating_sub(mark)).unwrap_or(KEPT);
         server.lines.iter().rev().take(new).any(|line| texts.iter().any(|text| line.contains(text)))
+    }
+
+    /// Reads the answer to `question` from the lines that follow, and keeps them off the console.
+    pub fn ask(&mut self, id: &str, question: Question) {
+        self.servers.entry(id.to_owned()).or_default().question = Some(question);
+    }
+
+    /// Takes the question back with what it heard.
+    pub fn asked(&mut self, id: &str) -> Option<Question> {
+        self.servers.get_mut(id)?.question.take()
     }
 
     pub fn forget(&mut self, id: &str) {

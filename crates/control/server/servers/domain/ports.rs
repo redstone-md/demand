@@ -12,8 +12,20 @@ pub const MIN_PORT: u16 = 1024;
 
 /// Parts of a variable's name that mark a port for administration. Those stay inside the container: they are
 /// guarded by a password at best, and often by the egg's default one.
-const PRIVATE: [&str; 11] =
-    ["RCON", "RCPORT", "TELNET", "SSH", "QUERY_HTTP", "METRICS", "SHUTDOWN", "REMOTEAPI", "XMLRPC", "ECHO", "TXA"];
+const PRIVATE: [&str; 12] = [
+    "RCON",
+    "RCPORT",
+    "TELNET",
+    "SSH",
+    "QUERY_HTTP",
+    "METRICS",
+    "SHUTDOWN",
+    "REMOTEAPI",
+    "REST_API",
+    "XMLRPC",
+    "ECHO",
+    "TXA",
+];
 
 /// Games that use ports at a fixed distance from the server's, by words of the egg's name in lower case.
 const OFFSETS: [(&str, &[u16]); 11] = [
@@ -38,9 +50,14 @@ fn is_port(env: &str) -> bool {
 
 /// Whether players need the port in `env` of a server of `egg_name`.
 fn is_public(egg_name: &str, env: &str) -> bool {
+    is_port(env) && !is_private(egg_name, env)
+}
+
+/// Whether the variable `env` is about administration.
+fn is_private(egg_name: &str, env: &str) -> bool {
     // TeamSpeak's query port is its administration console, unlike a game's.
     let console = env == "QUERY_PORT" && egg_name.to_lowercase().contains("teamspeak");
-    is_port(env) && !console && !PRIVATE.iter().any(|part| env.contains(part))
+    console || PRIVATE.iter().any(|part| env.contains(part))
 }
 
 fn offsets(egg_name: &str) -> &'static [u16] {
@@ -74,21 +91,43 @@ impl Server {
         named.chain(around(&self.egg_name, self.port).map(|port| (port, PortSource::Server))).collect()
     }
 
+    /// An administration port with the number of a published one, which would publish it too, and its variable.
+    pub fn exposed(&self) -> Option<(u16, &str)> {
+        let published = self.ports();
+        let private = self
+            .variables
+            .iter()
+            .filter(|variable| is_port(&variable.env) && is_private(&self.egg_name, &variable.env));
+        private
+            .filter_map(|variable| Some((variable.value.trim().parse().ok()?, variable.env.as_str())))
+            .find(|(port, _)| published.contains_key(port))
+    }
+
     /// The ports it publishes beside its own.
     pub fn extra_ports(&self) -> BTreeSet<u16> {
         self.ports().into_keys().filter(|port| *port != self.port).collect()
     }
 }
 
-/// The first port from `first` up that a new server of `egg_name` can take, those that follow it included.
-pub fn free_port(egg_name: &str, first: u16, taken: &HashSet<u16>) -> Option<u16> {
-    (first..=u16::MAX).find(|port| around(egg_name, *port).all(|port| !taken.contains(&port)))
+/// The administration ports `egg` suggests, which nothing published may share.
+fn private_defaults(egg: &Egg) -> impl Iterator<Item = u16> {
+    let private =
+        egg.variables.iter().filter(|variable| is_port(&variable.env) && is_private(&egg.name, &variable.env));
+    private.filter_map(|variable| variable.default.trim().parse().ok())
+}
+
+/// The first port from `first` up that a new server of `egg` can take, those that follow it included.
+pub fn free_port(egg: &Egg, first: u16, taken: &HashSet<u16>) -> Option<u16> {
+    let private: HashSet<u16> = private_defaults(egg).collect();
+    let free = |port: u16| !taken.contains(&port) && !private.contains(&port);
+    (first..=u16::MAX).find(|port| around(&egg.name, *port).all(free))
 }
 
 /// Values for the port variables of a new server on `port`: the egg's defaults, moved up where one is taken, and
 /// a number where the egg asks for one without suggesting any.
 pub fn suggest(egg: &Egg, port: u16, taken: &HashSet<u16>) -> Vec<ServerVariable> {
-    let mut used: HashSet<u16> = taken.iter().copied().chain(around(&egg.name, port)).collect();
+    let mut used: HashSet<u16> =
+        taken.iter().copied().chain(around(&egg.name, port)).chain(private_defaults(egg)).collect();
     let mut suggest = |variable: &Variable| {
         let default = variable.default.trim();
         let missing = default.is_empty() && variable.rules.iter().any(|rule| rule == "required");
@@ -124,8 +163,9 @@ mod tests {
         let egg = Egg::parse(EGG).unwrap();
         let taken = HashSet::from([7777, 7778, 27015]);
         // 7776 is free, but the raw port after it is not.
-        let port = free_port(&egg.name, 7776, &taken).unwrap();
+        let port = free_port(&egg, 7776, &taken).unwrap();
         assert_eq!(port, 7779);
+        assert_eq!(free_port(&egg, 27019, &taken), Some(27021), "past the RCON port");
         let values = suggest(&egg, port, &taken);
         let values: Vec<_> = values.iter().map(|v| (v.env.as_str(), v.value.as_str())).collect();
         assert_eq!(values, [("QUERY_PORT", "27016"), ("VOICE_PORT", "7781")]);

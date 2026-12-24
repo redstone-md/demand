@@ -1,13 +1,16 @@
 # Built-in eggs
 
 These eggs ship with Demand and are copied unchanged from their upstream repositories,
-except those marked "changed", whose installers no longer worked or could not install an exact loader version:
+except those marked "changed", whose installers no longer worked, could not install an exact loader version, or
+whose settings lacked what counting players needs:
 
 - `dont-starve-together.json` takes its settings from `raw.githubusercontent.com`, not from GitHub's web page of them;
 - `minecraft-bungeecord.json` follows the redirect to the download (`curl -L`);
 - `minecraft-forge.json` and `minecraft-neoforge.json` know Minecraft versions numbered after the year and report an install that did not finish, and NeoForge also takes beta versions;
 - `minecraft-quilt.json` takes a loader version, can install over an older one, reports a failed download, and asks for the EULA.
 - `minecraft-fabric.json` can install over an older version and reports a failed download.
+- `palworld.json` has the variables `REST_API_ENABLED` and `REST_API_PORT`, which its config parser already reads;
+- `satisfactory.json` has the variable `SERVER_API_TOKEN`, which only Demand reads.
 
 Both repositories' eggs are MIT-licensed; the licence and copyright notices below apply to the files listed under them.
 An admin changes a built-in egg by duplicating it in the console.
@@ -121,7 +124,7 @@ An admin changes a built-in egg by duplicating it in the console.
 | `openrct2.json` | OpenRCT2 | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/openrct2/egg-pterodactyl-open-r-c-t2.json) |
 | `openttd.json` | OpenTTD | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/openttd/egg-open-t-t-d-server.json) |
 | `operation-harsh-doorstop.json` | Operation Harsh Doorstop | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/operation_harsh_doorstop/egg-operation-harsh-doorstop.json) |
-| `palworld.json` | Palworld | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/0547150/palworld/egg-pterodactyl-palworld.json) |
+| `palworld.json` | Palworld (changed) | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/0547150/palworld/egg-pterodactyl-palworld.json) |
 | `path-of-titans.json` | Path Of Titans | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/path_of_titans/egg-path-of-titans.json) |
 | `pavlov-vr.json` | Pavlov VR | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/pavlov_vr/egg-pavlov-v-r.json) |
 | `pixark.json` | PixARK | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/pixark/egg-pix-a-r-k.json) |
@@ -138,7 +141,7 @@ An admin changes a built-in egg by duplicating it in the console.
 | `risk-of-rain-2.json` | Risk of Rain 2 | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/risk_of_rain_2/egg-risk-of-rain2.json) |
 | `runescape-dragonwilds.json` | RuneScape: Dragonwilds | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/runescape_dragonwilds/egg-pterodactyl-runescape-dragonwilds.json) |
 | `rust.json` | Rust | [pterodactyl/panel](https://github.com/pterodactyl/panel/blob/b75bb88/database/Seeders/eggs/rust/egg-rust.json) |
-| `satisfactory.json` | Satisfactory | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/0547150/satisfactory/egg-satisfactory.json) |
+| `satisfactory.json` | Satisfactory (changed) | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/0547150/satisfactory/egg-satisfactory.json) |
 | `scp-secret-laboratory.json` | SCP:SL | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/scpsl/dedicated/egg-s-c-p--s-l.json) |
 | `single-player-tarkov.json` | Single Player Tarkov | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/eft/spt/egg-single-player-tarkov.json) |
 | `skyrim-together.json` | SkyrimTogether | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/skyrim_together/egg-skyrim-together.json) |
