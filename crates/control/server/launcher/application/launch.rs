@@ -11,7 +11,6 @@ use url::Url;
 use voltrs::{Result, log};
 
 use super::LauncherService;
-use crate::launcher::domain::LauncherServer;
 use crate::machines::Machines;
 use crate::room::Room;
 use crate::room::application::Starter;
@@ -109,13 +108,13 @@ impl LaunchDirectory for LauncherService {
             if listed.online_before.is_none() {
                 // Read before the first start that changes it.
                 let online_before = self.checks_accounts(server).await;
-                self.servers.save(&LauncherServer { online_before, ..listed }).await?;
+                self.servers.note_checks(&server.id, online_before, listed.restore).await?;
             }
             let values = [(ONLINE_MODE, "true"), (SECURE_CHAT, "false")];
             return Ok(LaunchExtras { java_agent: Some(self.java_agent().await?), files: vec![patch(&values)] });
         }
         let Some(before) = listed.online_before.filter(|_| listed.restore) else { return Ok(LaunchExtras::default()) };
-        self.servers.save(&LauncherServer { online_before: None, restore: false, ..listed }).await?;
+        self.servers.note_checks(&server.id, None, false).await?;
         let mode = if before { "true" } else { "false" };
         Ok(LaunchExtras { java_agent: None, files: vec![patch(&[(ONLINE_MODE, mode)])] })
     }

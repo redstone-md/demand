@@ -31,6 +31,9 @@ and [Semantic Versioning](https://semver.org/).
   mods can be saved as a pack with its mods, configs and scripts. Make other servers from it or
   download the `.mrpack`. Needs agents of this version. See
   [modpacks.md](docs/domains/modpacks.md#your-own-packs).
+- Launcher: choose which mods players switch on themselves, with their names, icons and
+  dependencies, and whether players may add resource packs and shaders of their own. See
+  [launcher.md](docs/domains/launcher.md#what-players-choose).
 
 ### Changed
 

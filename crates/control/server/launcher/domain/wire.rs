@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use serde::Serialize;
 use uuid::Uuid;
 
-use super::{Content, ContentFile};
+use super::{Content, ContentFile, LauncherServer};
 use crate::packs::domain::Engine;
 
 pub const API_VERSION: u32 = 1;
@@ -80,6 +80,9 @@ pub struct Manifest {
     pub policy: &'static str,
     pub files: Vec<ManifestFile>,
     pub protected_paths: [&'static str; 8],
+    /// Folders the launcher clears of everything the server did not send.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub locked_dirs: Vec<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -99,6 +102,17 @@ pub struct ManifestFile {
     pub action: &'static str,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub optional: bool,
+    /// Said of what the player chooses from only.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    /// The digest of a PNG, loaded like a file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// Paths of the optional files it does not work without.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub requires: Vec<String>,
 }
 
 impl From<&Engine> for WireLoader {
@@ -110,8 +124,9 @@ impl From<&Engine> for WireLoader {
     }
 }
 
-impl From<ContentFile> for ManifestFile {
-    fn from(file: ContentFile) -> Self {
+impl ManifestFile {
+    /// `optional` has the paths of optional mods by their keys.
+    fn new(file: ContentFile, optional: &HashMap<String, Vec<String>>) -> Self {
         let (kind, action) = match file.path.split('/').next().unwrap_or_default() {
             "mods" => ("mod", "enforce"),
             "config" | "defaultconfigs" => ("config", "sync_once"),
@@ -120,7 +135,12 @@ impl From<ContentFile> for ManifestFile {
             top if PROTECTED.contains(&top) => ("other", "sync_once"),
             _ => ("other", "enforce"),
         };
-        Self { path: file.path, sha256: file.sha256, size: file.size, kind, action, optional: file.optional }
+        let about = file.about.map(|about| *about).unwrap_or_default();
+        let requires = about.needs.iter().filter_map(|key| optional.get(key)).flatten().cloned().collect();
+        let (name, description, icon) =
+            if file.optional { (about.name, about.description, about.icon) } else { Default::default() };
+        let ContentFile { path, sha256, size, optional, .. } = file;
+        Self { path, sha256, size, kind, action, optional, name, description, icon, requires }
     }
 }
 
@@ -149,16 +169,24 @@ fn apart(files: Vec<ContentFile>) -> Vec<ContentFile> {
 }
 
 impl Manifest {
-    pub fn new(instance_id: String, content: Content, own_mods: bool) -> Self {
+    pub fn new(listed: &LauncherServer, content: Content) -> Self {
+        let mut optional = HashMap::<String, Vec<String>>::new();
+        for file in content.files.iter().filter(|file| file.optional) {
+            if let Some(about) = &file.about {
+                optional.entry(about.key.clone()).or_default().push(file.path.clone());
+            }
+        }
+        let locked = [("resourcepacks", listed.own_resource_packs), ("shaderpacks", listed.own_shaders)];
         Self {
-            build_id: content.build,
-            instance_id,
+            build_id: listed.build(&content),
+            instance_id: listed.server_id.clone(),
             minecraft_version: content.engine.game_version.clone(),
             loader: WireLoader::from(&content.engine),
             java_runtime: JavaRuntime { major_version: content.engine.java(), vendor: "temurin" },
-            policy: if own_mods { "permissive" } else { "optional" },
-            files: apart(content.files).into_iter().map(ManifestFile::from).collect(),
+            policy: if listed.own_mods { "permissive" } else { "optional" },
+            files: apart(content.files).into_iter().map(|file| ManifestFile::new(file, &optional)).collect(),
             protected_paths: PROTECTED,
+            locked_dirs: locked.into_iter().filter(|(_, own)| !own).map(|(folder, _)| folder).collect(),
         }
     }
 }
@@ -166,7 +194,7 @@ impl Manifest {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::launcher::domain::Source;
+    use crate::launcher::domain::{About, Source};
 
     #[test]
     fn equal_files_are_never_loaded_at_once() {
@@ -184,11 +212,27 @@ mod tests {
             optional: false,
             extra: false,
             source: Source::Kept,
+            about: None,
         };
         let order = apart((0..1000).map(file).collect());
         assert_eq!(order.len(), 1000);
         for (at, file) in order.iter().enumerate() {
             assert!(order[at + 1..].iter().take(12).all(|next| next.sha256 != file.sha256), "{}", file.path);
         }
+    }
+
+    #[test]
+    fn a_mod_names_the_optional_ones_it_needs() {
+        let file = |key: &str, needs: &[&str], optional| {
+            let needs = needs.iter().map(|&need| need.to_owned()).collect();
+            let about = About { key: key.into(), name: key.to_uppercase(), needs, ..About::default() };
+            let (path, sha256, source) = (format!("mods/{key}.jar"), key.to_owned(), Source::Kept);
+            ContentFile { path, sha256, size: 1, optional, extra: false, source, about: Some(Box::new(about)) }
+        };
+        let optional = HashMap::from([("lib".to_owned(), vec!["mods/lib.jar".to_owned()])]);
+        let map = ManifestFile::new(file("map", &["lib", "api"], true), &optional);
+        assert_eq!((map.name.as_str(), map.requires), ("MAP", vec!["mods/lib.jar".to_owned()]));
+        let fixed = ManifestFile::new(file("create", &["lib"], false), &optional);
+        assert_eq!((fixed.name.as_str(), fixed.requires.len()), ("", 1));
     }
 }

@@ -20,6 +20,9 @@ const MAX_FILE: u64 = 1 << 30;
 const MAX_UNPACKED: u64 = 4 << 30;
 /// The largest single file kept from an archive: it is served from memory.
 const MAX_KEPT: u64 = 256 << 20;
+/// The largest icon of a mod, and how long one may take: the list of files waits for them.
+const MAX_ICON: usize = 4 << 20;
+const ICON_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_ENTRIES: usize = 50_000;
 
 pub struct Web {
@@ -63,6 +66,23 @@ impl Web {
         let got = self.fetch(file, |chunk| target.write_all(chunk)).await?;
         target.flush().map_err(|error| error.to_string())?;
         Ok(got)
+    }
+
+    /// A mod's icon; `None` when there is none to be had.
+    pub async fn picture(&self, url: &str) -> Option<Vec<u8>> {
+        if !(self.allowed)(url) {
+            return None;
+        }
+        let request = self.http.get(url).timeout(ICON_TIMEOUT).send().await;
+        let mut response = request.and_then(Response::error_for_status).ok()?;
+        let mut picture = Vec::new();
+        while let Some(chunk) = response.chunk().await.ok()? {
+            picture.extend_from_slice(&chunk);
+            if picture.len() > MAX_ICON {
+                return None;
+            }
+        }
+        Some(picture)
     }
 
     async fn fetch(

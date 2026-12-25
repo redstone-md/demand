@@ -48,6 +48,10 @@ pub struct LauncherSettings {
     /// Players may add mods of their own.
     #[serde(default)]
     pub own_mods: bool,
+    /// Players may add resource packs of their own; as before when left out.
+    pub own_resource_packs: Option<bool>,
+    /// Players may add shaders of their own; as before when left out.
+    pub own_shaders: Option<bool>,
     /// Pressing Play starts the server while it sleeps.
     pub starts: bool,
 }
@@ -90,7 +94,7 @@ async fn launcher(ctx: Ctx) -> Result<LauncherPage> {
     Ok(LauncherPage { launcher: view(&ctx, &server).await?, detail })
 }
 
-async fn view(ctx: &Ctx, server: &Server) -> Result<LauncherView> {
+pub(super) async fn view(ctx: &Ctx, server: &Server) -> Result<LauncherView> {
     let service = service(ctx);
     let stored = service.server(&server.id).await?;
     let mut view = LauncherView::new(service.address(), stored);
@@ -150,6 +154,7 @@ async fn set_launcher(ctx: Ctx, input: LauncherSettings) -> Result<LauncherView>
     if description.chars().count() > MAX_DESCRIPTION {
         return Err(Error::validation([("description", format!("Use up to {MAX_DESCRIPTION} characters."))]));
     }
+    let own = before.as_ref().map_or((true, true), |before| (before.own_resource_packs, before.own_shaders));
     let (online_before, address, restore) = match before {
         // Turned on again before a start put the old check back: what it was before still holds.
         Some(before) => (before.online_before, before.address, !input.enabled && (was_on || before.restore)),
@@ -161,6 +166,8 @@ async fn set_launcher(ctx: Ctx, input: LauncherSettings) -> Result<LauncherView>
         enabled: input.enabled,
         description: description.to_owned(),
         own_mods: input.own_mods,
+        own_resource_packs: input.own_resource_packs.unwrap_or(own.0),
+        own_shaders: input.own_shaders.unwrap_or(own.1),
         starts: input.starts,
         online_before,
         restore,

@@ -8,6 +8,7 @@ export const launcherErrorsRu: typeof launcherErrorsEn = {
   launcherOldAgentStart: "Агент на машине этого сервера слишком старый для лаунчера. Обновите его или выключите лаунчер.",
   launcherNoEngine: "Загрузчик и версия игры пока неизвестны. Запустите сервер один раз.",
   launcherName: "От 3 до 16 латинских букв, цифр или подчёркиваний.",
+  launcherModNeeded: "Мод {mod} нельзя сделать необязательным.",
   launcherTaken: "Этот ник занят.",
   launcherCodeForName: "Код для этого ника уже есть.",
   launcherManyInvites: "Открытых приглашений слишком много. Сначала удалите лишние.",

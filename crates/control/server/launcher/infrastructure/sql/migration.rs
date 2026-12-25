@@ -1,6 +1,6 @@
 use sea_orm_migration::prelude::*;
 
-use super::entity::{digest, invite, player, server, texture, token};
+use super::entity::{choice, digest, invite, player, server, texture, token};
 use crate::db::schema::{create_table, drop_tables};
 
 /// Creates the launcher's tables from their entities.
@@ -46,5 +46,38 @@ impl MigrationTrait for CreateTextures {
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         drop_tables(manager, &["launcher_textures"]).await
+    }
+}
+
+const SERVERS: &str = "launcher_servers";
+const OWN: [&str; 2] = ["own_resource_packs", "own_shaders"];
+
+/// Adds what owners choose about mods, resource packs and shaders. Players of servers already listed keep theirs.
+pub struct AddChoices;
+
+impl MigrationName for AddChoices {
+    fn name(&self) -> &str {
+        "m20270118_000001_launcher_add_choices"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddChoices {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        for name in OWN {
+            if !manager.has_column(SERVERS, name).await? {
+                let column = ColumnDef::new(Alias::new(name)).boolean().not_null().default(true).to_owned();
+                manager.alter_table(Table::alter().table(Alias::new(SERVERS)).add_column(column).to_owned()).await?;
+            }
+        }
+        create_table(manager, choice::Entity).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        for name in OWN {
+            let drop = Table::alter().table(Alias::new(SERVERS)).drop_column(Alias::new(name)).to_owned();
+            manager.alter_table(drop).await?;
+        }
+        drop_tables(manager, &["launcher_mods"]).await
     }
 }

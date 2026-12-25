@@ -49,7 +49,7 @@ impl LauncherService {
         let files = published.iter().zip(wanted).filter_map(|(key, wanted)| {
             let Digested { sha256, size } = known.get(key)?.clone();
             let Wanted { path, file, source, optional, extra } = wanted;
-            Some((ContentFile { path, sha256, size, optional, extra, source }, file.sha1))
+            Some((ContentFile { path, sha256, size, optional, extra, source, about: None }, file.sha1))
         });
         Ok(files.collect())
     }

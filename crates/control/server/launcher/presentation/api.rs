@@ -171,7 +171,7 @@ async fn manifest(ctx: Ctx) -> Response {
         let listed = service(&ctx).listed_server(&id).await?.ok_or_else(Error::not_found)?;
         let content = service(&ctx).content(&id).await.ok_or_else(Error::not_found)?;
         service(&ctx).choose(&player.id, &id);
-        Ok(Response::json(&Manifest::new(id, (*content).clone(), listed.own_mods)))
+        Ok(Response::json(&Manifest::new(&listed, (*content).clone())))
     };
     answered(read.await)
 }
@@ -185,8 +185,12 @@ async fn blob(ctx: Ctx) -> Response {
         let sha256 = ctx.param("sha256").unwrap_or_default();
         service(&ctx).listed_server(id).await?.ok_or_else(Error::not_found)?;
         let content = service(&ctx).content(id).await.ok_or_else(Error::not_found)?;
-        let file = content.file(sha256).ok_or_else(Error::not_found)?;
-        let url = match &file.source {
+        let source = match content.file(sha256) {
+            Some(file) => &file.source,
+            None if content.has_icon(sha256) => &Source::Kept,
+            None => return Err(Error::not_found()),
+        };
+        let url = match source {
             Source::Kept => {
                 let bytes = service(&ctx).kept(sha256).await.ok_or_else(Error::not_found)?;
                 let response = Response::with_type(StatusCode::OK, "application/octet-stream", bytes);

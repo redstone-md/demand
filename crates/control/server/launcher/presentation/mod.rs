@@ -4,6 +4,7 @@ mod answer;
 mod api;
 mod instances;
 mod login;
+mod mods;
 mod panel;
 mod play;
 mod skins;
