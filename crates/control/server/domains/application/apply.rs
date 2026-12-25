@@ -42,7 +42,8 @@ impl DomainService {
         let Some(address) = target.address.as_ref() else { return Outcome::Waiting(WAITING.to_owned()) };
         let Some(host) = address.host.as_deref() else { return Outcome::Waiting(WAITING.to_owned()) };
         let Some(ip) = host_ip(host) else {
-            return Outcome::Failed(format!("The server's address is the host name {host}; records need an IP."));
+            // The directory looks names up, so this one has no address right now.
+            return Outcome::Waiting(format!("No IP was found for {host}, the server's address; the records follow."));
         };
         if !publishable(ip) {
             return Outcome::Failed(format!("The server's address {ip} cannot be reached from the internet."));

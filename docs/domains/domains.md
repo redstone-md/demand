@@ -58,11 +58,13 @@ says where players reach a server. Today it is the address the machine's agent
 connects to the gateway from (`LiveStatus.address`), with the server's port;
 its host is `None` while the machine is offline. For a server behind a
 [bridge](bridges.md) it is the bridge's port and the bridge's public host, or
-else the IP its machine connects from, so the records point at the bridge.
+else the IP its machine connects from, so the records point at the bridge. A host name, such as that of an entrance
+beside the panel, is looked up in DNS, and the records follow its IP. While no
+IP is found, applied records stay and a new name waits.
 
 Only global unicast addresses are published. Private, loopback, link-local,
 carrier-grade NAT, documentation, multicast and reserved ranges set the domain
-to error, and so does a host name in place of an IP. An IPv4 address mapped
+to error. An IPv4 address mapped
 into IPv6 is judged as IPv4. A machine on the same LAN as the panel therefore
 cannot get a record.
 
@@ -79,7 +81,7 @@ endpoint.
 | Saving the server's settings (machine, port) | that server, after the response |
 | Saving or turning off the server's bridge | that server, after the response |
 | Deleting the server | its records are deleted after the response |
-| Every 15 s | servers whose public address differs from the one last applied: an automatic machine created at the first start, a woken cloud machine with a new IP |
+| Every 15 s | servers whose public address differs from the one last applied: an automatic machine created at the first start, a woken cloud machine with a new IP, an entrance whose name points elsewhere now |
 | Every 15 s | servers whose change is not done: a new name waiting for the machine, a name given up whose records are still to be deleted, and, at most once a minute, a server whose last change failed |
 | At start and every 5 min | every server, compared with the provider, which puts back records edited by hand and retries errors |
 | Removing the domain | its records are deleted at once |

@@ -52,7 +52,7 @@ export const actionErrorsRu = {
   cloudMachineDeleted: "Машина удалена в облаке.",
   creditsSaved: "Кредиты сохранены.",
   cloudsOff: "Облака отключены: не удалось загрузить главный ключ этого Demand. Подробности в логе сервера.",
-  domainNeedsIp: "Адрес сервера задан именем {host}, а для записи нужен IP.",
+  domainNoIp: "У адреса сервера {host} пока не нашёлся IP. Записи появятся, когда он найдётся.",
   recordIdLost: "Запись создана, но её id не сохранён: {message}",
   zoneOfOwner: "Выберите одну из зон владельца.",
   hostTakenByServer: "{host} уже занят другим сервером.",

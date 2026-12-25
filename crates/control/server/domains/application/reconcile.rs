@@ -117,7 +117,7 @@ pub(super) fn record(domain: &mut ServerDomain, outcome: Outcome) {
 }
 
 /// The IP in a host, which may be an IPv6 address in brackets.
-pub(super) fn host_ip(host: &str) -> Option<IpAddr> {
+pub fn host_ip(host: &str) -> Option<IpAddr> {
     host.strip_prefix('[').and_then(|host| host.strip_suffix(']')).unwrap_or(host).parse().ok()
 }
 
