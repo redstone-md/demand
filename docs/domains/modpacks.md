@@ -59,7 +59,7 @@ every file it wrote:
    digests. Nothing of the server changes until all of them are there, and files
    already downloaded or already in place are not fetched again.
 2. It leaves out mods that run only in the player's game. An `.mrpack` that marks some
-   files as unsupported on servers tells the sides apart, and is followed to the letter.
+   files as unsupported on one side tells the sides apart, and is followed to the letter.
    Many programs write "required" for every file, though; from such a pack, and from the
    other sources, go the mods Modrinth marks as unsupported on servers and, where the
    author did not publish the files for servers, those whose jar says so

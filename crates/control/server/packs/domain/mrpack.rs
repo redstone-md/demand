@@ -95,6 +95,10 @@ impl Env {
             Side::Client => &self.client,
         }
     }
+
+    fn one_sided(&self) -> bool {
+        self.server == "unsupported" || self.client == "unsupported"
+    }
 }
 
 /// Turns `modrinth.index.json` into a plan for one side. `entries` are the paths in the archive.
@@ -110,8 +114,7 @@ pub fn read_index(json: &str, archive: RemoteFile, entries: &[String], side: Sid
     let mut files = Vec::with_capacity(index.files.len());
     let mut left_out = Vec::new();
     // Many programs export every file as required on both sides, which says nothing.
-    let sided = side == Side::Server
-        && index.files.iter().filter_map(|file| file.env.as_ref()).any(|env| env.server == "unsupported");
+    let sided = side == Side::Server && index.files.iter().filter_map(|file| file.env.as_ref()).any(Env::one_sided);
     for file in index.files {
         let env = file.env.as_ref().map(|env| env.of(side)).unwrap_or_default();
         if env == "unsupported" {
@@ -206,6 +209,8 @@ mod tests {
     fn a_pack_that_needs_everything_everywhere_tells_nothing_about_sides() {
         let json = index("https://cdn.modrinth.com/a").replace("unsupported", "required");
         assert!(!read_index(&json, archive(), &[], Side::Server).unwrap().sided);
+        let json = json.replacen("\"client\":\"required\"", "\"client\":\"unsupported\"", 1);
+        assert!(read_index(&json, archive(), &[], Side::Server).unwrap().sided);
     }
 
     #[test]

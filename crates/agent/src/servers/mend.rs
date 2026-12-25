@@ -79,8 +79,13 @@ fn switch_off(dir: &Dir, broken: &BTreeSet<String>) -> Result<Vec<String>, Strin
     if !broken.iter().all(found) || ids.iter().any(|id| needed(id)) || !strangers(dir, &ids)? {
         return Ok(Vec::new());
     }
-    for (path, _) in &off {
-        dir.rename(path, dir, format!("{path}{OFF}")).map_err(|error| explain(path, error))?;
+    for (done, (path, _)) in off.iter().enumerate() {
+        if let Err(error) = dir.rename(path, dir, format!("{path}{OFF}")) {
+            for (back, _) in &off[..done] {
+                dir.rename(format!("{back}{OFF}"), dir, back).map_err(|error| explain(back, error))?;
+            }
+            return Err(explain(path, error));
+        }
     }
     Ok(off.iter().map(|(path, _)| path.clone()).collect())
 }
@@ -179,6 +184,11 @@ mod tests {
         assert!(off(&dir, &["lib"]).is_empty());
         assert!(off(&dir, &["hud", "lib"]).is_empty());
         assert!(off(&dir, &["hud", "unknown"]).is_empty());
+        // The second jar cannot be renamed onto a folder, so the first one comes back.
+        dir.create_dir("mods/lib.jar.disabled").unwrap();
+        assert!(switch_off(&dir, &["fine", "lib"].map(Into::into).into()).is_err());
+        assert!(dir.exists("mods/fine.jar") && !dir.exists("mods/fine.jar.disabled"));
+        dir.remove_dir("mods/lib.jar.disabled").unwrap();
         assert_eq!(off(&dir, &["hud"]), ["mods/hud.jar"]);
         assert!(dir.exists("mods/hud.jar.disabled") && !dir.exists("mods/hud.jar"));
         assert_eq!(off(&dir, &["fine", "lib"]), ["mods/fine.jar", "mods/lib.jar"]);

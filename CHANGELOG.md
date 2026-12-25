@@ -50,8 +50,8 @@ and [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Modpacks: mods a server needs, such as Supplementaries, were left out as if they ran only in the
-  player's game. An `.mrpack` that marks the sides of its files is now followed. Needs agents of
-  this version.
+  player's game. An `.mrpack` that marks files as unsupported on one side is now followed.
+  Needs agents of this version.
 - A server whose address is at the entrance beside the panel can get a domain: Demand looks up the
   IP of the entrance's name instead of refusing it.
 - Packs for Minecraft 1.7.10 and 1.8.9 with an early Forge build asked for a build that does
