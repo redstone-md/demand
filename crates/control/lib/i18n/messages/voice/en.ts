@@ -45,7 +45,7 @@ export const voiceEn = {
     icons: { lobby: "House", talk: "Talk", kitchen: "Cup", two: "Two people", music: "Note", cinema: "Film", game: "Gamepad", five: "Target", room: "Lock", own: "Plus", afk: "Moon", snow: "Snowflake", friend: "Heart", admin: "Crown" },
   },
   delete: { title: "Delete {name}?", text: "Channels inside it go too. People in them move to the channel everyone arrives in.", submit: "Delete" },
-  layout: { title: "Add a ready set of channels?", text: "Talk, music, films, games and a place where everyone can open a room of their own, with pictures and icons. What is there now stays; channels with the same name are skipped.", submit: "Add" },
+  layout: { title: "Add a ready set of channels?", text: "Talk, music, films, games and a place where everyone can open a room of their own, with pictures and icons. What is there now stays; channels with the same name are skipped. Everyone on the server will be allowed to open temporary rooms.", submit: "Add" },
   person: {
     message: { title: "Message {name}", text: "They get it in TeamSpeak at once.", field: "Message", submit: "Send" },
     kick: { title: "Kick {name}?", text: "They can come back right away.", field: "Reason", submit: "Kick" },

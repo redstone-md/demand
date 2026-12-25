@@ -49,7 +49,7 @@ export function ServerDialog({ serverId, room, looks, act, onClose }: ServerDial
         <Input id="voice-banner" inputMode="url" value={banner} onChange={(event) => setBanner(event.target.value)} placeholder="https://" autoComplete="off" />
         <div role="group" aria-label={t("ready")} className="grid grid-cols-6 gap-1.5">
           {looks.designs.map((name) => {
-            const url = new URL(hostUrl(name), window.location.origin).href;
+            const chosen = banner.endsWith(hostUrl(name));
             const label = tVoice(`look.designs.${name as "aurora"}`);
             return (
               <button
@@ -57,9 +57,9 @@ export function ServerDialog({ serverId, room, looks, act, onClose }: ServerDial
                 type="button"
                 title={label}
                 aria-label={label}
-                aria-pressed={banner === url}
-                onClick={() => setBanner(url)}
-                className={cn("overflow-hidden rounded-md border outline-none hover:ring-2 hover:ring-border focus-visible:ring-[3px] focus-visible:ring-ring/50", banner === url && "ring-2 ring-link hover:ring-link")}
+                aria-pressed={chosen}
+                onClick={() => setBanner(new URL(hostUrl(name), window.location.origin).href)}
+                className={cn("overflow-hidden rounded-md border outline-none hover:ring-2 hover:ring-border focus-visible:ring-[3px] focus-visible:ring-ring/50", chosen && "ring-2 ring-link hover:ring-link")}
               >
                 <img src={hostUrl(name)} alt="" loading="lazy" className="aspect-[5/2] w-full object-cover" />
               </button>

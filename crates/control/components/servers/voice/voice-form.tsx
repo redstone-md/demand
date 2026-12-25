@@ -26,6 +26,7 @@ export function VoiceForm({ title, text, submit, destructive, onSubmit, onClose,
     event.preventDefault();
     if (busy) return;
     setBusy(true);
+    setError(undefined);
     const failure = await onSubmit(new FormData(event.currentTarget));
     setBusy(false);
     setError(failure);

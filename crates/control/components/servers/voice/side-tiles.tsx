@@ -15,7 +15,7 @@ export function ServerTile({ room, onOpen }: { room: VoiceRoom; onOpen?: (dialog
   const Join = room.locked ? Lock : LockOpen;
   return (
     <section data-reveal className="shrink-0 overflow-hidden rounded-2xl border bg-card">
-      {room.banner && <img src={room.banner} alt="" className="aspect-[4/1] w-full object-cover" />}
+      {room.banner && <img src={room.banner} alt="" referrerPolicy="no-referrer" className="aspect-[4/1] w-full object-cover" />}
       <div className="grid gap-3.5 p-5">
         <h2 className="min-w-0 truncate text-base font-semibold" title={room.name}>
           {room.name}

@@ -16,8 +16,10 @@ keep the usual tabs: Demand does not speak their admin protocols.
 | Server | name, welcome, password, banner, keys that give rights | `server.settings` |
 
 "Ready set" adds channels for talk, music, films and games in the viewer's
-language, with pictures and icons, and lets everyone open a temporary room inside
-"Your own room". Channels whose names exist are skipped, so it is safe to run twice.
+language, with pictures and icons, and needs `server.console` and `server.settings`.
+It lets everyone open a temporary room, meant for "Your own room"; the right belongs
+to the server's default group, so it works in other channels too and stays when that
+channel is deleted. Channels whose names exist are skipped, so it is safe to run twice.
 
 The page reads the room every 5 seconds while it is in view. The overview shows the
 names of the people too.
@@ -29,8 +31,9 @@ Each action is also an [API](../api.md) call and an MCP tool, such as `read_voic
 
 The control server sends ServerQuery commands to the agent, which runs them inside
 one session on the container's own query port. The agent needs `FEATURE_TEAMSPEAK`; an
-older one gets a refusal that asks to update it. Demand never publishes
-the port of a server that has a `SERVERADMIN_PASSWORD`, whatever the egg is called, so the agent lifts TeamSpeak's limit of 10 commands in 3 seconds.
+older one gets a refusal that asks to update it. Demand never publishes the port of a
+server that has a `SERVERADMIN_PASSWORD`, whatever the egg is called, so the agent
+lifts TeamSpeak's limit of 10 commands in 3 seconds.
 
 The session signs in as `serveradmin` with the `SERVERADMIN_PASSWORD` of the game
 settings. A new server gets a random one when the field is empty. A server made
@@ -42,7 +45,8 @@ before that needs a password there and a restart.
   `/voice/<design>-wide.jpg` for dividers, `/art/custom/<id>` for uploads. They do not
   depend on the machine, so they stay when the server moves. People's clients load
   them, so the panel must be reachable for them. TeamSpeak 5 and newer show them in
-  the list; TeamSpeak 3 does not.
+  the list; TeamSpeak 3 does not. A picture someone set in TeamSpeak itself can be on
+  any site, and the tab loads it from there.
 - Icons are files in the server's directory,
   `files/virtualserver_<n>/internal/icons/icon_<crc32>`, so they are part of its
   backups. Every version shows them.

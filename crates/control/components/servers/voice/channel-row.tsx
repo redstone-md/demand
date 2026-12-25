@@ -62,7 +62,7 @@ export function ChannelRow({ channel, count, depth, can, actions, children }: Ch
           channel.picture && "border-transparent bg-zinc-900 text-white",
         )}
       >
-        {channel.picture && <img src={channel.picture} alt="" loading="lazy" className={cn("absolute inset-0 -z-10 size-full object-cover", divider ? "object-center opacity-80" : "object-right")} />}
+        {channel.picture && <img src={channel.picture} alt="" referrerPolicy="no-referrer" loading="lazy" className={cn("absolute inset-0 -z-10 size-full object-cover", divider ? "object-center opacity-80" : "object-right")} />}
         {divider ? (
           <h3 className={cn("min-w-0 flex-1 truncate text-center text-xs font-semibold tracking-wide", channel.picture ? "drop-shadow" : "text-muted-foreground")}>{name || <hr aria-label={t("line")} />}</h3>
         ) : (
