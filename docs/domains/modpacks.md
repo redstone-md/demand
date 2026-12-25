@@ -3,7 +3,7 @@
 A Minecraft: Java Edition server can be made from a modpack of Modrinth,
 CurseForge, Feed The Beast (FTB) or Technic, or from an `.mrpack` file you upload. The person picks the pack, a name, memory and a machine; the mod
 loader, its exact version, the game version and the Java image come from the pack.
-CurseForge needs a key, the others work without setup. The module is
+CurseForge needs a key, which official images bring along; the others work without setup. The module is
 `crates/control/server/packs`.
 
 | Page | What it does |
@@ -173,17 +173,25 @@ its backup has to run once first.
 
 ## The CurseForge key
 
-CurseForge's API needs a key. Each instance uses its own: create one for free at
+CurseForge's API needs a key. Official images have one built in, so nothing has to be set up.
+To use your own, or in an image you build yourself, create one for free at
 [console.curseforge.com](https://console.curseforge.com), then either
 
 - set `CURSEFORGE_API_KEY` for the control plane, or
 - paste it on the Admin page. Demand checks it with the API and stores it sealed
   with the master key; it is never sent back to the browser.
 
-The variable wins when both are set, and an empty one counts as unset. The key
+The variable wins over a stored key, that one over the built-in one, and an empty variable
+counts as unset. The key
 contains `$`, which `.env` files, shells and Docker Compose expand: put it in
 single quotes in `.env` and in a shell, and write `$$` for each `$` when it
 stands directly in a compose file.
+
+The built-in key comes from the repository secret `CURSEFORGE_API_KEY` of the release build and is
+not in the source. For your own image, pass a file that holds only the key:
+`docker build --secret id=curseforge_api_key,src=key.txt -f deploy/docker/Dockerfile.control .`
+Whoever has the image can read the key out of it. When CurseForge revokes it, catalogues of
+instances without a key of their own stop working until they update or get one.
 
 CurseForge's [API terms](https://support.curseforge.com/support/solutions/articles/9000207405)
 forbid sharing the key and keeping data the API returned. So do not publish the

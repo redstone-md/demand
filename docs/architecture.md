@@ -113,7 +113,7 @@ agent's answer (see [Servers](domains/servers.md#files)). See [ADR 0001](adr/000
 | Control → Steam CDN | HTTPS, only the files listed in `eggs/art.json` | game icons, covers and banners, fetched once and served by the panel; off with `GAME_ART=off` |
 | Control → Mojang | HTTPS, only `api.mojang.com`, `sessionserver.mojang.com` and `textures.minecraft.net`, limited and cached on disk | heads of Minecraft players, served by the panel; off with `PLAYER_HEADS=off` |
 | Control → Telegram, Discord | HTTPS, only `api.telegram.org` and `discord.com`, no redirects | notifications to owners who connected a channel |
-| Control → CurseForge | HTTPS, REST v1 with the instance's own key; answers are not kept, as its terms ask | modpacks and maps |
+| Control → CurseForge | HTTPS, REST v1 with the instance's own key or the built-in one; answers are not kept, as its terms ask | modpacks and maps |
 | Control → Feed The Beast, Technic | HTTPS, without a key | modpacks |
 | Launcher and game of a player → control | HTTPS, version 1 of Relic's protocol and Mojang's login interface | accounts, files, proof of who joins |
 | Game server → control | HTTPS, Mojang's login interface through authlib-injector | the check of players who join |

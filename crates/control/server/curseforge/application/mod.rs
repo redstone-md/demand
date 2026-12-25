@@ -33,6 +33,7 @@ pub struct CurseForgeService {
     /// `None` when the master key cannot be loaded; a key then comes only from the environment.
     sealer: Option<Sealer>,
     environment: Option<String>,
+    built_in: Option<&'static str>,
 }
 
 /// One page of files or projects.
@@ -47,8 +48,10 @@ impl CurseForgeService {
         settings: Arc<dyn SettingRepository>,
         sealer: Option<Sealer>,
         environment: Option<String>,
+        built_in: Option<&'static str>,
     ) -> Self {
-        Self { api, settings, sealer, environment: environment.map(|key| key.trim().to_owned()) }
+        let built_in = built_in.map(str::trim).filter(|key| !key.is_empty());
+        Self { api, settings, sealer, environment: environment.map(|key| key.trim().to_owned()), built_in }
     }
 
     pub async fn search(&self, search: &Search) -> Result<Found<Mod>> {

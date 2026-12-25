@@ -27,7 +27,7 @@ The control plane reads environment variables. In development, copy
 | `ART_CACHE_DIR` | `data/art-cache` | Where fetched artwork and player heads are kept, about 20 MB with every known game. Safe to delete |
 | `LAUNCHER_DIR` | `data/launcher` | What players of the [launcher](domains/launcher.md) load from the panel: lists of files, packs' configuration, uploaded mods. Gathered again when deleted |
 | `PACKS_DIR` | `data/packs` | [Modpacks people uploaded](domains/modpacks.md#your-own-mrpack). Keep it with the database: a server made from one needs its file when it moves to another machine |
-| `CURSEFORGE_API_KEY` | unset | Your own CurseForge API key for modpacks and maps; empty means an admin can enter one in the panel. It contains `$`: see [CurseForge](domains/modpacks.md#the-curseforge-key) |
+| `CURSEFORGE_API_KEY` | unset | Your own CurseForge API key for modpacks and maps; empty means the one an admin entered in the panel, else the one built into official images. It contains `$`: see [CurseForge](domains/modpacks.md#the-curseforge-key) |
 | `CURSEFORGE_API_URL` | `https://api.curseforge.com` | A fake of CurseForge's API, for testing |
 | `AGENT_DOWNLOAD_URL` | `$APP_URL/downloads/demand-agent-linux-{arch}` | Where cloud machines download the agent; `{arch}` becomes `amd64` or `arm64`. Put the binaries in `crates/control/public/downloads/` to serve them from the console |
 | `AWS_ENDPOINT_URL_EC2` | unset | EC2 endpoint for testing, such as LocalStack's `http://localhost:4566` |

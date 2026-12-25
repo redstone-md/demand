@@ -44,7 +44,7 @@ impl SettingRepository for Settings {
 fn service(server: &MockServer, settings: Arc<Settings>, environment: Option<&str>) -> CurseForgeService {
     let key = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
     let sealer = Sealer::load(Some(key), std::path::Path::new("/nonexistent")).unwrap();
-    CurseForgeService::new(Api::new(Some(&server.uri())), settings, Some(sealer), environment.map(str::to_owned))
+    CurseForgeService::new(Api::new(Some(&server.uri())), settings, Some(sealer), environment.map(str::to_owned), None)
 }
 
 #[tokio::test]
@@ -64,6 +64,22 @@ async fn a_key_is_stored_sealed_only_after_the_api_accepts_it() {
     assert_eq!(service.key_source().await.unwrap(), KeySource::Stored);
     assert!(settings.0.lock().unwrap().values().all(|stored| !stored.contains("good")));
     assert_eq!(service.key().await.unwrap(), "good");
+}
+
+#[tokio::test]
+async fn the_key_of_the_build_serves_only_until_the_instance_has_its_own() {
+    let server = MockServer::start().await;
+    Mock::given(path("/v1/games/432")).respond_with(ResponseTemplate::new(200)).mount(&server).await;
+    let mut service = service(&server, Arc::default(), None);
+    service.built_in = Some("built-in");
+    assert_eq!(
+        (service.key_source().await.unwrap(), service.key().await.unwrap()),
+        (KeySource::BuiltIn, "built-in".into())
+    );
+    service.save_key("own").await.unwrap();
+    assert_eq!((service.key_source().await.unwrap(), service.key().await.unwrap()), (KeySource::Stored, "own".into()));
+    service.forget_key().await.unwrap();
+    assert_eq!(service.key().await.unwrap(), "built-in");
 }
 
 #[tokio::test]
@@ -131,7 +147,7 @@ async fn files_come_by_id_and_a_missing_download_address_stays_missing() {
 #[ignore = "needs CURSEFORGE_API_KEY and the network"]
 async fn live_the_real_api_answers_every_call() {
     let key = std::env::var("CURSEFORGE_API_KEY").unwrap();
-    let service = CurseForgeService::new(Api::new(None), Arc::new(Settings::default()), None, Some(key));
+    let service = CurseForgeService::new(Api::new(None), Arc::new(Settings::default()), None, Some(key), None);
     for class in [Class::Modpacks, Class::Worlds, Class::Mods] {
         let search = Search {
             class,

@@ -1,4 +1,4 @@
-//! The instance's API key: from the environment, else sealed in the instance settings.
+//! The instance's API key: from the environment, else sealed in the instance settings, else the build's.
 
 use voltrs::{Error, Result};
 
@@ -17,7 +17,11 @@ impl CurseForgeService {
             return Ok(KeySource::Environment);
         }
         let stored = self.settings.value(SETTING).await?.is_some();
-        Ok(if stored { KeySource::Stored } else { KeySource::None })
+        Ok(match self.built_in {
+            _ if stored => KeySource::Stored,
+            Some(_) => KeySource::BuiltIn,
+            None => KeySource::None,
+        })
     }
 
     /// Whether CurseForge can be asked at all.
@@ -52,7 +56,9 @@ impl CurseForgeService {
         if let Some(key) = &self.environment {
             return Ok(key.clone());
         }
-        let sealed = self.settings.value(SETTING).await?.ok_or_else(|| Error::bad_request(NO_KEY))?;
+        let Some(sealed) = self.settings.value(SETTING).await? else {
+            return self.built_in.map(str::to_owned).ok_or_else(|| Error::bad_request(NO_KEY));
+        };
         self.sealer.as_ref().ok_or_else(|| Error::internal(NO_SEALER))?.open(&sealed)
     }
 }

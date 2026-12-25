@@ -86,9 +86,9 @@ the agent cannot pack a folder. Backups hold every save, and
 
 ## Maps
 
-The catalogue is CurseForge's "Worlds" class (`classId` 17). It needs the instance's
-[CurseForge key](modpacks.md#the-curseforge-key); without one the page explains how
-to get it, and importing a ZIP works all the same. Modrinth has no worlds.
+The catalogue is CurseForge's "Worlds" class (`classId` 17). It needs a
+[CurseForge key](modpacks.md#the-curseforge-key), which official images bring along; without
+one the page explains how to get it, and importing a ZIP works all the same. Modrinth has no worlds.
 
 - It opens filtered by the server's Minecraft version: the one it is set to, else
   the one Paper recorded, else the one its world was last played on.
