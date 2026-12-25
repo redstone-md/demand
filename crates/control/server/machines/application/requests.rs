@@ -95,6 +95,7 @@ impl MachineService {
                 | file_request::Op::Read(_)
                 | file_request::Op::Hash(_)
                 | file_request::Op::Measure(_)
+                | file_request::Op::Teamspeak(_)
         );
         if reads {
             return self.ask(machine_id, server_id, op, timeout).await;

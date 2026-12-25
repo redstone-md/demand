@@ -15,6 +15,10 @@ impl Supervisor {
             (Ok(data), Some(file_request::Op::Download(download))) => {
                 tokio::spawn(async move { supervisor.answer(id, fetch::download(data, download).await) });
             }
+            (Ok(_), Some(file_request::Op::Teamspeak(ask))) => {
+                let server = request.server_id;
+                tokio::spawn(async move { supervisor.answer(id, supervisor.ask_teamspeak(&server, ask).await) });
+            }
             (Ok(data), Some(file_request::Op::Unpack(archive))) => {
                 tokio::spawn(async move { supervisor.answer(id, trees::unpack(data, archive).await) });
             }

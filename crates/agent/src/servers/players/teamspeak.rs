@@ -1,4 +1,5 @@
 //! TeamSpeak 3's ServerQuery over plain TCP. Guests may not see who is online, so it signs in as `serveradmin`.
+//! Demand's voice tab runs its commands through it too.
 
 use std::net::SocketAddr;
 use std::time::Duration;
@@ -7,38 +8,73 @@ use anyhow::{Context, Result, bail, ensure};
 use demand_protocol::v1::PlayerCount;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, Take};
 use tokio::net::TcpStream;
-use tokio::net::tcp::OwnedReadHalf;
+use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
 const TIMEOUT: Duration = Duration::from_secs(5);
-const MAX_SESSION: u64 = 256 * 1024;
+const MAX_SESSION: u64 = 1024 * 1024;
 const GREETING: &str = "TS3";
 const SUCCESS: &str = "error id=0 ";
+/// The answer to a list with nothing in it.
+const EMPTY: &str = "error id=1281 ";
 
 pub async fn query(address: SocketAddr, password: &str) -> Result<PlayerCount> {
     tokio::time::timeout(TIMEOUT, ask(address, password)).await.context("no answer in time")?
 }
 
 async fn ask(address: SocketAddr, password: &str) -> Result<PlayerCount> {
-    let stream = TcpStream::connect(address).await.context("cannot reach ServerQuery")?;
-    let (read, mut write) = stream.into_split();
-    let mut lines = Lines(BufReader::new(read.take(MAX_SESSION)));
-    ensure!(lines.next().await? == GREETING, "this is not a ServerQuery port");
-    write.write_all(format!("login serveradmin {}\n", escape(password)).as_bytes()).await?;
-    lines.answer().await.context("cannot sign in as serveradmin")?;
-    write.write_all(b"serverlist\n").await?;
-    let servers = lines.answer().await.context("cannot list the virtual servers")?;
-    let _ = write.write_all(b"quit\n").await;
+    let mut session = Session::open(address, password).await?;
+    let servers = session.command("serverlist").await.context("cannot list the virtual servers")?;
+    session.close().await;
     count(&servers)
 }
 
-struct Lines(BufReader<Take<OwnedReadHalf>>);
+/// Runs `commands` on the virtual server at `voice_port` and returns what each printed.
+pub async fn run(address: SocketAddr, password: &str, voice_port: u32, commands: &[String]) -> Result<Vec<String>> {
+    ensure!(!commands.iter().any(|command| command.contains(['\n', '\r'])), "a command is one line");
+    let work = async {
+        let mut session = Session::open(address, password).await?;
+        session.command(&format!("use port={voice_port}")).await?;
+        let mut answers = Vec::with_capacity(commands.len());
+        for command in commands {
+            answers.push(session.command(command).await?);
+        }
+        session.close().await;
+        Ok(answers)
+    };
+    tokio::time::timeout(TIMEOUT, work).await.context("no answer in time")?
+}
 
-impl Lines {
+/// A ServerQuery session signed in as `serveradmin`.
+struct Session {
+    read: BufReader<Take<OwnedReadHalf>>,
+    write: OwnedWriteHalf,
+}
+
+impl Session {
+    async fn open(address: SocketAddr, password: &str) -> Result<Self> {
+        let stream = TcpStream::connect(address).await.context("cannot reach ServerQuery")?;
+        let (read, write) = stream.into_split();
+        let mut session = Self { read: BufReader::new(read.take(MAX_SESSION)), write };
+        ensure!(session.next().await? == GREETING, "this is not a ServerQuery port");
+        let login = format!("login serveradmin {}", escape(password));
+        session.command(&login).await.context("cannot sign in as serveradmin")?;
+        Ok(session)
+    }
+
+    async fn command(&mut self, command: &str) -> Result<String> {
+        self.write.write_all(format!("{command}\n").as_bytes()).await?;
+        self.answer().await
+    }
+
+    async fn close(mut self) {
+        let _ = self.write.write_all(b"quit\n").await;
+    }
+
     /// The next line that is not empty; lines end with `\n\r`.
     async fn next(&mut self) -> Result<String> {
         loop {
             let mut line = Vec::new();
-            ensure!(self.0.read_until(b'\n', &mut line).await? > 0, "ServerQuery closed the connection");
+            ensure!(self.read.read_until(b'\n', &mut line).await? > 0, "ServerQuery closed the connection");
             let line = String::from_utf8_lossy(&line).trim_matches(['\r', '\n']).to_owned();
             if !line.is_empty() {
                 return Ok(line);
@@ -51,11 +87,12 @@ impl Lines {
         let mut text = String::new();
         loop {
             let line = self.next().await?;
-            if line.starts_with(SUCCESS) {
+            if line.starts_with(SUCCESS) || line.starts_with(EMPTY) {
                 return Ok(text);
             }
             if line.starts_with("error ") {
-                bail!("ServerQuery says {line:?}");
+                let reason = line.split(' ').find_map(|pair| pair.strip_prefix("msg=")).unwrap_or(&line);
+                bail!("TeamSpeak says: {}", reason.replace("\\s", " "));
             }
             // The greeting has a second line, which comes before the first answer.
             text = line;
@@ -118,6 +155,8 @@ mod tests {
                 let answer = match line.as_str() {
                     "login serveradmin a\\sb" => OK.to_owned(),
                     "serverlist" => format!("{list}\n\r{OK}"),
+                    "use port=9987" => OK.to_owned(),
+                    "banlist" => "error id=1281 msg=database\\sempty\\sresult\\sset\n\r".to_owned(),
                     _ => REFUSED.to_owned(),
                 };
                 let _ = write.write_all(answer.as_bytes()).await;
@@ -139,5 +178,20 @@ mod tests {
     async fn a_wrong_password_or_an_unknown_answer_is_no_count() {
         assert!(query(server("").await, "wrong").await.is_err());
         assert!(query(server("virtualserver_status=online").await, "a b").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn commands_run_until_one_is_refused() {
+        let run = async |commands: &[&str]| {
+            let commands: Vec<_> = commands.iter().map(ToString::to_string).collect();
+            run(server("virtualserver_id=1").await, "a b", 9987, &commands).await
+        };
+        assert_eq!(
+            run(&["serverlist", "banlist", "serverlist"]).await.unwrap(),
+            ["virtualserver_id=1", "", "virtualserver_id=1"]
+        );
+        let error = run(&["nonsense", "serverlist"]).await.unwrap_err();
+        assert_eq!(error.to_string(), "TeamSpeak says: invalid loginname or password");
+        assert!(run(&["serverlist\nserverstop"]).await.is_err());
     }
 }
