@@ -15,7 +15,7 @@ use std::sync::{Arc, OnceLock};
 use async_trait::async_trait;
 use voltrs::{Error, Result};
 
-pub use reconcile::{endpoint, reachable};
+pub use reconcile::{endpoint, host_ip, reachable};
 pub use zones::ZoneUse;
 
 use crate::access::domain::{Actor, Capability};

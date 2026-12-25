@@ -149,6 +149,26 @@ async fn a_rename_while_offline_keeps_the_old_records_until_the_new_ones_exist()
     assert_eq!(domain.record_ids, ["made", "made"]);
 }
 
+#[tokio::test]
+async fn a_host_name_nobody_answers_for_leaves_the_records_as_they_are() {
+    let api = MockServer::start().await;
+    let Fixture { service, directory, memory } = service(&api, "play.example.org").await;
+    memory.domains.lock().unwrap().push(applied("srv-1", "old", &["olda"], "8.8.4.4:25565"));
+    service.reconcile_all(true).await.unwrap();
+    let kept = service.assignment("srv-1").await.unwrap().unwrap().0;
+    assert_eq!((kept.status, kept.applied_address.as_deref()), (DomainStatus::Applied, Some("8.8.4.4:25565")));
+
+    memory.domains.lock().unwrap().clear();
+    listing(&api, "new.example.com", json!([])).await;
+    listing(&api, "_minecraft._tcp.new.example.com", json!([])).await;
+    let (waiting, _) = service.assign("srv-1", "z1", "new").await.unwrap();
+    assert_eq!(waiting.status, DomainStatus::Pending);
+    Mock::given(method("POST")).respond_with(ok(json!({ "id": "made" }))).expect(2).mount(&api).await;
+    directory.set("srv-1", Some(target("8.8.4.4")));
+    service.reconcile_all(false).await.unwrap();
+    assert_eq!(service.assignment("srv-1").await.unwrap().unwrap().0.status, DomainStatus::Applied);
+}
+
 #[test]
 fn a_bracketed_ipv6_address_is_read_as_an_ip() {
     let address = PublicAddress { host: Some("[2606:4700::1]".into()), port: 25565, bridged: true };

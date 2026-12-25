@@ -52,7 +52,7 @@ export const actionErrorsEn = {
   cloudMachineDeleted: "Machine deleted in the cloud.",
   creditsSaved: "Credits saved.",
   cloudsOff: "Clouds are off on this instance: its master key cannot be loaded. See the server log.",
-  domainNeedsIp: "The server's address is the host name {host}; records need an IP.",
+  domainNoIp: "No IP was found for {host}, the server's address; the records follow.",
   recordIdLost: "A record was created but its id was not stored: {message}",
   zoneOfOwner: "Choose one of the owner's zones.",
   hostTakenByServer: "Another server already uses {host}.",

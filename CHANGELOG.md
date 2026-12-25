@@ -45,6 +45,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A server whose address is at the entrance beside the panel can get a domain: Demand looks up the
+  IP of the entrance's name instead of refusing it.
 - Packs for Minecraft 1.7.10 and 1.8.9 with an early Forge build asked for a build that does
   not exist.
 - Creating a server from a modpack on its page failed with "missing field `market`".
