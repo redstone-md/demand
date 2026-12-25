@@ -115,7 +115,10 @@ pub fn fill_password(egg: &Egg, variables: &mut Vec<ServerVariable>) {
     if player_source(egg) != Some(PlayerSource::Teamspeak) {
         return;
     }
-    let value = uuid::Uuid::new_v4().simple().to_string();
+    let rules = egg.variables.iter().filter(|variable| variable.env == TEAMSPEAK_PASSWORD).flat_map(|v| &v.rules);
+    let longest = rules.filter_map(|rule| rule.strip_prefix("max:")?.parse().ok()).min().unwrap_or(usize::MAX);
+    let mut value = uuid::Uuid::new_v4().simple().to_string();
+    value.truncate(longest);
     match variables.iter_mut().find(|variable| variable.env == TEAMSPEAK_PASSWORD) {
         Some(variable) if variable.value.is_empty() => variable.value = value,
         Some(_) => {}

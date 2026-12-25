@@ -3,7 +3,7 @@
 use voltrs::prelude::*;
 
 use super::{Line, gone, within};
-use crate::voice::domain::{Command, Row};
+use crate::voice::domain::Command;
 
 const MAX_REASON: usize = 80;
 const MAX_MESSAGE: usize = 1000;
@@ -35,12 +35,14 @@ pub enum PersonChange {
 }
 
 impl Line<'_> {
-    /// Changes the person with the session `id`, who the viewer saw as `name`: TeamSpeak gives a session's number
-    /// to someone else once it is free.
-    pub async fn change_person(&self, id: u32, name: &str, change: PersonChange) -> Result<()> {
+    /// Changes the person with the session `id`, if they are still the one the viewer saw: TeamSpeak gives a
+    /// session's number to someone else once it is free, and `who` stays with a person.
+    pub async fn change_person(&self, id: u32, who: u32, change: PersonChange) -> Result<()> {
         let people = self.run(vec![Command::new("clientlist").option("uid")]).await?.pop().unwrap_or_default();
-        let same = |person: &&Row| person.number("clid") == Some(id) && person.text("client_nickname") == name;
-        let person = people.iter().find(same).ok_or_else(gone)?;
+        let person = people.iter().find(|person| person.number("clid") == Some(id)).ok_or_else(gone)?;
+        if person.number("client_database_id") != Some(who) {
+            return Err(gone());
+        }
         let kick = |reason: &str| {
             Command::new("clientkick").with("clid", id).with("reasonid", FROM_SERVER).with("reasonmsg", reason)
         };
@@ -61,15 +63,14 @@ impl Line<'_> {
                 // Never by address, unlike TeamSpeak's own ban: through Demand's tunnel everyone has the same one.
                 let ban = Command::new("banadd")
                     .with("uid", person.text("client_unique_identifier"))
-                    .with("lastnickname", name)
+                    .with("lastnickname", person.text("client_nickname"))
                     .with("time", minutes.saturating_mul(MINUTE))
                     .with("banreason", &reason);
                 vec![ban, kick(&reason)]
             }
             PersonChange::Group { group, member } => {
                 let verb = if member { "servergroupaddclient" } else { "servergroupdelclient" };
-                let database_id = person.number("client_database_id").ok_or_else(gone)?;
-                vec![Command::new(verb).with("sgid", group).with("cldbid", database_id)]
+                vec![Command::new(verb).with("sgid", group).with("cldbid", who)]
             }
         };
         self.do_all(commands).await

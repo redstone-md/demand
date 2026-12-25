@@ -12,7 +12,7 @@ export function PasswordField({ id, label, locked }: { id: string; label: string
   const [removed, setRemoved] = useState(false);
   return (
     <VoiceField id={id} label={label}>
-      <Input id={id} name="password" maxLength={64} autoComplete="off" disabled={removed} placeholder={t(locked && !removed ? "passwordKeep" : "passwordNone")} />
+      <Input id={id} name="password" type="password" maxLength={64} autoComplete="new-password" disabled={removed} placeholder={t(locked && !removed ? "passwordKeep" : "passwordNone")} />
       {locked && (
         <div className="flex items-center gap-2">
           <Switch id={`${id}-remove`} name="unlock" size="sm" checked={removed} onCheckedChange={setRemoved} />

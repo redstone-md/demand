@@ -2,12 +2,11 @@
 
 use voltrs::{Error, Result};
 
-use super::{Line, within};
+use super::{Line, password, within};
 use crate::voice::domain::Command;
 
 const MAX_NAME: usize = 64;
 const MAX_WELCOME: usize = 1024;
-const MAX_PASSWORD: usize = 64;
 const MAX_BANNER: usize = 2000;
 /// Scales the banner to the window and keeps its proportions.
 const KEEP_ASPECT: u32 = 2;
@@ -38,8 +37,8 @@ impl Line<'_> {
             .with("virtualserver_welcomemessage", within("welcome", &draft.welcome, MAX_WELCOME)?)
             .with("virtualserver_hostbanner_gfx_url", banner)
             .with("virtualserver_hostbanner_mode", KEEP_ASPECT);
-        if let Some(password) = &draft.password {
-            command = command.with("virtualserver_password", within("password", password, MAX_PASSWORD)?);
+        if let Some(typed) = &draft.password {
+            command = command.with("virtualserver_password", password(typed)?);
         }
         self.do_all(vec![command]).await
     }

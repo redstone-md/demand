@@ -41,7 +41,7 @@ export function ChannelDialog({ serverId, channel, parent = 0, divider, act, onC
   return (
     <VoiceForm title={title} text={t(divider ? "dividerText" : "text")} submit={tVoice(channel ? "save" : "add.channel")} onSubmit={save} onClose={onClose}>
       <VoiceField id="voice-name" label={t("name")}>
-        <Input id="voice-name" name="name" maxLength={40} autoComplete="off" required={!divider} defaultValue={divider ? (channel?.divider ?? "") : channel?.name} />
+        <Input id="voice-name" name="name" maxLength={divider ? 28 : 40} autoComplete="off" required={!divider} defaultValue={divider ? (channel?.divider ?? "") : channel?.name} />
       </VoiceField>
       {!divider && (
         <>

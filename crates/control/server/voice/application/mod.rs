@@ -25,9 +25,7 @@ const NO_QUERY: &str =
     "Demand cannot sign in to this TeamSpeak server. Check its query port and password in the game settings.";
 const GONE: &str = "This no longer exists on the voice server. The page shows what is there now.";
 
-/// TeamSpeak locks out whoever sends more commands than this in a few seconds, for ten minutes. The default of
-/// 10 is less than one look at the server takes.
-const QUERY_COMMANDS: u32 = 200;
+const MAX_PASSWORD: usize = 64;
 
 /// Whether the egg's server is one this module can manage.
 pub fn is_voice(egg: &Egg) -> bool {
@@ -38,6 +36,8 @@ pub fn is_voice(egg: &Egg) -> bool {
 pub struct VoiceService {
     /// The panel's address, which channels show pictures from.
     origin: String,
+    /// One picture changes at a time, so the stored one and the one TeamSpeak shows stay the same.
+    pictures: tokio::sync::Mutex<()>,
 }
 
 /// A voice server that runs, and the way to it.
@@ -46,13 +46,14 @@ pub struct Line<'a> {
     server: &'a Server,
     machine_id: &'a str,
     origin: &'a str,
+    pictures: &'a tokio::sync::Mutex<()>,
     query_port: u32,
     secret: &'static str,
 }
 
 impl VoiceService {
     pub fn new(origin: &str) -> Self {
-        Self { origin: origin.to_owned() }
+        Self { origin: origin.to_owned(), pictures: tokio::sync::Mutex::default() }
     }
 
     /// The way to `server`, if it is online and answers ServerQuery.
@@ -68,25 +69,30 @@ impl VoiceService {
         let probe = probe(egg, server);
         let port = probe.ports.first().copied().filter(|_| probe.query == PlayerQuery::Teamspeak);
         let query_port = port.ok_or_else(|| Error::bad_request(NO_QUERY))?;
-        Ok(Line { origin: &self.origin, machines, server, machine_id, query_port, secret: probe.secret })
+        Ok(Line {
+            origin: &self.origin,
+            pictures: &self.pictures,
+            machines,
+            server,
+            machine_id,
+            query_port,
+            secret: probe.secret,
+        })
     }
 }
 
 impl Line<'_> {
     /// Runs `commands` in one session and returns the rows each printed.
     async fn run(&self, commands: Vec<Command>) -> Result<Vec<Vec<Row>>> {
-        let calm = Command::new("instanceedit").with("serverinstance_serverquery_flood_commands", QUERY_COMMANDS);
         let ask = AskTeamspeak {
             port: self.query_port,
             secret: self.secret.to_owned(),
             voice_port: self.server.port.into(),
-            commands: std::iter::once(calm).chain(commands).map(Command::into_line).collect(),
+            commands: commands.into_iter().map(Command::into_line).collect(),
         };
         let op = file_request::Op::Teamspeak(ask);
         match self.machines.file(self.machine_id, &self.server.id, op).await? {
-            file_reply::Result::Teamspeak(reply) => {
-                Ok(reply.answers.iter().skip(1).map(|answer| rows(answer)).collect())
-            }
+            file_reply::Result::Teamspeak(reply) => Ok(reply.answers.iter().map(|answer| rows(answer)).collect()),
             _ => Err(Error::bad_request(OUTDATED)),
         }
     }
@@ -133,7 +139,15 @@ fn gone() -> Error {
 
 /// `text` trimmed, if it has at most `max` characters.
 fn within(field: &'static str, text: &str, max: usize) -> Result<String> {
-    let text = text.trim();
+    short(field, text.trim(), max)
+}
+
+/// A password as it was typed: spaces count.
+fn password(text: &str) -> Result<String> {
+    short("password", text, MAX_PASSWORD)
+}
+
+fn short(field: &'static str, text: &str, max: usize) -> Result<String> {
     if text.chars().count() > max {
         return Err(Error::validation([(field, format!("Use at most {max} characters"))]));
     }

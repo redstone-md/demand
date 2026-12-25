@@ -20,18 +20,22 @@ import { cn } from "@/lib/utils";
 /** The type a dragged person has, so a channel takes nothing else. */
 export const PERSON = "application/x-demand-person";
 
+/** A person as they were when the drag began, whoever has their session since. */
+export type Dragged = Pick<VoicePerson, "id" | "who" | "name" | "channel">;
+
 export interface PersonActions {
   /** Present for who may change groups. */
   onGroup?: (person: VoicePerson, group: number, member: boolean) => void;
-  onMove: (person: VoicePerson, channel: number) => void;
-  onOpen: (dialog: VoiceDialog) => void;
+  /** These two for who may manage people. */
+  onMove?: (person: Dragged, channel: number) => void;
+  onOpen?: (dialog: VoiceDialog) => void;
 }
 
 interface PersonRowProps {
   person: VoicePerson;
   channels: VoiceChannel[];
   groups: VoiceGroup[];
-  /** Present when the viewer may manage people. */
+  /** Present when the viewer may do something with people. */
   actions?: PersonActions;
 }
 
@@ -42,15 +46,17 @@ const hueOf = (name: string) => [...name].reduce((sum, char) => (sum * 31 + (cha
 export function PersonRow({ person, channels, groups, actions }: PersonRowProps) {
   const t = useTranslations("voice");
   const Sound = person.deaf ? HeadphoneOff : person.muted ? MicOff : null;
+  const { onMove, onOpen, onGroup } = actions ?? {};
   const own = groups.filter((group) => person.groups.includes(group.id));
   return (
     <li
-      draggable={actions !== undefined}
+      draggable={onMove !== undefined}
       onDragStart={(event) => {
-        event.dataTransfer.setData(PERSON, String(person.id));
+        const { id, who, name, channel } = person;
+        event.dataTransfer.setData(PERSON, JSON.stringify({ id, who, name, channel } satisfies Dragged));
         event.dataTransfer.effectAllowed = "move";
       }}
-      className={cn("flex min-h-10 min-w-0 items-center gap-2.5 rounded-lg py-1 pr-1 pl-2 hover:bg-muted/50", actions && "cursor-grab active:cursor-grabbing")}
+      className={cn("flex min-h-10 min-w-0 items-center gap-2.5 rounded-lg py-1 pr-1 pl-2 hover:bg-muted/50", onMove && "cursor-grab active:cursor-grabbing")}
     >
       <span
         aria-hidden="true"
@@ -76,36 +82,42 @@ export function PersonRow({ person, channels, groups, actions }: PersonRowProps)
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem onSelect={() => actions.onOpen({ kind: "message", person })}>{t("menu.message")}</DropdownMenuItem>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>{t("menu.move")}</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="max-h-80 max-w-64 overflow-y-auto">
-                  {channels
-                    .filter((channel) => channel.divider == null)
-                    .map((channel) => (
-                      <DropdownMenuItem key={channel.id} disabled={channel.id === person.channel} onSelect={() => actions.onMove(person, channel.id)}>
-                        <span className="truncate">{channel.name}</span>
-                      </DropdownMenuItem>
-                    ))}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              {actions.onGroup && groups.length > 0 && (
+              {onOpen && <DropdownMenuItem onSelect={() => onOpen({ kind: "message", person })}>{t("menu.message")}</DropdownMenuItem>}
+              {onMove && (
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>{t("menu.move")}</DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="max-h-80 max-w-64 overflow-y-auto">
+                    {channels
+                      .filter((channel) => channel.divider == null)
+                      .map((channel) => (
+                        <DropdownMenuItem key={channel.id} disabled={channel.id === person.channel} onSelect={() => onMove(person, channel.id)}>
+                          <span className="truncate">{channel.name}</span>
+                        </DropdownMenuItem>
+                      ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              )}
+              {onGroup && groups.length > 0 && (
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>{t("menu.groups")}</DropdownMenuSubTrigger>
                   <DropdownMenuSubContent>
                     {groups.map((group) => (
-                      <DropdownMenuCheckboxItem key={group.id} checked={person.groups.includes(group.id)} onCheckedChange={(member) => actions.onGroup?.(person, group.id, member)}>
+                      <DropdownMenuCheckboxItem key={group.id} checked={person.groups.includes(group.id)} onCheckedChange={(member) => onGroup(person, group.id, member)}>
                         {group.name}
                       </DropdownMenuCheckboxItem>
                     ))}
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
               )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => actions.onOpen({ kind: "kick", person })}>{t("menu.kick")}</DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onSelect={() => actions.onOpen({ kind: "ban", person })}>
-                {t("menu.ban")}
-              </DropdownMenuItem>
+              {onOpen && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => onOpen({ kind: "kick", person })}>{t("menu.kick")}</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onSelect={() => onOpen({ kind: "ban", person })}>
+                    {t("menu.ban")}
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}

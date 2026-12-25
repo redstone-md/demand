@@ -25,6 +25,7 @@ export function PersonDialog({ serverId, person, action, act, onClose }: PersonD
       manageVoicePerson({
         id: serverId,
         person: person.id,
+        who: person.who,
         name: person.name,
         action,
         text: String(values.get("text") ?? ""),

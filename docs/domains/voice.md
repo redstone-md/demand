@@ -29,8 +29,8 @@ Each action is also an [API](../api.md) call and an MCP tool, such as `read_voic
 
 The control server sends ServerQuery commands to the agent, which runs them inside
 one session on the container's own query port. The agent needs `FEATURE_TEAMSPEAK`; an
-older one gets a refusal that asks to update it. The port is not open to the outside,
-so the agent lifts TeamSpeak's limit of 10 commands in 3 seconds.
+older one gets a refusal that asks to update it. Demand never publishes
+the port of a server that has a `SERVERADMIN_PASSWORD`, whatever the egg is called, so the agent lifts TeamSpeak's limit of 10 commands in 3 seconds.
 
 The session signs in as `serveradmin` with the `SERVERADMIN_PASSWORD` of the game
 settings. A new server gets a random one when the field is empty. A server made

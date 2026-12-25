@@ -21,19 +21,24 @@ impl Line<'_> {
         let room = self.room().await?;
         let channel = find(&room, id)?;
         let subject = self.subject(id);
+        let show = |url: &str| self.do_all(vec![pictured(Command::new("channeledit").with("cid", id), url)]);
+        let _one_at_a_time = self.pictures.lock().await;
         let url = match pick {
-            Pick::Preset(design) => {
-                let url = design_url(self.origin, &design, channel.divider.is_some());
-                let url = url.ok_or_else(|| Error::validation([("preset", "Choose one of the listed designs")]))?;
-                art.choose(ArtScope::Voice, &subject, ArtSlot::Banner, Pick::Default).await?;
-                url
+            Pick::Upload(_) => {
+                return match art.choose(ArtScope::Voice, &subject, ArtSlot::Banner, pick).await? {
+                    Some(ArtSource::Image(image)) => {
+                        show(&format!("{}/art/custom/{image}", self.origin.trim_end_matches('/'))).await
+                    }
+                    _ => Ok(()),
+                };
             }
-            pick => match art.choose(ArtScope::Voice, &subject, ArtSlot::Banner, pick).await? {
-                Some(ArtSource::Image(id)) => format!("{}/art/custom/{id}", self.origin.trim_end_matches('/')),
-                _ => String::new(),
-            },
+            Pick::Preset(design) => design_url(self.origin, &design, channel.divider.is_some())
+                .ok_or_else(|| Error::validation([("preset", "Choose one of the listed designs")]))?,
+            Pick::Default => String::new(),
         };
-        self.do_all(vec![pictured(Command::new("channeledit").with("cid", id), &url)]).await
+        show(&url).await?;
+        // Only now: until then TeamSpeak shows the upload.
+        art.forget(ArtScope::Voice, &subject).await
     }
 
     /// Gives a channel one of the ready icons, or none.

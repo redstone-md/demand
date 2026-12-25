@@ -25,11 +25,11 @@ fn channels_and_people_are_read() {
     assert_eq!((games.picture.as_str(), games.icon.as_deref()), ("https://a/b.png", Some("lobby")));
     assert!(games.locked && games.music && games.temporary);
 
-    let answer = "clid=4 cid=1 client_nickname=serveradmin client_type=1|clid=3 cid=6 client_nickname=Ann client_type=0 \
+    let answer = "clid=4 cid=1 client_nickname=serveradmin client_type=1|clid=3 cid=6 client_database_id=9 client_nickname=Ann client_type=0 \
                   client_input_muted=1 client_output_muted=0 client_input_hardware=1 client_output_hardware=1 \
                   client_servergroups=6,8 client_country";
     let people: Vec<_> = rows(answer).iter().filter_map(VoicePerson::read).collect();
-    assert_eq!(people.len(), 1);
+    assert_eq!((people.len(), people[0].who), (1, 9));
     assert_eq!((people[0].muted, people[0].deaf, people[0].groups.as_slice()), (true, false, &[6, 8][..]));
 }
 

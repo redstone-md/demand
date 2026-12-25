@@ -5,14 +5,14 @@ import { useTranslations } from "use-intl";
 
 import type { VoiceDialog } from "@/components/servers/voice/dialogs";
 import { iconUrl } from "@/components/servers/voice/looks";
-import { PERSON } from "@/components/servers/voice/person-row";
+import { PERSON, type Dragged } from "@/components/servers/voice/person-row";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 export interface ChannelActions {
   onStep: (channel: VoiceChannel, step: Step) => void;
-  onDrop: (person: number, channel: number) => void;
+  onDrop: (person: Dragged, channel: number) => void;
   onOpen: (dialog: VoiceDialog) => void;
 }
 
@@ -49,10 +49,10 @@ export function ChannelRow({ channel, count, depth, can, actions, children }: Ch
       onDragLeave={(event) => !event.currentTarget.contains(event.relatedTarget as Node | null) && setOver(false)}
       onDrop={(event) => {
         setOver(false);
-        const person = Number(event.dataTransfer.getData(PERSON));
+        const person = event.dataTransfer.getData(PERSON);
         if (!drop || !person) return;
         event.preventDefault();
-        actions.onDrop(person, channel.id);
+        actions.onDrop(JSON.parse(person) as Dragged, channel.id);
       }}
     >
       <div

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { CopyButton } from "@/components/app/copy-button";
+import { CubeSpinner } from "@/components/motion/cube-loader";
 import { hostUrl } from "@/components/servers/voice/looks";
 import { PasswordField, passwordOf } from "@/components/servers/voice/password-field";
 import type { Act } from "@/components/servers/voice/use-voice";
@@ -77,10 +78,13 @@ export function KeyDialog({ serverId, room, act, onClose }: ServerDialogProps) {
   const tVoice = useTranslations("voice");
   const [key, setKey] = useState<string>();
   const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
   const [group, setGroup] = useState(room.groups[0]?.id);
   const make = async () => {
-    if (group === undefined) return;
+    if (group === undefined || busy) return;
+    setBusy(true);
     setError(await act(async () => setKey((await createVoiceKey({ id: serverId, group })).key)));
+    setBusy(false);
   };
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -114,7 +118,12 @@ export function KeyDialog({ serverId, room, act, onClose }: ServerDialogProps) {
           <Button variant="outline" onClick={onClose}>
             {tVoice("close")}
           </Button>
-          {!key && <Button onClick={() => void make()}>{t("makeKey")}</Button>}
+          {!key && (
+            <Button disabled={busy} onClick={() => void make()}>
+              {busy && <CubeSpinner />}
+              {t("makeKey")}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

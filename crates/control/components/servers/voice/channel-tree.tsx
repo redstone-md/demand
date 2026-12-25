@@ -6,12 +6,14 @@ import { PersonRow, type PersonActions } from "@/components/servers/voice/person
 
 interface ChannelTreeProps {
   room: VoiceRoom;
-  /** Present when the viewer may manage the server. */
-  actions?: ChannelActions & PersonActions;
+  /** Present when the viewer may manage channels. */
+  actions?: ChannelActions;
+  /** Present when the viewer may do something with people. */
+  people?: PersonActions;
 }
 
 /** Channels as TeamSpeak lists them, each with its people. */
-export function ChannelTree({ room, actions }: ChannelTreeProps) {
+export function ChannelTree({ room, actions, people: personActions }: ChannelTreeProps) {
   const { channels, people, groups } = room;
   const depths = useMemo(() => {
     const known = new Map<number, number>([[0, -1]]);
@@ -35,7 +37,7 @@ export function ChannelTree({ room, actions }: ChannelTreeProps) {
             actions={actions}
           >
             {inside.map((person) => (
-              <PersonRow key={person.id} person={person} channels={channels} groups={groups} actions={actions} />
+              <PersonRow key={person.id} person={person} channels={channels} groups={groups} actions={personActions} />
             ))}
           </ChannelRow>
         );

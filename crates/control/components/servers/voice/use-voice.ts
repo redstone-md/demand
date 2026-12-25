@@ -14,10 +14,12 @@ export function useVoice(serverId: string, enabled: boolean) {
   const [loading, setLoading] = useState(false);
   const [pending, setPending] = useState(false);
   const ticket = useRef(0);
+  const reading = useRef(false);
 
   const refresh = useCallback(async () => {
     const mine = ++ticket.current;
     setLoading(true);
+    reading.current = true;
     try {
       const next = await readVoice({ id: serverId });
       if (mine !== ticket.current) return;
@@ -26,7 +28,10 @@ export function useVoice(serverId: string, enabled: boolean) {
     } catch (failure) {
       if (mine === ticket.current) setError(actionMessage(failure));
     } finally {
-      if (mine === ticket.current) setLoading(false);
+      if (mine === ticket.current) {
+        setLoading(false);
+        reading.current = false;
+      }
     }
   }, [serverId, actionMessage]);
 
@@ -34,12 +39,14 @@ export function useVoice(serverId: string, enabled: boolean) {
     if (!enabled) return;
     void refresh();
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
+      // A slow answer is waited for: another read would take its place each time.
+      if (document.visibilityState === "visible" && !reading.current) void refresh();
     }, POLL_MS);
     return () => {
       clearInterval(timer);
       // An answer that is still on its way is about a server that has stopped since.
       ticket.current++;
+      reading.current = false;
       setLoading(false);
     };
   }, [enabled, refresh]);

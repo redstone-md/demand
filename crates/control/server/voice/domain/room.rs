@@ -47,8 +47,10 @@ pub struct VoiceChannel {
     pub temporary: bool,
     /// The picture behind it in TeamSpeak 5 and newer; empty for none.
     pub picture: String,
-    /// The ready icon it has; `None` without one or with one of the server's own.
+    /// The ready icon it has.
     pub icon: Option<String>,
+    /// It has an icon that is not in Demand's set.
+    pub own_icon: bool,
     /// The heading of a divider, empty for a line; `None` for a channel people can enter.
     pub divider: Option<String>,
 }
@@ -56,7 +58,10 @@ pub struct VoiceChannel {
 #[model]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VoicePerson {
+    /// The session's number, which someone else gets later.
     pub id: u32,
+    /// The person's own number on this server.
+    pub who: u32,
     pub name: String,
     pub channel: u32,
     /// Their microphone is off.
@@ -93,6 +98,7 @@ impl VoiceChannel {
     pub fn read(row: &Row) -> Option<Self> {
         let (name, parent) = (row.text("channel_name"), row.number("pid")?);
         let unlimited = row.flag("channel_flag_maxclients_unlimited");
+        let icon = row.number("channel_icon_id").and_then(Icon::of);
         Some(Self {
             id: row.number("cid")?,
             parent,
@@ -104,7 +110,8 @@ impl VoiceChannel {
             music: row.number("channel_codec") == Some(MUSIC),
             temporary: !row.flag("channel_flag_permanent") && !row.flag("channel_flag_semi_permanent"),
             picture: row.text("channel_banner_gfx_url"),
-            icon: row.number("channel_icon_id").and_then(Icon::of).map(|icon| icon.name.to_owned()),
+            icon: icon.map(|icon| icon.name.to_owned()),
+            own_icon: icon.is_none() && !["", "0"].contains(&row.text("channel_icon_id").as_str()),
             // TeamSpeak draws dividers at the top level only.
             divider: Divider::read(&name).filter(|_| parent == 0),
             name,
@@ -119,6 +126,7 @@ impl VoicePerson {
         }
         Some(Self {
             id: row.number("clid")?,
+            who: row.number("client_database_id")?,
             name: row.text("client_nickname"),
             channel: row.number("cid")?,
             muted: row.flag("client_input_muted") || !row.flag("client_input_hardware"),

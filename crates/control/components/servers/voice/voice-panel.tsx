@@ -1,4 +1,4 @@
-import { liftVoiceBan, manageVoicePerson, moveVoiceChannel, type ServerView, type VoiceLooks } from "@volt/api";
+import { liftVoiceBan, manageVoicePerson, moveVoiceChannel, type ManageVoicePerson, type ServerView, type VoiceLooks } from "@volt/api";
 import { CloudOff, LayoutList, Mic, Minus, Moon, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -7,8 +7,10 @@ import { BentoTile } from "@/components/app/bento-tile";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { useNotify } from "@/components/servers/plugins/toasts";
 import { runLabel } from "@/components/servers/run-badge";
+import type { ChannelActions } from "@/components/servers/voice/channel-row";
 import { ChannelTree } from "@/components/servers/voice/channel-tree";
 import type { VoiceDialog } from "@/components/servers/voice/dialogs";
+import type { Dragged, PersonActions } from "@/components/servers/voice/person-row";
 import { BansTile, ServerTile } from "@/components/servers/voice/side-tiles";
 import { useVoice } from "@/components/servers/voice/use-voice";
 import { VoiceDialogs } from "@/components/servers/voice/voice-dialogs";
@@ -62,26 +64,29 @@ export function VoicePanel({ server, looks }: { server: ServerView; looks: Voice
     );
   }
 
-  const move = (person: number, channel: number) => {
-    const found = room.people.find((item) => item.id === person);
-    if (found && found.channel !== channel) void now(() => manageVoicePerson({ id: server.id, person, name: found.name, action: "move", channel }));
+  const manage = (person: Dragged, change: Pick<ManageVoicePerson, "action" | "channel" | "group">) =>
+    void now(() => manageVoicePerson({ id: server.id, person: person.id, who: person.who, name: person.name, ...change }));
+  const move = (person: Dragged, channel: number) => {
+    if (person.channel !== channel) manage(person, { action: "move", channel });
   };
-  const actions = {
+  const channelActions: ChannelActions = {
     onOpen: setDialog,
     onDrop: move,
-    onMove: (person: { id: number }, channel: number) => move(person.id, channel),
-    onStep: (channel: { id: number }, step: "up" | "down") => void now(() => moveVoiceChannel({ id: server.id, channel: channel.id, step })),
-    onGroup: owns
-      ? (person: { id: number; name: string }, group: number, member: boolean) =>
-          void now(() => manageVoicePerson({ id: server.id, person: person.id, name: person.name, action: member ? "join" : "leave", group }))
-      : undefined,
+    onStep: (channel, step) => void now(() => moveVoiceChannel({ id: server.id, channel: channel.id, step })),
+  };
+  const personActions: PersonActions = {
+    onOpen: manages ? setDialog : undefined,
+    onMove: manages ? move : undefined,
+    onGroup: owns ? (person, group, member) => manage(person, { action: member ? "join" : "leave", group }) : undefined,
   };
   const controls = manages && (
     <div className="flex flex-wrap items-center gap-2">
       {pending && <CubeSpinner />}
-      <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "layout" })}>
-        <LayoutList /> {t("add.layout")}
-      </Button>
+      {owns && (
+        <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "layout" })}>
+          <LayoutList /> {t("add.layout")}
+        </Button>
+      )}
       <Button size="sm" variant="outline" onClick={() => setDialog({ kind: "create", parent: 0, divider: true })}>
         <Minus /> {t("add.divider")}
       </Button>
@@ -99,7 +104,7 @@ export function VoicePanel({ server, looks }: { server: ServerView; looks: Voice
               {error}
             </p>
           )}
-          <ChannelTree room={room} actions={manages ? actions : undefined} />
+          <ChannelTree room={room} actions={manages ? channelActions : undefined} people={manages || owns ? personActions : undefined} />
         </BentoTile>
         <div className="flex min-h-0 min-w-0 flex-col gap-3.5">
           <ServerTile room={room} onOpen={owns ? setDialog : undefined} />

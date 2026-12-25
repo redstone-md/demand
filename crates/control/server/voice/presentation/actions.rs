@@ -103,8 +103,9 @@ pub enum VoicePersonAction {
 #[model]
 pub struct ManageVoicePerson {
     pub id: String,
-    /// The person's id and name as `read_voice` gave them.
+    /// The person's `id`, `who` and `name` as `read_voice` gave them.
     pub person: u32,
+    pub who: u32,
     pub name: String,
     pub action: VoicePersonAction,
     /// Where to move them.
@@ -195,8 +196,9 @@ async fn move_voice_channel(ctx: Ctx, input: MoveVoiceChannel) -> Result<Notice>
 async fn delete_voice_channel(ctx: Ctx, input: VoiceChannelRef) -> Result<Notice> {
     let server = server_for(&ctx, &input.id, Capability::ServerConsole).await?;
     let line = line(&ctx, &server).await?;
-    line.delete_channel(input.channel).await?;
-    line.forget_picture(input.channel, &ctx.state::<Art>().service).await?;
+    for deleted in line.delete_channel(input.channel).await? {
+        line.forget_picture(deleted, &ctx.state::<Art>().service).await?;
+    }
     Ok(saved(&ctx, &server, "channels"))
 }
 
@@ -249,7 +251,7 @@ async fn manage_voice_person(ctx: Ctx, input: ManageVoicePerson) -> Result<Notic
         }
     };
     let server = server_for(&ctx, &input.id, needs).await?;
-    line(&ctx, &server).await?.change_person(input.person, &input.name, change).await?;
+    line(&ctx, &server).await?.change_person(input.person, input.who, change).await?;
     Ok(saved(&ctx, &server, &input.name))
 }
 
