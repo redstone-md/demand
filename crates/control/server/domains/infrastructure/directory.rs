@@ -1,11 +1,10 @@
 //! The servers the reconciler keeps records for, read from the servers, games and machines modules.
 
-use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::{Mutex, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use async_trait::async_trait;
+use moka::sync::Cache;
 use voltrs::{AppHandle, Result};
 
 use crate::domains::application::{ServerDirectory, Target, host_ip};
@@ -18,28 +17,25 @@ use crate::servers::Servers;
 const LOOKUP: Duration = Duration::from_secs(2);
 /// Servers at one entrance share an answer, also that there is none; shorter than the time between two passes.
 const KEPT: Duration = Duration::from_secs(10);
+const NAMES: u64 = 1_000;
 
 pub struct AppDirectory {
     app: AppHandle,
-    /// IPs of host names, with when they were looked up.
-    names: Mutex<HashMap<String, (Instant, Option<IpAddr>)>>,
+    /// IPs of host names.
+    names: Cache<String, Option<IpAddr>>,
 }
 
 impl AppDirectory {
     pub fn new(app: AppHandle) -> Self {
-        Self { app, names: Mutex::default() }
+        Self { app, names: Cache::builder().max_capacity(NAMES).time_to_live(KEPT).build() }
     }
 
     async fn ip_of(&self, name: &str) -> Option<IpAddr> {
-        let names = || self.names.lock().unwrap_or_else(PoisonError::into_inner);
-        let known = names().get(name).filter(|(at, _)| at.elapsed() < KEPT).map(|(_, ip)| *ip);
-        if let Some(ip) = known {
-            return ip;
+        if let Some(known) = self.names.get(name) {
+            return known;
         }
         let ip = lookup(name).await;
-        let mut names = names();
-        names.retain(|_, (at, _)| at.elapsed() < KEPT);
-        names.insert(name.to_owned(), (Instant::now(), ip));
+        self.names.insert(name.to_owned(), ip);
         ip
     }
 }
