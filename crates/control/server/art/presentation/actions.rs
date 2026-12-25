@@ -26,15 +26,16 @@ pub struct SetArt {
     pub reset: Option<bool>,
 }
 
-impl SetArt {
-    fn pick(self) -> Result<Pick> {
-        let preset = self.preset.filter(|preset| !preset.is_empty());
+impl Pick {
+    /// The one thing a form chose.
+    pub(crate) fn one_of(preset: Option<String>, file: Option<File>, reset: Option<bool>) -> Result<Self> {
+        let preset = preset.filter(|preset| !preset.is_empty());
         // An untouched file input is sent as an unnamed, empty file.
-        let file = self.file.filter(|file| !file.is_empty() || !file.filename.is_empty());
-        match (preset, file, self.reset.unwrap_or_default()) {
-            (Some(preset), None, false) => Ok(Pick::Preset(preset)),
-            (None, Some(file), false) => Ok(Pick::Upload(file.bytes)),
-            (None, None, true) => Ok(Pick::Default),
+        let file = file.filter(|file| !file.is_empty() || !file.filename.is_empty());
+        match (preset, file, reset.unwrap_or_default()) {
+            (Some(preset), None, false) => Ok(Self::Preset(preset)),
+            (None, Some(file), false) => Ok(Self::Upload(file.bytes)),
+            (None, None, true) => Ok(Self::Default),
             _ => Err(Error::bad_request("Choose a design or a picture, or go back to the default.")),
         }
     }
@@ -44,7 +45,10 @@ impl SetArt {
 async fn set_server_art(ctx: Ctx, input: SetArt) -> Result<Notice> {
     let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     let slot = input.slot;
-    ctx.state::<Art>().service.choose(ArtScope::Server, &server.id, slot, input.pick()?).await?;
+    ctx.state::<Art>()
+        .service
+        .choose(ArtScope::Server, &server.id, slot, Pick::one_of(input.preset, input.file, input.reset)?)
+        .await?;
     audit(&ctx, &server, ConsoleEvent::Settings, slot.as_str());
     ctx.revalidate_path("/dashboard");
     ctx.revalidate_prefix("/servers");
@@ -55,7 +59,10 @@ async fn set_server_art(ctx: Ctx, input: SetArt) -> Result<Notice> {
 async fn set_egg_art(ctx: Ctx, input: SetArt) -> Result<Notice> {
     let egg = ctx.state::<Games>().catalog.editable(&input.id).await?;
     let slot = input.slot;
-    ctx.state::<Art>().service.choose(ArtScope::Egg, &egg.id, slot, input.pick()?).await?;
+    ctx.state::<Art>()
+        .service
+        .choose(ArtScope::Egg, &egg.id, slot, Pick::one_of(input.preset, input.file, input.reset)?)
+        .await?;
     ctx.revalidate_path("/dashboard");
     for pages in ["/games", "/servers"] {
         ctx.revalidate_prefix(pages);

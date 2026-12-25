@@ -48,16 +48,29 @@ fn is_port(env: &str) -> bool {
     env.ends_with("PORT") || env == "FILE_TRANSFER"
 }
 
-/// Whether players need the port in `env` of a server of `egg_name`.
-fn is_public(egg_name: &str, env: &str) -> bool {
-    is_port(env) && !is_private(egg_name, env)
+/// Which variables of a server are about administration.
+#[derive(Clone, Copy)]
+struct Privacy {
+    /// TeamSpeak's query port is its administration console, unlike a game's.
+    teamspeak: bool,
 }
 
-/// Whether the variable `env` is about administration.
-fn is_private(egg_name: &str, env: &str) -> bool {
-    // TeamSpeak's query port is its administration console, unlike a game's.
-    let console = env == "QUERY_PORT" && egg_name.to_lowercase().contains("teamspeak");
-    console || PRIVATE.iter().any(|part| env.contains(part))
+impl Privacy {
+    /// Reads an egg by its name and variables: an imported egg can have any name.
+    fn of<'a>(egg_name: &str, mut envs: impl Iterator<Item = &'a str>) -> Self {
+        Self {
+            teamspeak: egg_name.to_lowercase().contains("teamspeak") || envs.any(|env| env == "SERVERADMIN_PASSWORD"),
+        }
+    }
+
+    /// Whether players need the port in `env`.
+    fn is_public(self, env: &str) -> bool {
+        is_port(env) && !self.is_private(env)
+    }
+
+    fn is_private(self, env: &str) -> bool {
+        (self.teamspeak && env == "QUERY_PORT") || PRIVATE.iter().any(|part| env.contains(part))
+    }
 }
 
 fn offsets(egg_name: &str) -> &'static [u16] {
@@ -80,24 +93,26 @@ pub enum PortSource {
 }
 
 impl Server {
+    fn privacy(&self) -> Privacy {
+        Privacy::of(&self.egg_name, self.variables.iter().map(|variable| variable.env.as_str()))
+    }
+
     /// Every port the server publishes on its machine, with its source.
     pub fn ports(&self) -> BTreeMap<u16, PortSource> {
-        let named =
-            self.variables.iter().filter(|variable| is_public(&self.egg_name, &variable.env)).filter_map(|variable| {
-                let port = variable.value.trim().parse().ok().filter(|port| *port >= MIN_PORT)?;
-                Some((port, PortSource::Variable(variable.env.clone())))
-            });
+        let privacy = self.privacy();
+        let named = self.variables.iter().filter(|variable| privacy.is_public(&variable.env)).filter_map(|variable| {
+            let port = variable.value.trim().parse().ok().filter(|port| *port >= MIN_PORT)?;
+            Some((port, PortSource::Variable(variable.env.clone())))
+        });
         // The server's own ports last, so they win over a variable with the same number.
         named.chain(around(&self.egg_name, self.port).map(|port| (port, PortSource::Server))).collect()
     }
 
     /// An administration port with the number of a published one, which would publish it too, and its variable.
     pub fn exposed(&self) -> Option<(u16, &str)> {
-        let published = self.ports();
-        let private = self
-            .variables
-            .iter()
-            .filter(|variable| is_port(&variable.env) && is_private(&self.egg_name, &variable.env));
+        let (published, privacy) = (self.ports(), self.privacy());
+        let private =
+            self.variables.iter().filter(|variable| is_port(&variable.env) && privacy.is_private(&variable.env));
         private
             .filter_map(|variable| Some((variable.value.trim().parse().ok()?, variable.env.as_str())))
             .find(|(port, _)| published.contains_key(port))
@@ -109,10 +124,15 @@ impl Server {
     }
 }
 
+fn egg_privacy(egg: &Egg) -> Privacy {
+    Privacy::of(&egg.name, egg.variables.iter().map(|variable| variable.env.as_str()))
+}
+
 /// The administration ports `egg` suggests, which nothing published may share.
 fn private_defaults(egg: &Egg) -> impl Iterator<Item = u16> {
+    let privacy = egg_privacy(egg);
     let private =
-        egg.variables.iter().filter(|variable| is_port(&variable.env) && is_private(&egg.name, &variable.env));
+        egg.variables.iter().filter(move |variable| is_port(&variable.env) && privacy.is_private(&variable.env));
     private.filter_map(|variable| variable.default.trim().parse().ok())
 }
 
@@ -133,7 +153,7 @@ pub fn suggest(egg: &Egg, port: u16, taken: &HashSet<u16>) -> Vec<ServerVariable
         let missing = default.is_empty() && variable.rules.iter().any(|rule| rule == "required");
         let first =
             if missing { port.checked_add(1)? } else { default.parse().ok().filter(|port| *port >= MIN_PORT)? };
-        if !missing && !is_public(&egg.name, &variable.env) {
+        if !missing && !egg_privacy(egg).is_public(&variable.env) {
             return None;
         }
         let value = (first..=u16::MAX).find(|port| !used.contains(port))?;
@@ -183,7 +203,8 @@ mod tests {
             ("7 Days To Die", "TELNET_PORT", false),
             ("Subnautica", "PORTFORWARD_ENABLE", false),
         ] {
-            assert_eq!(is_public(egg, env), public, "{egg} {env}");
+            assert_eq!(Privacy::of(egg, std::iter::empty()).is_public(env), public, "{egg} {env}");
         }
+        assert!(!Privacy::of("Voice", ["SERVERADMIN_PASSWORD"].into_iter()).is_public("QUERY_PORT"));
     }
 }

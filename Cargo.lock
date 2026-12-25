@@ -2122,6 +2122,7 @@ dependencies = [
  "aws-sdk-sts",
  "base64 0.22.1",
  "bytes",
+ "crc32fast",
  "demand-eggs",
  "demand-oauth-clients",
  "demand-protocol",

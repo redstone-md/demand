@@ -100,6 +100,8 @@ enum Feature {
   FEATURE_PACK_SOURCES = 16;
   // Answers ArchivePaths.
   FEATURE_ARCHIVES = 17;
+  // Answers AskTeamspeak.
+  FEATURE_TEAMSPEAK = 18;
 }
 
 // What does not change while the agent runs.
@@ -362,7 +364,7 @@ message ConsoleInput {
   string line = 2;
 }
 
-// One operation on a server's files. Paths are relative to the server's data directory, with `/`
+// One operation on a server's files, or a question to its game. Paths are relative to the server's data directory, with `/`
 // between parts; the agent refuses absolute paths, `..` and links that lead outside it.
 message FileRequest {
   // Echoed in the reply; unique among the control plane's open requests.
@@ -383,6 +385,7 @@ message FileRequest {
     MeasurePaths measure = 14;
     AppendFile append = 15;
     ArchivePaths archive = 16;
+    AskTeamspeak teamspeak = 17;
   }
 }
 
@@ -454,6 +457,7 @@ message FileReply {
     bool done = 5;
     FileHashes hashes = 6;
     PathSizes sizes = 7;
+    TeamspeakAnswers teamspeak = 8;
   }
 }
 

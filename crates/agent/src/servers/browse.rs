@@ -56,7 +56,7 @@ fn apply(root: &Path, op: file_request::Op) -> Outcome {
         Op::Measure(measure) => trees::measure(&dir, &measure.paths),
         Op::Archive(archive) => trees::pack(root, &dir, &archive),
         Op::Append(append) => trees::append(&dir, &append),
-        Op::Download(_) | Op::Unpack(_) => Err("this operation waits on the network".into()),
+        Op::Download(_) | Op::Unpack(_) | Op::Teamspeak(_) => Err("this operation waits on the network".into()),
     }
 }
 

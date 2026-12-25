@@ -40,6 +40,8 @@ impl ArtSlot {
 pub enum ArtScope {
     Server,
     Egg,
+    /// A channel of a voice server, as `<server id>/<channel>`.
+    Voice,
 }
 
 impl ArtScope {
@@ -47,11 +49,12 @@ impl ArtScope {
         match self {
             Self::Server => "server",
             Self::Egg => "egg",
+            Self::Voice => "voice",
         }
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        [Self::Server, Self::Egg].into_iter().find(|scope| scope.as_str() == value)
+        [Self::Server, Self::Egg, Self::Voice].into_iter().find(|scope| scope.as_str() == value)
     }
 }
 
@@ -89,6 +92,7 @@ pub trait ArtRepository: Send + Sync {
     /// Every choice of these servers and eggs, without the pictures.
     async fn of(&self, servers: &[&str], eggs: &[&str]) -> Result<Vec<ArtChoice>>;
     async fn picture(&self, id: &str) -> Result<Option<Picture>>;
-    /// Drops the choice of `slot`, or of every slot, with the pictures.
+    /// Drops the choice of `slot`, or of every slot, with the pictures; without a slot, a server's channels lose
+    /// theirs too.
     async fn remove(&self, scope: ArtScope, subject_id: &str, slot: Option<ArtSlot>) -> Result<()>;
 }

@@ -126,6 +126,11 @@ impl ArtRepository for SqlArt {
         let mut rows = subjects(scope, &[subject_id]);
         if let Some(slot) = slot {
             rows = rows.add(entity::Column::Slot.eq(slot.as_str()));
+        } else if scope == ArtScope::Server {
+            let channels = Condition::all()
+                .add(entity::Column::Scope.eq(ArtScope::Voice.as_str()))
+                .add(entity::Column::SubjectId.starts_with(format!("{subject_id}/")));
+            rows = Condition::any().add(rows).add(channels);
         }
         entity::Entity::delete_many().filter(rows).exec(&self.db).await.or_internal("cannot remove the picture")?;
         Ok(())

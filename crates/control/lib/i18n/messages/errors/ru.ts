@@ -2,6 +2,7 @@ import { actionErrorsRu } from "./actions.ru";
 import { checkErrorsRu } from "./checks.ru";
 import { launcherErrorsRu } from "./launcher.ru";
 import { savesErrorsRu } from "./saves.ru";
+import { voiceErrorsRu } from "./voice.ru";
 import { notificationErrorsRu } from "./notifications.ru";
 import { packErrorsRu } from "./packs.ru";
 import type { errorsEn } from "./en";
@@ -157,6 +158,7 @@ export const errorsRu: typeof errorsEn = {
     artDamaged: "Картинка повреждена",
     ...actionErrorsRu,
     ...savesErrorsRu,
+    ...voiceErrorsRu,
     ...launcherErrorsRu,
     ...checkErrorsRu,
     ...packErrorsRu,

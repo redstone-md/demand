@@ -12,6 +12,7 @@ import { packsRu } from "./packs/ru";
 import { pluginsRu } from "./plugins/ru";
 import { launcherRu } from "./launcher/ru";
 import { savesRu } from "./saves/ru";
+import { voiceRu } from "./voice/ru";
 import { serversRu } from "./servers/ru";
 
 import type { Messages } from "./en";
@@ -155,6 +156,7 @@ export const ru: Messages = {
   plugins: pluginsRu,
   room: roomRu,
   saves: savesRu,
+  voice: voiceRu,
   launcher: launcherRu,
   machines: machinesRu,
   clouds: cloudsRu,

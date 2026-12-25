@@ -7,6 +7,13 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- TeamSpeak 3 servers have a Voice tab instead of Players, Mods and Saves: channels with the
+  people in them, moving, messages, kicks and bans, groups, keys, pictures and icons of
+  channels, and a ready set of channels. The overview names the people. Needs agents of this
+  version. See [voice.md](docs/domains/voice.md).
+- A new TeamSpeak 3 server gets an administrator password when none is typed, so its people
+  are counted from the start.
+- TeamSpeak servers on a domain get an SRV record, so people join without typing the port.
 - A mod that breaks the start of a Forge, NeoForge or Fabric server is switched off and the server
   starts without it, unless another mod or the world needs it. The console names it, and the Mods
   tab turns it on again. Needs agents of this version. See

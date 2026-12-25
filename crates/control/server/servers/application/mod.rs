@@ -22,6 +22,7 @@ use demand_protocol::v1::{ControlMessage, RemoveServer, control_message};
 use voltrs::{Error, Result};
 
 pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
+use players::fill_password;
 pub use players::{CountGap, ListEntry, PlayerChange, PlayerList, PlayerSource, count_gap, player_source, probe};
 pub use properties::{IconChange, PropertiesChanges, java_properties};
 pub use settings::{
@@ -82,7 +83,8 @@ impl ServerService {
         // Ports the owner cannot set still have to be free.
         let port = draft.general.port.trim().parse().unwrap_or(DEFAULT_PORT);
         let suggested = suggest_ports(egg, port, &self.taken_ports(&owner.id, machines).await?);
-        let Settings { general, variables } = draft.settle(egg, &suggested)?;
+        let Settings { general, mut variables } = draft.settle(egg, &suggested)?;
+        fill_password(egg, &mut variables);
         let id = uuid::Uuid::now_v7().to_string();
         let created = now();
         let server = Server {

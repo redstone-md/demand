@@ -80,6 +80,7 @@ export const serversEn = {
   },
   detail: {
     playersNow: "{max, plural, =0 {{online} playing} other {{online} / {max} playing}}",
+    peopleNow: "{online} / {max} online",
     eggGone: "This game is no longer in the catalogue. The settings stay read-only until an admin imports it again.",
     start: "Start",
     stop: "Stop",
@@ -115,12 +116,14 @@ export const serversEn = {
     copyFailed: "Could not copy",
     leave: "This server has changes you have not saved. Leave without saving?",
   },
-  tabs: { label: "Server sections", unsaved: "Unsaved changes", overview: "Overview", console: "Console", players: "Players", settings: "Settings", game: "Game", files: "Files", properties: "Properties", plugins: "Plugins", mods: "Mods", saves: "Saves", launcher: "Launcher", backups: "Backups" },
+  tabs: { label: "Server sections", unsaved: "Unsaved changes", overview: "Overview", console: "Console", players: "Players", voice: "Voice", settings: "Settings", game: "Game", files: "Files", properties: "Properties", plugins: "Plugins", mods: "Mods", saves: "Saves", launcher: "Launcher", backups: "Backups" },
   overview: {
     lastCrash: "Last crash",
     limit: "Limit",
     limitPlaces: "{name}, {running} of {max} running",
     players: "Players",
+    people: "People",
+    nobodyHere: "Nobody is here",
     nobody: "Nobody is playing",
     nameless: "The game does not say who.",
     asleep: "The server is stopped",

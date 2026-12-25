@@ -44,7 +44,7 @@ SRV services come from the egg:
 
 - tags `srv:_<service>._tcp` or `srv:_<service>._udp` on the egg name them;
 - without such tags, Minecraft Java servers and Java proxies (Velocity,
-  BungeeCord) get `_minecraft._tcp`;
+  BungeeCord) get `_minecraft._tcp`, and TeamSpeak 3 and 6 get `_ts3._udp`;
 - other games, Bedrock included, get the address record only, and players add
   the port.
 

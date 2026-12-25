@@ -27,7 +27,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
       <div className={cn("grid min-h-0 flex-1 gap-3.5 @max-4xl:flex-none", console && "@4xl:grid-cols-[minmax(0,1fr)_20rem]")}>
         {console && <ConsolePeek server={server} />}
         <div className={cn("flex min-h-0 min-w-0 flex-col gap-3.5", console && "@max-4xl:order-first", !console && "@2xl:flex-row")}>
-          <PlayersCard server={server} />
+          <PlayersCard server={server} voice={egg?.voice ?? false} />
           <FactsCard server={server} egg={egg} machines={machines} panel={onDemand} bridge={data.bridge} room={room} crashes={crashes.crashes} />
         </div>
       </div>

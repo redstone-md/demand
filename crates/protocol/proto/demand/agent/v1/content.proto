@@ -140,3 +140,21 @@ message JavaAgent {
   // JVM options that go with it, such as `-Dname=value`. Neither they nor `argument` may hold spaces.
   repeated string options = 3;
 }
+
+// Runs ServerQuery commands on a running TeamSpeak 3 server, one after another in one session signed in as
+// `serveradmin`. The first command the server refuses ends it with an error; those before it stay done.
+message AskTeamspeak {
+  // The port of ServerQuery inside the container.
+  uint32 port = 1;
+  // The container's variable with serveradmin's password.
+  string secret = 2;
+  // The voice port of the virtual server the commands are for.
+  uint32 voice_port = 3;
+  // Escaped as ServerQuery wants them, without line ends.
+  repeated string commands = 4;
+}
+
+// What each command printed, as the server wrote it; empty for one that prints nothing.
+message TeamspeakAnswers {
+  repeated string answers = 1;
+}

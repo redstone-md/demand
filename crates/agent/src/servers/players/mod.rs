@@ -24,7 +24,9 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use demand_agent::bridge::Games;
-use demand_protocol::v1::{PlayerCount, PlayerQuery, ServerPhase, agent_message};
+use demand_protocol::v1::{
+    AskTeamspeak, PlayerCount, PlayerQuery, ServerPhase, TeamspeakAnswers, agent_message, file_reply,
+};
 
 pub use console::Question;
 pub use probe::{Probe, queries};
@@ -66,7 +68,7 @@ impl Supervisor {
     /// game's own, and on the machine's address a wrong port could belong to another, empty server.
     async fn count_players(&self, id: &str, probe: &Probe) -> Result<PlayerCount> {
         let port = *probe.ports.first().context("no query port")?;
-        let secret = self.secret(id, probe).await?;
+        let secret = self.secret(id, probe.secret.as_deref()).await?;
         let password = || secret.as_deref().context("the server has no password for its query");
         match probe.query {
             PlayerQuery::MinecraftSlp => {
@@ -97,10 +99,24 @@ impl Supervisor {
     }
 
     /// The password or token of the query, read from the container so that it is kept nowhere else.
-    async fn secret(&self, id: &str, probe: &Probe) -> Result<Option<String>> {
-        let Some(name) = &probe.secret else { return Ok(None) };
+    async fn secret(&self, id: &str, name: Option<&str>) -> Result<Option<String>> {
+        let Some(name) = name else { return Ok(None) };
         let runtime = self.inner.runtime.as_ref().context("no container runtime")?;
         Ok(runtime.variable(id, name).await?.map(|value| value.trim().to_owned()).filter(|value| !value.is_empty()))
+    }
+
+    /// Runs ServerQuery commands on a TeamSpeak server.
+    pub(super) async fn ask_teamspeak(&self, id: &str, ask: AskTeamspeak) -> file_reply::Result {
+        let answers = async {
+            let port = u16::try_from(ask.port).context("no such port")?;
+            let password = self.secret(id, Some(&ask.secret)).await?;
+            let password = password.context("the server has no password for ServerQuery")?;
+            teamspeak::run(self.within(id, port).await?, &password, ask.voice_port, &ask.commands).await
+        };
+        match answers.await {
+            Ok(answers) => file_reply::Result::Teamspeak(TeamspeakAnswers { answers }),
+            Err(error) => file_reply::Result::Error(format!("{error:#}")),
+        }
     }
 
     /// For bridges on this machine: how to reach the container of a server.

@@ -5,7 +5,9 @@ use voltrs::prelude::*;
 
 use crate::art::domain::ArtView;
 use crate::games::domain::Edition;
-use crate::servers::application::{java_properties, needs_eula, owner_editable, player_source, variable_field};
+use crate::servers::application::{
+    PlayerSource, java_properties, needs_eula, owner_editable, player_source, variable_field,
+};
 use crate::servers::domain::ServerVariable;
 
 #[model]
@@ -43,6 +45,8 @@ pub struct EggForm {
     pub properties: bool,
     /// Demand can count the game's players, so an empty server can sleep.
     pub counts_players: bool,
+    /// A TeamSpeak 3 server, whose channels and people have their own tab.
+    pub voice: bool,
     /// The game asks for the Minecraft EULA; the forms show the consent.
     pub eula: bool,
 }
@@ -80,6 +84,7 @@ impl EggForm {
                 .collect(),
             properties: java_properties(egg).is_some(),
             counts_players: player_source(egg).is_some(),
+            voice: player_source(egg) == Some(PlayerSource::Teamspeak),
             eula: needs_eula(egg),
         }
     }

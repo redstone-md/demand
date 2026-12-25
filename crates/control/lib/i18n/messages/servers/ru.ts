@@ -81,6 +81,7 @@ export const serversRu: typeof serversEn = {
   },
   detail: {
     playersNow: "{max, plural, =0 {{online} в игре} other {{online} / {max} в игре}}",
+    peopleNow: "{online} / {max} в сети",
     eggGone: "Этой игры больше нет в каталоге. Настройки доступны только для чтения, пока админ не импортирует её снова.",
     start: "Запустить",
     stop: "Остановить",
@@ -116,12 +117,14 @@ export const serversRu: typeof serversEn = {
     copyFailed: "Не удалось скопировать",
     leave: "На этом сервере есть несохранённые изменения. Уйти без сохранения?",
   },
-  tabs: { label: "Разделы сервера", unsaved: "Есть несохранённые изменения", overview: "Обзор", console: "Консоль", players: "Игроки", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды", saves: "Сохранения", launcher: "Лаунчер", backups: "Бэкапы" },
+  tabs: { label: "Разделы сервера", unsaved: "Есть несохранённые изменения", overview: "Обзор", console: "Консоль", players: "Игроки", voice: "Голос", settings: "Настройки", game: "Игра", files: "Файлы", properties: "Свойства", plugins: "Плагины", mods: "Моды", saves: "Сохранения", launcher: "Лаунчер", backups: "Бэкапы" },
   overview: {
     lastCrash: "Последний сбой",
     limit: "Лимит",
     limitPlaces: "{name}, работают {running} из {max}",
     players: "Игроки",
+    people: "Люди",
+    nobodyHere: "Никого нет",
     nobody: "Никто не играет",
     nameless: "Игра не говорит, кто именно.",
     asleep: "Сервер остановлен",

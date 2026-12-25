@@ -48,17 +48,28 @@ impl ArtService {
         Ok(self.views(&[subject]).await?.pop().unwrap_or_default())
     }
 
-    /// Changes one slot. The caller has checked that the actor may edit the server or the egg.
-    pub async fn choose(&self, scope: ArtScope, subject_id: &str, slot: ArtSlot, pick: Pick) -> Result<()> {
+    /// Changes one slot and returns what it shows now. The caller has checked that the actor may edit it.
+    pub async fn choose(
+        &self,
+        scope: ArtScope,
+        subject_id: &str,
+        slot: ArtSlot,
+        pick: Pick,
+    ) -> Result<Option<ArtSource>> {
         let (source, picture) = match pick {
-            Pick::Default => return self.art.remove(scope, subject_id, Some(slot)).await,
+            Pick::Default => {
+                self.art.remove(scope, subject_id, Some(slot)).await?;
+                return Ok(None);
+            }
             Pick::Preset(preset) => (ArtSource::Preset(preset_id(preset)?), None),
             // A random id that no one can guess: the picture's address is its key, see `presentation::routes`.
             Pick::Upload(bytes) => {
                 (ArtSource::Image(uuid::Uuid::new_v4().simple().to_string()), Some(picture::check(slot, bytes)?))
             }
         };
-        self.art.save(&ArtChoice { scope, subject_id: subject_id.to_owned(), slot, source }, picture).await
+        let choice = ArtChoice { scope, subject_id: subject_id.to_owned(), slot, source };
+        self.art.save(&choice, picture).await?;
+        Ok(Some(choice.source))
     }
 
     /// An uploaded picture by the id in its address.

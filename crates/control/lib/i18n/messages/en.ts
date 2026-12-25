@@ -12,6 +12,7 @@ import { packsEn } from "./packs/en";
 import { pluginsEn } from "./plugins/en";
 import { launcherEn } from "./launcher/en";
 import { savesEn } from "./saves/en";
+import { voiceEn } from "./voice/en";
 import { serversEn } from "./servers/en";
 import { notificationsEn } from "./notifications/en";
 import { storageEn } from "./storage/en";
@@ -153,6 +154,7 @@ export const en = {
   plugins: pluginsEn,
   room: roomEn,
   saves: savesEn,
+  voice: voiceEn,
   launcher: launcherEn,
   machines: machinesEn,
   clouds: cloudsEn,

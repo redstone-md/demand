@@ -73,6 +73,7 @@ Inside `crates/control/server/` code is grouped by domain, each with
 | `servers`, `room`, `plugins`, `crashes` | [domains/servers.md](domains/servers.md) |
 | `curseforge` | [domains/modpacks.md](domains/modpacks.md) |
 | `saves` | [domains/saves.md](domains/saves.md) |
+| `voice` | [domains/voice.md](domains/voice.md) |
 | `launcher` | [domains/launcher.md](domains/launcher.md) |
 | `lifecycle`, `jobs` | [domains/lifecycle.md](domains/lifecycle.md) |
 | `compute` | [domains/compute.md](domains/compute.md) |
