@@ -9,11 +9,13 @@ mod checks;
 mod console;
 mod copies;
 mod crashes;
+mod culprits;
 mod digests;
 mod docker;
 mod fetch;
 mod files;
 mod java_agent;
+mod mend;
 mod output;
 mod packs;
 mod patch;
@@ -44,6 +46,7 @@ use crashes::{Crashes, InstallFailed};
 use docker::DockerRuntime;
 pub use fetch::reach as reach_gateway;
 use files::own;
+use mend::Started;
 use output::Output;
 use players::Probe;
 pub use players::queries;
@@ -261,10 +264,18 @@ impl Supervisor {
         if self.halted(&spec.id) {
             return Ok(());
         }
+        self.boot(spec, 0).await
+    }
+
+    /// Creates the container of a prepared server and follows it.
+    async fn boot(&self, spec: ServerSpec, round: u32) -> Result<()> {
+        let runtime = self.inner.runtime.as_ref().context(NO_RUNTIME)?;
+        let data = self.data(&spec.id)?;
         let agent = java_agent::prepare(&self.inner.root, spec.java_agent.as_ref()).await?;
+        let mark = lock(&self.inner.output).mark(&spec.id);
         runtime.start(&spec, &data, &files::passwd(&self.inner.root).await?, agent.as_ref()).await?;
         let probe = Probe::of(&spec);
-        self.watch(spec.id, Some(spec.done), probe);
+        self.watch(spec.id.clone(), Some(Started { spec, mark, round }), probe);
         Ok(())
     }
 

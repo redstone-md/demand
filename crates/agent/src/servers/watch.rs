@@ -7,6 +7,7 @@ use demand_protocol::v1::ServerPhase;
 use futures_util::StreamExt;
 
 use super::console::telling;
+use super::mend::Started;
 use super::players::Probe;
 use super::{Supervisor, lock};
 use crate::session::log;
@@ -33,21 +34,22 @@ impl Supervisor {
     }
 
     /// Follows the console until one of the `done` lines of a server just started, then waits for the process
-    /// to exit; counts players meanwhile. `None` for a server adopted while it ran.
-    pub(super) fn watch(&self, id: String, done: Option<Vec<String>>, probe: Option<Probe>) {
+    /// to exit; counts players meanwhile. `started` is `None` for a server adopted while it ran.
+    pub(super) fn watch(&self, id: String, started: Option<Started>, probe: Option<Probe>) {
         let supervisor = self.clone();
         tokio::spawn(async move {
             let Some(runtime) = &supervisor.inner.runtime else { return };
             let poller = probe.map(|probe| tokio::spawn(supervisor.clone().poll_players(id.clone(), probe)));
-            let console = runtime.console(&id, done.is_some());
+            let console = runtime.console(&id, started.is_some());
             let exited = runtime.exited(&id);
             tokio::pin!(console, exited);
             let mut last = String::new();
+            let done: Vec<String> = started.iter().flat_map(|started| started.spec.done.clone()).collect();
             let mut take = |lines: Vec<String>| {
                 for line in lines.iter().map(|line| line.trim()).filter(|line| telling(line)) {
                     last = line.chars().take(300).collect();
                     if supervisor.phase(&id) == Some(ServerPhase::Starting)
-                        && done.iter().flatten().any(|marker| line.contains(marker.as_str()))
+                        && done.iter().any(|marker| line.contains(marker.as_str()))
                     {
                         supervisor.report(&id, ServerPhase::Online, "");
                     }
@@ -80,6 +82,11 @@ impl Supervisor {
                     supervisor.report(&id, ServerPhase::Offline, "");
                 }
                 Ok(exit) => {
+                    if let Some(started) = started.filter(|_| phase == Some(ServerPhase::Starting))
+                        && supervisor.mend(started, &exit, &ending).await
+                    {
+                        return;
+                    }
                     supervisor.ended(&id, &exit, &ending);
                     let detail = if ending.oom_killed {
                         format!("killed for using too much memory: {last}")

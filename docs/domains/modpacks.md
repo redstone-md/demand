@@ -58,10 +58,13 @@ every file it wrote:
 1. It downloads up to 8 files at a time into `.demand/pack` and checks their
    digests. Nothing of the server changes until all of them are there, and files
    already downloaded or already in place are not fetched again.
-2. It leaves out mods that run only in the player's game: those Modrinth marks as
-   unsupported on servers, and, where the author did not publish the files for
-   servers, those whose own metadata in the jar says so and that no other mod
-   needs. The console names them.
+2. It leaves out mods that run only in the player's game. An `.mrpack` that marks some
+   files as unsupported on one side tells the sides apart, and is followed to the letter.
+   Many programs write "required" for every file, though; from such a pack, and from the
+   other sources, go the mods Modrinth marks as unsupported on servers and, where the
+   author did not publish the files for servers, those whose jar says so
+   (`"environment": "client"`, `clientSideOnly`) and that no other mod needs. The
+   console names them.
 3. It removes files of the previous version, then writes the new ones. Files that
    you or the game changed stay, and so does everything the pack never had, such as
    worlds. The console names what was kept.
@@ -144,6 +147,25 @@ The world, the lists of players, `plugins` and `server.properties` stay out. The
 the files into `.demand/pack-export.zip` (2 GiB at most, unpacked), the panel copies it, adds
 the index and checks the result like an upload. The agent needs `FEATURE_ARCHIVES`; an older
 one gets a refusal that asks to update it.
+
+## Mods that break the start
+
+What a pack says about its mods is often wrong, so the start itself decides, also on servers
+without a pack. When Forge, NeoForge or Fabric gives up before the server is ready and names the
+mod that failed, the agent renames that jar to `.jar.disabled` and starts the server again
+(`crates/agent/src/servers/mend.rs`), up to 10 times in a row. The console says which mods went,
+the crash is kept under "Last crash", and the Mods tab turns them on again. An update of the pack
+leaves them off as long as the file keeps its name.
+
+The server stays down, as after any crash, when
+
+- a mod that stays needs the broken one, or no jar in `mods` has the id the loader named;
+- the world was already played with the mod: without it its blocks and items would be gone for
+  good. Forge and NeoForge list a world's mods in `level.dat`; Fabric does not, so there it takes
+  a server without a world;
+- the memory or the disk was full, or a mod needs a newer Java.
+
+Mods that need another mod which is missing are not touched: the loader names what to add.
 
 ## Changing the version
 

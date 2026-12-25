@@ -169,6 +169,8 @@ again when it reconnects; the panel knows it by its time and stores it once.
 `crashes` keeps the newest 5 per server and reads the reason from them
 ([servers.md](servers.md#crashes)).
 
+A start that a mod broke may go on without it, see [modpacks.md](modpacks.md#mods-that-break-the-start).
+
 ### Restart after a crash
 
 A server's setting, off by default. The rules are the pure function

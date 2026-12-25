@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A mod that breaks the start of a Forge, NeoForge or Fabric server is switched off and the server
+  starts without it, unless another mod or the world needs it. The console names it, and the Mods
+  tab turns it on again. Needs agents of this version. See
+  [modpacks.md](docs/domains/modpacks.md#mods-that-break-the-start).
 - Players' launcher: Demand hosts the [Relic](https://github.com/redstone-md/relic) launcher.
   A player presses Play and is on the server; the game, the loader, Java and the server's
   mods, client-only ones included, install themselves. Works with packs from Modrinth and
@@ -45,6 +49,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Modpacks: mods a server needs, such as Supplementaries, were left out as if they ran only in the
+  player's game. An `.mrpack` that marks files as unsupported on one side is now followed.
+  Needs agents of this version.
 - A server whose address is at the entrance beside the panel can get a domain: Demand looks up the
   IP of the entrance's name instead of refusing it.
 - Packs for Minecraft 1.7.10 and 1.8.9 with an early Forge build asked for a build that does

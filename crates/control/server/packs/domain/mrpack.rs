@@ -95,6 +95,10 @@ impl Env {
             Side::Client => &self.client,
         }
     }
+
+    fn one_sided(&self) -> bool {
+        self.server == "unsupported" || self.client == "unsupported"
+    }
 }
 
 /// Turns `modrinth.index.json` into a plan for one side. `entries` are the paths in the archive.
@@ -109,6 +113,8 @@ pub fn read_index(json: &str, archive: RemoteFile, entries: &[String], side: Sid
     let runtime = runtime(&index.dependencies)?;
     let mut files = Vec::with_capacity(index.files.len());
     let mut left_out = Vec::new();
+    // Many programs export every file as required on both sides, which says nothing.
+    let sided = side == Side::Server && index.files.iter().filter_map(|file| file.env.as_ref()).any(Env::one_sided);
     for file in index.files {
         let env = file.env.as_ref().map(|env| env.of(side)).unwrap_or_default();
         if env == "unsupported" {
@@ -137,7 +143,7 @@ pub fn read_index(json: &str, archive: RemoteFile, entries: &[String], side: Sid
     let packed = overrides.iter().map(|folder| super::manifest::mods_in(entries, folder)).sum::<usize>();
     let mods = files.iter().filter(|file| file.path.starts_with("mods/")).count() + packed;
     let archive = (!overrides.is_empty()).then_some(archive);
-    Ok(Plan { archive, overrides, files, mods, left_out, ..Plan::of(runtime) })
+    Ok(Plan { archive, overrides, files, mods, left_out, sided, ..Plan::of(runtime) })
 }
 
 fn runtime(dependencies: &HashMap<String, String>) -> Result<Runtime, String> {
@@ -187,6 +193,7 @@ mod tests {
         let plan = read_index(&index("https://cdn.modrinth.com/a"), archive(), &entries, Side::Server).unwrap();
         assert_eq!(plan.runtime.label(), "fabric 0.16.9 1.21.1");
         assert_eq!(plan.files.iter().map(|file| file.path.as_str()).collect::<Vec<_>>(), ["mods/a.jar"]);
+        assert!(plan.sided);
         assert_eq!(
             (plan.left_out, plan.overrides, plan.mods),
             (vec!["hud.jar".into()], vec!["overrides".into(), "server-overrides".into()], 3)
@@ -196,6 +203,14 @@ mod tests {
         assert_eq!(files, [("mods/a.jar", false), ("mods/hud.jar", true)]);
         assert_eq!(plan.overrides, ["overrides", "client-overrides"]);
         assert_eq!(plan.left_out, ["s.jar"]);
+    }
+
+    #[test]
+    fn a_pack_that_needs_everything_everywhere_tells_nothing_about_sides() {
+        let json = index("https://cdn.modrinth.com/a").replace("unsupported", "required");
+        assert!(!read_index(&json, archive(), &[], Side::Server).unwrap().sided);
+        let json = json.replacen("\"client\":\"required\"", "\"client\":\"unsupported\"", 1);
+        assert!(read_index(&json, archive(), &[], Side::Server).unwrap().sided);
     }
 
     #[test]

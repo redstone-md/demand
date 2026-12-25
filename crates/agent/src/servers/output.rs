@@ -91,11 +91,14 @@ impl Output {
         self.servers.get(id).map_or(0, |server| server.printed)
     }
 
+    /// The kept lines printed after `mark`, oldest first.
+    pub fn since(&self, id: &str, mark: u64) -> Vec<String> {
+        self.last(id, usize::try_from(self.mark(id).saturating_sub(mark)).unwrap_or(KEPT))
+    }
+
     /// Whether a line after `mark` has one of `texts` in it.
     pub fn said_since(&self, id: &str, mark: u64, texts: &[&str]) -> bool {
-        let Some(server) = self.servers.get(id) else { return false };
-        let new = usize::try_from(server.printed.saturating_sub(mark)).unwrap_or(KEPT);
-        server.lines.iter().rev().take(new).any(|line| texts.iter().any(|text| line.contains(text)))
+        self.since(id, mark).iter().any(|line| texts.iter().any(|text| line.contains(text)))
     }
 
     /// Reads the answer to `question` from the lines that follow, and keeps them off the console.
