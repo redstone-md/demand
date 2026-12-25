@@ -45,8 +45,12 @@ impl PackService {
         twins
     }
 
-    /// Leaves out what Modrinth lists as client mods though the pack asks for them on a server, as many do.
+    /// Leaves out what Modrinth lists as client mods though the pack asks for them on a server, as many do that
+    /// do not tell the sides apart.
     pub(super) async fn drop_client_mods(&self, plan: &mut Plan) {
+        if plan.sided {
+            return;
+        }
         let hashes: Vec<String> = plan
             .files
             .iter()

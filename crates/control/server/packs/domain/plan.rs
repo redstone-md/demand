@@ -64,6 +64,8 @@ pub struct Plan {
     pub left_out: Vec<String>,
     /// The author published these files for servers, so none of them needs a look at its metadata.
     pub server_pack: bool,
+    /// The author marked files as the player's alone, so what the pack asks for on a server belongs there.
+    pub sided: bool,
     pub blocked: Vec<Blocked>,
     /// The archive a built-in egg's installer loads and unpacks; the rest of the plan is empty then.
     pub installer: Option<String>,
@@ -80,6 +82,7 @@ impl Plan {
             mods: 0,
             left_out: Vec::new(),
             server_pack: false,
+            sided: false,
             blocked: Vec::new(),
             installer: None,
         }
@@ -121,7 +124,7 @@ impl Plan {
                 .map(|file| PackFile { path: file.path, file: Some(wire(file.file)) })
                 .collect(),
             loader: self.runtime.label(),
-            drop_client_mods: !self.server_pack,
+            drop_client_mods: !self.server_pack && !self.sided,
             left_out: self.left_out,
             unresolved: false,
             from_installer: self.installer.is_some(),

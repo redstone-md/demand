@@ -2,11 +2,11 @@
 //! is there already. Everything is downloaded and checked first; only then the server's files change.
 
 mod apply;
-mod contents;
-mod download;
+pub(super) mod contents;
+pub(super) mod download;
 mod installer;
 mod marker;
-mod sides;
+pub(super) mod sides;
 #[cfg(test)]
 mod tests;
 
@@ -22,6 +22,7 @@ use apply::{Change, Report};
 use contents::{Contents, Source};
 use download::{CACHE, Queue, open};
 use marker::Installed;
+pub(super) use sides::Mod;
 
 /// How often a running download is reported.
 const REPORT: Duration = Duration::from_secs(3);
@@ -145,7 +146,7 @@ impl Supervisor {
         self.print(id, |output| output.push(id, &format!("[Demand] {line}\n")));
     }
 
-    fn tell_list(&self, id: &str, title: &str, names: &[String]) {
+    pub(super) fn tell_list(&self, id: &str, title: &str, names: &[String]) {
         if names.is_empty() {
             return;
         }
@@ -194,6 +195,8 @@ fn drop_client_mods(dir: &cap_std::fs::Dir, contents: &mut Contents) -> Result<V
     Ok(dropped)
 }
 
-async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+pub(super) async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
     tokio::task::spawn_blocking(work).await.map_err(|_| "The install was interrupted.".to_owned())?
 }

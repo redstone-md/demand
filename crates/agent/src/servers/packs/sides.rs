@@ -9,7 +9,7 @@ use zip::ZipArchive;
 
 const MAX_METADATA: u64 = 1 << 20;
 const FORGE_FILES: [&str; 2] = ["META-INF/neoforge.mods.toml", "META-INF/mods.toml"];
-/// Parts of the platform a mod depends on; a mod that needs them only on the client is a client mod.
+/// Parts of the platform, which are always there.
 const PLATFORM: [&str; 3] = ["minecraft", "forge", "neoforge"];
 
 /// What one jar says: its mods, whether it is only for the client, and which mods it cannot run without.
@@ -47,7 +47,7 @@ fn forge_mod(toml: &toml::Table) -> Option<Mod> {
     let text =
         |value: &toml::Value, key: &str| value.get(key).and_then(toml::Value::as_str).unwrap_or_default().to_owned();
     let ids: Vec<String> = list(toml.get("mods")).iter().map(|entry| text(entry, "modId")).collect();
-    let mut client_only = toml.get("clientSideOnly").and_then(toml::Value::as_bool).unwrap_or_default();
+    let client_only = toml.get("clientSideOnly").and_then(toml::Value::as_bool).unwrap_or_default();
     let mut needs = Vec::new();
     let tables = toml.get("dependencies").and_then(toml::Value::as_table);
     for dependency in ids.iter().filter_map(|id| tables?.get(id)).flat_map(|entries| list(Some(entries))) {
@@ -55,9 +55,8 @@ fn forge_mod(toml: &toml::Table) -> Option<Mod> {
         let client = text(&dependency, "side").eq_ignore_ascii_case("client");
         let required = dependency.get("mandatory").and_then(toml::Value::as_bool).unwrap_or_default()
             || text(&dependency, "type").eq_ignore_ascii_case("required");
-        if PLATFORM.contains(&id.as_str()) {
-            client_only |= client && required;
-        } else if required && !client {
+        // The side says only where the version is checked: mods with blocks of their own have "CLIENT" at Minecraft.
+        if required && !client && !PLATFORM.contains(&id.as_str()) {
             needs.push(id);
         }
     }
@@ -106,7 +105,7 @@ mod tests {
     #[test]
     fn client_mods_are_left_out_unless_the_server_needs_them() {
         assert!(forge("hud", "clientSideOnly=true", "BOTH").client_only);
-        assert!(forge("hud", "", "CLIENT").client_only);
+        assert!(!forge("supplementaries", "", "CLIENT").client_only);
         let jei = forge("jei", "", "BOTH");
         assert!(!jei.client_only);
         assert_eq!(jei.needs, ["lib"]);
