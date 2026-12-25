@@ -14,12 +14,24 @@ const TO_PERSON: u32 = 1;
 const MINUTE: u32 = 60;
 
 pub enum PersonChange {
-    Move { channel: u32 },
-    Message { text: String },
-    Kick { reason: String },
+    Move {
+        channel: u32,
+    },
+    Message {
+        text: String,
+    },
+    Kick {
+        reason: String,
+    },
     /// For good with 0 minutes.
-    Ban { reason: String, minutes: u32 },
-    Group { group: u32, member: bool },
+    Ban {
+        reason: String,
+        minutes: u32,
+    },
+    Group {
+        group: u32,
+        member: bool,
+    },
 }
 
 impl Line<'_> {

@@ -2,7 +2,7 @@
 
 use voltrs::prelude::*;
 
-use super::{Divider, Row};
+use super::{Divider, Icon, Row};
 
 /// ServerQuery's number for a person, as opposed to another query session.
 const PERSON: u32 = 0;
@@ -13,6 +13,8 @@ const MUSIC: u32 = 5;
 #[model]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VoiceRoom {
+    /// The virtual server's number, 1 for the only one.
+    pub id: u32,
     pub name: String,
     pub welcome: String,
     /// Whether joining asks for a password.
@@ -43,6 +45,10 @@ pub struct VoiceChannel {
     pub music: bool,
     /// Made by a person, and gone once it is empty.
     pub temporary: bool,
+    /// The picture behind it in TeamSpeak 5 and newer; empty for none.
+    pub picture: String,
+    /// The ready icon it has; `None` without one or with one of the server's own.
+    pub icon: Option<String>,
     /// The heading of a divider, empty for a line; `None` for a channel people can enter.
     pub divider: Option<String>,
 }
@@ -97,6 +103,8 @@ impl VoiceChannel {
             entry: row.flag("channel_flag_default"),
             music: row.number("channel_codec") == Some(MUSIC),
             temporary: !row.flag("channel_flag_permanent") && !row.flag("channel_flag_semi_permanent"),
+            picture: row.text("channel_banner_gfx_url"),
+            icon: row.number("channel_icon_id").and_then(Icon::of).map(|icon| icon.name.to_owned()),
             // TeamSpeak draws dividers at the top level only.
             divider: Divider::read(&name).filter(|_| parent == 0),
             name,

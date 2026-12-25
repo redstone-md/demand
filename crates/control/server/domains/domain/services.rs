@@ -25,7 +25,9 @@ pub fn srv_services(egg: &Egg) -> Vec<String> {
     if !tagged.is_empty() {
         return tagged;
     }
-    if player_source(egg) == Some(PlayerSource::Teamspeak) || egg.startup().contains(TEAMSPEAK_6) {
+    if player_source(egg) == Some(PlayerSource::Teamspeak)
+        || egg.startup.iter().any(|start| start.command.contains(TEAMSPEAK_6))
+    {
         return vec![TEAMSPEAK.to_owned()];
     }
     let java_features = egg.features.iter().any(|feature| matches!(feature.as_str(), "eula" | "java_version"));

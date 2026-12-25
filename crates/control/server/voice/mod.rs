@@ -23,7 +23,7 @@ impl Module for VoiceModule {
         "voice"
     }
 
-    fn register(&self, app: App, _services: &Services) -> App {
-        app.state(Voice { service: VoiceService })
+    fn register(&self, app: App, services: &Services) -> App {
+        app.state(Voice { service: VoiceService::new(&services.config.app_url) })
     }
 }

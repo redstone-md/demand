@@ -52,10 +52,9 @@ fn unescape(text: &str) -> String {
             continue;
         }
         let Some(code) = chars.next() else { break };
-        match ESCAPES.iter().find(|(_, known)| *known == code) {
-            Some((char, _)) => plain.push(*char),
-            // Bells, form feeds and the like, which nothing shows.
-            None => {}
+        // Bells, form feeds and the like, which nothing shows, are left out.
+        if let Some((char, _)) = ESCAPES.iter().find(|(_, known)| *known == code) {
+            plain.push(*char);
         }
     }
     plain

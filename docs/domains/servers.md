@@ -31,6 +31,7 @@ there through the agent.
 | `/servers/[id]/plugins` | plugins or mods: installed jars, Modrinth catalog, installs and updates |
 | `/servers/[id]/launcher` | the players' launcher, Minecraft Java only, see [launcher.md](launcher.md) |
 | `/servers/[id]/saves` | several worlds of one server and the map catalogue, see [saves.md](saves.md) |
+| `/servers/[id]/voice` | channels and people of a TeamSpeak 3 server, instead of players, mods and saves, see [voice.md](voice.md) |
 | `/servers/[id]/settings` | name, runtime image, memory, machine, port and sleep; deletion |
 | `/servers/[id]/game` | the egg's variables; those the owner cannot edit are read-only |
 

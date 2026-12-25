@@ -2,6 +2,7 @@ import { actionErrorsEn } from "./actions.en";
 import { checkErrorsEn } from "./checks.en";
 import { launcherErrorsEn } from "./launcher.en";
 import { savesErrorsEn } from "./saves.en";
+import { voiceErrorsEn } from "./voice.en";
 import { notificationErrorsEn } from "./notifications.en";
 import { packErrorsEn } from "./packs.en";
 
@@ -160,6 +161,7 @@ export const errorsEn = {
     artDamaged: "The picture is damaged",
     ...actionErrorsEn,
     ...savesErrorsEn,
+    ...voiceErrorsEn,
     ...launcherErrorsEn,
     ...checkErrorsEn,
     ...packErrorsEn,

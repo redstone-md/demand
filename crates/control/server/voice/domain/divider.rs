@@ -3,8 +3,6 @@
 
 use std::collections::HashSet;
 
-/// Beyond this a heading does not fit into a channel's name with its prefix and ornament.
-const MAX_ORNATE: usize = 14;
 const LINE: &str = "═";
 
 /// A divider as its owner names it.
@@ -27,13 +25,7 @@ impl<'a> Divider<'a> {
         };
         match self {
             Self::Line => free(&|n| format!("[*spacer{n}]{LINE}")),
-            Self::Heading(text) => {
-                // Words alone get the ornament; whoever typed their own keeps it.
-                let plain = text.chars().all(|char| char.is_alphanumeric() || char == ' ');
-                let ornate = plain && text.chars().count() <= MAX_ORNATE;
-                let text = if ornate { format!("━━━ ✦ {} ✦ ━━━", text.to_uppercase()) } else { text.to_owned() };
-                free(&|n| format!("[cspacer{n}]{text}"))
-            }
+            Self::Heading(text) => free(&|n| format!("[cspacer{n}]{text}")),
         }
     }
 

@@ -11,10 +11,10 @@ import { OwnerBadge } from "@/components/team/owner-badge";
 import { sceneState } from "@/components/scene/server-state";
 
 /** A server's name, state, address and power buttons over its artwork; the same on every tab. */
-export function ServerHeader({ server }: { server: ServerView }) {
+export function ServerHeader({ server, voice }: { server: ServerView; voice: boolean }) {
   const t = useTranslations("servers.detail");
   const facts = [server.game, formatMemory(server.memoryMb)];
-  if (server.players) facts.push(t("playersNow", { online: server.players.online, max: server.players.max ?? 0 }));
+  if (server.players) facts.push(t(voice ? "peopleNow" : "playersNow", { online: server.players.online, max: server.players.max ?? 0 }));
   return (
     <header data-reveal className="shrink-0 overflow-hidden rounded-2xl border bg-card">
       <GameBanner name={server.eggName} seed={server.eggId} art={server.art} live={sceneState(server)} className="roomy:md:pt-10" imageClassName="object-[50%_40%]">

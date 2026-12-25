@@ -1,6 +1,7 @@
 //! Use cases of a voice server: read it whole, and change its channels, its people and itself.
 
 mod channels;
+mod looks;
 mod people;
 mod settings;
 
@@ -20,7 +21,8 @@ use crate::servers::domain::Server;
 
 const NOT_ONLINE: &str = "Start the server first: its channels can be reached only while it runs.";
 const OUTDATED: &str = "The agent on this machine is too old to manage TeamSpeak; update it.";
-const NO_QUERY: &str = "Demand cannot sign in to this TeamSpeak server. Check its query port and password in the game settings.";
+const NO_QUERY: &str =
+    "Demand cannot sign in to this TeamSpeak server. Check its query port and password in the game settings.";
 const GONE: &str = "This no longer exists on the voice server. The page shows what is there now.";
 
 /// TeamSpeak locks out whoever sends more commands than this in a few seconds, for ten minutes. The default of
@@ -33,21 +35,28 @@ pub fn is_voice(egg: &Egg) -> bool {
 }
 
 /// Asks voice servers through the agents of their machines.
-#[derive(Clone, Copy)]
-pub struct VoiceService;
+pub struct VoiceService {
+    /// The panel's address, which channels show pictures from.
+    origin: String,
+}
 
 /// A voice server that runs, and the way to it.
 pub struct Line<'a> {
     machines: &'a MachineService,
     server: &'a Server,
     machine_id: &'a str,
+    origin: &'a str,
     query_port: u32,
     secret: &'static str,
 }
 
 impl VoiceService {
+    pub fn new(origin: &str) -> Self {
+        Self { origin: origin.to_owned() }
+    }
+
     /// The way to `server`, if it is online and answers ServerQuery.
-    pub fn open<'a>(&self, server: &'a Server, egg: &Egg, machines: &'a MachineService) -> Result<Line<'a>> {
+    pub fn open<'a>(&'a self, server: &'a Server, egg: &Egg, machines: &'a MachineService) -> Result<Line<'a>> {
         let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NOT_ONLINE))?;
         let run = machines.live().server_run(machine_id, &server.id).ok_or_else(|| Error::bad_request(OFFLINE))?;
         if run.is_none_or(|run| run.phase != RunPhase::Online) {
@@ -59,7 +68,7 @@ impl VoiceService {
         let probe = probe(egg, server);
         let port = probe.ports.first().copied().filter(|_| probe.query == PlayerQuery::Teamspeak);
         let query_port = port.ok_or_else(|| Error::bad_request(NO_QUERY))?;
-        Ok(Line { machines, server, machine_id, query_port, secret: probe.secret })
+        Ok(Line { origin: &self.origin, machines, server, machine_id, query_port, secret: probe.secret })
     }
 }
 
@@ -89,7 +98,7 @@ impl Line<'_> {
         let answers = self
             .run(vec![
                 list("serverinfo", &[]),
-                list("channellist", &["topic", "flags", "voice", "limits"]),
+                list("channellist", &["topic", "flags", "voice", "limits", "icon", "banners"]),
                 list("clientlist", &["voice", "away", "groups", "country"]),
                 list("servergrouplist", &[]),
                 list("banlist", &[]),
@@ -100,6 +109,7 @@ impl Line<'_> {
         let mut people: Vec<_> = people.iter().filter_map(VoicePerson::read).collect();
         people.sort_by_cached_key(|person| person.name.to_lowercase());
         Ok(VoiceRoom {
+            id: info.number("virtualserver_id").unwrap_or(1),
             name: info.text("virtualserver_name"),
             welcome: info.text("virtualserver_welcomemessage"),
             locked: info.flag("virtualserver_flag_password"),

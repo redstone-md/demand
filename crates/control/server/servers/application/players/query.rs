@@ -9,7 +9,7 @@ use voltrs::prelude::*;
 
 use super::steam;
 use crate::servers::application::java_properties;
-use crate::servers::domain::Server;
+use crate::servers::domain::{Server, ServerVariable};
 
 /// How a game reports its players.
 #[model]
@@ -108,6 +108,20 @@ const TEAMSPEAK_PROTOCOLS: &str = "QUERY_PROTOCOLS_VAR";
 const TERRARIA_LANGUAGE_FLAG: &str = "-lang {{LANGUAGE}}";
 const TERRARIA_LANGUAGE: &str = "LANGUAGE";
 const ENGLISH: &str = "1";
+
+/// Gives a new TeamSpeak server an administrator password when its owner typed none. TeamSpeak would make one up
+/// and print it once, and Demand could neither count people nor show the channels.
+pub fn fill_password(egg: &Egg, variables: &mut Vec<ServerVariable>) {
+    if player_source(egg) != Some(PlayerSource::Teamspeak) {
+        return;
+    }
+    let value = uuid::Uuid::new_v4().simple().to_string();
+    match variables.iter_mut().find(|variable| variable.env == TEAMSPEAK_PASSWORD) {
+        Some(variable) if variable.value.is_empty() => variable.value = value,
+        Some(_) => {}
+        None => variables.push(ServerVariable { env: TEAMSPEAK_PASSWORD.to_owned(), value }),
+    }
+}
 
 /// What the agent needs to count a server's players.
 #[derive(Debug, Default, PartialEq, Eq)]

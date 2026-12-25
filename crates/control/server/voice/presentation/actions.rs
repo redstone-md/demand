@@ -5,6 +5,8 @@ use voltrs::prelude::*;
 
 use crate::access::domain::Capability;
 use crate::app::Notice;
+use crate::art::Art;
+use crate::art::application::Pick;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::games::Games;
 use crate::machines::Machines;
@@ -55,6 +57,26 @@ pub struct MoveVoiceChannel {
     pub id: String,
     pub channel: u32,
     pub step: Step,
+}
+
+/// A picture for a channel: exactly one of a design, a file or a reset.
+#[model]
+pub struct SetVoicePicture {
+    pub id: String,
+    pub channel: u32,
+    /// One of the designs the page lists.
+    pub preset: Option<String>,
+    /// A PNG, JPEG or WebP of at most 4 MB; 1060 by 88 pixels fits.
+    pub file: Option<File>,
+    pub reset: Option<bool>,
+}
+
+#[model]
+pub struct SetVoiceIcon {
+    pub id: String,
+    pub channel: u32,
+    /// One of the icons the page lists; `None` takes the icon away.
+    pub icon: Option<String>,
 }
 
 #[model]
@@ -172,7 +194,27 @@ async fn move_voice_channel(ctx: Ctx, input: MoveVoiceChannel) -> Result<Notice>
 #[action(guard = signed_in)]
 async fn delete_voice_channel(ctx: Ctx, input: VoiceChannelRef) -> Result<Notice> {
     let server = server_for(&ctx, &input.id, Capability::ServerConsole).await?;
-    line(&ctx, &server).await?.delete_channel(input.channel).await?;
+    let line = line(&ctx, &server).await?;
+    line.delete_channel(input.channel).await?;
+    line.forget_picture(input.channel, &ctx.state::<Art>().service).await?;
+    Ok(saved(&ctx, &server, "channels"))
+}
+
+/// Changes the picture of a channel or a divider, which TeamSpeak 5 and newer show in the list.
+#[action(guard = signed_in)]
+async fn set_voice_picture(ctx: Ctx, input: SetVoicePicture) -> Result<Notice> {
+    let server = server_for(&ctx, &input.id, Capability::ServerConsole).await?;
+    let pick = Pick::one_of(input.preset, input.file, input.reset)?;
+    line(&ctx, &server).await?.set_picture(input.channel, pick, &ctx.state::<Art>().service).await?;
+    Ok(saved(&ctx, &server, "channels"))
+}
+
+/// Changes the icon of a channel, which every TeamSpeak shows.
+#[action(guard = signed_in)]
+async fn set_voice_icon(ctx: Ctx, input: SetVoiceIcon) -> Result<Notice> {
+    let server = server_for(&ctx, &input.id, Capability::ServerConsole).await?;
+    let icon = input.icon.as_deref().filter(|icon| !icon.is_empty());
+    line(&ctx, &server).await?.set_icon(input.channel, icon).await?;
     Ok(saved(&ctx, &server, "channels"))
 }
 

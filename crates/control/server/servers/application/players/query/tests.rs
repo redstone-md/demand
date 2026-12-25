@@ -107,6 +107,20 @@ fn a_query_with_a_password_names_it_and_waits_until_it_is_set() {
 }
 
 #[test]
+fn a_new_teamspeak_server_gets_a_password_unless_it_has_one() {
+    let (egg, server) = server("Teamspeak3 Server", 9987, &[]);
+    let mut variables = server.variables;
+    let password = |variables: &[ServerVariable]| {
+        variables.iter().find(|variable| variable.env == TEAMSPEAK_PASSWORD).map(|variable| variable.value.clone())
+    };
+    fill_password(&egg, &mut variables);
+    let first = password(&variables);
+    assert_eq!(first.as_ref().map(String::len), Some(32));
+    fill_password(&egg, &mut variables);
+    assert_eq!(password(&variables), first);
+}
+
+#[test]
 fn a_palworld_server_from_before_the_api_setting_is_told_to_turn_it_on() {
     let (egg, mut server) = server("Palworld", 8211, &[("ADMIN_PASSWORD", "x")]);
     server.variables.retain(|variable| !variable.env.starts_with("REST_API"));

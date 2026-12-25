@@ -4,8 +4,9 @@ use std::collections::HashSet;
 
 use voltrs::prelude::*;
 
+use super::looks::pictured;
 use super::{Line, gone, within};
-use crate::voice::domain::{Command, Divider, Language, Place, VoiceChannel, VoiceRoom, layout};
+use crate::voice::domain::{Command, Divider, Icon, Language, Place, VoiceChannel, VoiceRoom, design_url, layout};
 
 /// TeamSpeak's own limit.
 const MAX_NAME: usize = 40;
@@ -107,7 +108,8 @@ impl Line<'_> {
         let channel = find(&room, id)?;
         let row: Vec<_> = beside(&room, channel.parent).map(|channel| channel.id).collect();
         let Some(after) = place_after(&row, id, step) else { return Ok(()) };
-        let command = Command::new("channelmove").with("cid", id).with("cpid", channel.parent).with("order", after);
+        // `channelmove` is only for another parent.
+        let command = Command::new("channeledit").with("cid", id).with("channel_order", after);
         self.do_all(vec![command]).await
     }
 
@@ -120,8 +122,8 @@ impl Line<'_> {
     pub async fn add_layout(&self, language: Language) -> Result<()> {
         let room = self.room().await?;
         let last = beside(&room, 0).last().map_or(0, |channel| channel.id);
-        let mut commands = layout_commands(&room, layout(language), last);
-        for group in self.newcomers().await? {
+        let mut commands = layout_commands(&room, layout(language), last, self.origin);
+        if let Some(group) = self.newcomers().await? {
             commands.extend(OWN_ROOMS.map(|(permission, value)| {
                 Command::new("servergroupaddperm")
                     .with("sgid", group)
@@ -131,7 +133,14 @@ impl Line<'_> {
                     .with("permskip", 0)
             }));
         }
-        self.do_all(commands).await
+        self.do_all(commands).await?;
+        let room = self.room().await?;
+        let bare = room.channels.iter().filter(|channel| channel.icon.is_none() && channel.divider.is_none());
+        let icons = bare.filter_map(|channel| {
+            let place = layout(language).iter().find(|place| place.name == channel.name)?;
+            Some((channel.id, Icon::named(place.icon)?))
+        });
+        self.set_icons(&room, &icons.collect::<Vec<_>>()).await
     }
 
     /// The group people are in until someone gives them another.
@@ -143,7 +152,7 @@ impl Line<'_> {
 }
 
 /// TeamSpeak puts a new channel right after the one it is told, so the last one goes first.
-fn layout_commands(room: &VoiceRoom, places: &[Place], last: u32) -> Vec<Command> {
+fn layout_commands(room: &VoiceRoom, places: &[Place], last: u32, origin: &str) -> Vec<Command> {
     let mut taken = names(room);
     let headings: HashSet<_> = room.channels.iter().filter_map(|channel| channel.divider.clone()).collect();
     let create = |place: &Place| {
@@ -157,6 +166,9 @@ fn layout_commands(room: &VoiceRoom, places: &[Place], last: u32) -> Vec<Command
             .with("channel_name", name)
             .with("channel_order", last)
             .with("channel_flag_permanent", 1);
+        if let Some(url) = design_url(origin, place.design, place.divider) {
+            command = pictured(command, &url);
+        }
         if place.divider {
             return Some(closed(command));
         }
@@ -214,7 +226,7 @@ fn sound(command: Command, music: bool) -> Command {
     command.with("channel_codec", codec).with("channel_codec_quality", BEST_QUALITY)
 }
 
-fn find(room: &VoiceRoom, id: u32) -> Result<&VoiceChannel> {
+pub(super) fn find(room: &VoiceRoom, id: u32) -> Result<&VoiceChannel> {
     room.channels.iter().find(|channel| channel.id == id).ok_or_else(gone)
 }
 

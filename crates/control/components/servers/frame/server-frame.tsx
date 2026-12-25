@@ -28,8 +28,9 @@ export function ServerFrame({ server, egg, children }: ServerFrameProps) {
   useAutoRefresh(isTransitional(runLabel(server)) ? BUSY_REFRESH_SECONDS : HEARTBEAT_SECONDS);
   const active = tabOfSegment(useSelectedLayoutSegment());
   const properties = egg?.properties ?? false;
+  const voice = egg?.voice ?? false;
   const allowed = server.capabilities.join();
-  const tabs = useMemo(() => visibleTabs(properties, server.capabilities), [properties, allowed]);
+  const tabs = useMemo(() => visibleTabs({ java: properties, voice }, server.capabilities), [properties, voice, allowed]);
 
   const loading = useNavigationPending();
   const [next, setNext] = useState<ServerTab | null>(null);
@@ -67,7 +68,7 @@ export function ServerFrame({ server, egg, children }: ServerFrameProps) {
 
   return (
     <Page fill>
-      <ServerHeader server={server} />
+      <ServerHeader server={server} voice={voice} />
       <ServerTabs tabs={tabs} active={rowTab(next ?? active)} content={server.content} unsaved={unsaved} hrefOf={hrefOf} onOpen={setNext} />
       <MinecraftPlayers value={properties}>
         <TabPanels tabs={tabs} active={active} next={next} onUnsaved={onUnsaved} onOpen={open}>
