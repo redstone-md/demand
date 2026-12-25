@@ -1,7 +1,9 @@
 //! The servers the reconciler keeps records for, read from the servers, games and machines modules.
 
+use std::collections::HashMap;
 use std::net::IpAddr;
-use std::time::Duration;
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use voltrs::{AppHandle, Result};
@@ -14,14 +16,31 @@ use crate::servers::Servers;
 
 /// Pages wait for this too.
 const LOOKUP: Duration = Duration::from_secs(2);
+/// Servers at one entrance share an answer, also that there is none; shorter than the time between two passes.
+const KEPT: Duration = Duration::from_secs(10);
 
 pub struct AppDirectory {
     app: AppHandle,
+    /// IPs of host names, with when they were looked up.
+    names: Mutex<HashMap<String, (Instant, Option<IpAddr>)>>,
 }
 
 impl AppDirectory {
     pub fn new(app: AppHandle) -> Self {
-        Self { app }
+        Self { app, names: Mutex::default() }
+    }
+
+    async fn ip_of(&self, name: &str) -> Option<IpAddr> {
+        let names = || self.names.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = names().get(name).filter(|(at, _)| at.elapsed() < KEPT).map(|(_, ip)| *ip);
+        if let Some(ip) = known {
+            return ip;
+        }
+        let ip = lookup(name).await;
+        let mut names = names();
+        names.retain(|_, (at, _)| at.elapsed() < KEPT);
+        names.insert(name.to_owned(), (Instant::now(), ip));
+        ip
     }
 }
 
@@ -36,7 +55,7 @@ impl ServerDirectory for AppDirectory {
         // An entrance beside the panel, or one the owner named, is known by its name.
         if let Some(address) = &mut address
             && let Some(name) = address.host.as_deref().filter(|host| host_ip(host).is_none())
-            && let Some(ip) = lookup(name).await
+            && let Some(ip) = self.ip_of(name).await
         {
             address.host = Some(ip.to_string());
         }

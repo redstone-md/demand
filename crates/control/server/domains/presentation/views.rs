@@ -2,7 +2,7 @@
 
 use voltrs::prelude::*;
 
-use crate::domains::application::{Target, ZoneUse, endpoint, reachable};
+use crate::domains::application::{Target, ZoneUse, endpoint, host_ip, reachable};
 use crate::domains::domain::{DnsProviderKind, DnsZone, DomainStatus, ServerDomain, ZoneInfo};
 
 /// A connected zone on the Domains page.
@@ -91,9 +91,9 @@ pub struct DomainPanel {
     /// The server owner's zones; empty until one is connected.
     pub zones: Vec<ZoneChoice>,
     pub current: Option<ServerDomainView>,
-    /// The server's public IP, for the record preview; `None` while its machine is offline.
+    /// The server's public IP, for the record preview; `None` while its machine is offline or its host name has none.
     pub ip: Option<String>,
-    /// Whether records can point at `ip`; a private or reserved address, or a host name, cannot.
+    /// Whether records can point at `ip`; a private or reserved address cannot.
     pub publishable: bool,
     pub port: u16,
     /// SRV services the game uses, such as `_minecraft._tcp`.
@@ -118,7 +118,7 @@ impl DomainPanel {
             zones: zones.iter().map(ZoneChoice::from).collect(),
             current,
             publishable: target.address.as_ref().and_then(|address| address.host.as_deref()).is_some_and(reachable),
-            ip: target.address.and_then(|address| address.host),
+            ip: target.address.and_then(|address| address.host).filter(|host| host_ip(host).is_some()),
             port,
             services: target.services,
             connect,
