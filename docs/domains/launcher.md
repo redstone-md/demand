@@ -111,9 +111,12 @@ Mods whose authors say on Modrinth that both sides need them cannot be optional.
 Modrinth does not know nobody can tell, so the list says to check them.
 
 - Names, descriptions, icons and dependencies come from Modrinth. Icons are redrawn as PNG
-  and served by the panel. Relic brings a mod's optional dependencies along with it.
-- A choice belongs to the mod's Modrinth project, or to its file name up to the version, and
-  so outlives updates.
+  and served by the panel. Where a mod needs another one
+  that is optional here too, Relic switches that on with it. Dependencies its author calls
+  optional are left out.
+- A choice belongs to the mod's Modrinth project, or to its file name without versions, and
+  so outlives updates. While Modrinth does not answer, players still get the files; what is
+  known about new mods follows once it does.
 - "Players may add their own" allows mods, resource packs and shaders one by one. Where it is
   off, Relic removes what the server did not send before the game starts. By default resource
   packs and shaders are allowed, mods are not.

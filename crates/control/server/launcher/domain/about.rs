@@ -38,6 +38,8 @@ pub struct About {
 
 /// Starts the keys of mods no site knows.
 const FILE: &str = "file:";
+/// Parts of a version that are words.
+const PRERELEASE: [&str; 7] = ["alpha", "beta", "pre", "rc", "release", "snapshot", "build"];
 
 impl About {
     pub fn known(&self) -> bool {
@@ -57,7 +59,7 @@ impl About {
         let key = |stem: &str| -> String { format!("{FILE}{}", stem.to_lowercase()).chars().take(MAX_KEY).collect() };
         // The number comes first so that cutting a long name cannot take it off.
         let numbered = (2..).map(|n| key(&format!("{n}-{name}")));
-        let key = [key(&name[..version_at(name)]), key(name)]
+        let key = [key(&unversioned(name)), key(name)]
             .into_iter()
             .chain(numbered)
             .find(|key| key != FILE && !taken.contains(key))
@@ -67,14 +69,18 @@ impl About {
     }
 }
 
-/// Where the first version in a file's name starts, with what stands before it: `-1.21`, `_v2`, `+mc1.20`.
-fn version_at(name: &str) -> usize {
-    let starts = |at: usize| {
-        let rest = name[at + 1..].to_ascii_lowercase();
-        let rest = rest.strip_prefix("mc").or_else(|| rest.strip_prefix('v')).unwrap_or(&rest);
-        rest.starts_with(|c: char| c.is_ascii_digit())
+/// A file's name without its versions: `lib-1.2-beta-api+mc1.20` is `lib-api`.
+fn unversioned(name: &str) -> String {
+    let mut parts = name.split('+').next().unwrap_or(name).split(['-', '_', ' ']);
+    let first = parts.next().unwrap_or_default();
+    let versioned = |part: &str| {
+        let part = part.to_ascii_lowercase();
+        let number = part.strip_prefix("mc").or_else(|| part.strip_prefix('v')).unwrap_or(&part);
+        number.starts_with(|c: char| c.is_ascii_digit())
+            || PRERELEASE.contains(&part.trim_end_matches(|c: char| c == '.' || c.is_ascii_digit()))
     };
-    name.match_indices(['-', '_', '+', ' ']).map(|(at, _)| at).find(|&at| starts(at)).unwrap_or(name.len())
+    let named = parts.filter(|part| !part.is_empty() && !versioned(part));
+    std::iter::once(first).chain(named).collect::<Vec<_>>().join("-")
 }
 
 /// A picture from the web as the small PNG launchers take; `None` when it is none this can read.
@@ -97,6 +103,9 @@ mod tests {
         let key = |name: &str| About::of_file(&format!("mods/{name}"), &mut HashSet::new()).key;
         assert_eq!(key("Xaeros_Minimap_24.6.jar"), key("Xaeros_Minimap_25.0-beta.jar"));
         assert_ne!(key("create-1.21.1-6.0.jar"), key("create-addition-1.21.1.jar"));
+        // Two mods of one family keep theirs whichever of them is there.
+        assert_ne!(key("custom-1.0-api.jar"), key("custom-1.0-client.jar"));
+        assert_eq!(key("custom-1.0-client.jar"), key("custom-2.0-rc.1-client+mc1.21.jar"));
         let mut taken = HashSet::new();
         assert_eq!(key("AE2-Things-1.4.jar"), "file:ae2-things");
         for path in ["mods/lib-1.jar", "mods/lib-2.jar", "mods/a/lib-2.jar", "mods/b/lib-2.jar"] {

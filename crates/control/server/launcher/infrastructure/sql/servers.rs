@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use async_trait::async_trait;
-use sea_orm::sea_query::OnConflict;
+use sea_orm::sea_query::{Expr, OnConflict};
 use sea_orm::{ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
 use voltrs::Result;
 
@@ -83,6 +83,21 @@ impl LauncherServerRepository for SqlServers {
         ]);
         let saved = server::Entity::insert(row).on_conflict(conflict).exec_without_returning(&self.db).await;
         saved.or_internal("cannot save the launcher's server").map(drop)
+    }
+
+    async fn note_address(&self, server_id: &str, address: &str) -> Result<()> {
+        let noted = server::Entity::update_many()
+            .col_expr(server::Column::Address, Expr::value(address))
+            .filter(server::Column::ServerId.eq(server_id));
+        noted.exec(&self.db).await.or_internal("cannot note the server's address").map(drop)
+    }
+
+    async fn note_checks(&self, server_id: &str, online_before: Option<bool>, restore: bool) -> Result<()> {
+        let noted = server::Entity::update_many()
+            .col_expr(server::Column::OnlineBefore, Expr::value(online_before))
+            .col_expr(server::Column::Restore, Expr::value(restore))
+            .filter(server::Column::ServerId.eq(server_id));
+        noted.exec(&self.db).await.or_internal("cannot note how the server checks accounts").map(drop)
     }
 
     async fn choices(&self, server_id: &str) -> Result<HashMap<String, bool>> {

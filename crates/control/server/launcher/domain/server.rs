@@ -48,6 +48,10 @@ pub trait LauncherServerRepository: Send + Sync {
     async fn get(&self, server_id: &str) -> Result<Option<LauncherServer>>;
     async fn enabled(&self) -> Result<Vec<LauncherServer>>;
     async fn save(&self, server: &LauncherServer) -> Result<()>;
+    /// Notes the last address known, and nothing the owner may be changing right now.
+    async fn note_address(&self, server_id: &str, address: &str) -> Result<()>;
+    /// The same for how the server checked accounts, and whether that has to be put back.
+    async fn note_checks(&self, server_id: &str, online_before: Option<bool>, restore: bool) -> Result<()>;
     /// Mods the owner decided about, by key: whether the player may do without.
     async fn choices(&self, server_id: &str) -> Result<HashMap<String, bool>>;
     async fn choose(&self, server_id: &str, choices: &[(String, bool)]) -> Result<()>;

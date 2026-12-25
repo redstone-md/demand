@@ -155,6 +155,10 @@ impl LauncherService {
         self.servers.save(server).await
     }
 
+    pub async fn note_address(&self, server_id: &str, address: &str) -> Result<()> {
+        self.servers.note_address(server_id, address).await
+    }
+
     /// Drops everything about a deleted server.
     pub async fn forget(&self, server_id: &str) -> Result<()> {
         self.builds().remove(server_id);

@@ -24,27 +24,34 @@ interface OptionalModsProps {
 export function OptionalMods({ serverId, count, onView }: OptionalModsProps) {
   const t = useTranslations("launcher.mods");
   const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="grid min-w-0 gap-0.5">
         <p className="text-sm leading-none font-medium">{t("title")}</p>
         <p className="text-xs text-muted-foreground">{count > 0 ? t("some", { count }) : t("none")}</p>
       </div>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(next) => pending || setOpen(next)}>
         <DialogTrigger asChild>
           <Button size="sm" variant="outline">
             <ListChecks /> {t("open")}
           </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-2xl">
-          <Choice serverId={serverId} onView={onView} onClose={() => setOpen(false)} />
+          <Choice serverId={serverId} onView={onView} pending={pending} onPending={setPending} onClose={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </div>
   );
 }
 
-function Choice({ serverId, onView, onClose }: Omit<OptionalModsProps, "count"> & { onClose: () => void }) {
+interface ChoiceProps extends Omit<OptionalModsProps, "count"> {
+  pending: boolean;
+  onPending: (pending: boolean) => void;
+  onClose: () => void;
+}
+
+function Choice({ serverId, onView, pending, onPending, onClose }: ChoiceProps) {
   const t = useTranslations("launcher.mods");
   const notify = useNotify();
   const actionMessage = useActionMessage();
@@ -53,7 +60,6 @@ function Choice({ serverId, onView, onClose }: Omit<OptionalModsProps, "count"> 
   const [changed, setChanged] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
   const [onlyOptional, setOnlyOptional] = useState(false);
-  const [pending, setPending] = useState(false);
 
   const load = useCallback(async () => {
     setError(undefined);
@@ -68,7 +74,7 @@ function Choice({ serverId, onView, onClose }: Omit<OptionalModsProps, "count"> 
 
   const choices = (mods ?? []).filter((mod) => mod.key in changed && changed[mod.key] !== mod.optional).map(({ key }) => ({ key, optional: changed[key] }));
   const save = async () => {
-    setPending(true);
+    onPending(true);
     setError(undefined);
     try {
       onView(await setLauncherMods({ id: serverId, mods: choices }));
@@ -76,7 +82,8 @@ function Choice({ serverId, onView, onClose }: Omit<OptionalModsProps, "count"> 
       onClose();
     } catch (failure) {
       setError(actionMessage(failure) ?? t("failed"));
-      setPending(false);
+    } finally {
+      onPending(false);
     }
   };
   const wanted = query.trim().toLowerCase();

@@ -91,8 +91,8 @@ async fn address(ctx: &Ctx, listed: &LauncherServer, server: &Server) -> Result<
         Some(domain) => Some(format!("{domain}:{port}")),
         None => public.and_then(|address| address.joined()),
     };
-    if known.is_some() && known != listed.address {
-        service(ctx).save(&LauncherServer { address: known.clone(), ..listed.clone() }).await?;
+    if let Some(address) = known.as_ref().filter(|_| known != listed.address) {
+        service(ctx).note_address(&listed.server_id, address).await?;
     }
     Ok(known.or_else(|| listed.address.clone()).unwrap_or_default())
 }

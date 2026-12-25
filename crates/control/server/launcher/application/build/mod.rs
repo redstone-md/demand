@@ -31,6 +31,8 @@ const RETRY: i64 = 15 * 60;
 const UNSEEN: &str = "unseen";
 /// Starts the fingerprint of every list; a new one has them all made again.
 const FORMAT: &str = "2 ";
+/// Starts it instead while nobody could be asked about the mods; such a list is made again after a while.
+const UNDESCRIBED: &str = "? ";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BuildPhase {
@@ -129,6 +131,7 @@ impl LauncherService {
         };
         let id = recipe.id();
         let engine = self.engine_of(&recipe);
+        let modded = engine.is_some();
         let mods = match (disk, server.machine_id.as_deref(), engine) {
             (Some(disk), Some(machine_id), Some((loader, game))) => {
                 let target = target(server_id, machine_id, loader, &game);
@@ -145,12 +148,17 @@ impl LauncherService {
             (None, None) => UNSEEN.to_owned(),
         };
         let fingerprint = format!("{FORMAT}{id}\n{seen}");
-        let dated = |content: &Arc<Content>| !content.fingerprint.starts_with(FORMAT);
-        if mods.is_none() && before.as_ref().is_some_and(dated) {
-            // Nothing is known about the mods in it before the server's machine answers.
+        let undescribed = format!("{UNDESCRIBED}{id}\n{seen}");
+        let dated = before.as_ref().is_some_and(|content| !content.fingerprint.starts_with(FORMAT));
+        if dated && modded && mods.is_none() && seen != UNSEEN {
+            // Nothing is known about the mods added to it before the server's machine answers.
             return Ok(BuildPhase::Done);
         }
-        if !anew && before.as_ref().is_some_and(|content| content.fingerprint == fingerprint) {
+        let current = |content: &Arc<Content>| {
+            content.fingerprint == fingerprint
+                || (content.fingerprint == undescribed && now() - content.built_at < RETRY)
+        };
+        if !anew && before.as_ref().is_some_and(current) {
             return Ok(BuildPhase::Done);
         }
         let base = self.base(server_id, recipe).await?;
@@ -159,10 +167,11 @@ impl LauncherService {
             Some(mods) => self.with_mods(server_id, base, mods).await?,
             None => {
                 let missing = base.missing.iter().cloned().map(Into::into).collect();
-                (self.without_mods(base, before), missing)
+                (self.without_mods(base, before.clone()), missing)
             }
         };
-        let files = self.describe(files).await?;
+        let (files, described) = self.describe(files, before.as_deref()).await?;
+        let fingerprint = if described { fingerprint } else { undescribed };
         self.settle(server_id, Content::new(fingerprint, engine, files, missing)).await?;
         Ok(BuildPhase::Done)
     }

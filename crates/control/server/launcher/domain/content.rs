@@ -81,6 +81,14 @@ impl Content {
         self.build = signed(&self.engine, &self.files);
     }
 
+    /// Gives the mods their icons, by the address each was loaded from.
+    pub fn illustrate(&mut self, icons: &HashMap<String, String>) {
+        for about in self.files.iter_mut().filter_map(|file| file.about.as_mut()) {
+            about.icon = about.picture.as_ref().and_then(|picture| icons.get(picture)).cloned();
+        }
+        self.build = signed(&self.engine, &self.files);
+    }
+
     pub fn file(&self, sha256: &str) -> Option<&ContentFile> {
         self.files.iter().find(|file| file.sha256 == sha256)
     }
@@ -101,12 +109,15 @@ impl Content {
     }
 }
 
-/// An id that changes with the loader and the files.
+/// An id that changes with the loader, the files and what players read about those they choose from.
 fn signed(engine: &Engine, files: &[ContentFile]) -> Uuid {
     let mut hash = Sha256::new();
     hash.update(engine.label());
     for file in files {
         hash.update(format!("\n{} {} {}", file.sha256, file.optional, file.path));
+        if let Some(about) = file.about.as_ref().filter(|_| file.optional) {
+            hash.update(format!("\n{:?}", (&about.key, &about.name, &about.description, &about.icon, &about.needs)));
+        }
     }
     let digest: [u8; 32] = hash.finalize().into();
     let mut id = [0; 16];
