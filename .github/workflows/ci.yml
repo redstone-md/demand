@@ -124,11 +124,15 @@ jobs:
       - name: Push the control image
         id: control
         uses: docker/build-push-action@v6
+        env:
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         with:
           context: .
           file: deploy/docker/Dockerfile.control
           platforms: linux/${{ matrix.arch }}
           build-args: AGENT_RELEASE=download/${{ github.ref_name }}
+          # Without the repository secret the image has no key of its own.
+          secret-envs: curseforge_api_key=CURSEFORGE_API_KEY
           labels: ${{ env.LABELS }}
           outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/demand,push-by-digest=true,name-canonical=true,push=true
       - name: Save the digests

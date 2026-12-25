@@ -17,7 +17,7 @@ export const adminEn = {
   },
   curseforge: {
     title: "CurseForge",
-    text: "Modpacks and maps from CurseForge need an API key of your own. It is free; do not share it, CurseForge's terms forbid that.",
+    text: "Modpacks and maps from CurseForge need an API key. Your own is free; do not share it, CurseForge's terms forbid that.",
     steps: ["Sign in at console.curseforge.com", "Open API Keys and copy the key", "Paste it here"],
     open: "Open the CurseForge console",
     label: "API key",
@@ -25,8 +25,9 @@ export const adminEn = {
     replace: "Replace",
     remove: "Remove",
     removeTitle: "Remove the CurseForge key?",
-    removeText: "Its catalogue goes away. Servers that are already installed keep working.",
+    removeText: "Demand goes back to its built-in key; a build without one loses the catalogue. Installed servers keep working.",
     connected: "Connected. The key is stored sealed.",
+    builtin: "Works with the key built into Demand. A key of your own replaces it.",
     environment: "Connected with CURSEFORGE_API_KEY on the server; the key is changed there.",
   },
   list: {

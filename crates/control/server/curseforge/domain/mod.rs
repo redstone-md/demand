@@ -111,4 +111,6 @@ pub enum KeySource {
     /// `CURSEFORGE_API_KEY`; it wins over a stored one and is changed only there.
     Environment,
     Stored,
+    /// Compiled into official builds; either of the others wins over it.
+    BuiltIn,
 }

@@ -21,6 +21,9 @@ and [Semantic Versioning](https://semver.org/).
 - A server from your own `.mrpack`: upload the file on the modpacks page. A newer file on the
   server's page updates the pack. Needs agents of this version. See
   [modpacks.md](docs/domains/modpacks.md#your-own-mrpack).
+- CurseForge modpacks and maps work without a key of your own in official images. Your own key
+  still replaces the built-in one. See
+  [modpacks.md](docs/domains/modpacks.md#the-curseforge-key).
 - Packs of Feed The Beast and Technic in the modpack catalogue, beside Modrinth and CurseForge,
   without a key. Needs agents of this version. See
   [modpacks.md](docs/domains/modpacks.md#sources).

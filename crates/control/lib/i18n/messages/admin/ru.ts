@@ -19,7 +19,7 @@ export const adminRu: typeof adminEn = {
   },
   curseforge: {
     title: "CurseForge",
-    text: "Для сборок и карт с CurseForge нужен свой ключ API. Он бесплатный; никому его не передавайте, это запрещают условия CurseForge.",
+    text: "Для сборок и карт с CurseForge нужен ключ API. Свой бесплатный; никому его не передавайте, это запрещают условия CurseForge.",
     steps: ["Войдите на console.curseforge.com", "Откройте API Keys и скопируйте ключ", "Вставьте его сюда"],
     open: "Открыть консоль CurseForge",
     label: "Ключ API",
@@ -27,8 +27,9 @@ export const adminRu: typeof adminEn = {
     replace: "Заменить",
     remove: "Удалить",
     removeTitle: "Удалить ключ CurseForge?",
-    removeText: "Каталог CurseForge пропадёт. Уже установленные серверы продолжат работать.",
+    removeText: "Demand вернётся к встроенному ключу, а в сборке без него каталог пропадёт. Установленные серверы продолжат работать.",
     connected: "Подключено. Ключ хранится зашифрованным.",
+    builtin: "Работает на ключе, встроенном в Demand. Свой ключ его заменит.",
     environment: "Подключено ключом из CURSEFORGE_API_KEY на сервере, меняется он там же.",
   },
   list: {

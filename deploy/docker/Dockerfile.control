@@ -20,11 +20,17 @@ COPY . .
 # Extra cargo features on top of the default sqlite and memory; empty for none.
 ARG FEATURES=postgres
 # `npm run ui` downloads the React Bits components, which may not be redistributed as source.
+# The secret `curseforge_api_key` is optional: a key compiled in for instances without one of their own.
 # `volt build` writes .volt/ and builds the default binary; a second build adds FEATURES.
-RUN --mount=type=cache,target=/root/.npm \
+RUN --mount=type=secret,id=curseforge_api_key \
+    --mount=type=cache,target=/root/.npm \
     --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,id=demand-control-target,target=/src/target \
-    cd crates/control \
+    if [ -s /run/secrets/curseforge_api_key ]; then \
+      DEMAND_BUILT_IN_CURSEFORGE_KEY="$(cat /run/secrets/curseforge_api_key)"; \
+      export DEMAND_BUILT_IN_CURSEFORGE_KEY; \
+    fi \
+ && cd crates/control \
  && npm run ui \
  && npm run build \
  && if [ -n "$FEATURES" ]; then cargo build --release --locked -p demand-control --features "$FEATURES"; fi \
