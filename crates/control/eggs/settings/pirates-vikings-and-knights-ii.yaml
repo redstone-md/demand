@@ -6,7 +6,25 @@ settings:
     label: { en: First map, ru: Первая карта }
     hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
     options:
-      - { value: 'bt_island', label: { en: Island (booty), ru: Island (сокровища) } }
+      - { value: 'bt_island', label: { en: Island (bt), ru: Island (bt) } }
+      - { value: 'bt_forgotten', label: { en: Forgotten (bt), ru: Forgotten (bt) } }
+      - { value: 'bt_glacier', label: { en: Glacier (bt), ru: Glacier (bt) } }
+      - { value: 'bt_pinegrove', label: { en: Pinegrove (bt), ru: Pinegrove (bt) } }
+      - { value: 'bt_townsquare', label: { en: Townsquare (bt), ru: Townsquare (bt) } }
+      - { value: 'tw_desertruin', label: { en: Desertruin (tw), ru: Desertruin (tw) } }
+      - { value: 'tw_fort', label: { en: Fort (tw), ru: Fort (tw) } }
+      - { value: 'tw_frostbite', label: { en: Frostbite (tw), ru: Frostbite (tw) } }
+      - { value: 'tw_temple', label: { en: Temple (tw), ru: Temple (tw) } }
+      - { value: 'tw_tortuga', label: { en: Tortuga (tw), ru: Tortuga (tw) } }
+      - { value: 'te_cara', label: { en: Cara (te), ru: Cara (te) } }
+      - { value: 'te_mine', label: { en: Mine (te), ru: Mine (te) } }
+      - { value: 'te_sandstorm', label: { en: Sandstorm (te), ru: Sandstorm (te) } }
+      - { value: 'te_tortuga', label: { en: Tortuga (te), ru: Tortuga (te) } }
+      - { value: 'lts_arena', label: { en: Arena (lts), ru: Arena (lts) } }
+      - { value: 'lts_cathedral', label: { en: Cathedral (lts), ru: Cathedral (lts) } }
+      - { value: 'lts_gravedanger', label: { en: Gravedanger (lts), ru: Gravedanger (lts) } }
+      - { value: 'lts_town', label: { en: Town (lts), ru: Town (lts) } }
+      - { value: 'dm_fort', label: { en: Fort (dm), ru: Fort (dm) } }
   - env: STEAM_TOKEN
     group: access
     secret: true

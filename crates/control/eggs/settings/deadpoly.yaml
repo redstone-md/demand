@@ -1,5 +1,5 @@
 about: { en: 'Zombie survival with bases, vehicles and raids.', ru: 'Выживание среди зомби с базами, машинами и рейдами.' }
-memory: 6144
+memory: 8192
 settings:
   - env: MODE
     group: main

@@ -52,11 +52,14 @@ settings that never reached a config file do now, and the default server name is
 - `counter-strike-2`: Game type and mode are choices; slots and map rules; RCON password is made up for a new server.
 - `counter-strike-source`: Server name, player slots, join password and remote console password added (written to
   cstrike/cfg/demand.cfg, which server.cfg runs).
+- `cryofall`: The update switch is gone, because the image does not update the game.
 - `cubic-odyssey`: The game mode is passed as -Gamemode, because the config file has no such line and the setting did
   nothing; 20 slots by default instead of 48; plain default name; password up to 32 characters.
-- `custom-hlds-engine-game`: Name, slots and passwords added; the game can be changed by the owner.
+- `custom-hlds-engine-game`: Name, slots and passwords added; the game can be changed by the owner; with the older
+  game build the installer sets its old C++ library aside.
 - `custom-rehlds-engine-game`: The same; uses the older Half-Life build ReHLDS needs; an update no longer checks
-  files, which would overwrite ReHLDS; the installer picks the right download.
+  files, which would overwrite ReHLDS; the installer picks the right download and sets an old C++ library aside, with
+  which Half-Life did not start.
 - `custom-source-engine-game`: The Steam number and game folder can be set by the owner, who could not set them
   although they are required; name, slots, passwords and updates on start added.
 - `dayz`: The Steam login the download needs can be entered; map and whitelist added; a remote console password is
@@ -78,7 +81,8 @@ settings that never reached a config file do now, and the default server name is
 - `euro-truck-simulator-2`: Description, greeting, password, slots, list visibility, friends only, traffic, damage,
   speed limiter and optional mods added.
 - `factorio`: Slots can be changed; public list, account check, pause when empty and Space Age (off) added; a
-  reinstall no longer fails on map settings that exist; empty instead of made-up login and token.
+  reinstall no longer fails on map settings that exist; empty instead of made-up login and token; the remote console
+  uses port 27015 if none is set.
 - `fistful-of-frags`: The same four settings added (fof/cfg/demand.cfg); any map name is allowed; settings nobody can
   change are hidden.
 - `fivem`: Longer license keys are accepted; plain default name; settings reach server.cfg (see "Platform").
@@ -301,7 +305,7 @@ settings that never reached a config file do now, and the default server name is
   installer retries SteamCMD.
 - `v-rising-bepinex`: Settings never reached the config file (`{{server.environment.X}}` is not known to Demand);
   difficulty, clan size and admins added; preset list replaced by the real one; list flags of the current game; no
-  fixed RCON password.
+  fixed RCON password; the installer deleted the `dotnet` folder BepInEx runs on, so mods never loaded.
 - `valheim`: World preset, combat, death, resources, raids, portals, four world keys, admins and allowed players are
   settings now; empty password default (was a fixed one), limits on backup values, installer retries SteamCMD and
   fails when the game is missing.
@@ -319,7 +323,8 @@ settings that never reached a config file do now, and the default server name is
 - `voyagers-of-nera`: Config path lacked `BoatGame/` and one placeholder had a typo, so no setting was applied after
   the install; empty password default (was a fixed one); names may contain spaces.
 - `windrose`: Settings now reach the config; invite code generated (was "server1" for everybody); WORLD_NAME and
-  WORLD_PRESET_TYPE removed, nothing used them.
+  WORLD_PRESET_TYPE removed, nothing used them; `PROTON_USE_WINED3D=1` in the start command, because the server
+  crashed in Direct3D 12 without a graphics card.
 - `wreckfest-2`: Description added; the fixed app id can no longer be edited.
 - `wurm-unlimited`: Player slots can be edited; passwords are quoted in the start command; admin password generated.
 - `xonotic`: Name, greeting, listing, game mode, bots, bot skill and remote console password added through a

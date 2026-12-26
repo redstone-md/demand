@@ -23,8 +23,6 @@ An admin changes a built-in egg by duplicating it in the console.
 | `aska.json` | ASKA | Demand's own |
 | `assaultcube.json` | AssaultCube | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/cubeengine/assaultcube/egg-assault-cube.json), changed |
 | `assetto-corsa.json` | Assetto Corsa | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/assetto_corsa/egg-assetto-corsa.json), changed |
-| `assetto-corsa-competizione.json` | Assetto Corsa Competizione | Demand's own |
-| `assetto-corsa-evo.json` | Assetto Corsa EVO | Demand's own |
 | `assetto-corsa-freeroam.json` | Assetto Corsa (Freeroam + AI) | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/assetto_corsa/egg-assetto-corsa--freeroam--a-i.json), changed |
 | `astro-colony.json` | Astro Colony | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/astro_colony/egg-astro-colony.json), changed |
 | `astroneer.json` | Astroneer Dedicated Server | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/astroneer/egg-astroneer-dedicated-server.json), changed |
@@ -47,7 +45,7 @@ An admin changes a built-in egg by duplicating it in the console.
 | `counter-strike-condition-zero.json` | Counter-Strike: Condition Zero | Demand's own |
 | `counter-strike-source.json` | Counter-Strike: Source | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/counter_strike/counter_strike_source/egg-pterodactyl-counter--strike--source.json), changed |
 | `craftopia.json` | Craftopia | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/craftopia/pterodactyl-egg-craftopia.json), changed |
-| `cryofall.json` | CryoFall | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/cryofall/egg-cryo-fall.json) |
+| `cryofall.json` | CryoFall | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/cryofall/egg-cryo-fall.json), changed |
 | `cs2d.json` | CS2D | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/cs2d/egg-c-s2-d.json), changed |
 | `cubic-odyssey.json` | Cubic Odyssey | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/cubic_odyssey/egg-cubic-odyssey.json), changed |
 | `custom-hlds-engine-game.json` | Custom HLDS Engine Game | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/hlds_server/vanilla/egg-custom-h-l-d-s-engine-game.json), changed |
@@ -130,6 +128,7 @@ An admin changes a built-in egg by duplicating it in the console.
 | `minecraft-quilt.json` | Quilt | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/quilt/egg-pterodactyl-quilt.json), changed |
 | `minecraft-spigot.json` | Spigot | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/spigot/egg-pterodactyl-spigot.json), changed |
 | `minecraft-sponge.json` | SpongeVanilla | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/spongevanilla/egg-pterodactyl-sponge-vanilla.json), changed |
+| `minecraft-technic.json` | Technic | Demand's own |
 | `minecraft-tekkit.json` | Tekkit | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/technic/Tekkit/egg-tekkit.json) |
 | `minecraft-tekkit-2.json` | Tekkit 2 | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/technic/Tekkit-2/egg-tekkit2.json), changed |
 | `minecraft-tekkit-classic.json` | Tekkit Classic | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/technic/tekkit-classic/egg-tekkit-classic.json) |
@@ -158,7 +157,6 @@ An admin changes a built-in egg by duplicating it in the console.
 | `no-one-survived.json` | No One Survived | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/no_one_survived/egg-no-one-survived.json), changed |
 | `nova-life-amboise.json` | Nova-Life: Amboise | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/novalife_amboise/egg-nova--life--amboise.json), changed |
 | `nuclear-option.json` | Nuclear Option | Demand's own |
-| `odamex.json` | Odamex | Demand's own |
 | `one-hour-one-life.json` | One Hour One Life | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/OneHourOneLife/pelican-egg-one-hour-one-life.json), changed |
 | `openarena.json` | OpenArena | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/openarena/egg-open-arena.json), changed |
 | `openmp.json` | OpenMP | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/gta/openmp/egg-open-m-p.json), changed |

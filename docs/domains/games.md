@@ -87,8 +87,8 @@ defaults show only to admins.
 
 ### Built-in eggs
 
-Demand ships COUNT_ALL eggs in `crates/control/eggs/`: COUNT_MC for Minecraft (servers,
-loaders, modpacks, proxies), COUNT_OTHER for other games and COUNT_VOICE voice servers. Most began as
+Demand ships 256 eggs in `crates/control/eggs/`: 39 for Minecraft (servers,
+loaders, modpacks, proxies), 213 for other games and 4 voice servers. Most began as
 eggs of `pterodactyl/panel` and `pelican-eggs/*`, the others are Demand's own; `eggs/NOTICE.md` has each
 file's source commit and the MIT notice, `eggs/CHANGES.md` what Demand changed in it and why. They are compiled
 into the binary and upserted on every start, so an update arrives with a Demand release.
@@ -105,9 +105,10 @@ before they write it to a file. Saving the server's **Game** tab stores a value 
 | `copy` | **Duplicate** on an egg's page | yes | yes |
 
 An egg joins the catalogue when its runtime and installer images exist and its
-download sources answer. Eggs that fail this are left out and can still be imported, LEFT_OUT among them. Many of
-the games were installed and started before they joined, but not all: some need gigabytes or a paid
-account. SteamCMD can fail on a fresh machine and still report success, so the installers try three times and check the
+download sources answer. Eggs that fail this are left out and can still be imported, Portal Knights, Waterfall, Nukkit, Bannerlord, Assetto Corsa Competizione and Chivalry among them. Of the 80 games
+added in December 2026, 71 were installed and started through Demand; ICARUS, Craftopia, SCUM, Renown, Zombie Panic!
+Source, Codename CURE, Day of Infamy, Military Conflict: Vietnam and Tower Unite were not, being too large for the test
+machine. Of the older ones about a third were started again after their settings changed; some need a paid account. SteamCMD can fail on a fresh machine and still report success, so the installers try three times and check the
 game's manifest; an install that fails shows the installer's log.
 
 An admin changes a built-in egg by duplicating it: the copy gets a new UUID,
