@@ -2,7 +2,7 @@
 name = "demand-restore"
 version = "0.1.0"
 edition = "2024"
-license = "MIT"
+license = "AGPL-3.0-only"
 description = "Restores Demand server backups from a recovery kit, without Demand."
 publish = false
 
