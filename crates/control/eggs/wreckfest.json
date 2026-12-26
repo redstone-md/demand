@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
     },
     "file_denylist": [],
-    "startup": "touch log.txt; wine .\/Wreckfest_x64.exe -s server_config=server_config.cfg --save-dir=saved -server_set game_port={{SERVER_PORT}} steam_port={{STEAM_PORT}} query_port={{QUERY_PORT}} & GAME=$!; tail -n0 -F log.txt --pid=$GAME",
+    "startup": "touch log.txt; tail -n0 -F log.txt & wine .\/Wreckfest_x64.exe -s server_config=server_config.cfg --save-dir=saved -server_set game_port={{SERVER_PORT}} steam_port={{STEAM_PORT}} query_port={{QUERY_PORT}}",
     "config": {
         "files": "{\n    \"server_config.cfg\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server_name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"welcome_message\": \"{{server.build.env.WELCOME_MESSAGE}}\",\n            \"max_players\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"gamemode\": \"{{server.build.env.GAME_MODE}}\",\n            \"track\": \"{{server.build.env.TRACK}}\",\n            \"bots\": \"{{server.build.env.BOTS}}\",\n            \"ai_difficulty\": \"{{server.build.env.AI_SKILL}}\",\n            \"laps\": \"{{server.build.env.LAPS}}\",\n            \"time_limit\": \"{{server.build.env.TIME_LIMIT}}\",\n            \"vehicle_damage\": \"{{server.build.env.DAMAGE}}\",\n            \"log\": \"log.txt\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"Server connected\"\n}",

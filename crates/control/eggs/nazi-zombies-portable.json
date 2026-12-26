@@ -8,7 +8,7 @@
     "name": "Nazi Zombies: Portable",
     "author": "jordanadamsbusiness@outlook.com",
     "uuid": "8569960f-865d-40ad-bdb0-aff8368f1e5a",
-    "description": "NZ:P (Nazi Zombies: Portable) is based off of the FTEQW (Fore Thought Engine Quake World). This egg is specifically made for use with NZ:P (just downloads assets and QuakeC from NZ:P repositories) but there is nothing stopping you from using it as a general FTEQW egg given the NZ:P fork of FTEQW only added fog to the client (and added SDL which caused issues with arguments being eaten preventing dedicated flag from being read) which is why upstream FTEQW is used.",
+    "description": "A free zombie survival shooter for PC, consoles and the browser. The server runs on the own engine of the game.",
     "features": null,
     "docker_images": {
         "ghcr.io\/parkervcp\/yolks:debian": "ghcr.io\/parkervcp\/yolks:debian"
@@ -19,7 +19,7 @@
         "files": "{}",
         "startup": "{\r\n    \"done\": \"Nazi Zombies Portable Initialized\"\r\n}",
         "logs": "{}",
-        "stop": "quit"
+        "stop": "^C"
     },
     "scripts": {
         "installation": {

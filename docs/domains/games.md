@@ -94,8 +94,9 @@ file's source commit and the MIT notice, `eggs/CHANGES.md` what Demand changed i
 into the binary and upserted on every start, so an update arrives with a Demand release.
 
 A release can add a variable to a built-in egg. A server made before that has no value for it and starts with the
-variable's default; a line of a config file that would take the default is left as its owner wrote it. Saving the
-server's **Game** tab stores a value for every variable, and from then on config files follow them.
+variable's default in the start command and the installer, but not in its environment or config files, where its
+owner may have set the same by hand. Start commands of built-in eggs therefore test a variable (`[ -z "$PVP" ] ||`)
+before they write it to a file. Saving the server's **Game** tab stores a value for every variable, and from then on config files follow them.
 
 | Origin | Set by | Edit | Remove |
 |---|---|---|---|
@@ -106,7 +107,8 @@ server's **Game** tab stores a value for every variable, and from then on config
 An egg joins the catalogue when its runtime and installer images exist and its
 download sources answer. Eggs that fail this are left out and can still be imported, LEFT_OUT among them. Many of
 the games were installed and started before they joined, but not all: some need gigabytes or a paid
-account. An install that fails shows the installer's log.
+account. SteamCMD can fail on a fresh machine and still report success, so the installers try three times and check the
+game's manifest; an install that fails shows the installer's log.
 
 An admin changes a built-in egg by duplicating it: the copy gets a new UUID,
 the name `<name> (copy)` and no `meta.update_url`, so imports and updates of

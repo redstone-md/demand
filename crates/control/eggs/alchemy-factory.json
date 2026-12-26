@@ -19,10 +19,10 @@
         "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
     },
     "file_denylist": [],
-    "startup": "wine .\/AlchemyFactory\/Binaries\/Win64\/AlchemyFactoryServer-Win64-Shipping.exe -log -stdout -FullStdOutLogOutput",
+    "startup": "mkdir -p AlchemyFactory\/Saved\/Logs; tail -n0 -F AlchemyFactory\/Saved\/Logs\/AlchemyFactory.log 2>\/dev\/null & wine .\/AlchemyFactory\/Binaries\/Win64\/AlchemyFactoryServer-Win64-Shipping.exe -log",
     "config": {
         "files": "{\n    \"ServerConfig.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"ServerSettings.server_name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"ServerSettings.server_password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"ServerSettings.admin_password\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"ServerSettings.server_public\": \"{{server.build.env.PUBLIC_SERVER}}\",\n            \"ServerSettings.server_relay\": \"{{server.build.env.STEAM_RELAY}}\",\n            \"ServerSettings.max_clients\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"ServerSettings.autosave_mode\": \"{{server.build.env.AUTOSAVE}}\",\n            \"ServerSettings.pause_when_empty\": \"{{server.build.env.PAUSE_WHEN_EMPTY}}\",\n            \"ServerSettings.server_port\": \"{{server.build.default.port}}\",\n            \"ServerSettings.query_port\": \"{{server.build.env.QUERY_PORT}}\"\n        }\n    }\n}",
-        "startup": "{\n    \"done\": \"session created OK\"\n}",
+        "startup": "{\n    \"done\": \"started listening on\"\n}",
         "logs": "{}",
         "stop": "^C"
     },

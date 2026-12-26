@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use demand_eggs::placeholders::{Context, render, variables};
-use demand_eggs::{Egg, Parser, Stop, StopSignal};
+use demand_eggs::{Egg, Parser, Stop, StopSignal, Variable};
 use demand_protocol::v1::{FilePatch, Installer, ServerSpec};
 use serde_json::Value;
 
@@ -30,21 +30,20 @@ const BIND_IP: &str = "0.0.0.0";
 
 /// Everything the agent needs to install and start `server`.
 pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
-    // A server older than a variable of its egg starts with the egg's default for it.
-    let defaults = egg.variables.iter().map(|variable| (variable.env.clone(), variable.default.clone()));
-    let own = server.variables.iter().map(|variable| (variable.env.clone(), variable.value.clone()));
-    let mut env: BTreeMap<String, String> = defaults.chain(own).collect();
+    let mut env: BTreeMap<String, String> =
+        server.variables.iter().map(|variable| (variable.env.clone(), variable.value.clone())).collect();
     env.insert("SERVER_MEMORY".into(), server.memory_mb.to_string());
     env.insert("SERVER_IP".into(), BIND_IP.into());
     env.insert("SERVER_PORT".into(), server.port.to_string());
     env.insert("P_SERVER_UUID".into(), server.id.clone());
     env.insert("P_SERVER_LOCATION".into(), "demand".into());
     env.insert("TZ".into(), "UTC".into());
-    let context =
-        Context { env: env.clone(), ip: BIND_IP.into(), port: server.port, memory: u64::from(server.memory_mb) };
-    // The defaults of such variables stay out of config files, where the owner may have set the same by hand.
-    let known = |env: &str| server.variables.iter().any(|variable| variable.env == env);
-    let added: Vec<_> = egg.variables.iter().map(|variable| variable.env.as_str()).filter(|env| !known(env)).collect();
+    // Variables that joined the egg after the server was made. Their defaults fill the start command and reach the
+    // installer, but stay out of the environment and config files: the owner may have set the same by hand.
+    let added: Vec<_> = egg.variables.iter().filter(|variable| !env.contains_key(&variable.env)).collect();
+    let mut filled = env.clone();
+    filled.extend(added.iter().map(|variable| (variable.env.clone(), variable.default.clone())));
+    let context = Context { env: filled, ip: BIND_IP.into(), port: server.port, memory: u64::from(server.memory_mb) };
     let startup = egg.startup.first().map(|command| render(&command.command, &context)).unwrap_or_default();
     let players = probe(egg, server);
     ServerSpec {
@@ -59,7 +58,7 @@ pub fn spec(server: &Server, egg: &Egg) -> ServerSpec {
         installer: egg.install.as_ref().map(|install| Installer {
             image: install.image.clone(),
             entrypoint: install.entrypoint.clone(),
-            script: install.script.clone(),
+            script: with_defaults(&install.script, &added),
         }),
         files: egg
             .files
@@ -119,12 +118,18 @@ fn parser(parser: Parser) -> &'static str {
     }
 }
 
-/// A patch value with its placeholders filled; structured values travel as JSON text.
-/// Whether a config patch takes its value from one of `envs`.
-fn names(value: &Value, envs: &[&str]) -> bool {
-    value.as_str().is_some_and(|text| variables(text).any(|env| envs.contains(&env)))
+/// Whether a config patch takes its value from one of `added`.
+fn names(value: &Value, added: &[&Variable]) -> bool {
+    value.as_str().is_some_and(|text| variables(text).any(|env| added.iter().any(|variable| variable.env == env)))
 }
 
+/// An install script that finds the defaults of `added` in its environment.
+fn with_defaults(script: &str, added: &[&Variable]) -> String {
+    let set = |variable: &&Variable| format!("export {}='{}'\n", variable.env, variable.default.replace('\'', r"'\''"));
+    added.iter().map(set).chain([script.to_owned()]).collect()
+}
+
+/// A patch value with its placeholders filled; structured values travel as JSON text.
 fn text(value: &Value, context: &Context) -> String {
     match value {
         Value::String(text) => render(text, context),
@@ -177,6 +182,8 @@ mod tests {
         assert_eq!(spec.startup, "java -Xmx2048M -jar paper.jar nogui");
         assert_eq!(spec.files[0].values["server-port"], "25570");
         assert!(!spec.files[0].values.contains_key("flags"), "the owner may have set it by hand");
+        assert!(!spec.env.contains_key("FLAGS"));
+        assert_eq!(spec.installer.as_ref().unwrap().script, "export FLAGS='nogui'\necho hi");
         assert_eq!(spec.env["SERVER_PORT"], "25570");
         assert_eq!(spec.stop, "stop");
         assert_eq!(spec.players(), PlayerQuery::MinecraftSlp);

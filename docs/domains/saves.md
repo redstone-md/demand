@@ -57,6 +57,8 @@ the egg's own settings or the game's documentation are listed.
 |---|---|
 | `eggs` | names of built-in eggs; a test checks that each exists and fills its paths |
 | `parts` | the save's files and folders: `id` names one in storage, `path` says where it is live |
+| `parts[].holds`, `tail` | how an import finds the part in an archive: a file it has, or the end of its path |
+| `parts[].inside` | a file of a world's own folder, for games that keep one folder per world, such as Valheim since 1.0; the folder's name is the world's |
 | `keep` | files inside them that stay with the server |
 | `variables` | egg variables that belong to the save |
 | `name` | the file whose name is the world's name, with the variable that loads it or the name to give it |

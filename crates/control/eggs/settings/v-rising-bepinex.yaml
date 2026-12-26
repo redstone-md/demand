@@ -1,5 +1,5 @@
-about: { en: 'V Rising with BepInEx, which loads mods. Put the mods into the folder BepInEx/plugins.', ru: V Rising с загрузчиком модов BepInEx. Моды кладутся в папку BepInEx/plugins. }
-memory: 6144
+about: { en: 'V Rising with BepInEx, which loads mods from the folder BepInEx/plugins. The first start is slow and needs about 8 GB of memory.', ru: 'V Rising с загрузчиком модов BepInEx. Моды кладутся в папку BepInEx/plugins. Первый запуск долгий, ему нужно около 8 ГБ памяти.' }
+memory: 8192
 settings:
   - env: SERVER_NAME
     group: main

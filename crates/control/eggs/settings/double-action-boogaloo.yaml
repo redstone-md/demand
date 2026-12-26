@@ -7,10 +7,15 @@ settings:
     hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
     options:
       - { value: 'da_rooftops', label: { en: Rooftops, ru: Rooftops } }
-      - { value: 'da_apartments', label: { en: Apartments, ru: Apartments } }
       - { value: 'da_cocaine', label: { en: Cocaine, ru: Cocaine } }
-      - { value: 'da_office', label: { en: Office, ru: Office } }
-      - { value: 'da_nightclub', label: { en: Nightclub, ru: Nightclub } }
+      - { value: 'da_doubletrouble', label: { en: Double Trouble, ru: Double Trouble } }
+      - { value: 'da_holdingcell', label: { en: Holding Cell, ru: Holding Cell } }
+      - { value: 'da_megachat', label: { en: Megachat, ru: Megachat } }
+      - { value: 'da_morgendorffer', label: { en: Morgendorffer, ru: Morgendorffer } }
+      - { value: 'da_official', label: { en: Official, ru: Official } }
+      - { value: 'da_sacred', label: { en: Sacred, ru: Sacred } }
+      - { value: 'da_streets', label: { en: Streets, ru: Streets } }
+      - { value: 'da_trainingday', label: { en: Training Day, ru: Training Day } }
   - env: TIME_LIMIT
     group: rules
     label: { en: Minutes per map, ru: Минут на карту }

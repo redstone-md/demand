@@ -22,9 +22,9 @@
     "startup": "wine .\/Desynced\/Binaries\/Win64\/DesyncedServer.exe \"{{WORLD_NAME}}.desynced\" -stdout -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -SessionSettings=\"{'name': '{{SERVER_NAME}}', 'players': {{MAX_PLAYERS}}, 'password': '{{SERVER_PASSWORD}}', 'visibility': '{{VISIBILITY}}', 'mode': '{{MODE}}', 'run_without_players': {{RUN_EMPTY}}}\" -GameSettings=\"{'seed': {{WORLD_SEED}}, 'resource_amt': {{RESOURCES}}, 'peaceful': {{ENEMIES}}}\"",
     "config": {
         "files": "{}",
-        "startup": "{\n    \"done\": \"Running dedicated server\"\n}",
+        "startup": "{\n    \"done\": \"incoming\"\n}",
         "logs": "{}",
-        "stop": "stop"
+        "stop": "^C"
     },
     "scripts": {
         "installation": {

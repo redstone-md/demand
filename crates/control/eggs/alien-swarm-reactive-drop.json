@@ -19,12 +19,12 @@
         "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
     },
     "file_denylist": [],
-    "startup": "wine .\/srcds.exe -game reactivedrop -console -usercon -nobreakpad -port {{SERVER_PORT}} -maxplayers {{MAX_PLAYERS}} +map {{SRCDS_MAP}}",
+    "startup": "rm -f reactivedrop\/console.log; touch reactivedrop\/console.log; tail -n0 -F reactivedrop\/console.log & wine .\/srcds.exe -game reactivedrop -console -usercon -condebug -nobreakpad -port {{SERVER_PORT}} -maxplayers {{MAX_PLAYERS}} +map {{SRCDS_MAP}}",
     "config": {
         "files": "{\n    \"reactivedrop\/cfg\/server.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"hostname \": \"hostname \\\"{{server.build.env.SERVER_NAME}}\\\"\",\n            \"sv_password \": \"sv_password \\\"{{server.build.env.SERVER_PASSWORD}}\\\"\",\n            \"rcon_password \": \"rcon_password \\\"{{server.build.env.RCON_PASSWORD}}\\\"\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": [\n        \"Connection to Steam servers successful\",\n        \"Could not establish connection to Steam servers\",\n        \"gameserver Steam ID\"\n    ]\n}",
         "logs": "{}",
-        "stop": "quit"
+        "stop": "^C"
     },
     "scripts": {
         "installation": {

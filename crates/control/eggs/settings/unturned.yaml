@@ -18,7 +18,7 @@ settings:
   - env: GSLT
     group: access
     label: { en: 'Steam server token', ru: 'Токен сервера Steam' }
-    hint: { en: 'Without it the server is not in the list. Get one at steamcommunity.com/dev/managegameservers for app 304930.', ru: 'Без него сервера нет в списке. Получите на steamcommunity.com/dev/managegameservers для приложения 304930.' }
+    hint: { en: 'Without it the server is not in the list, and friends join only by the code in the console. Get one at steamcommunity.com/dev/managegameservers for app 304930.', ru: 'Без него сервера нет в списке, а друзья входят только по коду из консоли. Получите на steamcommunity.com/dev/managegameservers для приложения 304930.' }
     secret: true
   - env: MODE
     group: rules
