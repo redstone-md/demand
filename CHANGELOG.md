@@ -69,7 +69,7 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- On phones: mod names are readable instead of one letter wide, the header of the launcher's
+- Mod names are readable instead of one letter wide. On phones the header of the launcher's
   players no longer squeezes its text into a column, and a machine keeps its name beside its badges.
 - A running server's card could lose its picture and name in Safari on an iPhone.
 - The overview asks to confirm the email address only when the panel can send email.

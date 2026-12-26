@@ -31,7 +31,7 @@ export function ServerCard({ server, hint }: { server: ServerView; hint?: StartH
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-card via-card/45 via-40% to-transparent" />
         <div className="flex flex-wrap gap-1.5">
           <RunBadge server={server} />
-          <OwnerBadge owner={server.owner} />
+          <OwnerBadge owner={server.owner} className="bg-background/70" />
         </div>
         <div className="flex items-center gap-3">
           <GameIcon {...game} className="size-12 shadow-lg ring-1 ring-white/10" />
