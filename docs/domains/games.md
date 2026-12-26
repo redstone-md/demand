@@ -287,6 +287,7 @@ With `players: none` the server sleeps only on a schedule or a manual stop.
 | `ark-ascended` | ARK: Survival Ascended | TCP, `ListPlayers` over Source RCON: count and names |
 | `teamspeak` | TeamSpeak 3 | TCP, ServerQuery `serverlist`: clients without the query clients, and the slots |
 | `mumble` | Mumble | UDP, the server list ping: users and limit |
+| `quake` | OpenArena, Urban Terror, World of Padman, Unvanquished, ET: Legacy, Xonotic | UDP, `getinfo` on the server's port: people without bots, and the limit |
 | `factorio-console` | Factorio | the server's console: `/players online count` |
 | `terraria-console`, `tshock-console` | Terraria, tModLoader; TShock | the server's console: `playing`; count and names, TShock also the limit |
 | `dont-starve-console` | Don't Starve Together | the console of the main shard: a line of Lua that prints the count |
@@ -299,12 +300,12 @@ the start command runs:
 
 | Program in the start command | Query port, tried in order |
 |---|---|
-| `srcds_run`, `hlds_run`, Sven Co-op, Counter-Strike 2, Project Zomboid | the server's port |
+| `srcds_run`, `hlds_run`, `srcds.exe`, Sven Co-op, Counter-Strike 2, Project Zomboid | the server's port |
 | Unturned | the server's port, then the next one |
 | 7 Days to Die | the next port, then the server's |
-| Arma 3 | the next port |
+| Arma 3, Natural Selection 2 | the next port |
 | Valheim | the next port; none while `ENABLE_CROSSPLAY` is on, since the game then answers no queries |
-| Rust, ARK: Survival Evolved, Enshrouded, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad | the egg variable `QUERY_PORT` |
+| Rust, ARK: Survival Evolved, Enshrouded, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad, Conan Exiles, Day of Dragons, EXFIL, ICARUS, Survive the Nights, Tower Unite | the egg variable `QUERY_PORT` |
 | V Rising | the egg variable `VR_QUERY_PORT`, or `QUERY_PORT` with BepInEx |
 
 The other protocols belong to the games of the first table, also known by their
@@ -320,6 +321,8 @@ carry the real count, because an empty server is put to sleep.
 | Terraria | server 1.4.6.2, the same way, with none, one and two connected test clients | the texts `CLI.NoPlayers`, `CLI.OnePlayerConnected` and `CLI.PlayersConnected` in the server | `language=` in `serverconfig.txt` other than English |
 | tModLoader | not run; it leaves vanilla's command as it is | [its changes to `Main.cs`](https://github.com/tModLoader/tModLoader/blob/1.4.4/patches/tModLoader/Terraria/Main.cs.patch) | the egg's `LANGUAGE` other than 1 |
 | TShock | server 6.2.1 from its official image, run in the egg's image, with none and two test clients | [`ListConnectedPlayers`](https://github.com/Pryaxis/TShock/blob/general-devel/TShockAPI/Commands.cs) | |
+| OpenArena | the egg's server with two bots and no people: `g_humanplayers` was 0 | the answer itself | |
+| ET: Legacy, Xonotic | the eggs' servers, empty | the answers themselves | |
 | Mumble | server 1.5.915, the egg's image and start command, with none and one test client | [`Server::handlePing`](https://github.com/mumble-voip/mumble/blob/master/src/murmur/Server.cpp) | `allowping=false` |
 | TeamSpeak 3 | server 3.13.9, the egg's image and start command, with query clients only; no voice client was available | the ServerQuery manual in the server's `serverquerydocs` | no `SERVERADMIN_PASSWORD`: a guest may not see who is online (error 2568); `raw` missing in `QUERY_PROTOCOLS_VAR` |
 | Palworld | a fake built from the documentation | [REST API](https://docs.palworldgame.com/category/rest-api) | `REST_API_ENABLED` off, no admin password |

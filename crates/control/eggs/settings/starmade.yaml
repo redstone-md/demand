@@ -24,7 +24,11 @@ settings:
   - env: PUBLIC
     group: access
     label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
-    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+    hint: { en: 'The list also needs the public address below.', ru: 'Для списка нужен и публичный адрес ниже.' }
+  - env: SERVER_HOST
+    group: access
+    label: { en: 'Public address', ru: 'Публичный адрес' }
+    hint: { en: 'A domain or IP for the public list, for example play.example.com', ru: 'Домен или IP для общего списка, например play.example.com' }
   - env: PIRATES
     group: rules
     label: { en: 'Pirates attack', ru: 'Нападения пиратов' }

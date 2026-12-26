@@ -1,5 +1,5 @@
 about: { en: 'Co-op survival and town building after the fall of Rome, for up to 8 players.', ru: 'Совместное выживание и строительство поселения после падения Рима, до 8 игроков.' }
-memory: 3072
+memory: 6144
 settings:
   - env: WORLD_SIZE
     group: world

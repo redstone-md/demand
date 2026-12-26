@@ -15,7 +15,7 @@
         "Java 11": "ghcr.io\/parkervcp\/yolks:java_11"
     },
     "file_denylist": [],
-    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar server-release.jar config port {{SERVER_PORT}},config name {{SERVER_NAME}},config desc {{SERVER_DESC}},config motd {{SERVER_MOTD}},config autoPause {{AUTO_PAUSE}},config autosave true,playerlimit $( [ \"{{MAX_PLAYERS}}\" = 0 ] && echo off || echo {{MAX_PLAYERS}} ),$( SAVE=$(ls -t config\/saves\/auto_*.msav 2>\/dev\/null | head -n 1); if {{LOAD_AUTOSAVE}} && [ -n \"$SAVE\" ]; then echo \"load $(basename \"$SAVE\" .msav)\"; else echo \"host $(echo \"{{MAPNAME}}\" | tr \" \" _) {{GAMEMODE}}\"; fi )",
+    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar server-release.jar config port {{SERVER_PORT}},config name \"{{SERVER_NAME}}\",config desc \"{{SERVER_DESC}}\",config motd \"{{SERVER_MOTD}}\",config autoPause {{AUTO_PAUSE}},config autosave true,playerlimit $( [ \"{{MAX_PLAYERS}}\" = 0 ] && echo off || echo {{MAX_PLAYERS}} ),$( SAVE=$(ls -t config\/saves\/auto_*.msav 2>\/dev\/null | head -n 1); if {{LOAD_AUTOSAVE}} && [ -n \"$SAVE\" ]; then echo \"load $(basename \"$SAVE\" .msav)\"; else echo \"host $(echo \"{{MAPNAME}}\" | tr \" \" _) {{GAMEMODE}}\"; fi )",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"Server loaded. \"\r\n}",
@@ -48,7 +48,7 @@
             "default_value": "Mindustry server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:40|not_regex:\/,\/",
+            "rules": "required|string|max:40|not_regex:\/[,\"$`\\\\]\/",
             "sort": null,
             "field_type": "text"
         },
@@ -59,7 +59,7 @@
             "default_value": "Tendrils",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:60|not_regex:\/,\/",
+            "rules": "required|string|max:60|not_regex:\/[,\"$`\\\\]\/",
             "sort": null,
             "field_type": "text"
         },
@@ -81,7 +81,7 @@
             "default_value": "off",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:100|not_regex:\/,\/",
+            "rules": "required|string|max:100|not_regex:\/[,\"$`\\\\]\/",
             "sort": null,
             "field_type": "text"
         },
@@ -92,7 +92,7 @@
             "default_value": "off",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:200|not_regex:\/,\/",
+            "rules": "required|string|max:200|not_regex:\/[,\"$`\\\\]\/",
             "sort": null,
             "field_type": "text"
         },

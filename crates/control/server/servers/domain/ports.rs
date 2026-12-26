@@ -28,7 +28,7 @@ const PRIVATE: [&str; 12] = [
 ];
 
 /// Games that use ports at a fixed distance from the server's, by words of the egg's name in lower case.
-const OFFSETS: [(&str, &[u16]); 11] = [
+const OFFSETS: [(&str, &[u16]); 18] = [
     ("7 days", &[1, 2, 3]),
     ("valheim", &[1, 2]),
     ("ark: survival evolved", &[1]),
@@ -40,6 +40,13 @@ const OFFSETS: [(&str, &[u16]); 11] = [
     ("barotrauma", &[1]),
     ("pavlov", &[400]),
     ("multi theft auto", &[123]),
+    ("conan exiles", &[1]),
+    ("scum", &[1, 2]),
+    ("natural selection 2", &[1, 2]),
+    ("sapiens", &[1]),
+    ("echoes of elysium", &[1]),
+    ("sauerbraten", &[1]),
+    ("red eclipse", &[1]),
 ];
 
 /// Whether the egg variable `env` holds a port.

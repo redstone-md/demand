@@ -171,7 +171,7 @@ export const ru: Messages = {
   errors: errorsRu,
   games: {
     title: "Игры",
-    genres: { label: "Жанр", all: "Все", survival: "Выживание", shooter: "Шутеры", building: "Стройка", adventure: "Приключения", driving: "Гонки и спорт", voice: "Голос", other: "Другое" },
+    genres: { label: "Жанр", all: "Все", survival: "Выживание", shooter: "Шутеры", building: "Стройка", adventure: "Приключения", strategy: "Стратегии", driving: "Гонки и спорт", voice: "Голос", other: "Другое" },
     lead: "Выберите игру, чтобы посмотреть её настройки или создать сервер.",
     search: "Поиск по названию или автору",
     searchButton: "Найти",
