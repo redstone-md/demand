@@ -109,9 +109,8 @@ download sources answer. Eggs that fail this are left out and can still be impor
 added in December 2026, 71 were installed and started through Demand; ICARUS, Craftopia, SCUM, Renown, Zombie Panic!
 Source, Codename CURE, Day of Infamy, Military Conflict: Vietnam and Tower Unite were not, being too large for the test
 machine. Of the older ones about a third were started again after their settings changed; some need a paid account.
-Of the eleven that came after 0.1.0, Conan Exiles Legacy, Sunkenland, Soldat 2, Just Cause 3 Multiplayer, KSP Luna
-Multiplayer and Sonic Robo Blast 2 were installed and started, Contagion only as far as its download (17 GB), and
-Hytale, Canvas, LeviLamina and SCP:SL EXILED not at all. SteamCMD can fail on a fresh machine and still report success, so the installers try three times and check the
+Of the eleven that came after 0.1.0, seven were installed and started; Hytale, Canvas, LeviLamina and SCP:SL EXILED
+were not run yet. SteamCMD can fail on a fresh machine and still report success, so the installers try three times and check the
 game's manifest; an install that fails shows the installer's log.
 
 An admin changes a built-in egg by duplicating it: the copy gets a new UUID,
