@@ -47,8 +47,8 @@ for months of evenings with friends. Run it yourself on any Linux box or NAS.
 ## Status
 
 Version 0.1.0 is the first release. Until 1.0 a minor version may change
-settings or the API. Machines on Google Cloud and spot
-machines on AWS have not been tried on a real account yet. More clouds, SFTP
+settings or the API. Spot machines on AWS and everything
+on Google Cloud have not been tried on a real account yet. More clouds, SFTP
 storage and a hosted version are on the [roadmap](docs/roadmap.md). Changes are
 in the [changelog](CHANGELOG.md).
 
