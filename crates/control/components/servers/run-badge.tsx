@@ -3,7 +3,6 @@ import { useTranslations } from "use-intl";
 
 import { LiveDot } from "@/components/motion/live-dot";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
 /** What the badge says: the phase the machine reports, or why there is none. */
 export type RunLabel = NonNullable<ServerView["run"]>["phase"] | "noMachine" | "machineOffline";

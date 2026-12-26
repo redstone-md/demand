@@ -3,7 +3,6 @@ import { useTranslations } from "use-intl";
 
 import { LiveDot } from "@/components/motion/live-dot";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
 const DOT: Record<InstanceState, string> = {
   pending: "bg-primary/60",

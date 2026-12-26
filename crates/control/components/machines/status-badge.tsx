@@ -2,7 +2,6 @@ import { useTranslations } from "use-intl";
 
 import { LiveDot } from "@/components/motion/live-dot";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
 /** Online or offline, with a dot that pulses while connected. */
 export function MachineStatus({ online }: { online: boolean }) {

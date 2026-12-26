@@ -326,6 +326,7 @@ carry the real count, because an empty server is put to sleep.
 | TShock | server 6.2.1 from its official image, run in the egg's image, with none and two test clients | [`ListConnectedPlayers`](https://github.com/Pryaxis/TShock/blob/general-devel/TShockAPI/Commands.cs) | |
 | OpenArena | the egg's server with two bots and no people: `g_humanplayers` was 0 | the answer itself | |
 | ET: Legacy | the egg's server, empty | the answers themselves | |
+| Urban Terror, World of Padman, Unvanquished, Xonotic | not seen with players; they answer the same query | the query's code in the agent | |
 | Mumble | server 1.5.915, the egg's image and start command, with none and one test client | [`Server::handlePing`](https://github.com/mumble-voip/mumble/blob/master/src/murmur/Server.cpp) | `allowping=false` |
 | TeamSpeak 3 | server 3.13.9, the egg's image and start command, with query clients only; no voice client was available | the ServerQuery manual in the server's `serverquerydocs` | no `SERVERADMIN_PASSWORD`: a guest may not see who is online (error 2568); `raw` missing in `QUERY_PROTOCOLS_VAR` |
 | Palworld | a fake built from the documentation | [REST API](https://docs.palworldgame.com/category/rest-api) | `REST_API_ENABLED` off, no admin password |
