@@ -1,6 +1,7 @@
 import { useTranslations } from "use-intl";
 
 import { presetIcon, type Preset } from "@/components/games/presets";
+import { LiveDot } from "@/components/motion/live-dot";
 import { cn } from "@/lib/utils";
 
 import type { Beat } from "./beats";
@@ -13,10 +14,10 @@ export function Plate({ beat }: { beat: Beat }) {
   const status = beat.status === "playing" ? t("status.playing", { count: beat.friends }) : t(`status.${beat.status}`);
   return (
     <div aria-hidden="true" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/45 p-3 pr-4 text-white backdrop-blur-md">
-      <span className="relative flex size-3 shrink-0">
-        {beat.scene !== "asleep" && <span className="absolute inline-flex size-full animate-ping rounded-full bg-ring/60 motion-reduce:animate-none" />}
-        <span className={cn("relative inline-flex size-3 rounded-full transition-colors duration-500", beat.scene === "online" ? "bg-ring" : beat.scene === "busy" ? "bg-warning" : "bg-white/35")} />
-      </span>
+      <LiveDot
+        pulse={beat.scene !== "asleep"}
+        className={cn("size-3 transition-colors duration-500 [--dot:var(--ring)]", beat.scene === "online" ? "bg-ring" : beat.scene === "busy" ? "bg-warning" : "bg-white/35")}
+      />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{t("server")}</span>
         <span className="block truncate text-xs text-white/70">

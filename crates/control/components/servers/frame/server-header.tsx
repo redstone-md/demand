@@ -29,7 +29,7 @@ export function ServerHeader({ server, voice }: { server: ServerView; voice: boo
                 {server.name}
               </h1>
               <RunBadge server={server} />
-              <OwnerBadge owner={server.owner} />
+              <OwnerBadge owner={server.owner} className="bg-background/70" />
             </div>
             <p className="line-clamp-2 text-sm text-foreground/75">{facts.join(" · ")}</p>
           </div>

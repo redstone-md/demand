@@ -37,8 +37,13 @@ impl Mailer {
         Ok(Self { from, transport })
     }
 
+    /// Whether emails leave the panel; otherwise they only go to its log.
+    pub fn sends(&self) -> bool {
+        self.transport.is_some()
+    }
+
     pub fn kind(&self) -> &'static str {
-        if self.transport.is_some() { "smtp" } else { "log" }
+        if self.sends() { "smtp" } else { "log" }
     }
 
     pub async fn send(&self, email: Email) -> Result<()> {

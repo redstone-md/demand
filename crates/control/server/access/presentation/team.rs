@@ -78,7 +78,7 @@ async fn team(ctx: Ctx) -> Result<TeamPage> {
         members,
         invites,
         servers: servers.into_iter().map(|server| ServerOption { id: server.id, name: server.name }).collect(),
-        emails: ctx.state::<crate::app::Services>().mailer.kind() == "smtp",
+        emails: ctx.state::<crate::app::Services>().mailer.sends(),
         viewer: actor.user,
     })
 }

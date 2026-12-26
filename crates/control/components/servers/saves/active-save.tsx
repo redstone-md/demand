@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "use-intl";
 import { CopyButton } from "@/components/app/copy-button";
 import { GameBanner } from "@/components/games/game-art";
 import { formatBytes } from "@/components/machines/format";
+import { LiveDot } from "@/components/motion/live-dot";
 import { SaveMark } from "@/components/servers/saves/save-mark";
 import { Button } from "@/components/ui/button";
 
@@ -52,10 +53,7 @@ export function ActiveSave({ save, server, live, running, paths, busy, onRename,
           <SaveMark save={save} server={server} className="size-14 border-white/20 shadow-lg" />
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-xs font-medium text-white/80">
-              <span className="relative flex size-2" aria-hidden="true">
-                {live && <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:animate-none" />}
-                <span className="relative inline-flex size-2 rounded-full bg-primary" />
-              </span>
+              <LiveDot pulse={live} className="bg-primary" />
               {t("current")}
             </p>
             <h2 className="truncate text-lg font-semibold">{save.name || t("facts.unnamed")}</h2>

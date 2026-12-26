@@ -47,7 +47,7 @@ export default function DashboardPage({ data }: PageProps<"/dashboard">) {
         </>
       }
     >
-      {!viewer.emailVerified && (
+      {data.confirmEmail && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/40 bg-primary/10 p-4 @xl:px-6">
           <p className="min-w-0 flex-1 basis-72 text-sm break-words">
             <strong className="font-semibold">{t("verifyTitle")}.</strong>{" "}
