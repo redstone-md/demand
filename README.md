@@ -9,8 +9,7 @@
 Demand runs game and voice servers only while people play. A server sleeps as
 an encrypted snapshot in your own storage, wakes when a friend connects, and
 shuts down when nobody is online, so free cloud credits or a small VPS last
-for months of evenings with friends. Run it yourself on any Linux box or NAS,
-or use the hosted version.
+for months of evenings with friends. Run it yourself on any Linux box or NAS.
 
 </div>
 
@@ -30,7 +29,7 @@ or use the hosted version.
 - **Pay only for play time:** the server sleeps after the last player leaves, or backs up to your drive and deletes its cloud VM; the next player who connects creates a VM, restores the backup and plays.
 - **Wake on join:** Minecraft players see "Sleeping — join to start"; when they connect the server starts, and they wait on a small island that takes them there by itself.
 - **Bridges:** an always-on machine such as an Oracle Always Free VM gives a server a stable public address, relays to a home machine over a few multiplexed mTLS links with PROXY protocol v2, and wakes the server when a player connects.
-- **Your clouds and your machines:** GCP, Azure, AWS, Yandex Cloud, Hetzner and others with your own credits, or a home PC, NAS or VPS; your own machines are used first, for free.
+- **Your clouds and your machines:** AWS and Google Cloud with your own credits, or a home PC, NAS or VPS; your own machines are used first, for free.
 - **Your machines are one pool:** a server runs wherever there is room and takes its world along, from the panel's own host to a laptop; friends keep one address, and a spare copy takes over when a machine is off.
 - **Plugins and mods from Modrinth:** search, install with dependencies, update, turn off and remove them from the server's page; each download is checked against its hash.
 - **A launcher for your players:** they press Play in [Relic](https://github.com/redstone-md/relic) and are on the server, with the game, its mods and Java installed for them; accounts by invite code, and nobody joins under another name.
@@ -42,17 +41,16 @@ or use the hosted version.
 - **Team access by invite:** invite friends by link to sign up, with presets from Player to Owner or chosen permissions per server; the account that invited you cannot be removed by you.
 - **Your own domain, optional:** connect a Cloudflare zone, then give each server a name in its settings, such as `smp.example.com`, with an SRV record for Minecraft Java, kept current when its machine's IP changes.
 - **Several games, one machine:** keep all worlds, run one at a time, swap to another game when the current one is idle.
-- **Small footprint:** no Docker on dedicated machines; the agent targets 15 MB of RAM, so a 1 vCPU / 1 GB VM is enough.
-- **Set up in minutes:** one command and a wizard in the browser that needs no server experience; also Unraid, TrueNAS, CasaOS, Umbrel, Proxmox and Docker Compose.
+- **Small footprint:** the agent targets 15 MB of RAM and leaves the rest of the machine to the game.
+- **Set up in minutes:** one command and a wizard in the browser that needs no server experience; also Unraid and Docker Compose.
 
 ## Status
 
-Early development. The control plane runs accounts, the game catalogue and
-server settings; machines enrol with `demand-agent` and run games in Docker,
-and AWS and Google Cloud machines are created from the console, sleep or are deleted after a
-backup when idle, and are created again when a player connects. Snapshots go to S3-compatible storage or a local disk and restore
-from the server's page. The edge comes next, following the
-[roadmap](docs/roadmap.md). The architecture is in [docs/](docs/).
+Version 0.1.0 is the first release. Until 1.0 a minor version may change
+settings or the API. Machines on Google Cloud and spot
+machines on AWS have not been tried on a real account yet. More clouds, SFTP
+storage and a hosted version are on the [roadmap](docs/roadmap.md). Changes are
+in the [changelog](CHANGELOG.md).
 
 ## Quick start
 

@@ -5,6 +5,23 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-26
+
+The first release. Demand runs game and voice servers only while people play: a server sleeps when
+the last player leaves and starts when a friend connects.
+
+- 256 games and voice servers built in, and any other Pterodactyl or Pelican egg can be imported.
+- Servers run on your own machines, at home behind NAT too, or on AWS and Google Cloud with your
+  own credits. They move between machines with their files, and friends keep one address.
+- Encrypted backups in your own storage, checked by trial restores and readable without Demand.
+- Modpacks, mods, saves, console, files, team access, notifications, an API and an MCP server.
+- One command installs it; a wizard in the browser does the rest, in English or Russian. See
+  [deployment.md](docs/deployment.md).
+
+Not tried on a real account yet: spot machines on AWS, and everything on Google Cloud.
+
+The changes below are those since 0.1.0-rc.5.
+
 ### Added
 
 - Every setting of the built-in games is explained in English and Russian and has a control that
@@ -61,39 +78,6 @@ and [Semantic Versioning](https://semver.org/).
 - Launcher: choose which mods players switch on themselves, with their names, icons and
   dependencies, and whether players may add resource packs and shaders of their own. See
   [launcher.md](docs/domains/launcher.md#what-players-choose).
-
-### Changed
-
-- The built-in eggs that install a modpack by its id are no longer offered for new servers; the
-  catalogue does it. Servers that run one keep it.
-
-### Fixed
-
-- Mod names are readable instead of one letter wide. On phones the header of the launcher's
-  players no longer squeezes its text into a column, and a machine keeps its name beside its badges.
-- A running server's card could lose its picture and name in Safari on an iPhone.
-- The overview asks to confirm the email address only when the panel can send email.
-- Installers of older games: all 176 were checked and 167 corrected, among them ones that no longer installed or
-  started (Minetest, Longvinter, Puck, Clone Hero, Valheim Plus, V Rising with BepInEx, Stationeers with BepInEx) and
-  settings that never reached the game. [CHANGES.md](crates/control/eggs/CHANGES.md) lists them. Existing Longvinter and
-  Nazi Zombies Portable servers need a reinstall.
-- A failed Steam download no longer counts as an installed game: it is tried again, then reported.
-- Saves of Valheim 1.0 can be imported.
-- Modpacks: mods a server needs, such as Supplementaries, were left out as if they ran only in the
-  player's game. An `.mrpack` that marks files as unsupported on one side is now followed.
-  Needs agents of this version.
-- A server whose address is at the entrance beside the panel can get a domain: Demand looks up the
-  IP of the entrance's name instead of refusing it.
-- Packs for Minecraft 1.7.10 and 1.8.9 with an early Forge build asked for a build that does
-  not exist.
-- Creating a server from a modpack on its page failed with "missing field `market`".
-- Starting a server that was still stopping cut off the save of its world, and Demand then took
-  the running server for a stopped one. The start now waits for the stop.
-
-## [0.1.0-rc.6] - 2026-12-24
-
-### Added
-
 - Limbo: a player who joins a sleeping Minecraft server is no longer sent away.
   They wait on a small island with the progress of the start and get to the server
   by themselves (1.20.5 and later). With Forge, NeoForge and older clients they wait
@@ -130,6 +114,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The built-in eggs that install a modpack by its id are no longer offered for new servers; the
+  catalogue does it. Servers that run one keep it.
 - A restart or an update of the panel no longer drops what it was doing: restarts,
   wakes, starts that wait for room, backups after a stop and releases of idle
   machines go on by themselves. See
@@ -140,6 +126,26 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Mod names are readable instead of one letter wide. On phones the header of the launcher's
+  players no longer squeezes its text into a column, and a machine keeps its name beside its badges.
+- A running server's card could lose its picture and name in Safari on an iPhone.
+- The overview asks to confirm the email address only when the panel can send email.
+- Installers of older games: all 176 were checked and 167 corrected, among them ones that no longer installed or
+  started (Minetest, Longvinter, Puck, Clone Hero, Valheim Plus, V Rising with BepInEx, Stationeers with BepInEx) and
+  settings that never reached the game. [CHANGES.md](crates/control/eggs/CHANGES.md) lists them. Existing Longvinter and
+  Nazi Zombies Portable servers need a reinstall.
+- A failed Steam download no longer counts as an installed game: it is tried again, then reported.
+- Saves of Valheim 1.0 can be imported.
+- Modpacks: mods a server needs, such as Supplementaries, were left out as if they ran only in the
+  player's game. An `.mrpack` that marks files as unsupported on one side is now followed.
+  Needs agents of this version.
+- A server whose address is at the entrance beside the panel can get a domain: Demand looks up the
+  IP of the entrance's name instead of refusing it.
+- Packs for Minecraft 1.7.10 and 1.8.9 with an early Forge build asked for a build that does
+  not exist.
+- Creating a server from a modpack on its page failed with "missing field `market`".
+- Starting a server that was still stopping cut off the save of its world, and Demand then took
+  the running server for a stopped one. The start now waits for the stop.
 - Game settings kept in JSON, INI, YAML and XML files reach the game: about 40 games,
   among them Factorio, Don't Starve Together, Satisfactory, Enshrouded and Space
   Engineers, ignored the name, password, player limit or port set in the panel. Needs
