@@ -8,7 +8,8 @@ and [Semantic Versioning](https://semver.org/).
 ## [0.1.0] - 2026-12-26
 
 The first release. Demand runs game and voice servers only while people play: a server sleeps when
-the last player leaves and starts when a friend connects.
+the last player leaves and starts when a friend connects. Sleep works in the games whose players
+Demand can count; [games.md](docs/domains/games.md#how-sure-each-count-is) lists them.
 
 - 256 games and voice servers built in, and any other Pterodactyl or Pelican egg can be imported.
 - Servers run on your own machines, at home behind NAT too, or on AWS and Google Cloud with your
