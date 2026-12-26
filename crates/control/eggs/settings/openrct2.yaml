@@ -1,0 +1,82 @@
+about: { en: 'Build an amusement park together in RollerCoaster Tycoon 2. Players need the original game.', ru: 'Стройте парк развлечений вместе в RollerCoaster Tycoon 2. Игрокам нужна оригинальная игра.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SERVER_DESCRIPTION
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Shown in the server list.', ru: 'Показывается в списке серверов.' }
+  - env: SERVER_GREETING
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'What players read when they join.', ru: 'Это сообщение игроки видят при входе.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in. Admins join without it.', ru: 'Оставьте пустым, чтобы входили все. Администраторы заходят без него.' }
+  - env: SERVER_ADVERTISE
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+    hint: { en: 'Off: friends join by the address.', ru: 'Если выключить, друзья заходят по адресу.' }
+  - env: SAVE_URI
+    group: world
+    label: { en: 'Park', ru: 'Парк' }
+    hint: { en: 'A save file (.park, .sv6 or .sv4) on the server, or its web address. The server cannot make a new park itself.', ru: 'Файл сохранения (.park, .sv6 или .sv4) на сервере или его адрес в интернете. Сам сервер новый парк не создаёт.' }
+  - env: LOAD_AUTOSAVE
+    group: world
+    label: { en: 'Continue from the autosave', ru: 'Продолжать с автосохранения' }
+    hint: { en: 'Loads the newest autosave on start. Off: the park starts from the file above every time.', ru: 'При запуске загружает последнее автосохранение. Если выключить, парк каждый раз начинается с файла выше.' }
+  - env: AUTOSAVE_INTERVAL
+    group: world
+    label: { en: 'Autosave', ru: 'Автосохранение' }
+    hint: { en: 'How often the park is saved.', ru: 'Как часто сохраняется парк.' }
+    options:
+      - { value: "0", label: { en: 'Every minute', ru: 'Каждую минуту' } }
+      - { value: "1", label: { en: 'Every 5 minutes', ru: 'Каждые 5 минут' } }
+      - { value: "2", label: { en: 'Every 15 minutes', ru: 'Каждые 15 минут' } }
+      - { value: "3", label: { en: 'Every 30 minutes', ru: 'Каждые 30 минут' } }
+      - { value: "4", label: { en: 'Every hour', ru: 'Каждый час' } }
+      - { value: "5", label: { en: 'Never', ru: 'Никогда' } }
+  - env: AUTOSAVE_AMOUNT
+    group: world
+    label: { en: 'Autosaves to keep', ru: 'Сколько автосохранений хранить' }
+    hint: { en: 'The oldest ones are deleted. 0 turns autosaves off.', ru: 'Самые старые удаляются. 0 отключает автосохранения.' }
+  - env: PAUSE_NO_CLIENTS
+    group: rules
+    label: { en: 'Pause without players', ru: 'Пауза без игроков' }
+    hint: { en: 'The park stands still while nobody is online.', ru: 'Парк стоит на паузе, пока никого нет.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Game version', ru: 'Версия игры' }
+    hint: { en: 'Must match the game of the players. A release such as v0.4.20, latest for the newest one, or develop to build a test version, which takes long.', ru: 'Должна совпадать с игрой у игроков. Выпуск, например v0.4.20, latest для самого нового или develop для тестовой версии, но её сборка идёт долго.' }
+  - env: SERVER_PLAYER_NAME
+    group: advanced
+    label: { en: 'Name of the server as a player', ru: 'Имя сервера среди игроков' }
+    hint: { en: 'The server is listed among the players under this name.', ru: 'Под этим именем сервер виден в списке игроков.' }
+  - env: PROVIDER_NAME
+    group: advanced
+    label: { en: 'Name of the owner', ru: 'Имя владельца' }
+    hint: { en: 'Shown in the window about the server.', ru: 'Показывается в окне с данными о сервере.' }
+  - env: PROVIDER_EMAIL
+    group: advanced
+    label: { en: 'E-mail of the owner', ru: 'Почта владельца' }
+    hint: { en: 'Everyone on the server sees it. May stay empty.', ru: 'Её видят все на сервере. Можно оставить пустым.' }
+  - env: PROVIDER_WEBSITE
+    group: advanced
+    label: { en: 'Website of the owner', ru: 'Сайт владельца' }
+    hint: { en: 'Shown in the window about the server.', ru: 'Показывается в окне с данными о сервере.' }
+  - env: LOG_CHAT
+    group: advanced
+    label: { en: 'Keep the chat', ru: 'Сохранять чат' }
+    hint: { en: 'Writes the chat to files in ServerData/chatlogs.', ru: 'Записывает чат в файлы в папке ServerData/chatlogs.' }
+  - env: LOG_SERVER_ACTIONS
+    group: advanced
+    label: { en: 'Keep what players do', ru: 'Сохранять действия игроков' }
+    hint: { en: 'Writes what players build and remove to files in ServerData/serverlogs.', ru: 'Записывает, что игроки строят и сносят, в файлы в папке ServerData/serverlogs.' }

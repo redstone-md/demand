@@ -19,7 +19,7 @@
     "file_denylist": [],
     "startup": "wine WRSHServer.exe -server -log -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}}",
     "config": {
-        "files": "{\r\n    \"WRSH\/Saved\/Config\/WindowsServer\/Engine.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"URL.Port\": \"{{server.allocations.default.port}}\",\r\n            \"OnlineSubsystemSteam.bUseSteamNetworking\": \"{{server.environment.STEAM_NETWORKING}}\",\r\n            \"OnlineSubsystemSteam.GameServerQueryPort\": \"{{server.environment.QUERY_PORT}}\"\r\n        }\r\n    },\r\n    \"WRSH\/Saved\/Config\/WindowsServer\/Game.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"ServerSetting.SaveName\": \"{{server.environment.SERVER_SAVE_NAME}}\",\r\n            \"ServerSetting.ServerName\": \"{{server.environment.SERVER_NAME}}\",\r\n            \"ServerSetting.NeedPassword\": \"{{server.environment.SERVER_NEED_PASSWORD}}\",\r\n            \"ServerSetting.Password\": \"{{server.environment.SERVER_PASSWORD}}\",\r\n            \"ServerSetting.MaxPlayers\": \"{{server.environment.SERVER_PLAYERS}}\",\r\n            \"ServerSetting.NumOfZombieSpawn\": \"{{server.environment.SERVER_NUM_ZOMBIES}}\",\r\n            \"ServerSetting.Region\": \"{{server.environment.SERVER_REGION}}\",\r\n            \"ServerSetting.AdminPassword\": \"{{server.environment.SERVER_ADMIN_PASSWORD}}\"\r\n        }\r\n    }    \r\n}",
+        "files": "{\n    \"WRSH\/Saved\/Config\/WindowsServer\/Engine.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"URL.Port\": \"{{server.allocations.default.port}}\",\n            \"OnlineSubsystemSteam.bUseSteamNetworking\": \"{{server.build.env.STEAM_NETWORKING}}\",\n            \"OnlineSubsystemSteam.GameServerQueryPort\": \"{{server.build.env.QUERY_PORT}}\"\n        }\n    },\n    \"WRSH\/Saved\/Config\/WindowsServer\/Game.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"ServerSetting.SaveName\": \"{{server.build.env.SERVER_SAVE_NAME}}\",\n            \"ServerSetting.ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"ServerSetting.NeedPassword\": \"{{server.build.env.SERVER_NEED_PASSWORD}}\",\n            \"ServerSetting.Password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"ServerSetting.MaxPlayers\": \"{{server.build.env.SERVER_PLAYERS}}\",\n            \"ServerSetting.NumOfZombieSpawn\": \"{{server.build.env.SERVER_NUM_ZOMBIES}}\",\n            \"ServerSetting.Region\": \"{{server.build.env.SERVER_REGION}}\",\n            \"ServerSetting.AdminPassword\": \"{{server.build.env.SERVER_ADMIN_PASSWORD}}\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"wine WRSHServer.exe -server -log\"\n}",
         "logs": "{}",
         "stop": "^^C"
@@ -132,7 +132,8 @@
             "user_editable": false,
             "rules": [
                 "required",
-                "string"
+                "integer",
+                "between:1024,65535"
             ],
             "sort": 8
         },
@@ -141,8 +142,8 @@
             "description": "Enable or disable steam networking.\r\nLeave this to False as with True it will fail to start!",
             "env_variable": "STEAM_NETWORKING",
             "default_value": "False",
-            "user_viewable": true,
-            "user_editable": true,
+            "user_viewable": false,
+            "user_editable": false,
             "rules": [
                 "required",
                 "string",
@@ -168,7 +169,7 @@
             "name": "Server name",
             "description": "The name of the server",
             "env_variable": "SERVER_NAME",
-            "default_value": "Test",
+            "default_value": "No One Survived server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
@@ -212,10 +213,10 @@
             "env_variable": "SERVER_PLAYERS",
             "default_value": "50",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
+                "integer",
                 "between:1,100"
             ],
             "sort": 14
@@ -229,7 +230,7 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
+                "integer",
                 "between:25,100"
             ],
             "sort": 15

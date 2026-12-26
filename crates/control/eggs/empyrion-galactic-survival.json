@@ -36,10 +36,10 @@
             "name": "Server Name",
             "description": "Name that will be shown in the Server Browser.",
             "env_variable": "SRV_NAME",
-            "default_value": "My Server",
+            "default_value": "Empyrion server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:20",
+            "rules": "required|string|max:64",
             "sort": null,
             "field_type": "text"
         },
@@ -50,7 +50,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:20",
+            "rules": "nullable|string|max:64",
             "sort": null,
             "field_type": "text"
         },
@@ -61,7 +61,7 @@
             "default_value": "20",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1,128",
             "sort": null,
             "field_type": "text"
         },
@@ -70,9 +70,9 @@
             "description": "Telnet access to control the server.",
             "env_variable": "TELNET_ENABLED",
             "default_value": "true",
-            "user_viewable": true,
-            "user_editable": true,
-            "rules": "required|string|regex:\/^(?:true)?(?:false)?\\b\/",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": "required|string|in:true,false",
             "sort": null,
             "field_type": "text"
         },
@@ -83,7 +83,7 @@
             "default_value": "30004",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -94,7 +94,7 @@
             "default_value": "1011345",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|min:1",
+            "rules": "required|integer|between:1,9999999",
             "sort": null,
             "field_type": "text"
         },
@@ -116,7 +116,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:20",
+            "rules": "nullable|string|in:,experimental",
             "sort": null,
             "field_type": "text"
         },

@@ -16,14 +16,14 @@
     "file_denylist": [],
     "startup": ".\/DDNet-Server",
     "config": {
-        "files": "{\r\n    \"data\/autoexec_server.cfg\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"sv_port\": \"sv_port {{server.build.default.port}}\",\r\n            \"sv_name\": \"sv_name \\\"{{server.build.env.SERVER_NAME}}\\\"\",\r\n            \"password\": \"password \\\"{{server.build.env.SERVER_PASSWORD}}\\\"\",\r\n            \"sv_map\": \"sv_map \\\"{{server.build.env.SERVER_MAP}}\\\"\",\r\n            \"sv_register\": \"sv_register {{server.build.env.SERVER_REGISTER}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"data\/autoexec_server.cfg\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"sv_port\": \"sv_port {{server.build.default.port}}\",\r\n            \"sv_name\": \"sv_name \\\"{{server.build.env.SERVER_NAME}}\\\"\",\r\n            \"password\": \"password \\\"{{server.build.env.SERVER_PASSWORD}}\\\"\",\r\n            \"sv_map\": \"sv_map \\\"{{server.build.env.SERVER_MAP}}\\\"\",\r\n            \"sv_register\": \"sv_register {{server.build.env.SERVER_REGISTER}}\",\r\n            \"sv_max_clients \": \"sv_max_clients {{server.build.env.MAX_PLAYERS}}\",\r\n            \"sv_test_cmds \": \"sv_test_cmds {{server.build.env.CHEATS}}\",\r\n            \"#sv_rcon_password \": \"sv_rcon_password \\\"{{server.build.env.RCON_PASSWORD}}\\\"\",\r\n            \"sv_rcon_password \": \"sv_rcon_password \\\"{{server.build.env.RCON_PASSWORD}}\\\"\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \" server name is \"\r\n}",
         "logs": "{}",
         "stop": "^^C"
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/bash\r\napt update\r\napt -y install curl xz-utils tar\r\n\r\nif [ -z \"${VERSION}\" ] || [ \"${VERSION}\" == \"latest\" ]; then\r\n    A=$(curl -sSL https:\/\/ddnet.org\/downloads\/ | grep -io '<a href=['\"'\"'\"][^\"'\"'\"']*['\"'\"'\"]' | grep linux_x86_64.tar.xz | awk '{print $2}' |cut -c7- | sed 's\/.$\/\/' | head -1)\r\n    DOWNLOAD_URL=https:\/\/ddnet.org\/downloads\/${A}\r\nelse\r\n    A=$(curl -sSL https:\/\/ddnet.org\/downloads\/ | grep -io '<a href=['\"'\"'\"][^\"'\"'\"']*['\"'\"'\"]' | grep linux_x86_64.tar.xz | awk '{print $2}' |cut -c7- | sed 's\/.$\/\/' | grep -i ${VERSION})\r\n    DOWNLOAD_URL=https:\/\/ddnet.org\/downloads\/${A}\r\nfi\r\n\r\nmkdir -p \/mnt\/server\r\ncd \/mnt\/server\r\n\r\ncurl -sSL -o ddnet_linux_x86_64.tar.xz ${DOWNLOAD_URL}\r\ntar -xf ddnet_linux_x86_64.tar.xz --strip-components=1\r\nrm ddnet_linux_x86_64.tar.xz\r\n\r\ncd \/mnt\/server\/data\r\nsed -i 's\/#\\(sv_port [0-9]\\+\\)\/\\1\/' autoexec_server.cfg\r\n\r\ncd \/mnt\/server\r\necho \"# Check \/data\/autoexec_config.cfg for more info!\" >> myServerconfig.cfg\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!\/bin\/bash\r\napt update\r\napt -y install curl xz-utils tar\r\n\r\nif [ -z \"${VERSION}\" ] || [ \"${VERSION}\" == \"latest\" ]; then\r\n    A=$(curl -sSL https:\/\/ddnet.org\/downloads\/ | grep -io '<a href=['\"'\"'\"][^\"'\"'\"']*['\"'\"'\"]' | grep linux_x86_64.tar.xz | awk '{print $2}' |cut -c7- | sed 's\/.$\/\/' | head -1)\r\n    DOWNLOAD_URL=https:\/\/ddnet.org\/downloads\/${A}\r\nelse\r\n    A=$(curl -sSL https:\/\/ddnet.org\/downloads\/ | grep -io '<a href=['\"'\"'\"][^\"'\"'\"']*['\"'\"'\"]' | grep linux_x86_64.tar.xz | awk '{print $2}' |cut -c7- | sed 's\/.$\/\/' | grep -iE \"DDNet-${VERSION\/\/.\/\\\\.}(\\.0)?-linux\" | head -1)\r\n    DOWNLOAD_URL=https:\/\/ddnet.org\/downloads\/${A}\r\nfi\r\n\r\nmkdir -p \/mnt\/server\r\ncd \/mnt\/server\r\n\r\ncurl -sSL -o ddnet_linux_x86_64.tar.xz ${DOWNLOAD_URL}\r\ntar -xf ddnet_linux_x86_64.tar.xz --strip-components=1\r\nrm ddnet_linux_x86_64.tar.xz\r\n\r\ncd \/mnt\/server\/data\r\nsed -i 's\/#\\(sv_port [0-9]\\+\\)\/\\1\/' autoexec_server.cfg\r\n\r\ncd \/mnt\/server\r\necho \"# Check \/data\/autoexec_config.cfg for more info!\" >> myServerconfig.cfg\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "ghcr.io\/parkervcp\/installers:debian",
             "entrypoint": "bash"
         }
@@ -44,10 +44,10 @@
             "name": "Server name",
             "description": "The name of the server",
             "env_variable": "SERVER_NAME",
-            "default_value": "My DDNet server",
+            "default_value": "DDNet server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:64",
+            "rules": "required|string|max:64|not_regex:\/[\"\\\\]\/",
             "sort": null,
             "field_type": "text"
         },
@@ -58,7 +58,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:64",
+            "rules": "nullable|string|max:64|not_regex:\/[\"\\\\]\/",
             "sort": null,
             "field_type": "text"
         },
@@ -69,7 +69,7 @@
             "default_value": "Tutorial",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:64",
+            "rules": "required|string|max:128|not_regex:\/[\"\\\\]\/",
             "sort": null,
             "field_type": "text"
         },
@@ -82,6 +82,39 @@
             "user_editable": true,
             "rules": "required|string|in:0,ipv4",
             "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Max players",
+            "description": "The number of player slots.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,128",
+            "sort": 1,
+            "field_type": "text"
+        },
+        {
+            "name": "Admin password",
+            "description": "The password for the remote console (F2). Without one the server makes up a new one at every start.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64|not_regex:\/[\"\\\\]\/",
+            "sort": 2,
+            "field_type": "text"
+        },
+        {
+            "name": "Test commands",
+            "description": "Players may use cheats for testing maps.",
+            "env_variable": "CHEATS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "sort": 3,
             "field_type": "text"
         }
     ]

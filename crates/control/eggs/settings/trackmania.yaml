@@ -1,0 +1,29 @@
+about: { en: 'Short races against the clock on tracks made by players.', ru: 'Короткие гонки на время по трассам, сделанным игроками.' }
+memory: 1024
+settings:
+  - env: MASTER_SERVER_LOGIN
+    group: main
+    label: { en: 'Server login', ru: 'Логин сервера' }
+    hint: { en: 'Not your own account. Create a server account at trackmania.com/player/dedicated-servers.', ru: 'Не ваш личный аккаунт. Создайте аккаунт сервера на trackmania.com/player/dedicated-servers.' }
+  - env: MASTER_SERVER_PASSWORD
+    group: main
+    label: { en: 'Server account password', ru: 'Пароль аккаунта сервера' }
+    hint: { en: 'You get it on the same page.', ru: 'Вы получите его на той же странице.' }
+    secret: true
+  - env: MATCH_SETTINGS
+    group: main
+    label: { en: 'Race settings', ru: 'Настройки заезда' }
+    hint: { en: 'A file in UserData/Maps with the mode, the rules and the list of tracks.', ru: 'Файл в UserData/Maps, где записаны режим, правила и список трасс.' }
+  - env: MAX_SPECTATORS
+    group: access
+    label: { en: 'Spectator slots', ru: 'Мест для зрителей' }
+    hint: { en: 'How many people can watch at once.', ru: 'Сколько человек могут смотреть одновременно.' }
+  - env: SPECTATOR_PASSWORD
+    group: access
+    label: { en: 'Password for spectators', ru: 'Пароль для зрителей' }
+    hint: { en: 'Leave empty to let anyone watch.', ru: 'Оставьте пустым, чтобы смотрели все.' }
+    secret: true
+  - env: XMLRPC_PORT
+    group: network
+    label: { en: 'Control port', ru: 'Порт управления' }
+    hint: { en: 'For server controllers such as EvoSC. Works only on this computer.', ru: 'Для программ управления, например EvoSC. Доступен только на этом компьютере.' }

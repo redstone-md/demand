@@ -1,0 +1,57 @@
+about: { en: Grow up as a dinosaur among many other players., ru: Вырастите динозавра среди множества других игроков. }
+memory: 16384
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list. Spaces turn into underscores., ru: Так сервер виден игрокам в списке. Пробелы превратятся в подчёркивания. }
+  - env: SERVER_MAP
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: For a map from a mod type its name., ru: Для карты из мода впишите её название. }
+    options:
+      - { value: "Island", label: { en: Gondwa, ru: Gondwa } }
+      - { value: "Panjura", label: { en: Panjura, ru: Panjura } }
+      - { value: "Riparia", label: { en: Riparia, ru: Riparia } }
+  - env: AG_AUTH_TOKEN
+    group: main
+    label: { en: Hosting token, ru: Токен для сервера }
+    hint: { en: Get it at alderongames.com/oauth/hosting-token with an account that owns the game. Without it nothing is downloaded., ru: 'Возьмите на alderongames.com/oauth/hosting-token, на аккаунте должна быть игра. Без него ничего не скачается.' }
+    secret: true
+  - env: SERVER_MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 200. More slots need more memory., ru: 'До 200. Чем больше мест, тем больше нужно памяти.' }
+  - env: WHITELIST
+    group: access
+    label: { en: Only listed players, ru: Только по списку }
+    hint: { en: Lets in only players from whitelist.txt., ru: Пускает только игроков из whitelist.txt. }
+  - env: SERVER_GROWTH
+    group: rules
+    label: { en: Growth, ru: Взросление }
+    hint: { en: 'When off, everyone plays as an adult dinosaur.', ru: 'Если выключить, все играют взрослыми динозаврами.' }
+  - env: QUEST_GROWTH_MULTIPLIER
+    group: rules
+    label: { en: Growth for quests, ru: Рост за задания }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 это обычно, 2 это вдвое больше.' }
+  - env: QUEST_MARKS_MULTIPLIER
+    group: rules
+    label: { en: Marks for quests, ru: Монеты за задания }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 это обычно, 2 это вдвое больше.' }
+  - env: BETA_BRANCH
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: Players need the same one., ru: У игроков должна быть такая же. }
+    options:
+      - { value: "production", label: { en: Usual, ru: Обычная } }
+      - { value: "demo-public-test", label: { en: Public test, ru: Открытый тест } }
+  - env: SERVER_DB
+    group: world
+    label: { en: Where characters are kept, ru: Где хранятся персонажи }
+    options:
+      - { value: "Local", label: { en: On this server, ru: На этом сервере } }
+      - { value: "Remote", label: { en: In your own database for several servers, ru: В своей базе для нескольких серверов } }
+  - env: SERVER_GUID
+    group: advanced
+    label: { en: Unique server number, ru: Уникальный номер сервера }
+    hint: { en: Leave empty to have one made up. It is kept in server-guid.txt., ru: 'Оставьте пустым, и он создастся сам. Хранится в server-guid.txt.' }

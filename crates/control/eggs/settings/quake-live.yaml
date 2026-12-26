@@ -1,0 +1,14 @@
+about: { en: 'Fast arena shooter by id Software, the online version of Quake III Arena.', ru: 'Быстрый аренный шутер id Software, сетевая версия Quake III Arena.' }
+memory: 1024
+settings:
+  - env: SERVER_TYPE
+    group: access
+    label: { en: 'Who can find the server', ru: 'Кто видит сервер' }
+    options:
+      - { value: "2", label: { en: 'Everyone on the internet', ru: 'Все в интернете' } }
+      - { value: "1", label: { en: 'Local network only', ru: 'Только локальная сеть' } }
+      - { value: "0", label: { en: 'Nobody, offline', ru: 'Никто, без сети' } }
+  - env: FPS
+    group: advanced
+    label: { en: 'Server updates per second', ru: 'Обновлений сервера в секунду' }
+    hint: { en: 'The game expects 40. Other values are hardly tested.', ru: 'Игра рассчитана на 40. Другие значения почти не проверены.' }

@@ -19,16 +19,16 @@
         "ghcr.io\/parkervcp\/yolks:wine_staging": "ghcr.io\/parkervcp\/yolks:wine_staging"
     },
     "file_denylist": [],
-    "startup": "WINEDLLOVERRIDES=\"winhttp=n,b\"; xvfb-run wine .\/VRisingServer.exe -persistentDataPath save-data -address 0.0.0.0",
+    "startup": "A=save-data\/Settings\/adminlist.txt; mkdir -p save-data\/Settings; if [ -n \"$ADMIN_IDS\" ]; then for i in ${ADMIN_IDS\/\/,\/ }; do echo $i; done > $A; echo set > $A.set; elif [ -s $A.set ]; then : > $A; : > $A.set; fi; if [ -n \"$CLAN_SIZE\" ]; then G=save-data\/Settings\/ServerGameSettings.json; [ ! -s $G ] || [ -e $G.old ] || cp $G $G.old; [ -z \"$GAME_SETTINGS_PRESET\" ] || cp \"VRisingServer_Data\/StreamingAssets\/GameSettingPresets\/$GAME_SETTINGS_PRESET.json\" $G; [ -s $G ] || echo \"{ }\" > $G; sed -i -E -e 's\/\"ClanSize\": *[0-9]+,?\/\/' -e '0,\/[{]\/s\/\/{ \"ClanSize\": '$CLAN_SIZE',\/' $G; sed -i 's\/\"GameSettingsPreset\": *\"[A-Za-z0-9_]*\"\/\"GameSettingsPreset\": \"\"\/' save-data\/Settings\/ServerHostSettings.json; fi; WINEDLLOVERRIDES=\"winhttp=n,b\"; xvfb-run wine .\/VRisingServer.exe -persistentDataPath save-data -address 0.0.0.0",
     "config": {
-        "files": "{\r\n    \"save-data\/Settings\/ServerHostSettings.json\": {\r\n        \"parser\": \"json\",\r\n        \"find\": {\r\n            \"Name\": \"{{server.environment.SERVER_NAME}}\",\r\n            \"Description\": \"{{server.environment.DESCRIPTION}}\",\r\n            \"Port\": \"{{server.allocations.default.port}}\",\r\n            \"QueryPort\": \"{{server.environment.QUERY_PORT}}\",\r\n            \"MaxConnectedUsers\": \"{{server.environment.MAX_PLAYERS}}\",\r\n            \"MaxConnectedAdmins\": \"{{server.environment.MAX_ADMINS}}\",\r\n            \"ServerFps\": \"{{server.environment.FPS}}\",\r\n            \"SaveName\": \"{{server.environment.SAVE_NAME}}\",\r\n            \"Password\": \"{{server.environment.SERVER_PASSWORD}}\",\r\n            \"Secure\": \"{{server.environment.SERVER_SECURE}}\",\r\n            \"ListOnSteam\": \"{{server.environment.SERVER_LIST}}\",\r\n            \"ListOnEOS\": \"{{server.environment.SERVER_LIST}}\",\r\n            \"AutoSaveCount\": \"{{server.environment.SAVE_COUNT}}\",\r\n            \"AutoSaveInterval\": \"{{server.environment.SAVE_INTERVAL}}\",\r\n            \"GameSettingsPreset\": \"{{server.environment.GAME_SETTINGS_PRESET}}\",\r\n            \"AdminOnlyDebugEvents\": \"{{server.environment.ADMIN_ONLY_DEBUG_EVENTS}}\",\r\n            \"DisableDebugEvents\": \"{{server.environment.DEBUG_EVENTS}}\",\r\n            \"Rcon.Enabled\": \"{{server.environment.RCON}}\",\r\n            \"Rcon.Password\": \"{{server.environment.RCON_PASS}}\",\r\n            \"Rcon.Port\": \"{{server.environment.RCON_PORT}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"save-data\/Settings\/ServerHostSettings.json\": {\r\n        \"parser\": \"json\",\r\n        \"find\": {\r\n            \"Name\": \"{{server.build.env.SERVER_NAME}}\",\r\n            \"Description\": \"{{server.build.env.DESCRIPTION}}\",\r\n            \"Port\": \"{{server.allocations.default.port}}\",\r\n            \"QueryPort\": \"{{server.build.env.QUERY_PORT}}\",\r\n            \"MaxConnectedUsers\": \"{{server.build.env.MAX_PLAYERS}}\",\r\n            \"MaxConnectedAdmins\": \"{{server.build.env.MAX_ADMINS}}\",\r\n            \"ServerFps\": \"{{server.build.env.FPS}}\",\r\n            \"SaveName\": \"{{server.build.env.SAVE_NAME}}\",\r\n            \"Password\": \"{{server.build.env.SERVER_PASSWORD}}\",\r\n            \"Secure\": \"{{server.build.env.SERVER_SECURE}}\",\r\n            \"ListOnSteam\": \"{{server.build.env.SERVER_LIST}}\",\r\n            \"ListOnEOS\": \"{{server.build.env.SERVER_LIST}}\",\r\n            \"AutoSaveCount\": \"{{server.build.env.SAVE_COUNT}}\",\r\n            \"AutoSaveInterval\": \"{{server.build.env.SAVE_INTERVAL}}\",\r\n            \"GameSettingsPreset\": \"{{server.build.env.GAME_SETTINGS_PRESET}}\",\r\n            \"GameDifficultyPreset\": \"{{server.build.env.DIFFICULTY_PRESET}}\",\r\n            \"AdminOnlyDebugEvents\": \"{{server.build.env.ADMIN_ONLY_DEBUG_EVENTS}}\",\r\n            \"DisableDebugEvents\": \"{{server.build.env.DEBUG_EVENTS}}\",\r\n            \"Rcon.Enabled\": \"{{server.build.env.RCON}}\",\r\n            \"Rcon.Password\": \"{{server.build.env.RCON_PASS}}\",\r\n            \"Rcon.Port\": \"{{server.build.env.RCON_PORT}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Loaded ServerGameSettings\"\r\n}",
         "logs": "{}",
         "stop": "^C"
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/bash\r\n\r\n## File: Pelican V Rising Egg - egg-v-rising-bep-in-ex.json\r\n## Authors: David Wolfe (Red-Thirten), Kapatheus\r\n## Date: 2022\/05\/28\r\n## License: MIT License\r\n## Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\nclear\r\nRED='\\033[0;31m'\r\nGREEN='\\033[0;32m'\r\nYELLOW='\\033[1;33m'\r\nBLUE='\\033[0;34m'\r\nNC='\\033[0m'\r\n\r\n# Install packages. Default packages below are skipped if using image noted above, thus speeding up the install process.\r\napt -y update\r\napt -y --no-install-recommends install curl jq unzip wget\r\n# Download and install SteamCMD\r\necho -e \"${YELLOW}download and install steamcmd${NC}\"\r\n\r\nexport HOME=\/mnt\/server\r\ncd \/tmp\r\nmkdir -p $HOME\/steamcmd $HOME\/steamapps\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C $HOME\/steamcmd\r\ncd $HOME\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\n\r\n# Install game server using SteamCMD\r\necho -e \"${YELLOW}install V Rising with SteamCMD${NC}\"\r\n\r\n.\/steamcmd.sh +force_install_dir $HOME +login anonymous $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} +quit\r\n\r\n# Set up 32 and 64 bit libraries\r\nmkdir -p $HOME\/.steam\/sdk{32,64}\r\ncp -v linux32\/steamclient.so $HOME\/.steam\/sdk32\/steamclient.so\r\ncp -v linux64\/steamclient.so $HOME\/.steam\/sdk64\/steamclient.so\r\n\r\n# Enable BEPINEX (Credits to: https:\/\/github.com\/ricin\/vrising-bepinex-linux\/blob\/main\/scripts\/start-server.sh)\r\necho -e \"${YELLOW}installing BepInex${NC}\"\r\n\r\n#variables\r\nBEPINEX_VR_TS_URL=https:\/\/v-rising.thunderstore.io\/package\/BepInEx\/BepInExPack_V_Rising\/\r\nCUR_V=\"$(find ${HOME} -maxdepth 1 -name \"BepInEx-*\" | cut -d '-' -f2)\"\r\nBEPINEX_VR_API_DATA=\"$(curl -s -X GET https:\/\/thunderstore.io\/c\/v-rising\/api\/v1\/package\/b86fcaaf-297a-45c8-82a0-fcbd7806fdc4\/ -H \"accept: application\/json\")\"\r\nLAT_V=\"$(echo ${BEPINEX_VR_API_DATA} | jq -r '.versions[0].version_number')\"\r\n\r\nif [ -z \"${LAT_V}\" ] && [ -z \"${CUR_V}\" ]; then\r\n    echo -e \"${RED}Can't get latest version of BepInEx for V Rising!${NC}\"\r\n    echo -e \"${RED}Please try to run without BepInEx for V Rising. Exiting.${NC}\"\r\n    exit 1\r\nfi\r\n\r\nif [ -f ${HOME}\/BepInEx.zip ]; then\r\n    rm -rf ${HOME}\/BepInEx.zip\r\nfi\r\nif [ -f ${HOME}\/doorstop_config.ini ]; then\r\n    sed -i \"\/enabled=false\/c\\enabled=true\" ${HOME}\/doorstop_config.ini\r\nfi\r\n\r\necho -e \"${YELLOW}BepInEx for V Rising Version Check${NC}\"\r\necho -e \"${YELLOW}More info: ${BEPINEX_VR_TS_URL}${NC}\"\r\n\r\nBEPINEX_VR_TS_DOWNLOAD_URL=\"$(echo ${BEPINEX_VR_API_DATA} | jq -r '.versions[0].download_url')\"\r\nif [ -z \"${CUR_V}\" ]; then\r\n    echo -e \"${YELLOW}BepInEx for V Rising not found, downloading and installing v${LAT_V} ...${NC}\"\r\n    \r\n    cd ${HOME}\r\n    rm -rf ${HOME}\/BepInEx-*\r\n    if wget -q -nc --show-progress --progress=bar:force:noscroll -O ${HOME}\/BepInEx.zip --user-agent=Mozilla --content-disposition -E -c \"${BEPINEX_VR_TS_DOWNLOAD_URL}\" ; then\r\n        echo -e \"${GREEN}Successfully downloaded BepInEx for V Rising v${LAT_V}${NC}\"\r\n    else\r\n        echo -e \"${RED}Something went wrong, can't download BepInEx for V Rising v${LAT_V}. Exiting.${NC}\"\r\n        exit 1\r\n    fi\r\n    \r\n    mkdir -p \/tmp\/BepInEx\r\n    unzip -o ${HOME}\/BepInEx.zip -d \/tmp\/BepInEx\r\n    if [ $? -eq 0 ];then\r\n        touch ${HOME}\/BepInEx-${LAT_V}\r\n        cp -rf \/tmp\/BepInEx\/BepInEx*\/* ${HOME}\/\r\n        cp \/tmp\/BepInEx\/README* ${HOME}\/README_BepInEx_for_VRising.txt\r\n        rm -rf ${HOME}\/BepInEx.zip \/tmp\/BepInEx\r\n    else\r\n        echo -e \"${RED}Unable to unzip BepInEx archive! Exiting.${NC}\"\r\n        exit 1\r\n    fi\r\nelif [ \"$CUR_V\" != \"${LAT_V}\" ]; then\r\n    echo -e \"${YELLOW}Version missmatch, BepInEx v$CUR_V installed, downloading and installing v${LAT_V}  ...${NC}\"\r\n    \r\n    cd ${HOME}\r\n    rm -rf ${HOME}\/BepInEx-$CUR_V\r\n    mkdir \/tmp\/Backup\r\n    cp -R ${HOME}\/BepInEx\/config \/tmp\/Backup\/\r\n    if wget -q -nc --show-progress --progress=bar:force:noscroll -O ${HOME}\/BepInEx.zip --user-agent=Mozilla --content-disposition -E -c \"${BEPINEX_VR_TS_DOWNLOAD_URL}\" ; then\r\n        echo -e \"${GREEN}Successfully downloaded BepInEx for V Rising v${LAT_V}${NC}\"\r\n    else\r\n        echo -e \"${RED}Unable to download BepInEx for V Rising v${LAT_V}. Exiting.${NC}\"\r\n        exit 1\r\n    fi\r\n    \r\n    unzip -o ${HOME}\/BepInEx.zip -d \/tmp\/BepInEx \r\n    \r\n    if [ $? -eq 0 ];then\r\n        cp -rf \/tmp\/BepInEx\/BepInEx*\/* ${HOME}\/\r\n        cp \/tmp\/BepInEx\/README* ${HOME}\/README_BepInEx_for_VRising.txt\r\n        touch ${HOME}\/BepInEx-${LAT_V}\r\n        cp -R \/tmp\/Backup\/config ${HOME}\/BepInEx\/\r\n        rm -rf ${HOME}\/BepInEx.zip \/tmp\/BepInEx \/tmp\/Backup\r\n    else\r\n        echo -e \"${RED}Unable to unzip BepInEx archive! Exiting.${NC}\"\r\n        exit 1\r\n    fi\r\nelif [ \"${CUR_V}\" == \"${LAT_V}\" ]; then\r\n    echo -e \"${GREEN}BepInEx v$CUR_V up-to-date!${NC}\"\r\nfi\r\n\r\nrm -fR \/mnt\/server\/dotnet\r\n\r\n## V Rising Setup\r\nmkdir -p $HOME\/save-data\/Settings && cd \"$_\"\r\ncat > ServerHostSettings.json << EOF\r\n{\r\n  \"Name\": \"${SERVER_NAME}\",\r\n  \"Description\": \"${DESCRIPTION}\",\r\n  \"Port\": ${SERVER_PORT},\r\n  \"QueryPort\": ${QUERY_PORT},\r\n  \"MaxConnectedUsers\": ${MAX_PLAYERS},\r\n  \"MaxConnectedAdmins\": ${MAX_ADMINS},\r\n  \"ServerFps\": ${FPS},\r\n  \"SaveName\": \"${SAVE_NAME}\",\r\n  \"Password\": \"${SERVER_PASSWORD}\",\r\n  \"Secure\": ${SERVER_SECURE},\r\n  \"ListOnMasterServer\": ${SERVER_LIST},\r\n  \"AutoSaveCount\": ${SAVE_COUNT},\r\n  \"AutoSaveInterval\": ${SAVE_INTERVAL},\r\n  \"GameSettingsPreset\": \"${GAME_SETTINGS_PRESET}\",\r\n  \"AdminOnlyDebugEvents\": ${ADMIN_ONLY_DEBUG_EVENTS},\r\n  \"DisableDebugEvents\": ${DEBUG_EVENTS},\r\n  \"Rcon\": {\r\n    \"Enabled\": ${RCON},\r\n    \"Password\": \"${RCON_PASS}\",\r\n    \"Port\": ${RCON_PORT}\r\n  }\r\n}\r\nEOF\r\n\r\n## cleanup to prevent errors\r\necho -e \"${BLUE}-------------------------------------------------${NC}\"\r\necho -e \"${RED}deleting old wine dirs... please wait...${NC}\"\r\necho -e \"${BLUE}-------------------------------------------------${NC}\"\r\n\r\nif [ ! -d \"\/mnt\/server\/.wine\" ]; then\r\n    rm -fR \/mnt\/server\/.wine\r\n    rm -fR \/mnt\/server\/.config\r\n    rm -fR \/mnt\/server\/.cache\r\n    rm -fR \/mnt\/server\/.local\r\n    rm -fR \/mnt\/server\/appcache\r\nfi\r\necho -e \"${GREEN}..done..${NC}\"\r\n\r\necho -e \"${BLUE}-------------------------------------------------${NC}\"\r\necho -e \"${GREEN}Installation completed${NC}\"\r\necho -e \"${BLUE}-------------------------------------------------${NC}\"",
+            "script": "#!\/bin\/bash\r\n\r\n## File: Pelican V Rising Egg - egg-v-rising-bep-in-ex.json\r\n## Authors: David Wolfe (Red-Thirten), Kapatheus\r\n## Date: 2022\/05\/28\r\n## License: MIT License\r\n## Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\nclear\r\nRED='\\033[0;31m'\r\nGREEN='\\033[0;32m'\r\nYELLOW='\\033[1;33m'\r\nBLUE='\\033[0;34m'\r\nNC='\\033[0m'\r\n\r\n# Install packages. Default packages below are skipped if using image noted above, thus speeding up the install process.\r\napt -y update\r\napt -y --no-install-recommends install curl jq unzip wget\r\n# Download and install SteamCMD\r\necho -e \"${YELLOW}download and install steamcmd${NC}\"\r\n\r\nexport HOME=\/mnt\/server\r\ncd \/tmp\r\nmkdir -p $HOME\/steamcmd $HOME\/steamapps\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C $HOME\/steamcmd\r\ncd $HOME\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\n\r\n# Install game server using SteamCMD\r\necho -e \"${YELLOW}install V Rising with SteamCMD${NC}\"\r\n\r\n# a fresh SteamCMD can fail the first time with \"Missing configuration\"\r\nfor i in 1 2 3; do\r\n    .\/steamcmd.sh +force_install_dir $HOME +login anonymous $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} +quit\r\n    [ -f \"\/mnt\/server\/VRisingServer.exe\" ] && break\r\ndone\r\nif [ ! -f \"\/mnt\/server\/VRisingServer.exe\" ]; then\r\n    echo \"Steam did not deliver the game. Try to install it again.\"\r\n    exit 1\r\nfi\r\n\r\n# Set up 32 and 64 bit libraries\r\nmkdir -p $HOME\/.steam\/sdk{32,64}\r\ncp -v linux32\/steamclient.so $HOME\/.steam\/sdk32\/steamclient.so\r\ncp -v linux64\/steamclient.so $HOME\/.steam\/sdk64\/steamclient.so\r\n\r\n# Enable BEPINEX (Credits to: https:\/\/github.com\/ricin\/vrising-bepinex-linux\/blob\/main\/scripts\/start-server.sh)\r\necho -e \"${YELLOW}installing BepInex${NC}\"\r\n\r\n#variables\r\nBEPINEX_VR_TS_URL=https:\/\/v-rising.thunderstore.io\/package\/BepInEx\/BepInExPack_V_Rising\/\r\nCUR_V=\"$(find ${HOME} -maxdepth 1 -name \"BepInEx-*\" | cut -d '-' -f2)\"\r\nBEPINEX_VR_API_DATA=\"$(curl -s -X GET https:\/\/thunderstore.io\/c\/v-rising\/api\/v1\/package\/b86fcaaf-297a-45c8-82a0-fcbd7806fdc4\/ -H \"accept: application\/json\")\"\r\nLAT_V=\"$(echo ${BEPINEX_VR_API_DATA} | jq -r '.versions[0].version_number')\"\r\n\r\nif [ -z \"${LAT_V}\" ] && [ -z \"${CUR_V}\" ]; then\r\n    echo -e \"${RED}Can't get latest version of BepInEx for V Rising!${NC}\"\r\n    echo -e \"${RED}Please try to run without BepInEx for V Rising. Exiting.${NC}\"\r\n    exit 1\r\nfi\r\n\r\nif [ -f ${HOME}\/BepInEx.zip ]; then\r\n    rm -rf ${HOME}\/BepInEx.zip\r\nfi\r\nif [ -f ${HOME}\/doorstop_config.ini ]; then\r\n    sed -i \"\/enabled=false\/c\\enabled=true\" ${HOME}\/doorstop_config.ini\r\nfi\r\n\r\necho -e \"${YELLOW}BepInEx for V Rising Version Check${NC}\"\r\necho -e \"${YELLOW}More info: ${BEPINEX_VR_TS_URL}${NC}\"\r\n\r\nBEPINEX_VR_TS_DOWNLOAD_URL=\"$(echo ${BEPINEX_VR_API_DATA} | jq -r '.versions[0].download_url')\"\r\nif [ -z \"${CUR_V}\" ]; then\r\n    echo -e \"${YELLOW}BepInEx for V Rising not found, downloading and installing v${LAT_V} ...${NC}\"\r\n    \r\n    cd ${HOME}\r\n    rm -rf ${HOME}\/BepInEx-*\r\n    if wget -q -nc --show-progress --progress=bar:force:noscroll -O ${HOME}\/BepInEx.zip --user-agent=Mozilla --content-disposition -E -c \"${BEPINEX_VR_TS_DOWNLOAD_URL}\" ; then\r\n        echo -e \"${GREEN}Successfully downloaded BepInEx for V Rising v${LAT_V}${NC}\"\r\n    else\r\n        echo -e \"${RED}Something went wrong, can't download BepInEx for V Rising v${LAT_V}. Exiting.${NC}\"\r\n        exit 1\r\n    fi\r\n    \r\n    mkdir -p \/tmp\/BepInEx\r\n    unzip -o ${HOME}\/BepInEx.zip -d \/tmp\/BepInEx\r\n    if [ $? -eq 0 ];then\r\n        touch ${HOME}\/BepInEx-${LAT_V}\r\n        cp -rf \/tmp\/BepInEx\/BepInEx*\/* ${HOME}\/\r\n        cp \/tmp\/BepInEx\/README* ${HOME}\/README_BepInEx_for_VRising.txt\r\n        rm -rf ${HOME}\/BepInEx.zip \/tmp\/BepInEx\r\n    else\r\n        echo -e \"${RED}Unable to unzip BepInEx archive! Exiting.${NC}\"\r\n        exit 1\r\n    fi\r\nelif [ \"$CUR_V\" != \"${LAT_V}\" ]; then\r\n    echo -e \"${YELLOW}Version missmatch, BepInEx v$CUR_V installed, downloading and installing v${LAT_V}  ...${NC}\"\r\n    \r\n    cd ${HOME}\r\n    rm -rf ${HOME}\/BepInEx-$CUR_V\r\n    mkdir \/tmp\/Backup\r\n    cp -R ${HOME}\/BepInEx\/config \/tmp\/Backup\/\r\n    if wget -q -nc --show-progress --progress=bar:force:noscroll -O ${HOME}\/BepInEx.zip --user-agent=Mozilla --content-disposition -E -c \"${BEPINEX_VR_TS_DOWNLOAD_URL}\" ; then\r\n        echo -e \"${GREEN}Successfully downloaded BepInEx for V Rising v${LAT_V}${NC}\"\r\n    else\r\n        echo -e \"${RED}Unable to download BepInEx for V Rising v${LAT_V}. Exiting.${NC}\"\r\n        exit 1\r\n    fi\r\n    \r\n    unzip -o ${HOME}\/BepInEx.zip -d \/tmp\/BepInEx \r\n    \r\n    if [ $? -eq 0 ];then\r\n        cp -rf \/tmp\/BepInEx\/BepInEx*\/* ${HOME}\/\r\n        cp \/tmp\/BepInEx\/README* ${HOME}\/README_BepInEx_for_VRising.txt\r\n        touch ${HOME}\/BepInEx-${LAT_V}\r\n        cp -R \/tmp\/Backup\/config ${HOME}\/BepInEx\/\r\n        rm -rf ${HOME}\/BepInEx.zip \/tmp\/BepInEx \/tmp\/Backup\r\n    else\r\n        echo -e \"${RED}Unable to unzip BepInEx archive! Exiting.${NC}\"\r\n        exit 1\r\n    fi\r\nelif [ \"${CUR_V}\" == \"${LAT_V}\" ]; then\r\n    echo -e \"${GREEN}BepInEx v$CUR_V up-to-date!${NC}\"\r\nfi\r\n\r\nrm -fR \/mnt\/server\/dotnet\r\n\r\n## V Rising Setup\r\nmkdir -p $HOME\/save-data\/Settings && cd \"$_\"\r\ncat > ServerHostSettings.json << EOF\r\n{\r\n  \"Name\": \"${SERVER_NAME}\",\r\n  \"Description\": \"${DESCRIPTION}\",\r\n  \"Port\": ${SERVER_PORT},\r\n  \"QueryPort\": ${QUERY_PORT},\r\n  \"MaxConnectedUsers\": ${MAX_PLAYERS},\r\n  \"MaxConnectedAdmins\": ${MAX_ADMINS},\r\n  \"ServerFps\": ${FPS},\r\n  \"SaveName\": \"${SAVE_NAME}\",\r\n  \"Password\": \"${SERVER_PASSWORD}\",\r\n  \"Secure\": ${SERVER_SECURE},\r\n  \"ListOnSteam\": ${SERVER_LIST},\r\n  \"ListOnEOS\": ${SERVER_LIST},\r\n  \"AutoSaveCount\": ${SAVE_COUNT},\r\n  \"AutoSaveInterval\": ${SAVE_INTERVAL},\r\n  \"GameSettingsPreset\": \"${GAME_SETTINGS_PRESET}\",\r\n  \"GameDifficultyPreset\": \"${DIFFICULTY_PRESET}\",\r\n  \"AdminOnlyDebugEvents\": ${ADMIN_ONLY_DEBUG_EVENTS},\r\n  \"DisableDebugEvents\": ${DEBUG_EVENTS},\r\n  \"Rcon\": {\r\n    \"Enabled\": ${RCON},\r\n    \"Password\": \"${RCON_PASS}\",\r\n    \"Port\": ${RCON_PORT}\r\n  }\r\n}\r\nEOF\r\n\r\n## cleanup to prevent errors\r\necho -e \"${BLUE}-------------------------------------------------${NC}\"\r\necho -e \"${RED}deleting old wine dirs... please wait...${NC}\"\r\necho -e \"${BLUE}-------------------------------------------------${NC}\"\r\n\r\nif [ ! -d \"\/mnt\/server\/.wine\" ]; then\r\n    rm -fR \/mnt\/server\/.wine\r\n    rm -fR \/mnt\/server\/.config\r\n    rm -fR \/mnt\/server\/.cache\r\n    rm -fR \/mnt\/server\/.local\r\n    rm -fR \/mnt\/server\/appcache\r\nfi\r\necho -e \"${GREEN}..done..${NC}\"\r\n\r\necho -e \"${BLUE}-------------------------------------------------${NC}\"\r\necho -e \"${GREEN}Installation completed${NC}\"\r\necho -e \"${BLUE}-------------------------------------------------${NC}\"",
             "container": "ghcr.io\/parkervcp\/installers:debian",
             "entrypoint": "\/bin\/bash"
         }
@@ -70,15 +70,43 @@
             "rules": [
                 "nullable",
                 "string",
-                "in:,DuoPvP,HardcorePvP,Level30PvE,Level30PvP,Level50PvE,Level50PvP,Level70PvE,Level70PvP,SoloPvP,StandardPvE_Easy,StandardPvE_Hard,StandardPvE,StandardPvP_Easy,StandardPvP_Hard,StandardPVP"
+                "in:,DuoPvP,DuoPvP_DailySiege,DuoPvP_NoSiege,DuoPvP_WeekendSiege,HardcoreDuoPvP,HardcorePvP,HardcoreTrioPvP,Level30PvE,Level30PvP,Level40PvE,Level40PvP,Level50PvE,Level50PvP,Level60PvE,Level60PvP,Level70PvE,Level70PvP,Level80PvE,Level80PvP,Level90PvE,Level90PvP,SoloPvP,StandardPvE,StandardPvP,StandardPvP_DailySiege,StandardPvP_NoSiege,StandardPvP_WeekendSiege,TrioPvP,TrioPvP_DailySiege,TrioPvP_NoSiege,TrioPvP_WeekendSiege"
             ],
             "sort": 3
+        },
+        {
+            "name": "Game Difficulty Preset",
+            "description": "What preset of game difficulty the server should run. Some settings may not apply after the save file is first created. Leave empty\/null if you are using a single-player uploaded save or a custom ServerGameSettings.json file in the `~\/save-data\/Settings\/` directory.",
+            "env_variable": "DIFFICULTY_PRESET",
+            "default_value": "Difficulty_Normal",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,Difficulty_Easy,Difficulty_Normal,Difficulty_Brutal"
+            ],
+            "sort": 28
+        },
+        {
+            "name": "Clan Size",
+            "description": "ClanSize in ServerGameSettings.json. Empty keeps what the preset or the file says.",
+            "env_variable": "CLAN_SIZE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "integer",
+                "between:1,50"
+            ],
+            "sort": 29
         },
         {
             "name": "Server Name",
             "description": "Name of the server that will appear in the server list.",
             "env_variable": "SERVER_NAME",
-            "default_value": "V Rising Dedicated Server",
+            "default_value": "V Rising server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
@@ -110,7 +138,7 @@
             "rules": [
                 "required",
                 "integer",
-                "min:1"
+                "between:1,128"
             ],
             "sort": 6
         },
@@ -127,6 +155,21 @@
                 "min:0"
             ],
             "sort": 7
+        },
+        {
+            "name": "Admins",
+            "description": "SteamID64 numbers written to adminlist.txt. Empty leaves the file alone.",
+            "env_variable": "ADMIN_IDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:4000",
+                "regex:\/^[0-9, ]*$\/"
+            ],
+            "sort": 30
         },
         {
             "name": "Server Password",
@@ -204,8 +247,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
+                "nullable",
                 "string",
-                "nullable"
+                "in:,true"
             ],
             "sort": 13
         },
@@ -241,7 +285,7 @@
             "name": "[Advanced] RCON Password",
             "description": "Password required to connect to RCON if it is enabled.",
             "env_variable": "RCON_PASS",
-            "default_value": "somepassword",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": [

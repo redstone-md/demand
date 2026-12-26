@@ -1,0 +1,29 @@
+about: { en: A shared drive of up to eight trucks across the roads of the USA., ru: 'Совместная езда по дорогам США, до восьми грузовиков сразу.' }
+memory: 2048
+settings:
+  - env: LOBBY_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the convoy list. Latin letters work best., ru: Так сервер виден игрокам в списке конвоев. Надёжнее латиницей. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: The game allows up to 8 people., ru: Игра допускает до 8 человек. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Leave empty to let anyone in. Latin letters, digits, - and _ only.', ru: 'Оставьте пустым, чтобы входили все. Только латинские буквы, цифры, - и _.' }
+    secret: true
+  - env: STEAM_TOKEN
+    group: access
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Keeps the same server number after every restart. Get one for app 270880 at steamcommunity.com/dev/managegameservers. Works without it too., ru: С ним номер сервера не меняется после перезапуска. Токен для приложения 270880 выдают на steamcommunity.com/dev/managegameservers. Можно без него. }
+    secret: true
+  - env: QUERY_PORT
+    group: network
+    label: { en: Server list port, ru: Порт для списка серверов }
+    hint: { en: Steam reads the server here. On a home network the game looks only at ports 27015 to 27020., ru: Отсюда Steam узнаёт о сервере. В домашней сети игра ищет только порты с 27015 по 27020. }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }

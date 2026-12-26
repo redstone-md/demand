@@ -1,0 +1,14 @@
+about: { en: 'Air and ground battles of the near future, with nuclear weapons, against players and bots.', ru: 'Воздушные и наземные бои недалёкого будущего с ядерным оружием, против людей и ботов.' }
+memory: 4096
+settings:
+  - env: ROTATION
+    group: main
+    label: { en: Order of the missions, ru: Порядок миссий }
+    hint: { en: The missions themselves are listed in DedicatedServerConfig.json., ru: Сами миссии перечислены в файле DedicatedServerConfig.json. }
+    options:
+      - { value: '0', label: { en: One after another, ru: По очереди } }
+      - { value: '1', label: { en: Random, ru: Случайный } }
+  - env: FPS_LIMIT
+    group: advanced
+    label: { en: Updates per second, ru: Обновлений в секунду }
+    hint: { en: More is smoother and needs more processor time., ru: 'Чем больше, тем плавнее игра и выше нагрузка на процессор.' }

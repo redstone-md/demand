@@ -15,14 +15,14 @@
     "file_denylist": [],
     "startup": "[ ! -f \".\/saves\/{{SAVE_NAME}}.zip\" ] && .\/bin\/x64\/factorio --create .\/saves\/{{SAVE_NAME}}.zip --map-gen-settings data\/map-gen-settings.json --map-settings data\/map-settings.json; .\/bin\/x64\/factorio --port {{SERVER_PORT}} --server-settings data\/server-settings.json --start-server saves\/{{SAVE_NAME}}.zip $( [ \"$RCON_ENABLED\" = \"1\" ] && echo \"--rcon-port {{RCON_PORT}} --rcon-password {{RCON_PASSWORD}}\" )",
     "config": {
-        "files": "{\n    \"data\\\/server-settings.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"description\": \"{{server.build.env.SERVER_DESC}}\",\n            \"max_players\": \"{{server.build.env.MAX_SLOTS}}\",\n            \"username\": \"{{server.build.env.SERVER_USERNAME}}\",\n            \"token\": \"{{server.build.env.SERVER_TOKEN}}\",\n            \"autosave_interval\": \"{{server.build.env.SAVE_INTERVAL}}\",\n            \"autosave_slots\": \"{{server.build.env.SAVE_SLOTS}}\",\n            \"afk_autokick_interval\": \"{{server.build.env.AFK_KICK}}\",\n            \"game_password\": \"{{server.build.env.SERVER_PASSWORD}}\"\n        }\n    }\n}",
+        "files": "{\n    \"data\/server-settings.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"description\": \"{{server.build.env.SERVER_DESC}}\",\n            \"max_players\": \"{{server.build.env.MAX_SLOTS}}\",\n            \"username\": \"{{server.build.env.SERVER_USERNAME}}\",\n            \"token\": \"{{server.build.env.SERVER_TOKEN}}\",\n            \"autosave_interval\": \"{{server.build.env.SAVE_INTERVAL}}\",\n            \"autosave_slots\": \"{{server.build.env.SAVE_SLOTS}}\",\n            \"afk_autokick_interval\": \"{{server.build.env.AFK_KICK}}\",\n            \"game_password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"visibility.public\": \"{{server.build.env.PUBLIC_SERVER}}\",\n            \"require_user_verification\": \"{{server.build.env.VERIFY_USERS}}\",\n            \"auto_pause\": \"{{server.build.env.AUTO_PAUSE}}\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"Hosting game at\"\n}",
         "logs": "{}",
         "stop": "\/quit"
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/bash\r\n# Factorio Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\napt update \r\napt install -y curl tar xz-utils jq\r\n\r\nVERSION_JSON=$(curl -sSL https:\/\/factorio.com\/api\/latest-releases)\r\n\r\nlatest_stable=$(echo $VERSION_JSON | jq -r '.stable.headless')\r\nlatest_experimental=$(echo $VERSION_JSON | jq -r '.experimental.headless')\r\n\r\nif [ -z \"${FACTORIO_VERSION}\" ] || [ \"${FACTORIO_VERSION}\" == \"latest\" ]; then\r\n  DL_VERSION=$latest_stable\r\nelif [ \"${FACTORIO_VERSION}\" == \"experimental\" ]; then\r\n  DL_VERSION=$latest_experimental\r\nelse\r\n  DL_VERSION=${FACTORIO_VERSION}\r\nfi\r\n\r\nmkdir -p \/mnt\/server\r\ncd \/mnt\/server\r\n\r\necho -e \"\\n running 'curl -sL https:\/\/www.factorio.com\/get-download\/${DL_VERSION}\/headless\/linux64 -o factorio-${DL_VERSION}' \\n\"\r\n\r\ncurl -sL https:\/\/www.factorio.com\/get-download\/${DL_VERSION}\/headless\/linux64 -o factorio-${DL_VERSION}\r\n\r\ntar -xf factorio-${DL_VERSION} --strip-components=1 -C \/mnt\/server\r\n\r\nrm factorio-${DL_VERSION}\r\n\r\nif [ -e data\/map-gen-settings.json ]; then\r\n    echo \"map-gen exists\"\r\nelse\r\n    echo \"copying map-gen default settings\"\r\n    mv data\/map-gen-settings.example.json data\/map-gen-settings.json\r\nfi\r\n\r\nif [ -e data\/server-settings.json ]; then\r\n    echo \"server settings exists\"\r\nelse\r\n    echo \"copying server default settings\"\r\n    mv data\/server-settings.example.json data\/server-settings.json\r\nfi\r\n\r\nif [ -e map-settings.json ]; then\r\n    echo \"map settings exists\"\r\nelse\r\n    echo \"copying map default settings\"\r\n    mv data\/map-settings.example.json data\/map-settings.json\r\nfi\r\n\r\nif [ -e .\/saves\/${SAVE_NAME}.zip ]; then\r\n    echo \"save file exists\"\r\nelse\r\n    .\/bin\/x64\/factorio --create .\/saves\/${SAVE_NAME} --map-gen-settings data\/map-gen-settings.json --map-settings data\/map-settings.json\r\n    chmod o+w .\/saves\/${SAVE_NAME}.zip\r\nfi\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!\/bin\/bash\r\n# Factorio Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\napt update \r\napt install -y curl tar xz-utils jq\r\n\r\nVERSION_JSON=$(curl -sSL https:\/\/factorio.com\/api\/latest-releases)\r\n\r\nlatest_stable=$(echo $VERSION_JSON | jq -r '.stable.headless')\r\nlatest_experimental=$(echo $VERSION_JSON | jq -r '.experimental.headless')\r\n\r\nif [ -z \"${FACTORIO_VERSION}\" ] || [ \"${FACTORIO_VERSION}\" == \"latest\" ]; then\r\n  DL_VERSION=$latest_stable\r\nelif [ \"${FACTORIO_VERSION}\" == \"experimental\" ]; then\r\n  DL_VERSION=$latest_experimental\r\nelse\r\n  DL_VERSION=${FACTORIO_VERSION}\r\nfi\r\n\r\nmkdir -p \/mnt\/server\r\ncd \/mnt\/server\r\n\r\necho -e \"\\n running 'curl -sL https:\/\/www.factorio.com\/get-download\/${DL_VERSION}\/headless\/linux64 -o factorio-${DL_VERSION}' \\n\"\r\n\r\ncurl -sL https:\/\/www.factorio.com\/get-download\/${DL_VERSION}\/headless\/linux64 -o factorio-${DL_VERSION}\r\n\r\ntar -xf factorio-${DL_VERSION} --strip-components=1 -C \/mnt\/server\r\n\r\nrm factorio-${DL_VERSION}\r\n\r\nif [ -e data\/map-gen-settings.json ]; then\r\n    echo \"map-gen exists\"\r\nelse\r\n    echo \"copying map-gen default settings\"\r\n    mv data\/map-gen-settings.example.json data\/map-gen-settings.json\r\nfi\r\n\r\nif [ -e data\/server-settings.json ]; then\r\n    echo \"server settings exists\"\r\nelse\r\n    echo \"copying server default settings\"\r\n    mv data\/server-settings.example.json data\/server-settings.json\r\nfi\r\n\r\nif [ -e data\/map-settings.json ]; then\r\n    echo \"map settings exists\"\r\nelse\r\n    echo \"copying map default settings\"\r\n    mv data\/map-settings.example.json data\/map-settings.json\r\nfi\r\n\r\nif [ -e mods\/mod-list.json ]; then\r\n    echo \"mod list exists\"\r\nelif [ \"${SPACE_AGE}\" != \"1\" ] && [ -d data\/space-age ]; then\r\n    echo \"turning Space Age off\"\r\n    mkdir -p mods\r\n    echo '{\"mods\":[{\"name\":\"base\",\"enabled\":true},{\"name\":\"elevated-rails\",\"enabled\":false},{\"name\":\"quality\",\"enabled\":false},{\"name\":\"space-age\",\"enabled\":false}]}' > mods\/mod-list.json\r\nfi\r\n\r\nif [ -e .\/saves\/${SAVE_NAME}.zip ]; then\r\n    echo \"save file exists\"\r\nelse\r\n    .\/bin\/x64\/factorio --create .\/saves\/${SAVE_NAME} --map-gen-settings data\/map-gen-settings.json --map-settings data\/map-settings.json\r\n    chmod o+w .\/saves\/${SAVE_NAME}.zip\r\nfi\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "ghcr.io\/parkervcp\/installers:debian",
             "entrypoint": "bash"
         }
@@ -35,7 +35,7 @@
             "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|digits_between:1,3",
+            "rules": "required|integer|between:0,999",
             "field_type": "text"
         },
         {
@@ -54,8 +54,8 @@
             "env_variable": "MAX_SLOTS",
             "default_value": "20",
             "user_viewable": true,
-            "user_editable": false,
-            "rules": "required|numeric|digits_between:1,3",
+            "user_editable": true,
+            "rules": "required|integer|between:0,999",
             "field_type": "text"
         },
         {
@@ -75,17 +75,17 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string",
+            "rules": "nullable|string|max:64|regex:\/^[\\w-]*$\/",
             "field_type": "text"
         },
         {
             "name": "RCON Port",
             "description": "",
             "env_variable": "RCON_PORT",
-            "default_value": "",
+            "default_value": "27015",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|integer",
+            "rules": "nullable|integer|between:1024,65535",
             "field_type": "text"
         },
         {
@@ -95,7 +95,7 @@
             "default_value": "10",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|digits_between:1,3",
+            "rules": "required|integer|between:1,999",
             "field_type": "text"
         },
         {
@@ -105,7 +105,7 @@
             "default_value": "gamesave",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "alpha_dash|between:1,100",
+            "rules": "required|alpha_dash|between:1,100",
             "field_type": "text"
         },
         {
@@ -115,24 +115,24 @@
             "default_value": "5",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|digits_between:1,3",
+            "rules": "required|integer|between:1,999",
             "field_type": "text"
         },
         {
             "name": "Server Description",
             "description": "Description of the game that will appear in the listing.",
             "env_variable": "SERVER_DESC",
-            "default_value": "Description",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:200",
+            "rules": "nullable|string|max:200",
             "field_type": "text"
         },
         {
             "name": "Server Name",
             "description": "Name of the game as it will appear in the game listing",
             "env_variable": "SERVER_NAME",
-            "default_value": "Factorio Server",
+            "default_value": "Factorio server",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:100",
@@ -145,27 +145,67 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "max:40",
+            "rules": "nullable|string|max:40",
             "field_type": "text"
         },
         {
             "name": "Server Token",
             "description": "Your factorio.com token, it is required for your server to be visible in the public server list.",
             "env_variable": "SERVER_TOKEN",
-            "default_value": "undefined",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "alpha_num|max:100",
+            "rules": "nullable|alpha_num|max:100",
             "field_type": "text"
         },
         {
             "name": "Server Username",
             "description": "Username used for the server",
             "env_variable": "SERVER_USERNAME",
-            "default_value": "unnamed",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:40",
+            "rules": "nullable|string|max:40",
+            "field_type": "text"
+        },
+        {
+            "name": "Public server",
+            "description": "List the server in the game; needs the login and the token of factorio.com.",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Verify players",
+            "description": "Only players with a valid factorio.com account may join.",
+            "env_variable": "VERIFY_USERS",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Pause when empty",
+            "description": "The game stands still while nobody plays.",
+            "env_variable": "AUTO_PAUSE",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Space Age",
+            "description": "Use the expansion Space Age, which every player must own then. Read when the server is installed.",
+            "env_variable": "SPACE_AGE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
             "field_type": "text"
         }
     ]

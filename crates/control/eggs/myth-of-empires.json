@@ -83,7 +83,7 @@
             "default_value": "Myth of Empires server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:80",
+            "rules": "required|string|max:80|regex:\/^[^\"]+$\/",
             "sort": null,
             "field_type": "text"
         },
@@ -105,7 +105,7 @@
             "default_value": "25",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|between:1,150",
+            "rules": "required|integer|between:1,150",
             "sort": null,
             "field_type": "text"
         },
@@ -116,7 +116,7 @@
             "default_value": "12888",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -138,7 +138,7 @@
             "default_value": "13888",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|int",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -154,13 +154,13 @@
             "field_type": "text"
         },
         {
-            "name": "Admin ID's",
+            "name": "Admin IDs",
             "description": "Steam admin ID list",
             "env_variable": "ADMIN_IDS",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:128",
+            "rules": "nullable|string|max:512",
             "sort": null,
             "field_type": "text"
         },
@@ -171,7 +171,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|",
+            "rules": "nullable|string",
             "sort": null,
             "field_type": "text"
         },
@@ -182,7 +182,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:1",
             "sort": null,
             "field_type": "text"
         },
@@ -193,7 +193,7 @@
             "default_value": "100",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:1",
             "sort": null,
             "field_type": "text"
         }

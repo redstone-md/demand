@@ -1,0 +1,15 @@
+about: { en: 'Ketting runs Forge mods and Bukkit plugins on one server.', ru: 'Ketting запускает на одном сервере и моды Forge, и плагины Bukkit.' }
+memory: 4096
+settings:
+  - env: GAME_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'A version Ketting supports, such as 1.20.1.', ru: 'Версия, которую поддерживает Ketting, например 1.20.1.' }
+  - env: TAG_VERSION
+    group: updates
+    label: { en: 'Ketting version', ru: 'Версия Ketting' }
+    hint: { en: 'A release of the Ketting launcher, or latest for the newest one.', ru: 'Выпуск программы запуска Ketting, или latest для самой новой.' }
+  - env: SERVER_JAR_FILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

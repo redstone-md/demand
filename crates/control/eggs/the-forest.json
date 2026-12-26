@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": "winetricks sound=disabled; xvfb-run --auto-servernum --server-args='-screen 0 640x480x24:32' wine .\/TheForestDedicatedServer.exe -batchmode -nographics -serverPasswordAdmin {{ADMIN_PASS}} -inittype {{INIT_TYPE}} -nosteamclient -savefolderpath \/home\/container\/TheForestDedicatedServer_Data -configfilepath \/home\/container\/TheForestDedicatedServer_Data\/forest\/config\/config.cfg |grep -v 'RenderTexture.Create failed: format unsupported - 2.'",
     "config": {
-        "files": "{\r\n    \"\/TheForestDedicatedServer_Data\/forest\/config\/config.cfg\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"serverIP\": \"serverIP 0.0.0.0\",\r\n            \"serverSteamPort\": \"serverSteamPort {{server.build.env.STEAM_PORT}}\",\r\n            \"serverGamePort\": \"serverGamePort {{server.build.default.port}}\",\r\n            \"serverQueryPort\": \"serverQueryPort {{server.build.env.QUERY_PORT}}\",\r\n            \"serverName\": \"serverName {{server.build.env.SERVER_NAME}}\",\r\n            \"serverPlayers\": \"serverPlayers {{server.build.env.MAX_PLAYERS}}\",\r\n            \"serverPassword\": \"serverPassword {{server.build.env.SERVER_PASS}}\",\r\n            \"serverSteamAccount\": \"serverSteamAccount {{server.build.env.STEAM_ACC}}\",\r\n            \"enableVAC\": \"enableVAC {{server.build.env.VAC}}\",\r\n            \"initType\": \"initType {{server.build.env.INIT_TYPE}}\",\r\n            \"difficulty\": \"difficulty {{server.build.env.SERVER_DIFFICULTY}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"\/TheForestDedicatedServer_Data\/forest\/config\/config.cfg\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"serverIP\": \"serverIP 0.0.0.0\",\r\n            \"serverSteamPort\": \"serverSteamPort {{server.build.env.STEAM_PORT}}\",\r\n            \"serverGamePort\": \"serverGamePort {{server.build.default.port}}\",\r\n            \"serverQueryPort\": \"serverQueryPort {{server.build.env.QUERY_PORT}}\",\r\n            \"serverName\": \"serverName {{server.build.env.SERVER_NAME}}\",\r\n            \"serverPlayers\": \"serverPlayers {{server.build.env.MAX_PLAYERS}}\",\r\n            \"serverPassword\": \"serverPassword {{server.build.env.SERVER_PASS}}\",\r\n            \"serverSteamAccount\": \"serverSteamAccount {{server.build.env.STEAM_ACC}}\",\r\n            \"enableVAC\": \"enableVAC {{server.build.env.VAC}}\",\r\n            \"initType\": \"initType {{server.build.env.INIT_TYPE}}\",\r\n            \"difficulty\": \"difficulty {{server.build.env.SERVER_DIFFICULTY}}\",\r\n            \"slot\": \"slot {{server.build.env.SAVE_SLOT}}\",\r\n            \"veganMode\": \"veganMode {{server.build.env.VEGAN_MODE}}\",\r\n            \"vegetarianMode\": \"vegetarianMode {{server.build.env.VEGETARIAN_MODE}}\",\r\n            \"treeRegrowMode\": \"treeRegrowMode {{server.build.env.TREE_REGROW}}\",\r\n            \"allowBuildingDestruction\": \"allowBuildingDestruction {{server.build.env.BUILDING_DESTRUCTION}}\",\r\n            \"allowCheats\": \"allowCheats {{server.build.env.ALLOW_CHEATS}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Game autosave started\"\r\n}",
         "logs": "{}",
         "stop": "^^C"
@@ -82,10 +82,10 @@
             "name": "Max Players",
             "description": "Server player cap",
             "env_variable": "MAX_PLAYERS",
-            "default_value": "10",
+            "default_value": "8",
             "user_viewable": true,
-            "user_editable": false,
-            "rules": "required|string|max:20",
+            "user_editable": true,
+            "rules": "required|integer|between:1,64",
             "sort": null,
             "field_type": "text"
         },
@@ -118,7 +118,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:20",
+            "rules": "nullable|string|max:32",
             "sort": null,
             "field_type": "text"
         },
@@ -126,10 +126,10 @@
             "name": "Admin Password",
             "description": "A password that will be used to gain admin access to the server in-game",
             "env_variable": "ADMIN_PASS",
-            "default_value": "cHanGetHePaSwWord",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:20",
+            "rules": "required|string|alpha_dash|between:4,32",
             "sort": null,
             "field_type": "text"
         },
@@ -140,7 +140,7 @@
             "default_value": "off",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:3",
+            "rules": "required|string|in:on,off",
             "sort": null,
             "field_type": "text"
         },
@@ -197,6 +197,72 @@
             "user_editable": true,
             "rules": "required|string|in:New,Continue",
             "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Save Slot",
+            "description": "The slot the world is saved in.",
+            "env_variable": "SAVE_SLOT",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:1,2,3,4,5",
+            "sort": 1,
+            "field_type": "text"
+        },
+        {
+            "name": "No Enemies",
+            "description": "No enemies at all.",
+            "env_variable": "VEGAN_MODE",
+            "default_value": "off",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:on,off",
+            "sort": 2,
+            "field_type": "text"
+        },
+        {
+            "name": "No Enemies By Day",
+            "description": "Enemies come only at night.",
+            "env_variable": "VEGETARIAN_MODE",
+            "default_value": "off",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:on,off",
+            "sort": 3,
+            "field_type": "text"
+        },
+        {
+            "name": "Trees Regrow",
+            "description": "10 percent of the cut trees grow back when players sleep.",
+            "env_variable": "TREE_REGROW",
+            "default_value": "off",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:on,off",
+            "sort": 4,
+            "field_type": "text"
+        },
+        {
+            "name": "Building Destruction",
+            "description": "Whether buildings can be destroyed.",
+            "env_variable": "BUILDING_DESTRUCTION",
+            "default_value": "on",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:on,off",
+            "sort": 5,
+            "field_type": "text"
+        },
+        {
+            "name": "Allow Cheats",
+            "description": "Lets players use the developer console.",
+            "env_variable": "ALLOW_CHEATS",
+            "default_value": "off",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:on,off",
+            "sort": 6,
             "field_type": "text"
         }
     ]

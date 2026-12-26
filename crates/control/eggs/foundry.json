@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": "xvfb :0 -screen 0 1024x768x16; DISPLAY=:0.0 xvfb-run wine \/home\/container\/FoundryDedicatedServer.exe -log",
     "config": {
-        "files": "{\r\n    \"App.cfg\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server_name\": \"{{server.environment.SERVER_NAME}}\",\r\n            \"server_password\": \"{{server.environment.SRV_PW}}\",\r\n            \"server_world_name\": \"{{server.environment.WORLD_NAME}}\",\r\n            \"server_max_players\": \"{{server.environment.MAX_PLAYERS}}\",\r\n            \"server_port\": \"{{server.allocations.default.port}}\",\r\n            \"server_query_port\": \"{{server.environment.QUERY_PORT}}\",\r\n            \"pause_server_when_empty\": \"{{server.environment.PAUSE_SERVER}}\",\r\n            \"autosave_interval\": \"{{server.environment.AUTOSAVE_INTERVAL}}\",\r\n            \"server_is_public\": \"{{server.environment.PUBLIC_SERVER}}\",\r\n            \"server_persistent_data_override_folder\": \"{{server.environment.SAVE_PATH}}\",\r\n            \"map_seed\": \"{{server.environment.MAP_SEED}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"App.cfg\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server_name\": \"{{server.build.env.SERVER_NAME}}\",\r\n            \"server_password\": \"{{server.build.env.SRV_PW}}\",\r\n            \"server_world_name\": \"{{server.build.env.WORLD_NAME}}\",\r\n            \"server_max_players\": \"{{server.build.env.MAX_PLAYERS}}\",\r\n            \"server_port\": \"{{server.allocations.default.port}}\",\r\n            \"server_query_port\": \"{{server.build.env.QUERY_PORT}}\",\r\n            \"pause_server_when_empty\": \"{{server.build.env.PAUSE_SERVER}}\",\r\n            \"autosave_interval\": \"{{server.build.env.AUTOSAVE_INTERVAL}}\",\r\n            \"server_is_public\": \"{{server.build.env.PUBLIC_SERVER}}\",\r\n            \"server_persistent_data_override_folder\": \"{{server.build.env.SAVE_PATH}}\",\r\n            \"mapseed\": \"{{server.build.env.MAP_SEED}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Dedicated server is now running!\"\r\n}",
         "logs": "{}",
         "stop": "^C"
@@ -42,7 +42,7 @@
             "default_value": "27015",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|integer|between:1024,65536",
+            "rules": "required|integer|between:1024,65535",
             "field_type": "text"
         },
         {
@@ -50,10 +50,10 @@
             "name": "[SERVER] Server Name",
             "description": "This is the name of the server listed in the Steam server browser.",
             "env_variable": "SERVER_NAME",
-            "default_value": "",
+            "default_value": "Foundry server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:40",
+            "rules": "required|string|max:64",
             "field_type": "text"
         },
         {
@@ -64,7 +64,7 @@
             "default_value": "MyFoundry",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:20",
+            "rules": "required|string|alpha_dash|max:40",
             "field_type": "text"
         },
         {
@@ -75,7 +75,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:20",
+            "rules": "nullable|string|max:64",
             "field_type": "text"
         },
         {
@@ -97,7 +97,7 @@
             "default_value": "300",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:30,86400",
             "field_type": "text"
         },
         {
@@ -119,7 +119,7 @@
             "default_value": "42938743982",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "field_type": "text"
         },
         {
@@ -130,7 +130,7 @@
             "default_value": "32",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1,128",
             "field_type": "text"
         },
         {
@@ -139,8 +139,8 @@
             "description": "",
             "env_variable": "SAVE_PATH",
             "default_value": "\/home\/container\/serverfiles",
-            "user_viewable": true,
-            "user_editable": true,
+            "user_viewable": false,
+            "user_editable": false,
             "rules": "required|string",
             "field_type": "text"
         },

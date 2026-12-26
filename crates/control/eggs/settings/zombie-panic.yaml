@@ -1,0 +1,39 @@
+about: { en: Survivors against zombies that are players too; the dead join the horde., ru: 'Выжившие против зомби, за которых тоже играют люди: погибшие пополняют орду.' }
+memory: 512
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'zp_clubzombo', label: { en: Clubzombo, ru: Clubzombo } }
+      - { value: 'zp_contingency', label: { en: Contingency, ru: Contingency } }
+      - { value: 'zp_eastside', label: { en: Eastside, ru: Eastside } }
+      - { value: 'zp_haunted', label: { en: Haunted, ru: Haunted } }
+      - { value: 'zp_industry', label: { en: Industry, ru: Industry } }
+      - { value: 'zp_santeria', label: { en: Santeria, ru: Santeria } }
+      - { value: 'zp_thelabs', label: { en: Thelabs, ru: Thelabs } }
+      - { value: 'zpo_clubzombo', label: { en: Clubzombo (objective), ru: Clubzombo (objective) } }
+      - { value: 'zpo_contingency', label: { en: Contingency (objective), ru: Contingency (objective) } }
+      - { value: 'zpo_eastside', label: { en: Eastside (objective), ru: Eastside (objective) } }
+      - { value: 'zpo_hotel', label: { en: Hotel (objective), ru: Hotel (objective) } }
+  - env: ROUND_TIME
+    group: rules
+    label: { en: Round length, ru: Длина раунда }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: ROUND_LIMIT
+    group: rules
+    label: { en: Rounds per map, ru: Раундов на карту }
+    hint: { en: 0 means no limit., ru: 0 означает без ограничения. }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+    hint: { en: Teammates can hurt each other., ru: Игроки могут ранить своих. }
+  - env: ALL_TALK
+    group: rules
+    label: { en: Everyone hears everyone, ru: Общий голосовой чат }
+    hint: { en: Both teams hear each other in voice chat., ru: Обе команды слышат друг друга в голосовом чате. }

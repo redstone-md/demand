@@ -1,0 +1,28 @@
+about: { en: 'Medieval battles with swords, axes and horses for up to 64 players.', ru: 'Средневековые битвы с мечами, топорами и лошадьми, до 64 игроков.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: DEFAULT_MAP
+    group: main
+    label: { en: First map and mode, ru: Первая карта и режим }
+    hint: { en: 'Folder/name. The start of the name is the mode: FL frontline, SKM skirmish, TDM, FFA, HRD horde.', ru: 'Папка/название. Начало названия задаёт режим: FL линия фронта, SKM стычка, TDM, FFA, HRD орда.' }
+    options:
+      - { value: "Grad/FL_Grad", label: { en: 'Grad, Frontline', ru: 'Grad, линия фронта' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Big maps have room for 64., ru: На больших картах хватит места для 64. }
+  - env: GAME_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Type adminlogin and this password in the game console., ru: Введите в консоли игры adminlogin и этот пароль. }
+    secret: true
+    generate: true

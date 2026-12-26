@@ -1,199 +1,88 @@
 //! Eggs that ship with Demand, from the MIT-licensed pterodactyl/panel and pelican-eggs repositories;
-//! `eggs/NOTICE.md` lists where each one comes from.
+//! `eggs/NOTICE.md` lists where each one comes from. `eggs/settings/` explains the settings of each.
 
-/// The source text of every built-in egg.
-pub const BUILTIN_EGGS: &[&str] = &[
-    include_str!("../../../eggs/7-days-to-die.json"),
-    include_str!("../../../eggs/abiotic-factor.json"),
-    include_str!("../../../eggs/american-truck-simulator.json"),
-    include_str!("../../../eggs/among-us-impostor.json"),
-    include_str!("../../../eggs/archean.json"),
-    include_str!("../../../eggs/ark-survival-ascended.json"),
-    include_str!("../../../eggs/ark-survival-evolved.json"),
-    include_str!("../../../eggs/arma-3.json"),
-    include_str!("../../../eggs/arma-reforger.json"),
-    include_str!("../../../eggs/assaultcube.json"),
-    include_str!("../../../eggs/assetto-corsa.json"),
-    include_str!("../../../eggs/assetto-corsa-freeroam.json"),
-    include_str!("../../../eggs/astro-colony.json"),
-    include_str!("../../../eggs/astroneer.json"),
-    include_str!("../../../eggs/avorion.json"),
-    include_str!("../../../eggs/barotrauma.json"),
-    include_str!("../../../eggs/beammp.json"),
-    include_str!("../../../eggs/black-mesa.json"),
-    include_str!("../../../eggs/brickadia.json"),
-    include_str!("../../../eggs/classicube.json"),
-    include_str!("../../../eggs/clone-hero.json"),
-    include_str!("../../../eggs/colony-survival.json"),
-    include_str!("../../../eggs/core-keeper.json"),
-    include_str!("../../../eggs/counter-strike-2.json"),
-    include_str!("../../../eggs/counter-strike-source.json"),
-    include_str!("../../../eggs/cryofall.json"),
-    include_str!("../../../eggs/cubic-odyssey.json"),
-    include_str!("../../../eggs/custom-hlds-engine-game.json"),
-    include_str!("../../../eggs/custom-rehlds-engine-game.json"),
-    include_str!("../../../eggs/custom-source-engine-game.json"),
-    include_str!("../../../eggs/dayz.json"),
-    include_str!("../../../eggs/ddracenetwork.json"),
-    include_str!("../../../eggs/dont-starve-together.json"),
-    include_str!("../../../eggs/eco.json"),
-    include_str!("../../../eggs/empyrion-galactic-survival.json"),
-    include_str!("../../../eggs/enshrouded.json"),
-    include_str!("../../../eggs/et-legacy.json"),
-    include_str!("../../../eggs/euro-truck-simulator-2.json"),
-    include_str!("../../../eggs/factorio.json"),
-    include_str!("../../../eggs/fistful-of-frags.json"),
-    include_str!("../../../eggs/fivem.json"),
-    include_str!("../../../eggs/foundry.json"),
-    include_str!("../../../eggs/foundry-vtt.json"),
-    include_str!("../../../eggs/frozen-flame.json"),
-    include_str!("../../../eggs/garrys-mod.json"),
-    include_str!("../../../eggs/ground-branch.json"),
-    include_str!("../../../eggs/holdfast.json"),
-    include_str!("../../../eggs/humanitz.json"),
-    include_str!("../../../eggs/hurtworld.json"),
-    include_str!("../../../eggs/insurgency.json"),
-    include_str!("../../../eggs/insurgency-sandstorm.json"),
-    include_str!("../../../eggs/iosoccer.json"),
-    include_str!("../../../eggs/kerbal-space-program-dmp.json"),
-    include_str!("../../../eggs/killing-floor-2.json"),
-    include_str!("../../../eggs/left-4-dead.json"),
-    include_str!("../../../eggs/left-4-dead-2.json"),
-    include_str!("../../../eggs/longvinter.json"),
-    include_str!("../../../eggs/midnight-ghost-hunt.json"),
-    include_str!("../../../eggs/mindustry.json"),
-    include_str!("../../../eggs/minecraft-attack-of-the-b-team.json"),
-    include_str!("../../../eggs/minecraft-bedrock.json"),
-    include_str!("../../../eggs/minecraft-blightfall.json"),
-    include_str!("../../../eggs/minecraft-bungeecord.json"),
-    include_str!("../../../eggs/minecraft-cuberite.json"),
-    include_str!("../../../eggs/minecraft-curseforge-generic.json"),
-    include_str!("../../../eggs/minecraft-fabric.json"),
-    include_str!("../../../eggs/minecraft-forge.json"),
-    include_str!("../../../eggs/minecraft-ftb.json"),
-    include_str!("../../../eggs/minecraft-ketting.json"),
-    include_str!("../../../eggs/minecraft-limbo.json"),
-    include_str!("../../../eggs/minecraft-modrinth-generic.json"),
-    include_str!("../../../eggs/minecraft-neoforge.json"),
-    include_str!("../../../eggs/minecraft-paper.json"),
-    include_str!("../../../eggs/minecraft-purpur.json"),
-    include_str!("../../../eggs/minecraft-purpur-geyser.json"),
-    include_str!("../../../eggs/minecraft-quilt.json"),
-    include_str!("../../../eggs/minecraft-spigot.json"),
-    include_str!("../../../eggs/minecraft-technic.json"),
-    include_str!("../../../eggs/minecraft-tekkit.json"),
-    include_str!("../../../eggs/minecraft-tekkit-2.json"),
-    include_str!("../../../eggs/minecraft-tekkit-classic.json"),
-    include_str!("../../../eggs/minecraft-tekkit-legends.json"),
-    include_str!("../../../eggs/minecraft-tekkit-smp.json"),
-    include_str!("../../../eggs/minecraft-the-1-12-2-pack.json"),
-    include_str!("../../../eggs/minecraft-the-1-7-10-pack.json"),
-    include_str!("../../../eggs/minecraft-vanilla.json"),
-    include_str!("../../../eggs/minecraft-velocity.json"),
-    include_str!("../../../eggs/minecraft-viaproxy.json"),
-    include_str!("../../../eggs/minetest.json"),
-    include_str!("../../../eggs/mordhau.json"),
-    include_str!("../../../eggs/multi-theft-auto.json"),
-    include_str!("../../../eggs/mumble.json"),
-    include_str!("../../../eggs/myth-of-empires.json"),
-    include_str!("../../../eggs/nazi-zombies-portable.json"),
-    include_str!("../../../eggs/necesse.json"),
-    include_str!("../../../eggs/neverwinter-nights-enhanced-edition.json"),
-    include_str!("../../../eggs/night-of-the-dead.json"),
-    include_str!("../../../eggs/nightingale.json"),
-    include_str!("../../../eggs/no-more-room-in-hell.json"),
-    include_str!("../../../eggs/no-one-survived.json"),
-    include_str!("../../../eggs/nova-life-amboise.json"),
-    include_str!("../../../eggs/openmp.json"),
-    include_str!("../../../eggs/openra.json"),
-    include_str!("../../../eggs/openra-dune2000.json"),
-    include_str!("../../../eggs/openra-tiberian-dawn.json"),
-    include_str!("../../../eggs/openrct2.json"),
-    include_str!("../../../eggs/openttd.json"),
-    include_str!("../../../eggs/operation-harsh-doorstop.json"),
-    include_str!("../../../eggs/palworld.json"),
-    include_str!("../../../eggs/path-of-titans.json"),
-    include_str!("../../../eggs/pavlov-vr.json"),
-    include_str!("../../../eggs/pixark.json"),
-    include_str!("../../../eggs/plains-of-pain.json"),
-    include_str!("../../../eggs/post-scriptum.json"),
-    include_str!("../../../eggs/project-zomboid.json"),
-    include_str!("../../../eggs/puck.json"),
-    include_str!("../../../eggs/qanga.json"),
-    include_str!("../../../eggs/quake-live.json"),
-    include_str!("../../../eggs/redm.json"),
-    include_str!("../../../eggs/resonite.json"),
-    include_str!("../../../eggs/rimworld-together.json"),
-    include_str!("../../../eggs/rising-world.json"),
-    include_str!("../../../eggs/risk-of-rain-2.json"),
-    include_str!("../../../eggs/runescape-dragonwilds.json"),
-    include_str!("../../../eggs/rust.json"),
-    include_str!("../../../eggs/satisfactory.json"),
-    include_str!("../../../eggs/scp-secret-laboratory.json"),
-    include_str!("../../../eggs/single-player-tarkov.json"),
-    include_str!("../../../eggs/skyrim-together.json"),
-    include_str!("../../../eggs/smalland-survive-the-wilds.json"),
-    include_str!("../../../eggs/solace-crafting.json"),
-    include_str!("../../../eggs/soldat.json"),
-    include_str!("../../../eggs/sons-of-the-forest.json"),
-    include_str!("../../../eggs/soulmask.json"),
-    include_str!("../../../eggs/sourcecoop.json"),
-    include_str!("../../../eggs/space-engineers.json"),
-    include_str!("../../../eggs/space-engineers-torch.json"),
-    include_str!("../../../eggs/space-station-14.json"),
-    include_str!("../../../eggs/squad.json"),
-    include_str!("../../../eggs/starbound.json"),
-    include_str!("../../../eggs/starrupture.json"),
-    include_str!("../../../eggs/stationeers.json"),
-    include_str!("../../../eggs/stationeers-bepinex.json"),
-    include_str!("../../../eggs/stormworks-build-and-rescue.json"),
-    include_str!("../../../eggs/subnautica.json"),
-    include_str!("../../../eggs/sven-co-op.json"),
-    include_str!("../../../eggs/swords-n-magic-and-stuff.json"),
-    include_str!("../../../eggs/team-fortress-2.json"),
-    include_str!("../../../eggs/teamspeak-6.json"),
-    include_str!("../../../eggs/teamspeak3.json"),
-    include_str!("../../../eggs/terraria.json"),
-    include_str!("../../../eggs/terraria-tmodloader.json"),
-    include_str!("../../../eggs/terraria-tshock.json"),
-    include_str!("../../../eggs/terratech-worlds.json"),
-    include_str!("../../../eggs/the-bus.json"),
-    include_str!("../../../eggs/the-forest.json"),
-    include_str!("../../../eggs/the-front.json"),
-    include_str!("../../../eggs/the-isle.json"),
-    include_str!("../../../eggs/the-lord-of-the-rings-return-to-moria.json"),
-    include_str!("../../../eggs/the-ship-murder-party.json"),
-    include_str!("../../../eggs/trackmania.json"),
-    include_str!("../../../eggs/unturned.json"),
-    include_str!("../../../eggs/v-rising.json"),
-    include_str!("../../../eggs/v-rising-bepinex.json"),
-    include_str!("../../../eggs/valheim.json"),
-    include_str!("../../../eggs/valheim-bepinex.json"),
-    include_str!("../../../eggs/valheim-plus.json"),
-    include_str!("../../../eggs/veloren.json"),
-    include_str!("../../../eggs/venice-unleashed.json"),
-    include_str!("../../../eggs/vintage-story.json"),
-    include_str!("../../../eggs/voyagers-of-nera.json"),
-    include_str!("../../../eggs/windrose.json"),
-    include_str!("../../../eggs/wreckfest-2.json"),
-    include_str!("../../../eggs/wurm-unlimited.json"),
-    include_str!("../../../eggs/xonotic.json"),
-    include_str!("../../../eggs/zombie-survival-game-online.json"),
-];
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+use demand_eggs::Egg;
+
+use crate::games::domain::GameGuide;
+
+/// Declares every built-in egg with its guide, so neither can be missing.
+macro_rules! builtin {
+    ($($game:literal)*) => {
+        /// The source text of every built-in egg.
+        pub const BUILTIN_EGGS: &[&str] = &[$(include_str!(concat!("../../../eggs/", $game, ".json"))),*];
+        const GUIDES: &[&str] = &[$(include_str!(concat!("../../../eggs/settings/", $game, ".yaml"))),*];
+    };
+}
+
+builtin! {
+    "7-days-to-die" "abiotic-factor" "alchemy-factory" "alien-swarm-reactive-drop" "american-truck-simulator"
+    "among-us-impostor" "archean" "ark-survival-ascended" "ark-survival-evolved" "arma-3" "arma-reforger"
+    "armagetron-advanced" "aska" "assaultcube" "assetto-corsa" "assetto-corsa-competizione"
+    "assetto-corsa-evo" "assetto-corsa-freeroam" "astro-colony" "astroneer" "automobilista-2" "avorion"
+    "barotrauma" "beammp" "black-mesa" "brainbread-2" "brickadia" "bzflag" "chivalry-medieval-warfare"
+    "classicube" "clone-hero" "codename-cure" "colony-survival" "conan-exiles-enhanced" "core-keeper"
+    "counter-strike-1-6" "counter-strike-2" "counter-strike-condition-zero" "counter-strike-source"
+    "craftopia" "cryofall" "cs2d" "cubic-odyssey" "custom-hlds-engine-game" "custom-rehlds-engine-game"
+    "custom-source-engine-game" "day-of-defeat" "day-of-defeat-source" "day-of-dragons" "day-of-infamy" "dayz"
+    "ddracenetwork" "deadpoly" "desynced" "dont-starve-together" "double-action-boogaloo" "echoes-of-elysium"
+    "eco" "empires-mod" "empyrion-galactic-survival" "enshrouded" "et-legacy" "euro-truck-simulator-2" "exfil"
+    "factorio" "fistful-of-frags" "fivem" "foundry" "foundry-vtt" "freeciv" "frozen-flame" "garrys-mod"
+    "ground-branch" "gta-connected" "half-life-2-deathmatch" "half-life-deathmatch"
+    "half-life-deathmatch-source" "half-life-opposing-force" "holdfast" "humanitz" "hurtworld" "hypersomnia"
+    "icarus" "insurgency" "insurgency-sandstorm" "iosoccer" "jamulus" "kerbal-space-program-dmp"
+    "killing-floor-2" "kissmp" "left-4-dead" "left-4-dead-2" "longvinter" "megamek" "midnight-ghost-hunt"
+    "military-conflict-vietnam" "mindustry" "minecraft-arclight" "minecraft-attack-of-the-b-team"
+    "minecraft-bedrock" "minecraft-blightfall" "minecraft-bungeecord" "minecraft-cuberite"
+    "minecraft-curseforge-generic" "minecraft-endstone" "minecraft-fabric" "minecraft-folia" "minecraft-forge"
+    "minecraft-ftb" "minecraft-ketting" "minecraft-limbo" "minecraft-modrinth-generic" "minecraft-mohist"
+    "minecraft-nanolimbo" "minecraft-neoforge" "minecraft-paper" "minecraft-pocketmine"
+    "minecraft-powernukkitx" "minecraft-purpur" "minecraft-purpur-geyser" "minecraft-quilt" "minecraft-spigot"
+    "minecraft-sponge" "minecraft-technic" "minecraft-tekkit" "minecraft-tekkit-2" "minecraft-tekkit-classic"
+    "minecraft-tekkit-legends" "minecraft-tekkit-smp" "minecraft-the-1-12-2-pack" "minecraft-the-1-7-10-pack"
+    "minecraft-vanilla" "minecraft-velocity" "minecraft-viaproxy" "minecraft-waterdogpe" "minecraft-youer"
+    "minetest" "mordhau" "mount-and-blade-2-bannerlord" "multi-theft-auto" "mumble" "myth-of-empires"
+    "natural-selection-2" "nazi-zombies-portable" "nebulous-fleet-command" "necesse"
+    "neverwinter-nights-enhanced-edition" "night-of-the-dead" "nightingale" "no-more-room-in-hell"
+    "no-one-survived" "nova-life-amboise" "nuclear-option" "odamex" "one-hour-one-life" "openarena" "openmp"
+    "openra" "openra-dune2000" "openra-tiberian-dawn" "openrct2" "openttd" "operation-harsh-doorstop"
+    "palworld" "path-of-titans" "pavlov-vr" "pirates-vikings-and-knights-ii" "pixark" "plains-of-pain"
+    "post-scriptum" "project-zomboid" "puck" "qanga" "quake-live" "red-eclipse" "redm" "renown" "resonite"
+    "rimworld-together" "rising-world" "risk-of-rain-2" "romestead" "runescape-dragonwilds" "rust" "sapiens"
+    "satisfactory" "sauerbraten" "scp-5k" "scp-secret-laboratory" "scum" "ships-at-sea" "single-player-tarkov"
+    "skyrim-together" "smalland-survive-the-wilds" "solace-crafting" "soldat" "sons-of-the-forest" "soulmask"
+    "sourcecoop" "space-engineers" "space-engineers-torch" "space-station-14" "squad" "starbound" "starmade"
+    "starrupture" "stationeers" "stationeers-bepinex" "stormforge" "stormworks-build-and-rescue" "subnautica"
+    "subsistence" "supertuxkart" "survive-the-nights" "sven-co-op" "swords-n-magic-and-stuff"
+    "team-fortress-2" "team-fortress-classic" "teamspeak-6" "teamspeak3" "teeworlds" "terraria"
+    "terraria-tmodloader" "terraria-tshock" "terratech-worlds" "tes3mp" "the-bus" "the-forest" "the-front"
+    "the-isle" "the-lord-of-the-rings-return-to-moria" "the-riftbreaker" "the-ship-murder-party" "tower-unite"
+    "trackmania" "unciv" "unturned" "unvanquished" "urban-terror" "v-rising" "v-rising-bepinex" "valheim"
+    "valheim-bepinex" "valheim-plus" "vein" "veloren" "venice-unleashed" "vintage-story" "voyagers-of-nera"
+    "warfork" "warzone-2100" "windrose" "world-of-padman" "wreckfest" "wreckfest-2" "wurm-unlimited" "xonotic"
+    "zandronum" "zombie-panic" "zombie-panic-source" "zombie-survival-game-online"
+}
+
+/// Settings that mean the same in every game.
+pub static COMMON_GUIDE: LazyLock<GameGuide> =
+    LazyLock::new(|| parse(include_str!("../../../eggs/settings/common.yaml")).expect("a test parses it"));
+
+/// The guides by the id of their egg.
+static BY_EGG: LazyLock<HashMap<String, GameGuide>> = LazyLock::new(|| {
+    let ids = BUILTIN_EGGS.iter().filter_map(|source| Some(Egg::parse(source).ok()?.id.to_string()));
+    ids.zip(GUIDES).filter_map(|(id, guide)| Some((id, parse(guide).ok()?))).collect()
+});
+
+/// What Demand knows about the egg `id`; nothing for an imported one.
+pub fn guide(id: &str) -> GameGuide {
+    BY_EGG.get(id).cloned().unwrap_or_default()
+}
+
+fn parse(source: &str) -> Result<GameGuide, serde_saphyr::Error> {
+    serde_saphyr::from_str(source)
+}
 
 #[cfg(test)]
-mod tests {
-    use std::collections::HashSet;
-
-    use demand_eggs::Egg;
-
-    #[test]
-    fn every_built_in_egg_parses_under_its_own_id() {
-        let mut ids = HashSet::new();
-        for source in super::BUILTIN_EGGS {
-            let egg = Egg::parse(source).unwrap_or_else(|error| panic!("{error}"));
-            assert!(ids.insert(egg.id), "{} shares its id with another egg", egg.name);
-            assert!(!egg.images.is_empty(), "{} has no runtime image", egg.name);
-        }
-    }
-}
+mod tests;

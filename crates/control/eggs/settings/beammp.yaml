@@ -1,0 +1,62 @@
+about: { en: Drive and crash cars together in BeamNG.drive., ru: Совместная езда и аварии в BeamNG.drive. }
+memory: 1024
+settings:
+  - env: NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAP
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: For a map from a mod type its path in the same form., ru: Для карты из мода впишите её путь в таком же виде. }
+    options:
+      - { value: "/levels/gridmap_v2/info.json", label: { en: Grid Map, ru: 'Grid Map, полигон' } }
+      - { value: "/levels/west_coast_usa/info.json", label: { en: 'West Coast, USA', ru: Западное побережье США } }
+      - { value: "/levels/east_coast_usa/info.json", label: { en: 'East Coast, USA', ru: Восточное побережье США } }
+      - { value: "/levels/italy/info.json", label: { en: Italy, ru: Италия } }
+      - { value: "/levels/utah/info.json", label: { en: 'Utah, USA', ru: 'Юта, США' } }
+      - { value: "/levels/hirochi_raceway/info.json", label: { en: Hirochi Raceway, ru: Трасса Hirochi } }
+      - { value: "/levels/jungle_rock_island/info.json", label: { en: Jungle Rock Island, ru: Остров Jungle Rock } }
+      - { value: "/levels/small_island/info.json", label: { en: 'Small Island, USA', ru: Маленький остров } }
+      - { value: "/levels/industrial/info.json", label: { en: Industrial Site, ru: Промзона } }
+      - { value: "/levels/automation_test_track/info.json", label: { en: Automation Test Track, ru: Испытательная трасса } }
+      - { value: "/levels/johnson_valley/info.json", label: { en: Johnson Valley, ru: Долина Джонсон } }
+      - { value: "/levels/driver_training/info.json", label: { en: Driver training, ru: Учебная площадка } }
+      - { value: "/levels/derby/info.json", label: { en: Derby arenas, ru: Арены для дерби } }
+      - { value: "/levels/smallgrid/info.json", label: { en: Small Grid, ru: Маленькая сетка } }
+  - env: DESCRIPTION
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown next to the name in the server list., ru: Показывается рядом с названием в списке серверов. }
+  - env: BEAMMP_TAGS
+    group: main
+    label: { en: Tags, ru: Метки }
+    hint: { en: 'Help to find the server in the list. Separate them with commas, for example Freeroam,Racing.', ru: 'Помогают найти сервер в списке. Пишите через запятую, например Freeroam,Racing.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: AUTHKEY
+    group: access
+    label: { en: Server key, ru: Ключ сервера }
+    hint: { en: 'The server does not start without it. It is free: sign in at keymaster.beammp.com and create a key.', ru: 'Без него сервер не запустится. Он бесплатный: войдите на keymaster.beammp.com и создайте ключ.' }
+    secret: true
+  - env: PRIVATE
+    group: access
+    label: { en: Hide from the server list, ru: Скрыть из списка серверов }
+    hint: { en: Friends can still join by address., ru: Друзья смогут войти по адресу. }
+  - env: BEAMMP_ALLOW_GUESTS
+    group: access
+    label: { en: Players without an account, ru: Игроки без аккаунта }
+    hint: { en: Lets in people who are not signed in to BeamMP., ru: 'Пускает тех, кто не вошёл в аккаунт BeamMP.' }
+  - env: MAX_CARS
+    group: rules
+    label: { en: Cars per player, ru: Машин на игрока }
+    hint: { en: How many cars one player can have at once. Many cars slow the game down., ru: 'Сколько машин может быть у одного игрока сразу. Если их много, игра тормозит.' }
+  - env: VERSION
+    group: updates
+    label: { en: Server version, ru: Версия сервера }
+    hint: { en: 'A version such as v3.9.3, or latest for the newest one. Applied on reinstall.', ru: 'Например v3.9.3, или latest для самой новой. Меняется при переустановке.' }
+  - env: LOGCHAT
+    group: advanced
+    label: { en: Write the chat to the log, ru: Записывать чат в журнал }

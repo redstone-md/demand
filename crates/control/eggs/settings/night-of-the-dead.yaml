@@ -1,0 +1,45 @@
+about: { en: Build traps by day and hold out against crowds of zombies at night., ru: 'Днём стройте ловушки, а ночью отбивайтесь от толп зомби.' }
+memory: 8192
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives admin rights in the game., ru: Даёт права администратора в игре. }
+    secret: true
+    generate: true
+  - env: SERVER_SAVEGAME
+    group: world
+    label: { en: Save name, ru: Название сохранения }
+    hint: { en: A new name starts a new world., ru: Новое название создаст новый мир. }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    hint: { en: 'For custom, change the values in LF/Saved/Config/ServerSettings.ini.', ru: Для своей сложности измените значения в LF/Saved/Config/ServerSettings.ini. }
+    options:
+      - { value: "Peaceful", label: { en: Peaceful, ru: Мирная } }
+      - { value: "Easy", label: { en: Easy, ru: Лёгкая } }
+      - { value: "Normal", label: { en: Normal, ru: Обычная } }
+      - { value: "Hard", label: { en: Hard, ru: Тяжёлая } }
+      - { value: "Survival", label: { en: Survival, ru: Выживание } }
+      - { value: "Challenge", label: { en: Challenge, ru: Испытание } }
+      - { value: "Legend", label: { en: Legend, ru: Легенда } }
+      - { value: "Custom", label: { en: Custom, ru: Своя } }
+  - env: PVP
+    group: rules
+    label: { en: Fights between players, ru: Бои между игроками }
+    on: "0"
+    off: "1"
+  - env: NO_TEAM_KILL
+    group: rules
+    label: { en: Protect teammates, ru: Защита союзников }
+    hint: { en: Players cannot kill members of their own team., ru: Игроки не могут убить своих союзников. }
+  - env: HARDCORE
+    group: rules
+    label: { en: Hardcore, ru: Хардкор }
+  - env: OTHER_ARGS
+    group: advanced
+    label: { en: Extra launch options, ru: Дополнительные параметры запуска }

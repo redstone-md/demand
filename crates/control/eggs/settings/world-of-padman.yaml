@@ -1,0 +1,88 @@
+about: { en: 'A free cartoon shooter in rooms where players are the size of toys.', ru: 'Бесплатный мультяшный шутер в комнатах, где игроки размером с игрушку.' }
+memory: 768
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: GAME_TYPE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    options:
+      - { value: "0", label: { en: 'Free for All', ru: 'Каждый сам за себя' } }
+      - { value: "1", label: { en: 'Duel', ru: 'Дуэль' } }
+      - { value: "3", label: { en: 'Spray your Color', ru: 'Раскрась в свой цвет' } }
+      - { value: "4", label: { en: 'Last Pad Standing', ru: 'Последний выживший' } }
+      - { value: "5", label: { en: 'Catch the KillerDuck', ru: 'Поймай утку-убийцу' } }
+      - { value: "6", label: { en: 'Team Deathmatch', ru: 'Команда на команду' } }
+      - { value: "7", label: { en: 'Freeze Tag', ru: 'Заморозка' } }
+      - { value: "8", label: { en: 'Capture the Lolly', ru: 'Захват леденца' } }
+      - { value: "10", label: { en: 'Team Spray your Color', ru: 'Раскрась в свой цвет, команды' } }
+      - { value: "11", label: { en: 'Big Balloon', ru: 'Большой шар' } }
+  - env: SERVER_MAP
+    group: main
+    label: { en: 'First map', ru: 'Первая карта' }
+    hint: { en: 'Capture the Lolly needs a map that ends with CTL, Big Balloon one that ends with BB.', ru: 'Для захвата леденца нужна карта с CTL в конце названия, для большого шара с BB.' }
+    options:
+      - { value: "wop_backyard", label: { en: 'wop_backyard', ru: 'wop_backyard' } }
+      - { value: "wop_bath", label: { en: 'wop_bath', ru: 'wop_bath' } }
+      - { value: "wop_cabin", label: { en: 'wop_cabin', ru: 'wop_cabin' } }
+      - { value: "wop_diner", label: { en: 'wop_diner', ru: 'wop_diner' } }
+      - { value: "wop_huette", label: { en: 'wop_huette', ru: 'wop_huette' } }
+      - { value: "wop_jail", label: { en: 'wop_jail', ru: 'wop_jail' } }
+      - { value: "wop_padattic", label: { en: 'wop_padattic', ru: 'wop_padattic' } }
+      - { value: "wop_padcastle", label: { en: 'wop_padcastle', ru: 'wop_padcastle' } }
+      - { value: "wop_padcrash", label: { en: 'wop_padcrash', ru: 'wop_padcrash' } }
+      - { value: "wop_padgallery", label: { en: 'wop_padgallery', ru: 'wop_padgallery' } }
+      - { value: "wop_padgarden", label: { en: 'wop_padgarden', ru: 'wop_padgarden' } }
+      - { value: "wop_padkitchen", label: { en: 'wop_padkitchen', ru: 'wop_padkitchen' } }
+      - { value: "wop_padlibrary", label: { en: 'wop_padlibrary', ru: 'wop_padlibrary' } }
+      - { value: "wop_padship", label: { en: 'wop_padship', ru: 'wop_padship' } }
+      - { value: "wop_padshop", label: { en: 'wop_padshop', ru: 'wop_padshop' } }
+      - { value: "wop_trashmap", label: { en: 'wop_trashmap', ru: 'wop_trashmap' } }
+      - { value: "wop_padatticLPS", label: { en: 'wop_padatticLPS', ru: 'wop_padatticLPS' } }
+      - { value: "wop_padcrashCTL", label: { en: 'wop_padcrashCTL', ru: 'wop_padcrashCTL' } }
+      - { value: "wop_fridgeCTL", label: { en: 'wop_fridgeCTL', ru: 'wop_fridgeCTL' } }
+      - { value: "wop_backyardBB", label: { en: 'wop_backyardBB', ru: 'wop_backyardBB' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type it in the game to run the server from there. Share it only with people you trust.', ru: 'Введите его в игре, чтобы управлять сервером оттуда. Делитесь только с теми, кому доверяете.' }
+    generate: true
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+    on: '2'
+    off: '1'
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: 'Match length', ru: 'Длина матча' }
+    hint: { en: 'In minutes. 0 means no limit.', ru: 'В минутах. 0 значит без ограничения.' }
+  - env: FRAG_LIMIT
+    group: rules
+    label: { en: 'Kills to win', ru: 'Убийств до победы' }
+    hint: { en: 'In modes where kills count. 0 means no limit.', ru: 'В режимах, где считают убийства. 0 значит без ограничения.' }
+  - env: CAPTURE_LIMIT
+    group: rules
+    label: { en: 'Flags to win', ru: 'Флагов до победы' }
+    hint: { en: 'In Capture the Flag and similar modes. 0 means no limit.', ru: 'В захвате флага и похожих режимах. 0 значит без ограничения.' }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: 'Damage to teammates', ru: 'Урон по своим' }
+  - env: BOTS
+    group: rules
+    label: { en: 'Fill with bots up to', ru: 'Дополнять ботами до' }
+    hint: { en: 'Bots leave as people join. 0 means no bots.', ru: 'Боты уходят, когда заходят люди. 0 значит без ботов.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 1.7.0, or latest. Players need the same one.', ru: 'Например 1.7.0, или latest для самой новой. У игроков должна быть та же.' }

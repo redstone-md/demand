@@ -1,0 +1,73 @@
+about: { en: 'A free top-down shooter with the rules of Counter-Strike.', ru: 'Бесплатный шутер с видом сверху по правилам Counter-Strike.' }
+memory: 256
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: GAME_TYPE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    options:
+      - { value: "0", label: { en: 'Standard', ru: 'Обычный' } }
+      - { value: "1", label: { en: 'Deathmatch', ru: 'Каждый сам за себя' } }
+      - { value: "2", label: { en: 'Team Deathmatch', ru: 'Команда на команду' } }
+      - { value: "3", label: { en: 'Construction', ru: 'Строительство' } }
+      - { value: "4", label: { en: 'Zombies', ru: 'Зомби' } }
+  - env: SERVER_MAP
+    group: main
+    label: { en: 'First map', ru: 'Первая карта' }
+    hint: { en: 'The map the server starts on. You can type the name of any installed map.', ru: 'С этой карты сервер начинает. Можно вписать любую установленную карту.' }
+    options:
+      - { value: "de_dust", label: { en: 'de_dust', ru: 'de_dust' } }
+      - { value: "de_dust2", label: { en: 'de_dust2', ru: 'de_dust2' } }
+      - { value: "de_inferno", label: { en: 'de_inferno', ru: 'de_inferno' } }
+      - { value: "de_aztec", label: { en: 'de_aztec', ru: 'de_aztec' } }
+      - { value: "de_cbble", label: { en: 'de_cbble', ru: 'de_cbble' } }
+      - { value: "de_cs2d", label: { en: 'de_cs2d', ru: 'de_cs2d' } }
+      - { value: "de_vantage", label: { en: 'de_vantage', ru: 'de_vantage' } }
+      - { value: "cs_office", label: { en: 'cs_office', ru: 'cs_office' } }
+      - { value: "cs_assault", label: { en: 'cs_assault', ru: 'cs_assault' } }
+      - { value: "cs_italy", label: { en: 'cs_italy', ru: 'cs_italy' } }
+      - { value: "as_snow", label: { en: 'as_snow', ru: 'as_snow' } }
+      - { value: "dm_laser", label: { en: 'dm_laser', ru: 'dm_laser' } }
+      - { value: "dm_rpgwar", label: { en: 'dm_rpgwar', ru: 'dm_rpgwar' } }
+      - { value: "ctf_cs2dfortress", label: { en: 'ctf_cs2dfortress', ru: 'ctf_cs2dfortress' } }
+      - { value: "zm_street", label: { en: 'zm_street', ru: 'zm_street' } }
+      - { value: "con_sandbox", label: { en: 'con_sandbox', ru: 'con_sandbox' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type it in the game to run the server from there. Share it only with people you trust.', ru: 'Введите его в игре, чтобы управлять сервером оттуда. Делитесь только с теми, кому доверяете.' }
+    generate: true
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: 'Time on one map', ru: 'Время на одной карте' }
+    hint: { en: 'In minutes, then the next map comes. 0 means no limit.', ru: 'В минутах, затем придёт следующая карта. 0 значит без ограничения.' }
+  - env: START_MONEY
+    group: rules
+    label: { en: 'Money at the start', ru: 'Денег в начале' }
+    options:
+      - { value: "800", label: { en: '$800', ru: '$800' } }
+      - { value: "2000", label: { en: '$2000', ru: '$2000' } }
+      - { value: "5000", label: { en: '$5000', ru: '$5000' } }
+      - { value: "16000", label: { en: '$16000', ru: '$16000' } }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: 'Damage to teammates', ru: 'Урон по своим' }
+  - env: BOTS_ON
+    group: rules
+    label: { en: 'Bots', ru: 'Боты' }
+    hint: { en: 'They play until enough people have joined.', ru: 'Они играют, пока не наберётся достаточно людей.' }
+  - env: BOTS
+    group: rules
+    label: { en: 'Fill with bots up to', ru: 'Дополнять ботами до' }
+    hint: { en: 'Only when bots are on.', ru: 'Только если боты включены.' }

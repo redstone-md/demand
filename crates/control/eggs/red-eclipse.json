@@ -1,0 +1,164 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Red Eclipse",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "453e8156-01a1-4e01-b28f-3a4dabfeb9e3",
+    "description": "A free fast arena shooter with parkour, wall runs and kicks.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "LD_LIBRARY_PATH=.\/bin\/amd64 .\/bin\/amd64\/redeclipse_server_linux -hhome -sp{{SERVER_PORT}}",
+    "config": {
+        "files": "{\n    \"home\/servinit.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"sv_serverdesc \": \"sv_serverdesc \\\"{{server.build.env.SERVER_NAME}}\\\"\",\n            \"sv_servermotd \": \"sv_servermotd \\\"{{server.build.env.SERVER_MOTD}}\\\"\",\n            \"sv_serverclients \": \"sv_serverclients {{server.build.env.MAX_PLAYERS}}\",\n            \"serverpass \": \"serverpass \\\"{{server.build.env.SERVER_PASSWORD}}\\\"\",\n            \"adminpass \": \"adminpass \\\"{{server.build.env.RCON_PASSWORD}}\\\"\",\n            \"sv_defaultmode \": \"sv_defaultmode {{server.build.env.GAME_TYPE}}\",\n            \"sv_defaultmap \": \"sv_defaultmap \\\"{{server.build.env.SERVER_MAP}}\\\"\",\n            \"    servertype \": \"    servertype {{server.build.env.PUBLIC}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Dedicated server started\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the server of Red Eclipse from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\napt-get update -q && apt-get install -yq --no-install-recommends bzip2 curl git ca-certificates || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest redeclipse\/base '^v[0-9]+\\.[0-9]+\\.[0-9]+$')\nfi\nVERSION=${VERSION#v}\necho \"Downloading Red Eclipse $VERSION, about 1 GB. Only the server is kept.\"\nrm -rf .new && mkdir .new && set -o pipefail\ncurl -fSL --retry 3 \"https:\/\/github.com\/redeclipse\/base\/releases\/download\/v$VERSION\/redeclipse_${VERSION}_nix.tar.bz2\" | tar -xj -C .new --strip-components=1 --wildcards '*\/bin\/amd64\/redeclipse_server_linux' '*\/bin\/amd64\/libsteam_api.so' '*\/bin\/amd64\/steam_appid.txt' '*\/config' '*\/data\/maps\/readme.txt' '*\/doc\/examples' '*\/version.txt' || { echo \"The download failed or there is no version $VERSION\"; exit 1; }\nrm -rf bin config data doc && mv .new\/* . && rm -rf .new && mkdir -p home\n[ -f home\/servinit.cfg ] || cat > home\/servinit.cfg <<'EOF'\n\/\/ More settings with their meaning: doc\/examples\/servinit.cfg\nsv_serverdesc \"Red Eclipse server\"\nsv_servermotd \"\"\nsv_serverclients 16\nserverpass \"\"\nadminpass \"\"\nsv_defaultmode 2\nsv_defaultmap \"\"\nsv_botbalance 0\nif (= $rehashing 0) [\n    servertype 3\n]\nEOF\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Red Eclipse server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Greeting",
+            "description": "Shown to players when they join.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200",
+                "not_regex:\/[\"\\\\]\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Game type",
+            "description": "What the players play.",
+            "env_variable": "GAME_TYPE",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:2,3,4,5,6,1"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Map",
+            "description": "The first map. Empty for a random one.",
+            "env_variable": "SERVER_MAP",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64",
+                "regex:\/^[\\w.-]*$\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"\\\\]\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives control over the server from inside the game.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"\\\\]\/"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "3",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:3,1"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 2.0.0, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 9
+        }
+    ]
+}

@@ -1,0 +1,9 @@
+about: { en: 'Ice hockey with real puck physics, played online in teams.', ru: 'Хоккей с честной физикой шайбы, командная игра по сети.' }
+memory: 2048
+settings:
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+  - env: VOICE_CHAT
+    group: rules
+    label: { en: 'Voice chat', ru: 'Голосовой чат' }

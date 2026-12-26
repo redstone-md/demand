@@ -181,7 +181,7 @@ fn check_variables(
                 let field = variable_field(&variable.env);
                 let value = fields.get(&field).map(|value| value.trim().to_owned()).unwrap_or_default();
                 if let Err(failure) = variable.check(&value) {
-                    errors.push((field, format!("{} {failure}", variable.name)));
+                    errors.push((field, format!("This value {failure}")));
                 }
                 value
             } else {
@@ -247,7 +247,7 @@ mod tests {
         };
         let error = ServerDraft { general, fields: fields("80") }.settle(&egg, &[]).err().unwrap();
         let errors = error.field_errors().unwrap();
-        assert_eq!(errors["var.PORT"], ["Port must be between 1024 and 65535"]);
+        assert_eq!(errors["var.PORT"], ["This value must be between 1024 and 65535"]);
         assert_eq!(errors["name"], ["Use 1 to 48 characters"]);
     }
 }

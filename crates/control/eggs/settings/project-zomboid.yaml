@@ -1,0 +1,48 @@
+about: { en: 'Zombie survival with looting, building and crafting. How long will you last?', ru: 'Выживание среди зомби: поиск припасов, строительство и ремёсла. Сколько вы продержитесь?' }
+memory: 8192
+settings:
+  - env: PUBLIC_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. Each player needs more memory.', ru: 'Сколько человек могут играть одновременно. На каждого игрока нужна память.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Empty lets anyone into a new server. To remove a password later, also clear Password in the .ini file.', ru: 'Если пусто, на новый сервер войдут все. Чтобы убрать пароль позже, очистите и строку Password в файле .ini.' }
+    secret: true
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+    hint: { en: 'When off, players join by address.', ru: 'Если выключено, игроки заходят по адресу.' }
+  - env: ADMIN_USER
+    group: access
+    label: { en: 'Admin login', ru: 'Логин администратора' }
+    hint: { en: 'Sign in with this name and the password below to be an admin in the game.', ru: 'Войдите в игру с этим именем и паролем ниже, чтобы стать администратором.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Used when the server creates the admin account on its first start.', ru: 'Нужен, когда сервер создаёт аккаунт администратора при первом запуске.' }
+    secret: true
+    generate: true
+  - env: SERVER_NAME
+    group: world
+    label: { en: 'Save name', ru: 'Название сохранения' }
+    hint: { en: 'Letters and digits only. The world and its settings are kept under it, so a new name starts a new world.', ru: 'Только буквы и цифры. Под ним хранятся мир и его настройки, поэтому новое название начнёт новый мир.' }
+  - env: PVP
+    group: rules
+    label: { en: 'Players can hurt each other', ru: 'Урон между игроками' }
+  - env: STEAM_PORT
+    group: network
+    label: { en: 'Second game port', ru: 'Второй порт игры' }
+    hint: { en: 'Usually the number after the main port.', ru: 'Обычно следующий номер после основного порта.' }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: 'Steam beta branch', ru: 'Бета-ветка Steam' }
+    hint: { en: 'Leave empty for the usual version. Players need the same version as the server.', ru: 'Оставьте пустым, чтобы была обычная версия. У игроков должна быть та же версия, что и на сервере.' }
+    options:
+      - { value: "", label: { en: 'Usual version', ru: 'Обычная версия' } }
+      - { value: "pre-release", label: { en: 'Pre-release', ru: 'Предварительная версия' } }

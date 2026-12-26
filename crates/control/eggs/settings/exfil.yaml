@@ -1,0 +1,10 @@
+about: { en: 'Tactical team fights: grab the target and get it out.', ru: 'Тактические бои команд: захватите цель и вынесите её.' }
+memory: 6144
+settings:
+  - env: AUTO_START
+    group: rules
+    label: { en: Start by itself after, ru: Автозапуск матча через }
+    hint: { en: In seconds. 0 means players start the match themselves., ru: 'В секундах. 0: матч запускают сами игроки.' }
+  - env: AUTO_START_PLAYERS
+    group: rules
+    label: { en: Players needed for that, ru: Игроков для автозапуска }

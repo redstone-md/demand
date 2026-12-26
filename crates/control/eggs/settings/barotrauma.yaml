@@ -1,0 +1,35 @@
+about: { en: Run a submarine together in a dark ocean full of monsters under the ice of Europa., ru: Управляйте подводной лодкой вместе в тёмном океане с монстрами подо льдом Европы. }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: PLAY_STYLE
+    group: main
+    label: { en: Play style, ru: Стиль игры }
+    hint: { en: 'A label in the server list, so players know what to expect. It does not change the rules.', ru: 'Пометка в списке серверов, чтобы игроки знали, чего ждать. Правила она не меняет.' }
+    options:
+      - { value: "", label: { en: As in serversettings.xml, ru: Как в serversettings.xml } }
+      - { value: "Serious", label: { en: Serious, ru: Серьёзный } }
+      - { value: "Casual", label: { en: Casual, ru: Спокойный } }
+      - { value: "Roleplay", label: { en: Roleplay, ru: Ролевая игра } }
+      - { value: "Rampage", label: { en: Rampage, ru: Полный хаос } }
+      - { value: "SomethingDifferent", label: { en: Something different, ru: Что-то особенное } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 16., ru: До 16. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'If empty, the password from serversettings.xml is used; a new server has none.', ru: 'Если пусто, берётся пароль из файла serversettings.xml, у нового сервера его нет.' }
+    secret: true
+  - env: SERVER_PUBLIC
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+    hint: { en: 'When off, players join by address.', ru: 'Если выключено, игроки входят по адресу.' }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }

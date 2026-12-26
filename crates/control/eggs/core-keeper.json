@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
     },
     "file_denylist": [],
-    "startup": "export DISPLAY=:0; rm .\/GameID.txt .\/CoreKeeperServerLog.txt; touch .\/CoreKeeperServerLog.txt; xvfb-run -s \"-screen 0 {{DISPLAY_WIDTH}}x{{DISPLAY_HEIGHT}}x{{DISPLAY_DEPTH}} -ac -nolisten tcp -nolisten unix\" .\/CoreKeeperServer -batchmode -logfile CoreKeeperServerLog.txt -world {{WORLD_INDEX}} -worldname \"{{WORLD_NAME}}\" -worldseed {{WORLD_SEED}} $([[ \"{{GAME_ID}}\" != \"\" ]] && echo -n \" -gameid {{GAME_ID}}\") -maxplayers {{MAX_PLAYERS}} -worldmode {{WORLD_MODE}} -port {{SERVER_PORT}} & CKPID=$!; tail -f CoreKeeperServerLog.txt | grep -e '^\\[userid:[0-9]*\\] player' -e '^[^\\[]' & LOGPID=$!; trap \"kill ${CKPID}; wait ${CKPID}; kill ${LOGPID}; wait ${LOGPID}\" 15; wait $!",
+    "startup": "export DISPLAY=:0; rm .\/GameID.txt .\/CoreKeeperServerLog.txt; touch .\/CoreKeeperServerLog.txt; xvfb-run -s \"-screen 0 {{DISPLAY_WIDTH}}x{{DISPLAY_HEIGHT}}x{{DISPLAY_DEPTH}} -ac -nolisten tcp -nolisten unix\" .\/CoreKeeperServer -batchmode -logfile CoreKeeperServerLog.txt -world {{WORLD_INDEX}} -worldname \"{{WORLD_NAME}}\" -worldseed {{WORLD_SEED}} $([[ \"{{GAME_ID}}\" != \"\" ]] && echo -n \" -gameid {{GAME_ID}}\") -maxplayers {{MAX_PLAYERS}} -worldmode {{WORLD_MODE}} -port {{SERVER_PORT}} ${SERVER_PASSWORD:+-password \"$SERVER_PASSWORD\"} ${SEASON:+-season $SEASON} & CKPID=$!; tail -f CoreKeeperServerLog.txt | grep -e '^\\[userid:[0-9]*\\] player' -e '^[^\\[]' & LOGPID=$!; trap \"kill ${CKPID}; wait ${CKPID}; kill ${LOGPID}; wait ${LOGPID}\" 15; wait $!",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"Started session\"\r\n}",
@@ -41,7 +41,7 @@
             "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|integer|min:0",
+            "rules": "required|integer|between:0,29",
             "sort": null,
             "field_type": "text"
         },
@@ -74,7 +74,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|min:28",
+            "rules": "nullable|alpha_num|min:28",
             "sort": null,
             "field_type": "text"
         },
@@ -90,13 +90,35 @@
             "field_type": "text"
         },
         {
+            "name": "Server Password",
+            "description": "Password to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|alpha_num|max:28",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
             "name": "World Mode",
-            "description": "Whether to use normal (0) or hard (1) mode for world.",
+            "description": "0 = normal, 1 = hard, 2 = creative, 4 = casual.",
             "env_variable": "WORLD_MODE",
             "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "boolean",
+            "rules": "required|in:0,1,2,4",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Season",
+            "description": "Seasonal event that is always on. Empty follows the calendar.",
+            "env_variable": "SEASON",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|in:,None,Easter,Halloween,Christmas,Valentine,Anniversary,CherryBlossom,LunarNewYear",
             "sort": null,
             "field_type": "text"
         },

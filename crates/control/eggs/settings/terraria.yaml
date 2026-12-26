@@ -1,0 +1,32 @@
+about: { en: 'Dig, fight and build in a two-dimensional world full of bosses and treasure.', ru: 'Копайте, сражайтесь и стройте в двухмерном мире, полном боссов и сокровищ.' }
+memory: 2048
+settings:
+  - env: WORLD_SIZE
+    group: world
+    label: { en: 'World size', ru: 'Размер мира' }
+    hint: { en: 'Used when a new world is created. A large one needs more memory.', ru: 'Действует при создании нового мира. Большому нужно больше памяти.' }
+    options:
+      - { value: "1", label: { en: 'Small', ru: 'Маленький' } }
+      - { value: "2", label: { en: 'Medium', ru: 'Средний' } }
+      - { value: "3", label: { en: 'Large', ru: 'Большой' } }
+  - env: WORLD_DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    hint: { en: 'For a new world. A journey world takes only journey characters.', ru: 'Для нового мира. В мир «Путешествия» пускают только персонажей этого режима.' }
+    options:
+      - { value: "0", label: { en: 'Classic', ru: 'Классика' } }
+      - { value: "1", label: { en: 'Expert', ru: 'Эксперт' } }
+      - { value: "2", label: { en: 'Master', ru: 'Мастер' } }
+      - { value: "3", label: { en: 'Journey', ru: 'Путешествие' } }
+  - env: WORLD_SEED
+    group: world
+    label: { en: 'World seed', ru: 'Ключ генерации мира' }
+    hint: { en: 'The same seed gives the same world. Empty: a random one. Used only for a new world.', ru: 'С одинаковым ключом миры одинаковые. Пусто: случайный мир. Действует только для нового мира.' }
+  - env: TERRARIA_VERSION
+    group: updates
+    label: { en: 'Terraria version', ru: 'Версия Terraria' }
+    hint: { en: 'latest for the newest one, or a number such as 1.4.4.9. Players need the same version.', ru: 'latest для самой новой или номер, например 1.4.4.9. У игроков должна быть та же версия.' }
+  - env: NPCSTREAM
+    group: advanced
+    label: { en: 'Smooth enemies', ru: 'Плавность врагов' }
+    hint: { en: 'A lower number makes enemies skip less, but sends more data. 60 is the usual value, 0 turns this off.', ru: 'Чем меньше число, тем меньше враги дёргаются, но больше трафик. Обычно 60, а 0 выключает эту настройку.' }

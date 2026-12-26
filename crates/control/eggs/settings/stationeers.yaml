@@ -1,0 +1,98 @@
+about: { en: 'Build a station on a hostile planet and keep its air, power and food running.', ru: 'Постройте станцию на суровой планете и следите за воздухом, энергией и едой.' }
+memory: 8192
+settings:
+  - env: STATION_NAME
+    group: main
+    label: { en: 'Server and save name', ru: 'Название сервера и сохранения' }
+    hint: { en: 'What players see in the list. A new name also starts a new world, the old one stays on the disk.', ru: 'Так сервер виден в списке. Новое название начнёт и новый мир, старый останется на диске.' }
+  - env: WORLD_ID
+    group: main
+    label: { en: 'Planet', ru: 'Планета' }
+    hint: { en: 'For a new world. The start conditions below must fit the planet.', ru: 'Для нового мира. Условия старта ниже должны подходить планете.' }
+    options:
+      - { value: "Lunar", label: { en: 'Moon', ru: 'Луна' } }
+      - { value: "Mars2", label: { en: 'Mars', ru: 'Марс' } }
+      - { value: "Europa3", label: { en: 'Europa', ru: 'Европа' } }
+      - { value: "MimasHerschel", label: { en: 'Mimas', ru: 'Мимас' } }
+      - { value: "Vulcan", label: { en: 'Vulcan', ru: 'Вулкан' } }
+      - { value: "Venus", label: { en: 'Venus', ru: 'Венера' } }
+  - env: SERVER_PASSWD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: SERVER_AUTH_SECRET
+    group: access
+    label: { en: 'Admin secret', ru: 'Секрет администратора' }
+    hint: { en: 'A long password players type once in the game console to get admin rights.', ru: 'Длинный пароль, который игрок один раз вводит в консоли игры, чтобы получить права.' }
+    secret: true
+    generate: true
+  - env: START_LOCATION
+    group: world
+    label: { en: 'Start place', ru: 'Место старта' }
+    hint: { en: 'For a new world. The place must belong to the chosen planet.', ru: 'Для нового мира. Место должно быть на выбранной планете.' }
+    options:
+      - { value: "DefaultStartLocation", label: { en: 'Usual place, any planet', ru: 'Обычное место, любая планета' } }
+      - { value: "LunarSpawnCraterVesper", label: { en: 'Moon: Crater Vesper', ru: 'Луна: Crater Vesper' } }
+      - { value: "LunarSpawnMontesUmbrarum", label: { en: 'Moon: Montes Umbrarum', ru: 'Луна: Montes Umbrarum' } }
+      - { value: "LunarSpawnRoundRobin", label: { en: 'Moon: places in turn', ru: 'Луна: места по очереди' } }
+      - { value: "MarsSpawnButchersFlat", label: { en: 'Mars: Butchers Flat', ru: 'Марс: Butchers Flat' } }
+      - { value: "MarsSpawnCanyonOverlook", label: { en: 'Mars: Canyon Overlook', ru: 'Марс: Canyon Overlook' } }
+      - { value: "MarsSpawnRoundRobin", label: { en: 'Mars: places in turn', ru: 'Марс: места по очереди' } }
+      - { value: "EuropaSpawnIcyBasin", label: { en: 'Europa: Icy Basin', ru: 'Европа: Icy Basin' } }
+      - { value: "EuropaSpawnRoundRobin", label: { en: 'Europa: places in turn', ru: 'Европа: места по очереди' } }
+      - { value: "MimasSpawnCentralMesa", label: { en: 'Mimas: Central Mesa', ru: 'Мимас: Central Mesa' } }
+      - { value: "MimasSpawnRoundRobin", label: { en: 'Mimas: places in turn', ru: 'Мимас: места по очереди' } }
+      - { value: "VulcanSpawnVestaValley", label: { en: 'Vulcan: Vesta Valley', ru: 'Вулкан: Vesta Valley' } }
+      - { value: "VenusSpawnGaiaValley", label: { en: 'Venus: Gaia Valley', ru: 'Венера: Gaia Valley' } }
+      - { value: "VenusSpawnRoundRobin", label: { en: 'Venus: places in turn', ru: 'Венера: места по очереди' } }
+  - env: AUTOSAVE
+    group: world
+    label: { en: 'Automatic saves', ru: 'Автосохранение' }
+    hint: { en: 'Saves the world by itself while the server runs.', ru: 'Мир сохраняется сам, пока сервер работает.' }
+  - env: SAVE_INTERVAL
+    group: world
+    label: { en: 'Seconds between saves', ru: 'Секунд между сохранениями' }
+    hint: { en: '300 is five minutes.', ru: '300 это пять минут.' }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    hint: { en: 'For a new world. In creative nothing threatens you.', ru: 'Для нового мира. В творческом режиме вам ничто не угрожает.' }
+    options:
+      - { value: "Creative", label: { en: 'Creative', ru: 'Творческая' } }
+      - { value: "Easy", label: { en: 'Easy', ru: 'Лёгкая' } }
+      - { value: "Normal", label: { en: 'Normal', ru: 'Обычная' } }
+      - { value: "Stationeer", label: { en: 'Stationeer, the hardest', ru: 'Stationeer, самая сложная' } }
+  - env: START_CONDITION
+    group: rules
+    label: { en: 'Start conditions', ru: 'Условия старта' }
+    hint: { en: 'What a new world gives you. Choose a line that names your planet.', ru: 'С чем вы начинаете новый мир. Выберите строку, где названа ваша планета.' }
+    options:
+      - { value: "DefaultStart", label: { en: 'Moon, Mars: usual', ru: 'Луна, Марс: обычный' } }
+      - { value: "DefaultStartCommunity", label: { en: 'Moon, Mars: usual, supplies for each player', ru: 'Луна, Марс: обычный, припасы каждому' } }
+      - { value: "Brutal", label: { en: 'Moon, Mars: brutal', ru: 'Луна, Марс: суровый' } }
+      - { value: "BrutalCommunity", label: { en: 'Moon, Mars: brutal, supplies for each player', ru: 'Луна, Марс: суровый, припасы каждому' } }
+      - { value: "EuropaDefault", label: { en: 'Europa: usual', ru: 'Европа: обычный' } }
+      - { value: "EuropaDefaultCommunity", label: { en: 'Europa: usual, supplies for each player', ru: 'Европа: обычный, припасы каждому' } }
+      - { value: "EuropaBrutal", label: { en: 'Europa: brutal', ru: 'Европа: суровый' } }
+      - { value: "EuropaBrutalCommunity", label: { en: 'Europa: brutal, supplies for each player', ru: 'Европа: суровый, припасы каждому' } }
+      - { value: "MimasDefault", label: { en: 'Mimas: usual', ru: 'Мимас: обычный' } }
+      - { value: "MimasDefaultCommunity", label: { en: 'Mimas: usual, supplies for each player', ru: 'Мимас: обычный, припасы каждому' } }
+      - { value: "MimasBrutal", label: { en: 'Mimas: brutal', ru: 'Мимас: суровый' } }
+      - { value: "MimasBrutalCommunity", label: { en: 'Mimas: brutal, supplies for each player', ru: 'Мимас: суровый, припасы каждому' } }
+      - { value: "VulcanDefault", label: { en: 'Vulcan: usual', ru: 'Вулкан: обычный' } }
+      - { value: "VulcanBrutal", label: { en: 'Vulcan, Venus: brutal', ru: 'Вулкан, Венера: суровый' } }
+      - { value: "VulcanBrutalCommunity", label: { en: 'Venus: brutal, supplies for each player', ru: 'Венера: суровый, припасы каждому' } }
+      - { value: "VenusDefault", label: { en: 'Venus: usual', ru: 'Венера: обычный' } }
+      - { value: "VenusDefaultCommunity", label: { en: 'Venus: usual, supplies for each player', ru: 'Венера: обычный, припасы каждому' } }
+  - env: UPDATE_PORT
+    group: network
+    label: { en: 'Steam update port', ru: 'Порт обновлений Steam' }
+  - env: UPNP
+    group: network
+    label: { en: 'Open the port on a home router', ru: 'Открывать порт на домашнем роутере' }
+    hint: { en: 'Demand does this without the game, so leave it off.', ru: 'Demand справляется без игры, поэтому не включайте.' }
+  - env: AUTO_PAUSE
+    group: rules
+    label: { en: 'Pause without players', ru: 'Пауза без игроков' }
+    hint: { en: 'The world stands still while nobody is online.', ru: 'Мир замирает, пока на сервере никого нет.' }

@@ -1,0 +1,215 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Alchemy Factory",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "562f294f-7981-43ee-9616-2567076cf532",
+    "description": "Build an automated potion factory and run a shop in a fantasy town, together.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
+    },
+    "file_denylist": [],
+    "startup": "wine .\/AlchemyFactory\/Binaries\/Win64\/AlchemyFactoryServer-Win64-Shipping.exe -log -stdout -FullStdOutLogOutput",
+    "config": {
+        "files": "{\n    \"ServerConfig.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"ServerSettings.server_name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"ServerSettings.server_password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"ServerSettings.admin_password\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"ServerSettings.server_public\": \"{{server.build.env.PUBLIC_SERVER}}\",\n            \"ServerSettings.server_relay\": \"{{server.build.env.STEAM_RELAY}}\",\n            \"ServerSettings.max_clients\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"ServerSettings.autosave_mode\": \"{{server.build.env.AUTOSAVE}}\",\n            \"ServerSettings.pause_when_empty\": \"{{server.build.env.PAUSE_WHEN_EMPTY}}\",\n            \"ServerSettings.server_port\": \"{{server.build.default.port}}\",\n            \"ServerSettings.query_port\": \"{{server.build.env.QUERY_PORT}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"session created OK\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +@sSteamCmdForcePlatformType windows +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Alchemy Factory server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:31"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives full control in the game. Share it only with people you trust.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Query port",
+            "description": "The port Steam and server lists read the player count from.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "9878",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Show in the server list",
+            "description": "",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Connect through Steam",
+            "description": "Players join over the relays of Steam. Turn it off for a direct connection to the port.",
+            "env_variable": "STEAM_RELAY",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Autosave",
+            "description": "",
+            "env_variable": "AUTOSAVE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Pause when nobody plays",
+            "description": "The world stands still while the server is empty.",
+            "env_variable": "PAUSE_WHEN_EMPTY",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "4550060",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:4550060"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Windows files",
+            "description": "",
+            "env_variable": "WINDOWS_INSTALL",
+            "default_value": "1",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Wine log",
+            "description": "",
+            "env_variable": "WINEDEBUG",
+            "default_value": "-all",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string"
+            ],
+            "sort": 13
+        }
+    ]
+}

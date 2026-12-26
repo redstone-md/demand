@@ -21,14 +21,14 @@
     "file_denylist": [],
     "startup": ".\/RisingWorldServer.x64 +Server_Port={{SERVER_PORT}}",
     "config": {
-        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"Server_Name=\": \"Server_Name={{server.environment.SRV_NAME}}\",\r\n            \"Server_Password=\": \"Server_Password={{server.environment.SRV_PW}}\",\r\n            \"Password=\": \"Password={{server.environment.SRV_PW}}\",\r\n            \"World_GameMode=\": \"World_GameMode={{server.environment.GAME_MODE}}\",\r\n            \"World_Name=\": \"World_Name={{server.environment.WORLD_NAME}}\",\r\n            \"RCON_Enabled=\": \"RCON_Enabled={{server.environment.RCON}}\",\r\n            \"RCON_Password=\": \"RCON_Password={{server.environment.RCON_PASS}}\",\r\n            \"RCON_Port=\": \"RCON_Port={{server.environment.RCON_PORT}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"Server_Name=\": \"Server_Name={{server.build.env.SRV_NAME}}\",\r\n            \"Server_Password=\": \"Server_Password={{server.build.env.SRV_PW}}\",\r\n            \"Password=\": \"Password={{server.build.env.SRV_PW}}\",\r\n            \"World_GameMode=\": \"World_GameMode={{server.build.env.GAME_MODE}}\",\r\n            \"World_Name=\": \"World_Name={{server.build.env.WORLD_NAME}}\",\r\n            \"RCON_Enabled=\": \"RCON_Enabled={{server.build.env.RCON}}\",\r\n            \"RCON_Password=\": \"RCON_Password={{server.build.env.RCON_PASS}}\",\r\n            \"RCON_Port=\": \"RCON_Port={{server.build.env.RCON_PORT}}\",\r\n            \"Settings_MaxPlayers=\": \"Settings_MaxPlayers={{server.build.env.MAX_PLAYERS}}\",\r\n            \"Settings_PeacefulMode=\": \"Settings_PeacefulMode={{server.build.env.PEACEFUL}}\",\r\n            \"World_Seed=\": \"World_Seed={{server.build.env.WORLD_SEED}}\",\r\n            \"Server_Visible=\": \"Server_Visible={{server.build.env.VISIBLE}}\",\r\n            \"Server_UseWhitelist=\": \"Server_UseWhitelist={{server.build.env.WHITELIST}}\",\r\n            \"Server_Admins=\": \"Server_Admins={{server.build.env.ADMINS}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Dedicated server is ready!\"\r\n}",
         "logs": "{}",
         "stop": "^C"
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n# Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\n##\r\n#\r\n# Variables\r\n# STEAM_USER, STEAM_PASS, STEAM_AUTH - Steam user setup. If a user has 2fa enabled it will most likely fail due to timeout. Leave blank for anon install.\r\n# WINDOWS_INSTALL - if it's a windows server you want to install set to 1\r\n# SRCDS_APPID - steam app id found here - https:\/\/developer.valvesoftware.com\/wiki\/Dedicated_Servers_List\r\n# SRCDS_BETAID - beta branch of a steam app. Leave blank to install normal branch\r\n# SRCDS_BETAPASS - password for a beta branch should one be required during private or closed testing phases.. Leave blank for no password.\r\n# INSTALL_FLAGS - Any additional SteamCMD  flags to pass during install.. Keep in mind that steamcmd auto update process in the docker image might overwrite or ignore these when it performs update on server boot.\r\n# AUTO_UPDATE - Adding this variable to the egg allows disabling or enabling automated updates on boot. Boolean value. 0 to disable and 1 to enable.\r\n#\r\n ##\r\n\r\n# Install packages. Default packages below are not required if using our existing install image thus speeding up the install process.\r\napt -y update\r\napt -y --no-install-recommends install curl lib32gcc-s1 ca-certificates\r\n\r\n## just in case someone removed the defaults.\r\nif [[ \"${STEAM_USER}\" == \"\" ]] || [[ \"${STEAM_PASS}\" == \"\" ]]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd \/tmp\r\nmkdir -p \/mnt\/server\/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steamcmd\r\nmkdir -p \/mnt\/server\/steamapps # Fix steamcmd disk write error when this folder is missing\r\ncd \/mnt\/server\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\nexport HOME=\/mnt\/server\r\n\r\n## install game using steamcmd\r\n.\/steamcmd.sh +force_install_dir \/mnt\/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) ${INSTALL_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6\r\n\r\n## set up 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v linux32\/steamclient.so ..\/.steam\/sdk32\/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v linux64\/steamclient.so ..\/.steam\/sdk64\/steamclient.so\r\n\r\nif [ -f \"$HOME\/server.properties\" ]; then\r\n  echo \"-----------------------------------------\"\r\n  echo \"server.properties found.\"\r\n  echo \"-----------------------------------------\"\r\nelse\r\n  echo \"-----------------------------------------\"\r\n  echo \"renaming server.example.properties\"\r\n  echo \"-----------------------------------------\"\r\n  mv \/mnt\/server\/server.example.properties \/mnt\/server\/server.properties\r\nfi\r\n\r\nrm -fR $HOME\/linux_screen.sh\r\nrm -fR $HOME\/linux_startscript.sh\r\n\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!\/bin\/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n# Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\n##\r\n#\r\n# Variables\r\n# STEAM_USER, STEAM_PASS, STEAM_AUTH - Steam user setup. If a user has 2fa enabled it will most likely fail due to timeout. Leave blank for anon install.\r\n# WINDOWS_INSTALL - if it's a windows server you want to install set to 1\r\n# SRCDS_APPID - steam app id found here - https:\/\/developer.valvesoftware.com\/wiki\/Dedicated_Servers_List\r\n# SRCDS_BETAID - beta branch of a steam app. Leave blank to install normal branch\r\n# SRCDS_BETAPASS - password for a beta branch should one be required during private or closed testing phases.. Leave blank for no password.\r\n# INSTALL_FLAGS - Any additional SteamCMD  flags to pass during install.. Keep in mind that steamcmd auto update process in the docker image might overwrite or ignore these when it performs update on server boot.\r\n# AUTO_UPDATE - Adding this variable to the egg allows disabling or enabling automated updates on boot. Boolean value. 0 to disable and 1 to enable.\r\n#\r\n ##\r\n\r\n# Install packages. Default packages below are not required if using our existing install image thus speeding up the install process.\r\napt -y update\r\napt -y --no-install-recommends install curl lib32gcc-s1 ca-certificates\r\n\r\n## just in case someone removed the defaults.\r\nif [[ \"${STEAM_USER}\" == \"\" ]] || [[ \"${STEAM_PASS}\" == \"\" ]]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd \/tmp\r\nmkdir -p \/mnt\/server\/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steamcmd\r\nmkdir -p \/mnt\/server\/steamapps # Fix steamcmd disk write error when this folder is missing\r\ncd \/mnt\/server\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\nexport HOME=\/mnt\/server\r\n\r\n## install game using steamcmd\r\n# a fresh SteamCMD can fail the first time with \"Missing configuration\"\r\nfor i in 1 2 3; do\r\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) ${INSTALL_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6\r\n    grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/steamapps\/appmanifest_${SRCDS_APPID}.acf && break\r\ndone\r\nif ! grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/steamapps\/appmanifest_${SRCDS_APPID}.acf; then\r\n    echo \"Steam did not deliver the game. Try to install it again.\"\r\n    exit 1\r\nfi\r\n\r\n## set up 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v linux32\/steamclient.so ..\/.steam\/sdk32\/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v linux64\/steamclient.so ..\/.steam\/sdk64\/steamclient.so\r\n\r\nif [ -f \"$HOME\/server.properties\" ]; then\r\n  echo \"-----------------------------------------\"\r\n  echo \"server.properties found.\"\r\n  echo \"-----------------------------------------\"\r\nelse\r\n  echo \"-----------------------------------------\"\r\n  echo \"renaming server.example.properties\"\r\n  echo \"-----------------------------------------\"\r\n  mv \/mnt\/server\/server.example.properties \/mnt\/server\/server.properties\r\nfi\r\n\r\nrm -fR $HOME\/linux_screen.sh\r\nrm -fR $HOME\/linux_startscript.sh\r\n\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "ghcr.io\/parkervcp\/installers:debian",
             "entrypoint": "bash"
         }
@@ -80,13 +80,13 @@
             "name": "Server Name",
             "description": "Server name (shows up in server list)",
             "env_variable": "SRV_NAME",
-            "default_value": "Rising World Unity Server",
+            "default_value": "Rising World server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
                 "string",
-                "max:40"
+                "max:64"
             ],
             "sort": 4
         },
@@ -98,7 +98,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "nullable"
+                "nullable",
+                "string",
+                "max:64"
             ],
             "sort": 5
         },
@@ -110,9 +112,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "nullable",
+                "required",
                 "string",
-                "in:,Survival,Creative"
+                "in:Survival,Creative"
             ],
             "sort": 6
         },
@@ -126,7 +128,7 @@
             "rules": [
                 "required",
                 "string",
-                "max:20"
+                "max:32"
             ],
             "sort": 7
         },
@@ -148,13 +150,14 @@
             "name": "[Advanced] RCON Password",
             "description": "Password required for RCON login. Min 6 characters (!)",
             "env_variable": "RCON_PASS",
-            "default_value": "somepassword",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
                 "string",
-                "min:6"
+                "min:6",
+                "max:64"
             ],
             "sort": 9
         },
@@ -183,6 +186,90 @@
                 "boolean"
             ],
             "sort": 11
+        },
+        {
+            "name": "Max Players",
+            "description": "Maximum number of players.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,1000"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Peaceful Mode",
+            "description": "Enemies do not attack unless provoked.",
+            "env_variable": "PEACEFUL",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:True,False"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "World Seed",
+            "description": "Seed of a new world. Blank for a random one.",
+            "env_variable": "WORLD_SEED",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 14
+        },
+        {
+            "name": "Show in Server List",
+            "description": "Whether the server is in the server list.",
+            "env_variable": "VISIBLE",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:True,False"
+            ],
+            "sort": 15
+        },
+        {
+            "name": "Whitelist",
+            "description": "Only players in the file whitelist can join.",
+            "env_variable": "WHITELIST",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:True,False"
+            ],
+            "sort": 16
+        },
+        {
+            "name": "Admins",
+            "description": "UIDs of the administrators, separated by semicolons.",
+            "env_variable": "ADMINS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "regex:\/^[0-9; ]*$\/",
+                "max:500"
+            ],
+            "sort": 17
         }
     ]
 }

@@ -16,7 +16,7 @@
         "ghcr.io\/parkervcp\/steamcmd:ubuntu": "ghcr.io\/parkervcp\/steamcmd:ubuntu"
     },
     "file_denylist": [],
-    "startup": "\/home\/container\/Insurgency\/Binaries\/Linux\/InsurgencyServer-Linux-Shipping {{MAP_NAME}}?Scenario={{SCENARIO}}?MaxPlayers={{MAX_PLAYERS}} -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -log -hostname=\"{{HOSTNAME}}\" -GSLTToken={{GSLTT}} -GameStats -GameStatsToken={{GST}} {{ADDSWITCHES}}",
+    "startup": "\/home\/container\/Insurgency\/Binaries\/Linux\/InsurgencyServer-Linux-Shipping {{MAP_NAME}}?Scenario={{SCENARIO}}?MaxPlayers={{MAX_PLAYERS}}$( [ -z \"$SERVER_PASSWORD\" ] || printf %s \"?password=$SERVER_PASSWORD\" ) -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -log -hostname=\"{{HOSTNAME}}\" -GSLTToken={{GSLTT}} -GameStats -GameStatsToken={{GST}} {{ADDSWITCHES}}",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"LogGameState: Match State Changed from LoadingAssets to WaitingToStart\"\r\n}",
@@ -45,7 +45,7 @@
             "name": "Server Name",
             "description": "The name to appear in the server in the server list.",
             "env_variable": "HOSTNAME",
-            "default_value": "My Insurgency Server",
+            "default_value": "Insurgency: Sandstorm server",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:64",
@@ -58,7 +58,7 @@
             "default_value": "27131",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1024,65535",
             "field_type": "text"
         },
         {
@@ -68,7 +68,7 @@
             "default_value": "28",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1,64",
             "field_type": "text"
         },
         {
@@ -78,7 +78,7 @@
             "default_value": "Canyon",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|regex:\/^\\w+$\/",
             "field_type": "text"
         },
         {
@@ -88,7 +88,7 @@
             "default_value": "Scenario_Crossing_Checkpoint_Insurgents",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|regex:\/^\\w+$\/",
             "field_type": "text"
         },
         {
@@ -129,6 +129,16 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Server Password",
+            "description": "Password to join, empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|alpha_dash|max:32",
             "field_type": "text"
         }
     ]

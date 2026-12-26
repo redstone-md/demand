@@ -9,7 +9,7 @@ import type { SceneState } from "@/components/scene/types";
 import { cn } from "@/lib/utils";
 
 // Without artwork a game is drawn from its name: an icon by genre and a hue that stays the same.
-const MINECRAFT = /minecraft|paper|spigot|bukkit|forge|fabric|purpur|velocity|bungee|waterfall|nukkit|bedrock|tekkit/i;
+const MINECRAFT = /minecraft|paper|spigot|bukkit|forge|fabric|purpur|velocity|bungee|waterfall|nukkit|bedrock|tekkit|folia|sponge|mohist|arclight|youer|endstone|pocketmine|waterdog|limbo/i;
 
 /** The icon for a game, guessed from its name. */
 export const gameIcon = (name: string): LucideIcon => (MINECRAFT.test(name) ? Pickaxe : genreIcon(name));

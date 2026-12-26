@@ -1,0 +1,64 @@
+about: { en: 'Build factories and conveyor belts and defend them from waves of enemies.', ru: 'Стройте заводы и конвейеры и защищайте их от волн врагов.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list. No commas.', ru: 'Так сервер виден игрокам в списке. Без запятых.' }
+  - env: MAPNAME
+    group: main
+    label: { en: 'Map', ru: 'Карта' }
+    hint: { en: 'One from the game, or the name of a map you put into config/maps.', ru: 'Одна из карт игры или название карты, которую вы положили в config/maps.' }
+    options:
+      - { value: "Ancient Caldera", label: { en: 'Ancient Caldera', ru: 'Древняя кальдера (Ancient Caldera)' } }
+      - { value: "Archipelago", label: { en: 'Archipelago', ru: 'Архипелаг (Archipelago)' } }
+      - { value: "Debris Field", label: { en: 'Debris Field', ru: 'Поле обломков (Debris Field)' } }
+      - { value: "Domain", label: { en: 'Domain', ru: 'Владение (Domain)' } }
+      - { value: "Fork", label: { en: 'Fork', ru: 'Развилка (Fork)' } }
+      - { value: "Fortress", label: { en: 'Fortress', ru: 'Крепость (Fortress)' } }
+      - { value: "Glacier", label: { en: 'Glacier', ru: 'Ледник (Glacier)' } }
+      - { value: "Islands", label: { en: 'Islands', ru: 'Острова (Islands)' } }
+      - { value: "Labyrinth", label: { en: 'Labyrinth', ru: 'Лабиринт (Labyrinth)' } }
+      - { value: "Maze", label: { en: 'Maze', ru: 'Лабиринт (Maze)' } }
+      - { value: "Molten Lake", label: { en: 'Molten Lake', ru: 'Расплавленное озеро (Molten Lake)' } }
+      - { value: "Mud Flats", label: { en: 'Mud Flats', ru: 'Грязевые равнины (Mud Flats)' } }
+      - { value: "Passage", label: { en: 'Passage', ru: 'Проход (Passage)' } }
+      - { value: "Shattered", label: { en: 'Shattered', ru: 'Осколки (Shattered)' } }
+      - { value: "Tendrils", label: { en: 'Tendrils', ru: 'Усики (Tendrils)' } }
+      - { value: "Triad", label: { en: 'Triad', ru: 'Триада (Triad)' } }
+      - { value: "Veins", label: { en: 'Veins', ru: 'Жилы (Veins)' } }
+      - { value: "Wasteland", label: { en: 'Wasteland', ru: 'Пустошь (Wasteland)' } }
+  - env: GAMEMODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'Not every map fits every mode.', ru: 'Не каждая карта подходит для любого режима.' }
+    options:
+      - { value: "survival", label: { en: 'Survival: waves of enemies', ru: 'Выживание: волны врагов' } }
+      - { value: "attack", label: { en: 'Attack: destroy the enemy base', ru: 'Атака: уничтожить базу врага' } }
+      - { value: "sandbox", label: { en: 'Sandbox: endless resources', ru: 'Песочница: бесконечные ресурсы' } }
+      - { value: "pvp", label: { en: 'PvP: teams against each other', ru: 'PvP: команды друг против друга' } }
+  - env: LOAD_AUTOSAVE
+    group: main
+    label: { en: 'Continue the last game', ru: 'Продолжать последнюю игру' }
+    hint: { en: 'Loads the newest autosave on start. Turn off once to start the map chosen above.', ru: 'При запуске загружает последнее автосохранение. Выключите на один запуск, чтобы начать выбранную выше карту.' }
+  - env: SERVER_DESC
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Shown under the name. Write off for none. No commas.', ru: 'Показывается под названием. Напишите off, если оно не нужно. Без запятых.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'What players read when they join. Write off for none. No commas.', ru: 'Это сообщение игроки видят при входе. Напишите off, если оно не нужно. Без запятых.' }
+  - env: MAX_PLAYERS
+    group: access
+    min: 0
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. 0 means no limit.', ru: 'Сколько человек могут играть одновременно. 0 значит без ограничения.' }
+  - env: AUTO_PAUSE
+    group: rules
+    label: { en: 'Pause without players', ru: 'Пауза без игроков' }
+    hint: { en: 'Waves do not come while nobody is online.', ru: 'Пока никого нет, волны врагов не идут.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Game version', ru: 'Версия игры' }
+    hint: { en: 'Must match the game of the players. A release such as v146, or latest for the newest one.', ru: 'Должна совпадать с игрой у игроков. Выпуск, например v146, или latest для самого нового.' }

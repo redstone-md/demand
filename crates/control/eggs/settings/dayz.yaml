@@ -1,0 +1,124 @@
+about: { en: Survive among the infected and other survivors in a huge open world., ru: Выживание среди заражённых и других выживших в огромном открытом мире. }
+memory: 8192
+settings:
+  - env: SERVER_HOSTNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MISSION
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: Every map keeps its own world. Sakhal needs the Frostline expansion. For a modded map type the name of its mission., ru: У каждой карты свой мир. Для Сахалина нужно дополнение Frostline. Для карты из модов впишите имя её миссии. }
+    options:
+      - { value: "dayzOffline.chernarusplus", label: { en: Chernarus, ru: Черноруссия } }
+      - { value: "dayzOffline.enoch", label: { en: Livonia, ru: Ливония } }
+      - { value: "dayzOffline.sakhal", label: { en: Sakhal, ru: Сахалин } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: For signing in as an admin in the game. Leave empty to turn this off., ru: 'Для входа администратором в игре. Оставьте пустым, чтобы выключить такой вход.' }
+    secret: true
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: For BattlEye programs that control the server from outside., ru: 'Для программ BattlEye, которые управляют сервером снаружи.' }
+    secret: true
+    generate: true
+  - env: WHITELIST
+    group: access
+    label: { en: Whitelist, ru: Белый список }
+    hint: { en: Only players listed in the file whitelist.txt can join., ru: Войти смогут только игроки из файла whitelist.txt. }
+  - env: VERIFY_SIGNATURES
+    group: access
+    label: { en: Check mods of players, ru: Проверять моды игроков }
+    hint: { en: Players with other or changed mods are kicked., ru: Игроков с другими или изменёнными модами сервер не пускает. }
+    on: "2"
+    off: "0"
+  - env: ENFORCE_BUILD
+    group: access
+    label: { en: Same game version only, ru: Только та же версия игры }
+    hint: { en: Players with another version of the game cannot join., ru: Игроки с другой версией игры не смогут войти. }
+  - env: TIME_MULT
+    group: world
+    label: { en: Speed of time, ru: Скорость времени }
+    hint: { en: How many times faster than real life. With 12 a day and night take 2 hours., ru: Во сколько раз быстрее настоящего. При 12 сутки длятся 2 часа. }
+  - env: NIGHT_MULT
+    group: world
+    label: { en: Extra speed at night, ru: Дополнительное ускорение ночью }
+    hint: { en: Multiplies the speed of time at night. With 4 the night passes four times faster., ru: Умножает скорость времени ночью. При 4 ночь проходит вчетверо быстрее. }
+  - env: PERSISTENT_TIME
+    group: world
+    label: { en: Keep the time after a restart, ru: Помнить время после перезапуска }
+    hint: { en: 'Off: every start begins with the current real time.', ru: 'Если выключить, после запуска в игре будет текущее настоящее время.' }
+  - env: LIGHTING_CONFIG
+    group: world
+    label: { en: Dark nights, ru: Тёмные ночи }
+    hint: { en: Almost nothing is visible at night without a light., ru: Ночью без фонаря почти ничего не видно. }
+  - env: DISABLE_THIRD
+    group: rules
+    label: { en: First person only, ru: Только от первого лица }
+    hint: { en: Nobody can look around corners from behind their character., ru: Никто не сможет подглядывать из-за угла видом со спины. }
+  - env: DISABLE_CROSSHAIR
+    group: rules
+    label: { en: No crosshair, ru: Без прицела на экране }
+  - env: DISABLE_PERSONAL_LIGHT
+    group: rules
+    label: { en: No glow around players at night, ru: Без подсветки игрока ночью }
+    hint: { en: 'Off: a faint light around each player helps at night.', ru: 'Если выключить, ночью вокруг каждого игрока будет слабый свет.' }
+  - env: DISABLE_VON
+    group: rules
+    label: { en: No voice chat, ru: Без голосового чата }
+  - env: VON_QUALITY
+    group: rules
+    label: { en: Voice quality, ru: Качество голоса }
+    hint: { en: From 0 to 30. Higher sounds better and needs more traffic., ru: 'От 0 до 30. Чем выше, тем чище звук и больше трафик.' }
+  - env: MOD_FILE
+    group: updates
+    label: { en: Mod list file, ru: Файл со списком модов }
+    hint: { en: 'Export the list in the DayZ launcher, upload it to the server folder and write its name here. The server installs these mods.', ru: 'Сохраните список в лаунчере DayZ, загрузите в папку сервера и впишите имя файла. Сервер сам поставит эти моды.' }
+  - env: MODIFICATIONS
+    group: updates
+    label: { en: More mods, ru: Другие моды }
+    hint: { en: 'Folder names with a semicolon between them, such as @1559212036;@mymod. Folders with a Steam number are downloaded.', ru: 'Имена папок через точку с запятой, например @1559212036;@mymod. Папки с номером Steam скачиваются сами.' }
+  - env: SERVERMODS
+    group: updates
+    label: { en: Mods only for the server, ru: Моды только для сервера }
+    hint: { en: Players do not need them. Written the same way., ru: Игрокам ставить их не нужно. Пишутся так же. }
+  - env: UPDATE_SERVER
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game and its mods each time the server starts., ru: При каждом запуске ставит свежую версию игры и модов. }
+  - env: VALIDATE_SERVER
+    group: updates
+    label: { en: Check files on update, ru: Проверять файлы при обновлении }
+    hint: { en: 'Repairs damaged game files, but takes longer.', ru: 'Чинит повреждённые файлы игры, но запуск дольше.' }
+  - env: MODS_LOWERCASE
+    group: updates
+    label: { en: Fix file names of mods, ru: Исправить имена файлов модов }
+    hint: { en: Turn on for one start when uploaded mods do not load., ru: 'Включите на один запуск, если загруженные вами моды не работают.' }
+  - env: STEAM_USER
+    group: updates
+    label: { en: Steam login, ru: Логин Steam }
+    hint: { en: The server is downloaded only with an account. Make a separate one without Steam Guard. Mods need an account that owns DayZ., ru: 'Сервер скачивается только с аккаунтом. Заведите отдельный, без Steam Guard. Для модов на нём должна быть куплена DayZ.' }
+  - env: STEAM_PASS
+    group: updates
+    label: { en: Steam password, ru: Пароль Steam }
+    secret: true
+  - env: STARTUP_PARAMS
+    group: advanced
+    label: { en: Extra start options, ru: Дополнительные параметры запуска }
+  - env: STEAMCMD_APPID
+    group: advanced
+    label: { en: Edition of the server, ru: Ветка сервера }
+    options:
+      - { value: "223350", label: { en: Stable, ru: Стабильная } }
+      - { value: "1042420", label: { en: Experimental, ru: Экспериментальная } }

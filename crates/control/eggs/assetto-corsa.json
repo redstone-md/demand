@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": ".\/acServer",
     "config": {
-        "files": "{\r\n    \"cfg\/server_cfg.ini\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"NAME\": \"NAME={{server.build.env.HOSTNAME}}\",\r\n            \"PASSWORD\": \"PASSWORD={{server.build.env.PASSWORD}}\",\r\n            \"ADMIN_PASSWORD\": \"ADMIN_PASSWORD={{server.build.env.ADM_PASSWORD}}\",\r\n            \"UDP_PORT\": \"UDP_PORT={{server.build.default.port}}\",\r\n            \"TCP_PORT\": \"TCP_PORT={{server.build.default.port}}\",\r\n            \"HTTP_PORT\": \"HTTP_PORT={{server.build.env.HTTP_PORT}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"cfg\/server_cfg.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"SERVER.NAME\": \"{{server.build.env.HOSTNAME}}\",\r\n            \"SERVER.PASSWORD\": \"{{server.build.env.PASSWORD}}\",\r\n            \"SERVER.ADMIN_PASSWORD\": \"{{server.build.env.ADMIN_PASSWORD}}\",\r\n            \"SERVER.UDP_PORT\": \"{{server.build.default.port}}\",\r\n            \"SERVER.TCP_PORT\": \"{{server.build.default.port}}\",\r\n            \"SERVER.HTTP_PORT\": \"{{server.build.env.HTTP_PORT}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Server started\"\r\n}",
         "logs": "{}",
         "stop": "^C"
@@ -104,10 +104,10 @@
             "name": "HTTP Port",
             "description": "HTTP Port",
             "env_variable": "HTTP_PORT",
-            "default_value": "",
-            "user_viewable": false,
+            "default_value": "8081",
+            "user_viewable": true,
             "user_editable": false,
-            "rules": "nullable|int",
+            "rules": "nullable|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },

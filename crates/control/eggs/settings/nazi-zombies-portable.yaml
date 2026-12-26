@@ -1,0 +1,39 @@
+about: { en: 'A free zombie shooter for PC, consoles and the browser, for up to four players.', ru: 'Бесплатный шутер про зомби для ПК, приставок и браузера, до четырёх игроков.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAP
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: Your own maps go into the folder nzp/maps., ru: Свои карты положите в папку nzp/maps. }
+    options:
+      - { value: "ndu", label: { en: Nacht der Untoten, ru: Nacht der Untoten } }
+      - { value: "nzp_warehouse", label: { en: Warehouse, ru: Warehouse } }
+      - { value: "nzp_warehouse2", label: { en: Warehouse 2, ru: Warehouse 2 } }
+      - { value: "nzp_xmas2", label: { en: Christmas 2, ru: Christmas 2 } }
+      - { value: "christmas_special", label: { en: Christmas Special, ru: Christmas Special } }
+      - { value: "wahnsinn", label: { en: Wahnsinn, ru: Wahnsinn } }
+      - { value: "fegefeuer", label: { en: Fegefeuer, ru: Fegefeuer } }
+      - { value: "hangar", label: { en: Hangar, ru: Hangar } }
+      - { value: "lexi_house", label: { en: House, ru: House } }
+      - { value: "lexi_temple", label: { en: Temple, ru: Temple } }
+      - { value: "lexi_overlook", label: { en: Overlook, ru: Overlook } }
+      - { value: "lexi_facility", label: { en: Facility, ru: Facility } }
+      - { value: "bunker-defense", label: { en: Bunker Defense, ru: Bunker Defense } }
+      - { value: "boxxer", label: { en: Boxxer, ru: Boxxer } }
+      - { value: "dung3on", label: { en: Dungeon, ru: Dungeon } }
+      - { value: "loop", label: { en: Loop, ru: Loop } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 4., ru: До 4. }
+  - env: TICKRATE
+    group: advanced
+    label: { en: Time between updates, ru: Время между обновлениями }
+    hint: { en: 'In seconds. Smaller is smoother and needs a stronger processor: 0.045 is about 22 updates per second.', ru: 'В секундах. Чем меньше, тем плавнее и тем выше нагрузка: 0.045 это около 22 обновлений в секунду.' }
+  - env: GAME_ARGS
+    group: advanced
+    label: { en: Extra launch options, ru: Дополнительные параметры запуска }

@@ -1,0 +1,27 @@
+about: { en: 'Open-world survival in a wasteland with bases, trade and faction outposts.', ru: 'Выживание в открытом мире пустоши: базы, торговля и аванпосты фракций.' }
+memory: 4096
+settings:
+  - env: DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    options:
+      - { value: "0", label: { en: 'Tourist', ru: 'Турист' } }
+      - { value: "1", label: { en: 'Rookie', ru: 'Новичок' } }
+      - { value: "2", label: { en: 'True Wastelander', ru: 'Житель пустоши' } }
+      - { value: "3", label: { en: 'Veteran', ru: 'Ветеран' } }
+      - { value: "4", label: { en: 'Overlord', ru: 'Властелин' } }
+  - env: WORLD_SIZE
+    group: world
+    label: { en: 'World size', ru: 'Размер мира' }
+    hint: { en: 'A larger world needs more memory.', ru: 'Чем больше мир, тем больше нужно памяти.' }
+    options:
+      - { value: "11", label: { en: 'S, small', ru: 'S, маленький' } }
+      - { value: "21", label: { en: 'M, medium', ru: 'M, средний' } }
+      - { value: "31", label: { en: 'L, large', ru: 'L, большой' } }
+      - { value: "41", label: { en: 'XL, very large', ru: 'XL, очень большой' } }
+      - { value: "51", label: { en: 'XXL, huge', ru: 'XXL, огромный' } }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Letters, digits, - and _ only. Leave empty to let anyone in.', ru: 'Только буквы, цифры, - и _. Оставьте пустым, чтобы входили все.' }
+    secret: true

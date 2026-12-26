@@ -1,0 +1,56 @@
+about: { en: 'Build an automated space colony together, block by block.', ru: 'Совместная постройка автоматизированной космической колонии, блок за блоком.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_MAPNAME
+    group: world
+    label: { en: World name, ru: Название мира }
+    hint: { en: Shown in the server list., ru: Показывается в списке серверов. }
+  - env: SERVER_MAPSEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: The same number gives the same world. Matters only for a new world., ru: Одинаковое число даёт одинаковый мир. Действует только для нового мира. }
+  - env: SERVER_LOADLATESTSAVEGAME
+    group: world
+    label: { en: Load the last save, ru: Загружать последнее сохранение }
+    hint: { en: 'When off, every start begins a new world.', ru: 'Если выключено, каждый запуск начинает новый мир.' }
+  - env: SERVER_AUTOSAVEINTERVAL
+    group: world
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: SERVER_AUTOSAVESCOUNT
+    group: world
+    label: { en: Automatic saves to keep, ru: Сколько автосохранений хранить }
+    hint: { en: The oldest one is deleted when there are more., ru: 'Когда их становится больше, самое старое удаляется.' }
+  - env: SERVER_MAXPLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: SERVER_ADMINS
+    group: access
+    label: { en: Administrators, ru: Администраторы }
+    hint: { en: Steam numbers separated by commas. Find a number at steamid.io., ru: Номера Steam через запятую. Узнать номер можно на steamid.io. }
+  - env: SERVER_SHAREDTECHNOLOGIES
+    group: rules
+    label: { en: Shared technologies, ru: Общие технологии }
+    hint: { en: 'What one player researches, everyone gets.', ru: 'Что исследует один игрок, получают все.' }
+  - env: SERVER_OXYGENCONSUMPTION
+    group: rules
+    label: { en: Need for oxygen, ru: Расход кислорода }
+    hint: { en: 'When off, players do not need air.', ru: 'Если выключено, воздух игрокам не нужен.' }
+  - env: SERVER_FREECONSTRUCTION
+    group: rules
+    label: { en: Free building, ru: Бесплатная постройка }
+    hint: { en: Building needs no materials., ru: Для построек не нужны материалы. }
+  - env: SERVER_QUERY_PORT
+    group: network
+    label: { en: Server list port, ru: Порт для списка серверов }
+    hint: { en: Steam and server lists read the player count here., ru: Отсюда Steam и списки серверов узнают число игроков. }

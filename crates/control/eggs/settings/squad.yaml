@@ -1,0 +1,40 @@
+about: { en: 'Tactical battles of two large teams with vehicles, building and voice chat.', ru: 'Тактические бои двух больших команд с техникой, строительством и голосовой связью.' }
+memory: 12288
+settings:
+  - env: servername
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: maxplayers
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once, up to 100.', ru: 'Сколько человек могут играть одновременно, до 100.' }
+  - env: reservedslots
+    group: access
+    label: { en: 'Reserved slots', ru: 'Места для своих' }
+    hint: { en: 'Slots kept free for admins and moderators. 0 keeps none.', ru: 'Места, которые держатся для администраторов и модераторов. 0: таких мест нет.' }
+  - env: advertise
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+    hint: { en: 'Everyone can find the server in the game.', ru: 'Сервер сможет найти любой в игре.' }
+  - env: allowteamchange
+    group: rules
+    label: { en: 'Changing teams', ru: 'Смена команды' }
+    hint: { en: 'Players can move to the other team.', ru: 'Игроки могут перейти в другую команду.' }
+  - env: ptciu
+    group: rules
+    label: { en: 'No moving to the bigger team', ru: 'Запрет перехода в большую команду' }
+    hint: { en: 'Players cannot change teams when the teams are already uneven.', ru: 'Нельзя сменить команду, если силы и так неравны.' }
+  - env: teambal
+    group: rules
+    label: { en: 'Team balance', ru: 'Равенство команд' }
+    hint: { en: 'The server keeps both teams about the same size.', ru: 'Сервер следит, чтобы в командах было примерно поровну игроков.' }
+  - env: WORKSHOP_ITEMS
+    group: updates
+    label: { en: 'Workshop mods', ru: 'Моды из Мастерской' }
+    hint: { en: 'Numbers from the mod pages, with commas between them. Reinstall the server after a change.', ru: 'Номера со страниц модов через запятую. После изменения переустановите сервер.' }
+    long: true
+  - env: recorddemos
+    group: advanced
+    label: { en: 'Match recordings', ru: 'Записи матчей' }
+    hint: { en: 'Saves every match to a file. The files take up disk space.', ru: 'Сохраняет каждый матч в файл. Файлы занимают место на диске.' }

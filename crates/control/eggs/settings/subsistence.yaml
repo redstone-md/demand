@@ -1,0 +1,64 @@
+about: { en: 'Survival in the wild with bases, farming and hunters, for up to 32.', ru: 'Выживание в глуши: база, хозяйство и охотники, до 32 игроков.' }
+memory: 4096
+settings:
+  - env: SERVER_DESCRIPTION
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown in the server list., ru: Видно в списке серверов. }
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: PROFILE_ID
+    group: world
+    label: { en: Save slot, ru: Ячейка сохранения }
+    hint: { en: Five worlds can be kept; the number picks one., ru: 'Можно хранить пять миров, номер выбирает один из них.' }
+  - env: DAYS_PER_YEAR
+    group: world
+    label: { en: Days in a year, ru: Дней в году }
+    hint: { en: Fewer days make the seasons change faster., ru: 'Чем меньше дней, тем быстрее сменяются времена года.' }
+    options:
+      - { value: '12', label: { en: '12', ru: '12' } }
+      - { value: '24', label: { en: '24', ru: '24' } }
+      - { value: '36', label: { en: '36', ru: '36' } }
+      - { value: '48', label: { en: '48', ru: '48' } }
+      - { value: '60', label: { en: '60', ru: '60' } }
+      - { value: '90', label: { en: '90', ru: '90' } }
+      - { value: '120', label: { en: '120', ru: '120' } }
+      - { value: '200', label: { en: '200', ru: '200' } }
+      - { value: '365', label: { en: '365', ru: '365' } }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    options:
+      - { value: 'easy', label: { en: Easy, ru: Лёгкая } }
+      - { value: 'normal', label: { en: Normal, ru: Обычная } }
+      - { value: 'hardcore', label: { en: Hardcore, ru: Высокая } }
+  - env: PVP_DAMAGE
+    group: rules
+    label: { en: Players can hurt each other, ru: Урон между игроками }
+  - env: PVP_BASE_DAMAGE
+    group: rules
+    label: { en: Players can damage bases, ru: Можно ломать чужие базы }
+  - env: ENEMY_BASE_ACCESS
+    group: rules
+    label: { en: Chests of others can be opened, ru: Можно открывать чужие сундуки }
+  - env: OFFLINE_BASE_PROTECTION
+    group: rules
+    label: { en: Protect bases of absent players, ru: Защищать базы отсутствующих }
+  - env: HUNTERS_ENABLED
+    group: rules
+    label: { en: Hunters, ru: Охотники }
+    hint: { en: Hostile people run by the game., ru: Враждебные люди под управлением игры. }
+  - env: HUNTER_ATTACKS
+    group: rules
+    label: { en: Attacks of the hunters, ru: Нападения охотников }
+    options:
+      - { value: '0', label: { en: Normal, ru: Обычные } }
+      - { value: '1', label: { en: Only revenge, ru: Только месть } }
+      - { value: '2', label: { en: None, ru: Нет } }
+  - env: BASE_DECAY_HOURS
+    group: rules
+    label: { en: Hours until an empty base decays, ru: Через сколько часов база ветшает }
+    hint: { en: Counted while its whole team is away. 0 turns decay off., ru: 'Считаются часы, пока нет всей команды. 0 выключает.' }

@@ -1,0 +1,15 @@
+about: { en: 'Velocity is a fast proxy that joins several Minecraft servers into one network.', ru: 'Velocity это быстрый прокси, который объединяет несколько серверов Minecraft в одну сеть.' }
+memory: 1024
+settings:
+  - env: VELOCITY_VERSION
+    group: updates
+    label: { en: 'Velocity version', ru: 'Версия Velocity' }
+    hint: { en: 'A version such as 3.5.1, or latest for the newest release. Reinstall the server to change it.', ru: 'Например 3.5.1, или latest для самой новой. Чтобы сменить её, переустановите сервер.' }
+  - env: BUILD_NUMBER
+    group: updates
+    label: { en: 'Build', ru: 'Сборка' }
+    hint: { en: 'A build number of this version, or latest for the newest one.', ru: 'Номер сборки этой версии, или latest для самой новой.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

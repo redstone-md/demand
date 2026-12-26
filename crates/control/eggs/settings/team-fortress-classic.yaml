@@ -1,0 +1,35 @@
+about: { en: The team shooter with nine classes that Team Fortress 2 grew out of., ru: 'Командный шутер с девятью классами, из которого вырос Team Fortress 2.' }
+memory: 512
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: '2fort', label: { en: 2Fort, ru: 2Fort } }
+      - { value: 'avanti', label: { en: Avanti, ru: Avanti } }
+      - { value: 'badlands', label: { en: Badlands, ru: Badlands } }
+      - { value: 'casbah', label: { en: Casbah, ru: Casbah } }
+      - { value: 'crossover2', label: { en: Crossover2, ru: Crossover2 } }
+      - { value: 'cz2', label: { en: Cz2, ru: Cz2 } }
+      - { value: 'dustbowl', label: { en: Dustbowl, ru: Dustbowl } }
+      - { value: 'epicenter', label: { en: Epicenter, ru: Epicenter } }
+      - { value: 'flagrun', label: { en: Flagrun, ru: Flagrun } }
+      - { value: 'hunted', label: { en: Hunted, ru: Hunted } }
+      - { value: 'push', label: { en: Push, ru: Push } }
+      - { value: 'ravelin', label: { en: Ravelin, ru: Ravelin } }
+      - { value: 'rock2', label: { en: Rock2, ru: Rock2 } }
+      - { value: 'warpath', label: { en: Warpath, ru: Warpath } }
+      - { value: 'well', label: { en: Well, ru: Well } }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+    hint: { en: Teammates can hurt each other., ru: Игроки могут ранить своих. }
+  - env: ALL_TALK
+    group: rules
+    label: { en: Everyone hears everyone, ru: Общий голосовой чат }
+    hint: { en: Both teams hear each other in voice chat., ru: Обе команды слышат друг друга в голосовом чате. }

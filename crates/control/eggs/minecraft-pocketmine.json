@@ -1,0 +1,175 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "PocketMine-MP",
+    "author": "info@swisscrafting.ch",
+    "uuid": "1f929a5e-b794-4d80-bd2d-74744f972337",
+    "description": "A Minecraft Bedrock server with a large choice of plugins. It has no monsters and animals of its own and no redstone, so it fits minigames and building better than survival.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/bin\/php7\/bin\/php .\/PocketMine-MP.phar --no-wizard",
+    "config": {
+        "files": "{\n    \"server.properties\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server-ip\": \"0.0.0.0\",\n            \"enable-query\": \"on\",\n            \"enable-ipv6\": \"off\",\n            \"server-port\": \"{{server.build.default.port}}\",\n            \"motd\": \"{{server.build.env.SERVER_NAME}}\",\n            \"max-players\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"white-list\": \"{{server.build.env.WHITELIST}}\",\n            \"level-name\": \"{{server.build.env.WORLD_NAME}}\",\n            \"view-distance\": \"{{server.build.env.VIEW_DISTANCE}}\",\n            \"gamemode\": \"{{server.build.env.GAMEMODE}}\",\n            \"difficulty\": \"{{server.build.env.DIFFICULTY}}\",\n            \"pvp\": \"{{server.build.env.PVP}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"! For help, type \"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs PocketMine-MP and the PHP it needs from their releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\ncase \"$(uname -m)\" in x86_64) ;; *) echo \"PocketMine-MP has ready PHP builds only for x86_64\"; exit 1 ;; esac\n\nif [ \"$VERSION\" = latest ]; then URL=https:\/\/github.com\/pmmp\/PocketMine-MP\/releases\/latest\/download\/PocketMine-MP.phar\nelse URL=\"https:\/\/github.com\/pmmp\/PocketMine-MP\/releases\/download\/$VERSION\/PocketMine-MP.phar\"; fi\necho \"Downloading PocketMine-MP $VERSION\"\ncurl -fSL --retry 3 -o PocketMine-MP.phar.new \"$URL\" || { echo \"There is no version $VERSION\"; exit 1; }\n\necho \"Downloading PHP $PHP_VERSION\"\ncurl -fSL --retry 3 -o \/tmp\/php.tar.gz \"https:\/\/github.com\/pmmp\/PHP-Binaries\/releases\/download\/pm5-php-$PHP_VERSION-latest\/PHP-$PHP_VERSION-Linux-x86_64-PM5.tar.gz\" || { echo \"There is no PHP $PHP_VERSION\"; exit 1; }\nrm -rf bin && tar -xzf \/tmp\/php.tar.gz || exit 1\nEXTENSIONS=$(find bin -type d -name '*zts*' | head -n 1)\nsed -i '\/^extension_dir\/d' bin\/php7\/bin\/php.ini\necho \"extension_dir=\\\"\/home\/container\/$EXTENSIONS\\\"\" >> bin\/php7\/bin\/php.ini\nmv PocketMine-MP.phar.new PocketMine-MP.phar\n\ntouch ops.txt white-list.txt banned-ips.txt banned-players.txt\nmkdir -p worlds plugins resource_packs players\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the list of servers in the game.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "PocketMine-MP server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[;\u00a7\"\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,500"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Allow list",
+            "description": "Only players on the list may join.",
+            "env_variable": "WHITELIST",
+            "default_value": "off",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:on,off"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "World name",
+            "description": "The folder of the world in worlds\/.",
+            "env_variable": "WORLD_NAME",
+            "default_value": "world",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[\\w .-]+$\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "View distance",
+            "description": "How many chunks players see.",
+            "env_variable": "VIEW_DISTANCE",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:4,32"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Game mode",
+            "description": "The game mode of new players.",
+            "env_variable": "GAMEMODE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Difficulty",
+            "description": "How dangerous the world is.",
+            "env_variable": "DIFFICULTY",
+            "default_value": "easy",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:peaceful,easy,normal,hard"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "PvP",
+            "description": "Whether players can hurt each other.",
+            "env_variable": "PVP",
+            "default_value": "on",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:on,off"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 5.44.3, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "PHP version",
+            "description": "The PHP the server runs on.",
+            "env_variable": "PHP_VERSION",
+            "default_value": "8.4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:8.3,8.4,8.5"
+            ],
+            "sort": 10
+        }
+    ]
+}

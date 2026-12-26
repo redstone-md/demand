@@ -1,0 +1,202 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "The Riftbreaker",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "06835ed1-73fc-42c7-80f4-37be2455f5cf",
+    "description": "Build a base on an alien planet and hold it against waves of thousands of creatures, together.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
+    },
+    "file_denylist": [],
+    "startup": "bash load-latest.sh; cd bin && wine DedicatedServer.exe cli=1 config=config.cfg save_directory=..\/saves",
+    "config": {
+        "files": "{\n    \"config.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"set server_name \": \"set server_name \\\"{{server.build.env.SERVER_NAME}}\\\"\",\n            \"set server_password \": \"set server_password \\\"{{server.build.env.SERVER_PASSWORD}}\\\"\",\n            \"set server_max_players_count \": \"set server_max_players_count \\\"{{server.build.env.MAX_PLAYERS}}\\\"\",\n            \"set server_broadcast_enabled \": \"set server_broadcast_enabled \\\"{{server.build.env.PUBLIC_SERVER}}\\\"\",\n            \"set server_pause_game_when_empty \": \"set server_pause_game_when_empty \\\"{{server.build.env.PAUSE_WHEN_EMPTY}}\\\"\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"running as:\"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +@sSteamCmdForcePlatformType windows +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\ncp -n bin\/steamclient64.dll bin\/tier0_s64.dll bin\/vstdlib_s64.dll . 2>\/dev\/null\n[[ -s config.cfg ]] || { mkdir -p \"$(dirname config.cfg)\"; cat > config.cfg <<'EOF'\nset app_mode \"server\"\nset server_name \"\"\nset server_password \"\"\nset server_rcon_password \"\"\nset server_max_players_count \"4\"\nset server_broadcast_enabled \"1\"\nset server_pause_game_when_empty \"1\"\nset disable_steam \"0\"\nset disable_dlc_mounting \"0\"\nset campaign \"open\/open\"\nset mission \"campaigns\/open\/headquarters_jungle\"\nset difficulty \"normal\"\nset mission_save \"\"\nset autosave_timer \"5\"\nEOF\n}\ncat > load-latest.sh <<'EOF'\n#!\/bin\/bash\n# Sets the mode in config.cfg and picks the newest save of that mode, so a restart goes on where the game was.\ncase \"${MODE}\" in\n    mp_story) campaign=mp_story\/mp_story mission= difficulty=coop_campaign_${DIFFICULTY} ;;\n    mp_survival) campaign=mp_survival\/mp_survival mission=survival\/${BIOME} difficulty=coop_${DIFFICULTY} ;;\n    *) campaign=open\/open mission=campaigns\/open\/headquarters_${BIOME} difficulty=${DIFFICULTY} ;;\nesac\nlatest=$(grep -rlaF --include='*.inf' \"campaigns\/${campaign}.campaign\" saves 2>\/dev\/null | xargs -r -d '\\n' ls -t | head -n 1)\nsave=$([[ -z ${latest} ]] || basename \"${latest}\" .inf | tr -- '-_' '+\/' | base64 -d 2>\/dev\/null)\ngrep -vE '^set (campaign|mission|difficulty|mission_save) ' config.cfg > config.new\nprintf 'set %s \"%s\"\\n' campaign \"${campaign}\" mission \"${mission}\" difficulty \"${difficulty}\" mission_save \"${save}\" >> config.new\nmv config.new config.cfg\ncp config.cfg bin\/config.cfg\necho \"${save:+Goes on from the save }${save:-Starts a new game}\"\nEOF\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "The Riftbreaker server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:50"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Mode",
+            "description": "Each mode keeps its own saves; the server goes on from the newest one.",
+            "env_variable": "MODE",
+            "default_value": "open",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:open,mp_story,mp_survival"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Place of a new game",
+            "description": "The story always begins in the jungle.",
+            "env_variable": "BIOME",
+            "default_value": "jungle",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:jungle,acid,desert,ice,metallic,caverns,swamp"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Difficulty",
+            "description": "Counts for a new game.",
+            "env_variable": "DIFFICULTY",
+            "default_value": "normal",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:easy,normal,hard,brutal"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,16"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Show in the server list",
+            "description": "",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Pause when nobody plays",
+            "description": "The world stands still while the server is empty.",
+            "env_variable": "PAUSE_WHEN_EMPTY",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "4114030",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:4114030"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Windows files",
+            "description": "",
+            "env_variable": "WINDOWS_INSTALL",
+            "default_value": "1",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Wine log",
+            "description": "",
+            "env_variable": "WINEDEBUG",
+            "default_value": "-all",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string"
+            ],
+            "sort": 12
+        }
+    ]
+}

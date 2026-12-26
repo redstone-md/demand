@@ -17,7 +17,7 @@
     "file_denylist": [],
     "startup": "./TrackmaniaServer /nodaemon /dedicated_cfg=dedicated_cfg.xml /game_settings={{MATCH_SETTINGS}} /servername=\"{{SERVER_NAME}}\"",
     "config": {
-        "files": "{\n    \"UserData/Config/dedicated_cfg.xml\": {\n        \"parser\": \"xml\",\n        \"find\": {\n            \"dedicated.server_options.name\": \"{{server.environment.SERVER_NAME}}\",\n            \"dedicated.server_options.password\": \"{{server.environment.SERVER_PASSWORD}}\",\n            \"dedicated.server_options.password_spectator\": \"{{server.environment.SPECTATOR_PASSWORD}}\",\n            \"dedicated.server_options.max_players\": \"{{server.environment.MAX_PLAYERS}}\",\n            \"dedicated.server_options.max_spectators\": \"{{server.environment.MAX_SPECTATORS}}\",\n            \"dedicated.system_config.server_port\": \"{{server.allocations.default.port}}\",\n            \"dedicated.system_config.xmlrpc_port\": \"{{server.environment.XMLRPC_PORT}}\",\n            \"dedicated.masterserver_account.login\": \"{{server.environment.MASTER_SERVER_LOGIN}}\",\n            \"dedicated.masterserver_account.password\": \"{{server.environment.MASTER_SERVER_PASSWORD}}\"\n        }\n    }\n}",
+        "files": "{\n    \"UserData/Config/dedicated_cfg.xml\": {\n        \"parser\": \"xml\",\n        \"find\": {\n            \"dedicated.server_options.name\": \"{{env.SERVER_NAME}}\",\n            \"dedicated.server_options.password\": \"{{env.SERVER_PASSWORD}}\",\n            \"dedicated.server_options.password_spectator\": \"{{env.SPECTATOR_PASSWORD}}\",\n            \"dedicated.server_options.max_players\": \"{{env.MAX_PLAYERS}}\",\n            \"dedicated.server_options.max_spectators\": \"{{env.MAX_SPECTATORS}}\",\n            \"dedicated.system_config.server_port\": \"{{server.allocations.default.port}}\",\n            \"dedicated.system_config.xmlrpc_port\": \"{{env.XMLRPC_PORT}}\",\n            \"dedicated.masterserver_account.login\": \"{{env.MASTER_SERVER_LOGIN}}\",\n            \"dedicated.masterserver_account.password\": \"{{env.MASTER_SERVER_PASSWORD}}\"\n        }\n    }\n}",
         "startup": "{\"done\": \"...Load succeeds\"}",
         "logs": "{}",
         "stop": "^C"
@@ -75,10 +75,11 @@
             "env_variable": "MAX_PLAYERS",
             "default_value": "32",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
                 "integer",
-                "required"
+                "required",
+                "between:1,255"
             ],
             "sort": 4
         },
@@ -88,10 +89,11 @@
             "env_variable": "MAX_SPECTATORS",
             "default_value": "32",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
                 "integer",
-                "required"
+                "required",
+                "between:0,255"
             ],
             "sort": 5
         },
@@ -99,12 +101,13 @@
             "name": "Server Name",
             "description": "",
             "env_variable": "SERVER_NAME",
-            "default_value": "Trackmania Server",
+            "default_value": "Trackmania server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
-                "string"
+                "string",
+                "max:75"
             ],
             "sort": 1
         },
@@ -116,7 +119,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "string"
+                "nullable",
+                "string",
+                "max:64"
             ],
             "sort": 2
         },
@@ -128,7 +133,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "string"
+                "nullable",
+                "string",
+                "max:64"
             ],
             "sort": 3
         },

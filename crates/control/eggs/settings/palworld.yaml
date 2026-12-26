@@ -1,0 +1,164 @@
+about: { en: 'Catch Pals, build bases with their help and explore the islands together.', ru: 'Ловите палов, стройте с их помощью базы и исследуйте острова вместе.' }
+memory: 16384
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: 'What players see in the server list. No commas, brackets or quotes.', ru: 'Так сервер виден игрокам в списке. Без запятых, скобок и кавычек.' }
+  - env: SERVER_DESCRIPTION
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: 'Shown next to the name. No commas, brackets or quotes.', ru: 'Показывается рядом с названием. Без запятых, скобок и кавычек.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 32. More players and bases need more memory., ru: 'До 32. Чем больше игроков и баз, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Letters and digits. Leave empty to let anyone in., ru: 'Буквы и цифры. Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Type /AdminPassword and this password in the game chat. Demand uses it to count players too., ru: 'Введите в чате игры /AdminPassword и этот пароль. Demand тоже использует его, чтобы считать игроков.' }
+    secret: true
+    generate: true
+  - env: PUBLIC_LOBBY
+    group: access
+    label: { en: Show in the community list, ru: Показывать в списке сообщества }
+    hint: { en: 'When off, players join by the address of the server.', ru: 'Если выключить, игроки заходят по адресу сервера.' }
+  - env: CROSSPLAY_PLATFORMS
+    group: access
+    label: { en: Who can join, ru: Кто может войти }
+    hint: { en: 'Platforms with commas between them: Steam, Xbox, PS5, Mac, Epic.', ru: 'Платформы через запятую: Steam, Xbox, PS5, Mac, Epic.' }
+    options:
+      - { value: "Steam,Xbox,PS5,Mac,Epic", label: { en: Everyone, ru: Все } }
+      - { value: "Steam,Mac,Epic", label: { en: Computers only, ru: Только компьютеры } }
+      - { value: "Steam", label: { en: Steam only, ru: Только Steam } }
+  - env: ALLOW_CLIENT_MOD
+    group: access
+    label: { en: Allow players with mods, ru: Пускать игроков с модами }
+    hint: { en: Mods that players installed on their computers., ru: 'Моды, которые игроки поставили у себя на компьютере.' }
+  - env: DEATH_PENALTY
+    group: rules
+    label: { en: Loss on death, ru: Потери при смерти }
+    hint: { en: What stays on the ground where a player dies., ru: Что остаётся на месте гибели игрока. }
+    options:
+      - { value: "None", label: { en: Nothing, ru: Ничего } }
+      - { value: "Item", label: { en: Items, ru: Предметы } }
+      - { value: "ItemAndEquipment", label: { en: Items and equipment, ru: Предметы и снаряжение } }
+      - { value: "All", label: { en: 'Items, equipment and Pals of the team', ru: 'Предметы, снаряжение и палы из отряда' } }
+  - env: EXP_RATE
+    group: rules
+    label: { en: Experience, ru: Опыт }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 это обычно, 2 это вдвое больше.' }
+  - env: PAL_CAPTURE_RATE
+    group: rules
+    label: { en: Chance to catch Pals, ru: Шанс поймать пала }
+    hint: { en: '1 is normal, higher is easier.', ru: '1 это обычно, чем больше, тем легче.' }
+  - env: COLLECTION_DROP_RATE
+    group: rules
+    label: { en: Resources from gathering, ru: Добыча ресурсов }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 это обычно, 2 это вдвое больше.' }
+  - env: ENEMY_DROP_ITEM_RATE
+    group: rules
+    label: { en: Loot from enemies, ru: Добыча с врагов }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 это обычно, 2 это вдвое больше.' }
+  - env: PAL_EGG_DEFAULT_HATCHING_TIME
+    group: rules
+    label: { en: Egg hatching time, ru: Время вылупления яиц }
+    hint: { en: 'Hours for a huge egg, smaller ones take less. 0 hatches at once.', ru: 'Часов для огромного яйца, остальные быстрее. 0 значит сразу.' }
+  - env: IS_PVP
+    group: rules
+    label: { en: Fights between players, ru: Бои между игроками }
+    hint: { en: Players can hurt each other and attack bases of other guilds. The developers still call it a test., ru: Игроки могут ранить друг друга и нападать на чужие базы. Разработчики пока считают режим пробным. }
+  - env: PLAYER_DAMAGE_RATE_ATTACK
+    group: rules
+    label: { en: Damage from players, ru: Урон от игроков }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 это обычно, 2 это вдвое больше.' }
+  - env: PLAYER_DAMAGE_RATE_DEFENSE
+    group: rules
+    label: { en: Damage to players, ru: Урон по игрокам }
+    hint: { en: '1 is normal, 0.5 is half as much.', ru: '1 это обычно, 0.5 это вдвое меньше.' }
+  - env: PAL_DAMAGE_RATE_ATTACK
+    group: rules
+    label: { en: Damage from Pals, ru: Урон от палов }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 это обычно, 2 это вдвое больше.' }
+  - env: PAL_DAMAGE_RATE_DEFENSE
+    group: rules
+    label: { en: Damage to Pals, ru: Урон по палам }
+    hint: { en: '1 is normal, 0.5 is half as much.', ru: '1 это обычно, 0.5 это вдвое меньше.' }
+  - env: PLAYER_STOMACH_DECREACE_RATE
+    group: rules
+    label: { en: Hunger of players, ru: Голод игроков }
+    hint: { en: '1 is normal, 0.5 is half as fast.', ru: '1 это обычно, 0.5 это вдвое медленнее.' }
+  - env: ITEM_WEIGHT_RATE
+    group: rules
+    label: { en: Item weight, ru: Вес предметов }
+    hint: { en: '1 is normal, 0.5 is half as heavy, 0 is weightless.', ru: '1 это обычно, 0.5 это вдвое легче, 0 это без веса.' }
+  - env: BUILD_OBJECT_DETERIORATION_DAMAGE_RATE
+    group: rules
+    label: { en: Building decay, ru: Износ построек }
+    hint: { en: For buildings away from a base. 0 turns it off., ru: Для построек вне базы. 0 выключает износ. }
+  - env: ENABLE_ENEMY
+    group: rules
+    label: { en: Raids on bases, ru: Набеги на базы }
+  - env: ENABLE_FAST_TRAVEL
+    group: rules
+    label: { en: Fast travel, ru: Быстрое перемещение }
+  - env: HARDCORE
+    group: rules
+    label: { en: Hardcore, ru: Хардкор }
+    hint: { en: A dead player cannot come back with the same character., ru: Погибший игрок не сможет вернуться тем же персонажем. }
+  - env: PAL_LOST
+    group: rules
+    label: { en: Lose Pals on death, ru: Потеря палов при смерти }
+    hint: { en: The Pals of a dead player are gone for good., ru: Палы погибшего игрока пропадают навсегда. }
+  - env: GUILD_PLAYER_MAX_NUM
+    group: rules
+    label: { en: Players in a guild, ru: Игроков в гильдии }
+  - env: BASE_CAMP_MAX_NUM_IN_GUILD
+    group: rules
+    label: { en: Bases per guild, ru: Баз у гильдии }
+    hint: { en: Up to 10. More bases need a stronger processor., ru: 'До 10. Чем больше баз, тем выше нагрузка на процессор.' }
+  - env: BASE_CAMP_WORKER_MAX_NUM
+    group: rules
+    label: { en: Pals working at a base, ru: Палов на базе }
+    hint: { en: Up to 50. More Pals need a stronger processor., ru: 'До 50. Чем больше палов, тем выше нагрузка на процессор.' }
+  - env: DAY_TIME_SPEED_RATE
+    group: world
+    label: { en: Speed of the day, ru: Скорость дня }
+    hint: { en: '1 is normal, 2 makes the day half as long.', ru: '1 это обычно, 2 делает день вдвое короче.' }
+  - env: NIGHT_TIME_SPEED_RATE
+    group: world
+    label: { en: Speed of the night, ru: Скорость ночи }
+    hint: { en: '1 is normal, 2 makes the night half as long.', ru: '1 это обычно, 2 делает ночь вдвое короче.' }
+  - env: PAL_SPAWN_NUM_RATE
+    group: world
+    label: { en: Wild Pals, ru: Дикие палы }
+    hint: { en: '1 is normal. More Pals slow the server down.', ru: '1 это обычно. Чем больше палов, тем медленнее сервер.' }
+  - env: RANDOMIZER_TYPE
+    group: world
+    label: { en: Shuffle wild Pals, ru: Перемешать диких палов }
+    hint: { en: Best chosen for a new world., ru: Лучше выбирать для нового мира. }
+    options:
+      - { value: "None", label: { en: 'Off', ru: Выключено } }
+      - { value: "Region", label: { en: Within each area, ru: В пределах области } }
+      - { value: "All", label: { en: Across the whole map, ru: По всей карте } }
+  - env: PUBLIC_IP
+    group: network
+    label: { en: Address in the community list, ru: Адрес в списке сообщества }
+    hint: { en: 'Leave empty, the game finds it on its own.', ru: 'Оставьте пустым, игра определит его сама.' }
+  - env: RCON_PORT
+    group: network
+    label: { en: Remote console port, ru: Порт удалённой консоли }
+    hint: { en: The stop and the console commands go through it., ru: Через него проходят остановка и команды консоли. }
+  - env: REST_API_PORT
+    group: network
+    label: { en: Player count port, ru: Порт для подсчёта игроков }
+    hint: { en: Demand asks the game here who is online. It is not open to the internet., ru: 'Здесь Demand узнаёт у игры, кто в сети. Из интернета он закрыт.' }
+  - env: REST_API_ENABLED
+    group: advanced
+    label: { en: Player count, ru: Подсчёт игроков }
+    hint: { en: 'Leave it on: without it Demand cannot see who plays.', ru: 'Не выключайте: иначе Demand не увидит, кто играет.' }

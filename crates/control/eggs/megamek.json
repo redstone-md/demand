@@ -1,0 +1,79 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "MegaMek",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "bb05eec6-7bcd-48d5-9148-21eedea3cd30",
+    "description": "The board game BattleTech on the computer: battles of giant robots in turns.",
+    "features": [],
+    "docker_images": {
+        "Java 21": "ghcr.io\/pelican-eggs\/yolks:java_21",
+        "Java 17": "ghcr.io\/pelican-eggs\/yolks:java_17",
+        "Java 25": "ghcr.io\/pelican-eggs\/yolks:java_25"
+    },
+    "file_denylist": [],
+    "startup": "mkdir -p logs; : > logs\/megamek.log; tail -n 0 -F logs\/megamek.log & java -Xms128M -XX:MaxRAMPercentage=80.0 -Djava.awt.headless=true -jar MegaMek.jar -dedicated -port {{SERVER_PORT}} $( [ -n \"$SERVER_PASSWORD\" ] && echo -password \"$SERVER_PASSWORD\" ) $( [ -n \"$SAVE_NAME\" ] && echo \"savegames\/$SAVE_NAME\" )",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"listening for clients\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs MegaMek from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest MegaMek\/megamek '^v0\\.[0-9]+(\\.[0-9]+)+$')\nfi\nVERSION=${VERSION#v}\necho \"Downloading MegaMek $VERSION, about 330 MB\"\nrm -rf .new && mkdir .new && set -o pipefail\ncurl -fSL --retry 3 \"https:\/\/github.com\/MegaMek\/megamek\/releases\/download\/v$VERSION\/MegaMek-$VERSION.tar.gz\" | tar -xz -C .new --strip-components=1 || { echo \"There is no version $VERSION\"; exit 1; }\ncp -r .new\/. . && rm -rf .new && mkdir -p savegames logs || exit 1\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Password",
+            "description": "Lets a player change the rules of the game.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "regex:\/^\\\\w*$\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Saved game",
+            "description": "A file in savegames to go on with.",
+            "env_variable": "SAVE_NAME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:100",
+                "regex:\/^[\\\\w.-]*$\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 0.51.02.3, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 3
+        }
+    ]
+}

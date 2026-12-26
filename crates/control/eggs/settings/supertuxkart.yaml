@@ -1,0 +1,51 @@
+about: { en: 'A free kart racing game. Players open Online, then Enter server address.', ru: 'Бесплатные гонки на картах. Игроки открывают раздел «Онлайн» и вводят адрес сервера.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: MODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'In a Grand Prix nobody can join a game that has begun.', ru: 'В Гран-при нельзя войти в уже начатую игру.' }
+    options:
+      - { value: "3", label: { en: 'Race', ru: 'Гонка' } }
+      - { value: "4", label: { en: 'Race without items', ru: 'Гонка без предметов' } }
+      - { value: "0", label: { en: 'Grand Prix', ru: 'Гран-при' } }
+      - { value: "1", label: { en: 'Grand Prix without items', ru: 'Гран-при без предметов' } }
+      - { value: "6", label: { en: 'Soccer', ru: 'Футбол' } }
+      - { value: "7", label: { en: 'Battle', ru: 'Битва' } }
+      - { value: "8", label: { en: 'Capture the Flag', ru: 'Захват флага' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'More than 8 can make the server slow.', ru: 'Больше 8 могут замедлить сервер.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: OWNERLESS
+    group: rules
+    label: { en: 'Start races by itself', ru: 'Начинать гонки самому' }
+    hint: { en: 'On, a race starts a minute after two players come. Off, the first player starts it.', ru: 'Если включить, гонка начнётся через минуту после прихода двух игроков. Иначе её запускает первый игрок.' }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: 'Speed', ru: 'Скорость' }
+    options:
+      - { value: "0", label: { en: 'Beginner', ru: 'Новичок' } }
+      - { value: "1", label: { en: 'Intermediate', ru: 'Средняя' } }
+      - { value: "2", label: { en: 'Expert', ru: 'Эксперт' } }
+      - { value: "3", label: { en: 'SuperTux', ru: 'Супертукс' } }
+  - env: TRACK_VOTING
+    group: rules
+    label: { en: 'Vote for the track', ru: 'Голосование за трассу' }
+    hint: { en: 'Off, the server picks a track at random.', ru: 'Если выключить, трассу случайно выбирает сервер.' }
+  - env: MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'Players read it in the lobby.', ru: 'Игроки видят его в лобби.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 1.5, or latest. Players need the same one.', ru: 'Например 1.5, или latest для самой новой. У игроков должна быть та же.' }

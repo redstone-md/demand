@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": "wine \/home\/container\/LF\/Binaries\/Win64\/LFServer-Win64-Shipping.exe ?listen -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -console -log --CRASHREPORTS {{OTHER_ARGS}} & NOTD_PID=$!; sleep 5; tail -c0 -F  \/home\/container\/LF\/Saved\/Logs\/LF.log --pid=$NOTD_PID",
     "config": {
-        "files": "{\n    \"LF\/Saved\/Config\/ServerSettings.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"ServerSettings.ServerName\": \"{{server.environment.SERVER_NAME}}\",\n            \"ServerSettings.Password\": \"{{server.environment.SERVER_PASSWORD}}\",\n            \"SystemSettings.SaveName\": \"{{server.environment.SERVER_SAVEGAME}}\",\n            \"SystemSettings.IngameAdminPassword\": \"{{server.environment.SERVER_ADMIN_PASSWORD}}\",\n            \"SystemSettings.DefaultMessageOfTheDay\": \"{{server.environment.SERVER_MOTD}}\",\n            \"GameSettings.Difficulty\": \"{{server.environment.DIFFICULTY}}\",\n            \"GameSettings\/General.MODSelect\": \"{{server.environment.PVP}}\"\n        }\n    }\n}",
+        "files": "{\n    \"LF\/Saved\/Config\/ServerSettings.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"ServerSettings.ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"ServerSettings.Password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"SystemSettings.SaveName\": \"{{server.build.env.SERVER_SAVEGAME}}\",\n            \"SystemSettings.IngameAdminPassword\": \"{{server.build.env.SERVER_ADMIN_PASSWORD}}\",\n            \"SystemSettings.DefaultMessageOfTheDay\": \"{{server.build.env.SERVER_MOTD}}\",\n            \"GameSettings.Difficulty\": \"{{server.build.env.DIFFICULTY}}\",\n            \"GameSettings\/General.MODSelect\": \"{{server.build.env.PVP}}\",\n            \"ServerSettings.MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"GameSettings\/General.Hardcore\": \"{{server.build.env.HARDCORE}}\",\n            \"GameSettings\/General.NoTeamKill\": \"{{server.build.env.NO_TEAM_KILL}}\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": [\n        \"Successfully updated session\",\n        \"Start Session Complete\"\n    ]\n}",
         "logs": "{}",
         "stop": "^C"
@@ -96,8 +96,8 @@
             "user_editable": false,
             "rules": [
                 "required",
-                "string",
-                "max:5"
+                "integer",
+                "between:1024,65535"
             ],
             "sort": 5
         },
@@ -105,7 +105,7 @@
             "name": "Server Name",
             "description": "",
             "env_variable": "SERVER_NAME",
-            "default_value": "Pelican",
+            "default_value": "Night of the Dead server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
@@ -165,7 +165,8 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "boolean"
+                "required",
+                "in:0,1"
             ],
             "sort": 10
         },
@@ -248,6 +249,46 @@
                 "in:1"
             ],
             "sort": 16
+        },
+        {
+            "name": "Max Players",
+            "description": "Number of player slots.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,100"
+            ],
+            "sort": 17
+        },
+        {
+            "name": "Hardcore",
+            "description": "Hardcore in ServerSettings.ini",
+            "env_variable": "HARDCORE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 18
+        },
+        {
+            "name": "No Team Kill",
+            "description": "NoTeamKill in ServerSettings.ini",
+            "env_variable": "NO_TEAM_KILL",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 19
         }
     ]
 }

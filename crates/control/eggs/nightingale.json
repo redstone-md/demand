@@ -20,11 +20,11 @@
     },
     "file_denylist": [],
     "startup_commands": {
-        "Default": "NWX/Binaries/Linux/NWXServer-Linux-Shipping -port={{SERVER_PORT}} -multihome=0.0.0.0 -ini:Game:[/Script/Engine.GameSession]:MaxPlayers={{MAX_PLAYERS}}  -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:Password={{CONNECTION_PASSWORD}} -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:AdminPassword={{ADMIN_PASSWORD}} -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:StartingDifficulty={{DIFFICULTY}}",
-        "With cheats": "NWX/Binaries/Linux/NWXServer-Linux-Shipping -port={{SERVER_PORT}} -multihome=0.0.0.0 -ini:Game:[/Script/Engine.GameSession]:MaxPlayers={{MAX_PLAYERS}}  -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:Password={{CONNECTION_PASSWORD}} -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:AdminPassword={{ADMIN_PASSWORD}} -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:StartingDifficulty={{DIFFICULTY}} -EnableCheats"
+        "Default": "NWX/Binaries/Linux/NWXServer-Linux-Shipping -port={{SERVER_PORT}} -multihome=0.0.0.0 -ini:Game:[/Script/Engine.GameSession]:MaxPlayers={{MAX_PLAYERS}}  -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:Password=\"{{CONNECTION_PASSWORD}}\" -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:AdminPassword=\"{{ADMIN_PASSWORD}}\" -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:StartingDifficulty={{DIFFICULTY}}",
+        "With cheats": "NWX/Binaries/Linux/NWXServer-Linux-Shipping -port={{SERVER_PORT}} -multihome=0.0.0.0 -ini:Game:[/Script/Engine.GameSession]:MaxPlayers={{MAX_PLAYERS}}  -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:Password=\"{{CONNECTION_PASSWORD}}\" -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:AdminPassword=\"{{ADMIN_PASSWORD}}\" -ini:ServerSettings:[/Script/NWX.NWXServerSettings]:StartingDifficulty={{DIFFICULTY}} -EnableCheats"
     },
     "config": {
-        "files": "{}",
+        "files": "{\n    \"NWX/Config/ServerSettings.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[/Script/NWX.NWXServerSettings].StartingDifficulty\": \"{{server.build.env.DIFFICULTY}}\",\n            \"[/Script/NWX.NWXServerSettings].Password\": \"{{server.build.env.CONNECTION_PASSWORD}}\",\n            \"[/Script/NWX.NWXServerSettings].AdminPassword\": \"{{server.build.env.ADMIN_PASSWORD}}\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"LogNWXGameMode: GameModeAwaiter became ready.\"\n}",
         "logs": "{}",
         "stop": "^C"
@@ -46,8 +46,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "string",
-                "nullable"
+                "nullable",
+                "alpha_dash",
+                "max:32"
             ]
         },
         {
@@ -72,7 +73,8 @@
             "user_editable": true,
             "rules": [
                 "nullable",
-                "string"
+                "alpha_dash",
+                "max:32"
             ]
         },
         {
@@ -99,7 +101,7 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
+                "integer",
                 "between:1,8"
             ]
         },

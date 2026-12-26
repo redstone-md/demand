@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
     },
     "file_denylist": [],
-    "startup": ".\/DedicatedServer -batchmode 2>&1 | sed -r \"s\/\\x1B\\[([0-9]{1,3}(;[0-9]{1,2})?)?[mGK]\/\/g\"",
+    "startup": ".\/DedicatedServer -batchmode -port ${SERVER_PORT} -queryport $((SERVER_PORT+1)) ${SERVER_NAME:+-name \"$SERVER_NAME\"} ${SERVER_PASSWORD:+-password \"$SERVER_PASSWORD\"} ${MAX_PLAYERS:+-maxplayers $MAX_PLAYERS} ${SERVER_PUBLIC:+-public $SERVER_PUBLIC} ${PLAY_STYLE:+-playstyle $PLAY_STYLE} 2>&1 | sed -r \"s\/\\x1B\\[([0-9]{1,3}(;[0-9]{1,2})?)?[mGK]\/\/g\"",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"Server started\"\r\n}",
@@ -53,6 +53,61 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "boolean",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Server Name",
+            "description": "Name shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Barotrauma server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:60",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Server Password",
+            "description": "Password to join. Empty keeps the one in serversettings.xml (none by default).",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "The game allows up to 16.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,16",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Public Server",
+            "description": "Show the server in the public server list.",
+            "env_variable": "SERVER_PUBLIC",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Play Style",
+            "description": "Shown in the server list. Empty keeps the one in serversettings.xml.",
+            "env_variable": "PLAY_STYLE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|in:,Serious,Casual,Roleplay,Rampage,SomethingDifferent",
             "sort": null,
             "field_type": "text"
         }

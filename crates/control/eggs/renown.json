@@ -1,0 +1,248 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Renown",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "01613d01-327f-4d8d-b0ef-bbbeeaebbdb4",
+    "description": "Medieval survival with skill-based melee fights, castles and sieges.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/Renown_Combat\/Binaries\/Linux\/Renown_CombatServer-Linux-Shipping Renown_Combat -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -BeaconPort={{BEACON_PORT}} -log -stdout -FullStdOutLogOutput",
+    "config": {
+        "files": "{\n    \"Renown_Combat\/Saved\/Config\/LinuxServer\/Game.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[\/Game\/Core\/Blueprints\/Renown_GameInstance.Renown_GameInstance_C].ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"[\/Game\/Core\/Blueprints\/Renown_GameInstance.Renown_GameInstance_C].MOTD\": \"{{server.build.env.WELCOME_MESSAGE}}\",\n            \"[\/Game\/Core\/Blueprints\/Renown_GameInstance.Renown_GameInstance_C].ServerPassword\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"[\/Game\/Core\/Blueprints\/Renown_GameInstance.Renown_GameInstance_C].AdminPassword\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"[\/Game\/Core\/Blueprints\/Renown_GameInstance.Renown_GameInstance_C].MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"[\/Game\/Core\/Blueprints\/Renown_GameInstance.Renown_GameInstance_C].PrivateSession\": \"{{server.build.env.PRIVATE_SERVER}}\",\n            \"[\/Game\/Core\/Blueprints\/Renown_GameInstance.Renown_GameInstance_C].GameSaveName\": \"{{server.build.env.SAVE_NAME}}\",\n            \"[\/Game\/Core\/Blueprints\/Renown_GameInstance.Renown_GameInstance_C].RCONPassword\": \"{{server.build.env.RCON_PASSWORD}}\",\n            \"[\/Game\/Core\/Blueprints\/Renown_GameInstance.Renown_GameInstance_C].RCONPort\": \"{{server.build.env.RCON_PORT}}\",\n            \"[\/Script\/Engine.GameSession].MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"[\/Game\/Core\/Blueprints\/GameModes\/Renown_Survival_GameMode.Renown_Survival_GameMode_C].ResourceGainMultiplier\": \"{{server.build.env.RESOURCE_RATE}}\",\n            \"[\/Game\/Core\/Blueprints\/GameModes\/Renown_Survival_GameMode.Renown_Survival_GameMode_C].GlobalCraftingMultiplier\": \"{{server.build.env.CRAFT_RATE}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"from WaitingToStart to InProgress\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\nchmod +x Renown_Combat\/Binaries\/Linux\/Renown_CombatServer-Linux-Shipping\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Renown server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Welcome message",
+            "description": "Players see it when they join.",
+            "env_variable": "WELCOME_MESSAGE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Save name",
+            "description": "Another name starts another world.",
+            "env_variable": "SAVE_NAME",
+            "default_value": "Save 1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:32",
+                "regex:\/^[\\w \\-]+$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "40",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,100"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives full control in the game. Share it only with people you trust.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Hide from the server list",
+            "description": "",
+            "env_variable": "PRIVATE_SERVER",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Gathering multiplier",
+            "description": "1 is normal, 2 gives twice as much.",
+            "env_variable": "RESOURCE_RATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "numeric",
+                "between:0.1,100"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Crafting multiplier",
+            "description": "1 is normal.",
+            "env_variable": "CRAFT_RATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "numeric",
+                "between:0.1,100"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Query port",
+            "description": "The port Steam and server lists read the player count from.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "27015",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Beacon port",
+            "description": "A second port the game needs to let players in.",
+            "env_variable": "BEACON_PORT",
+            "default_value": "9999",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Remote console port",
+            "description": "For RCON programs.",
+            "env_variable": "RCON_PORT",
+            "default_value": "25575",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Remote console password",
+            "description": "For RCON programs that control the server from outside. Leave empty to keep it off.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "alpha_dash",
+                "max:64"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 14
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "1512690",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1512690"
+            ],
+            "sort": 15
+        }
+    ]
+}

@@ -1,0 +1,19 @@
+about: { en: 'ViaProxy lets almost any version of Minecraft join a server of another version.', ru: 'ViaProxy пускает на сервер почти с любой версии Minecraft, даже если версия сервера другая.' }
+memory: 1024
+settings:
+  - env: TARGET_ADDRESS
+    group: main
+    label: { en: 'Address of the Minecraft server', ru: 'Адрес сервера Minecraft' }
+    hint: { en: 'Where players get to, such as play.example.com:25565. Empty keeps the address in viaproxy.yml.', ru: 'Куда попадают игроки, например play.example.com:25565. Если пусто, действует адрес из viaproxy.yml.' }
+  - env: TARGET_VERSION
+    group: main
+    label: { en: 'Version of that server', ru: 'Версия этого сервера' }
+    hint: { en: 'Give it only for servers older than 1.7, such as b1.7.3. Empty keeps the choice in viaproxy.yml.', ru: 'Нужна только для серверов старше 1.7, например b1.7.3. Если пусто, действует выбор из viaproxy.yml.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'ViaProxy version', ru: 'Версия ViaProxy' }
+    hint: { en: 'A version such as v3.4.1, or latest for the newest one.', ru: 'Например v3.4.1, или latest для самой новой.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

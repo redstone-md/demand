@@ -1,0 +1,140 @@
+about: { en: 'A Viking survival game: friends build, sail and fight the bosses of a big world together.', ru: 'Выживание викингов: вы с друзьями строите, плаваете и побеждаете боссов большого мира.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: WORLD
+    group: main
+    label: { en: World name, ru: Название мира }
+    hint: { en: 'A new name starts a new world. The old world stays on the disk, and its name brings it back.', ru: 'С новым названием начнётся новый мир. Старый останется на диске: верните прежнее название, и он откроется.' }
+  - env: PASSWORD
+    group: access
+    secret: true
+    generate: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: At least 5 characters. The game does not start if the password is part of the server name., ru: 'Не короче 5 символов. Игра не запустится, если пароль есть в названии сервера.' }
+  - env: ENABLE_CROSSPLAY
+    group: access
+    label: { en: Crossplay, ru: Игра с других платформ }
+    hint: { en: 'Lets Xbox, Microsoft Store and other players in, not only Steam. They join with a code from the console. Turn it off if everyone plays on Steam.', ru: 'Пускает игроков не только из Steam, но и с Xbox и из Microsoft Store. Код для входа есть в консоли. Если все играют в Steam, её можно выключить.' }
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+    hint: { en: 'When off, players join by address or code.', ru: 'Если выключить, игроки входят по адресу или коду.' }
+  - env: ADMIN_IDS
+    group: access
+    long: true
+    label: { en: Admins, ru: Администраторы }
+    hint: { en: 'Player IDs such as Steam_76561198000000000, separated by commas. In the game, press F2 to see them. Empty leaves the list alone.', ru: 'ID игроков через запятую, например Steam_76561198000000000. В игре их видно по клавише F2. Если пусто, список не меняется.' }
+  - env: PERMITTED_IDS
+    group: access
+    long: true
+    label: { en: Allowed players, ru: Кому можно войти }
+    hint: { en: 'Player IDs separated by commas. With at least one, nobody else can join. Empty lets everyone with the password in.', ru: 'ID игроков через запятую. Если указать хотя бы одного, остальные не войдут. Если пусто, войдут все, кто знает пароль.' }
+  - env: BACKUP_INTERVAL
+    group: world
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: 'In seconds: 1800 is 30 minutes. A crash loses what happened since the last save.', ru: 'В секундах: 1800 это 30 минут. При сбое пропадёт всё, что было после последнего сохранения.' }
+  - env: BACKUP_COUNT
+    group: world
+    label: { en: Backups to keep, ru: Сколько копий мира хранить }
+    hint: { en: The game makes these copies itself. 0 turns them off., ru: Эти копии игра делает сама. 0 отключает их. }
+  - env: BACKUP_SHORTTIME
+    group: world
+    label: { en: Age of the first backup, ru: Возраст первой копии }
+    hint: { en: 'In seconds: 7200 is 2 hours.', ru: 'В секундах: 7200 это 2 часа.' }
+  - env: BACKUP_LONGTIME
+    group: world
+    label: { en: Time between older backups, ru: Время между старыми копиями }
+    hint: { en: 'In seconds: 43200 is 12 hours.', ru: 'В секундах: 43200 это 12 часов.' }
+  - env: WORLD_PRESET
+    group: rules
+    label: { en: World rules, ru: Правила мира }
+    hint: { en: Sets all the world rules at once. The single rules below change them further. Choose Normal to undo rules set before., ru: 'Меняет все правила мира сразу, а настройки ниже их уточняют. «Обычные» отменяют заданные раньше правила.' }
+    options:
+      - { value: "", label: { en: As it is in the world now, ru: Как сейчас в мире } }
+      - { value: "normal", label: { en: Normal, ru: Обычные } }
+      - { value: "casual", label: { en: 'Casual: calm, no raids', ru: 'Спокойные: без набегов' } }
+      - { value: "easy", label: { en: Easy, ru: Лёгкие } }
+      - { value: "hard", label: { en: Hard, ru: Сложные } }
+      - { value: "hardcore", label: { en: Hardcore, ru: Хардкор } }
+      - { value: "immersive", label: { en: 'Immersive: no map', ru: 'Погружение: без карты' } }
+      - { value: "hammer", label: { en: 'Hammer: free building', ru: 'Молот: свободное строительство' } }
+  - env: MODIFIER_COMBAT
+    group: rules
+    label: { en: Combat difficulty, ru: Сложность боя }
+    hint: { en: 'How much damage players and enemies do. To go back to normal, set World rules to Normal.', ru: 'Сколько урона наносят игроки и враги. Чтобы вернуть обычную сложность, выберите обычные правила мира.' }
+    options:
+      - { value: "", label: { en: As it is in the world now, ru: Как сейчас в мире } }
+      - { value: "veryeasy", label: { en: 'Very easy: enemies do half the damage', ru: 'Очень легко: враги бьют вдвое слабее' } }
+      - { value: "easy", label: { en: Easy, ru: Легко } }
+      - { value: "hard", label: { en: Hard, ru: Сложно } }
+      - { value: "veryhard", label: { en: 'Very hard: enemies do double damage', ru: 'Очень сложно: враги бьют вдвое сильнее' } }
+  - env: MODIFIER_DEATH
+    group: rules
+    label: { en: Death penalty, ru: Штраф за смерть }
+    hint: { en: What a player loses when they die., ru: Что игрок теряет после смерти. }
+    options:
+      - { value: "", label: { en: As it is in the world now, ru: Как сейчас в мире } }
+      - { value: "casual", label: { en: 'Casual: equipped gear stays', ru: 'Мягкий: надетое остаётся' } }
+      - { value: "veryeasy", label: { en: 'Very easy: 1% of skills lost', ru: 'Очень лёгкий: минус 1% навыков' } }
+      - { value: "easy", label: { en: 'Easy: 2.5% of skills lost', ru: 'Лёгкий: минус 2,5% навыков' } }
+      - { value: "hard", label: { en: 'Hard: the backpack is destroyed', ru: 'Строгий: содержимое рюкзака исчезает' } }
+      - { value: "hardcore", label: { en: 'Hardcore: all items and skills are lost', ru: 'Хардкор: пропадают все вещи и навыки' } }
+  - env: MODIFIER_RESOURCES
+    group: rules
+    label: { en: Resources, ru: Количество ресурсов }
+    hint: { en: How much players get from gathering and from enemies., ru: Сколько ресурсов дают добыча и враги. }
+    options:
+      - { value: "", label: { en: As it is in the world now, ru: Как сейчас в мире } }
+      - { value: "muchless", label: { en: Half, ru: Вдвое меньше } }
+      - { value: "less", label: { en: A quarter less, ru: На четверть меньше } }
+      - { value: "more", label: { en: 1.5 times, ru: 'В 1,5 раза больше' } }
+      - { value: "muchmore", label: { en: 2 times, ru: В 2 раза больше } }
+      - { value: "most", label: { en: 3 times, ru: В 3 раза больше } }
+  - env: MODIFIER_RAIDS
+    group: rules
+    label: { en: Raids on bases, ru: Набеги на базы }
+    options:
+      - { value: "", label: { en: As it is in the world now, ru: Как сейчас в мире } }
+      - { value: "none", label: { en: No raids, ru: Без набегов } }
+      - { value: "muchless", label: { en: Very rare, ru: Очень редко } }
+      - { value: "less", label: { en: Rare, ru: Редко } }
+      - { value: "more", label: { en: Often, ru: Часто } }
+      - { value: "muchmore", label: { en: Very often, ru: Очень часто } }
+  - env: MODIFIER_PORTALS
+    group: rules
+    label: { en: Portals, ru: Порталы }
+    options:
+      - { value: "", label: { en: As it is in the world now, ru: Как сейчас в мире } }
+      - { value: "casual", label: { en: 'Everything can be carried through, ore too', ru: 'Можно проносить всё, даже руду' } }
+      - { value: "hard", label: { en: Closed during boss fights, ru: Закрыты во время боя с боссом } }
+      - { value: "veryhard", label: { en: No portals, ru: Порталов нет } }
+  - env: KEY_NO_MAP
+    group: rules
+    label: { en: Play without a map, ru: Играть без карты }
+    hint: { en: 'Once on, it stays in the world until you set World rules to Normal.', ru: 'Включённое правило остаётся в мире, пока вы не выберете обычные правила мира.' }
+  - env: KEY_PLAYER_EVENTS
+    group: rules
+    label: { en: Raids follow the player, ru: Набеги по прогрессу игрока }
+    hint: { en: 'Raids depend on what each player has done, not on the whole world.', ru: 'Набеги зависят от успехов каждого игрока, а не всего мира.' }
+  - env: KEY_PASSIVE_MOBS
+    group: rules
+    label: { en: Peaceful enemies, ru: Мирные враги }
+    hint: { en: Enemies do not attack until they are attacked., ru: Враги не нападают первыми. }
+  - env: KEY_NO_BUILD_COST
+    group: rules
+    label: { en: Free building, ru: Бесплатное строительство }
+    hint: { en: Building needs no materials., ru: Для строительства не нужны материалы. }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: Test version, ru: Тестовая версия }
+    hint: { en: Name of a branch on Steam. Leave empty for the normal game. Every player needs the same version., ru: Название ветки в Steam. Оставьте пустым для обычной игры. У всех игроков должна быть та же версия. }
+    options:
+      - { value: "public-test", label: { en: Public test, ru: Публичный тест } }
+  - env: SRCDS_BETAPASS
+    group: updates
+    label: { en: Test version password, ru: Пароль тестовой версии }
+    hint: { en: Only if the branch asks for one., ru: 'Нужен, только если ветка закрыта паролем.' }

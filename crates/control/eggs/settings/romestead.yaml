@@ -1,0 +1,15 @@
+about: { en: 'Co-op survival and town building after the fall of Rome, for up to 8 players.', ru: 'Совместное выживание и строительство поселения после падения Рима, до 8 игроков.' }
+memory: 3072
+settings:
+  - env: WORLD_SIZE
+    group: world
+    label: { en: World size, ru: Размер мира }
+    hint: { en: Counts only when the world is made. A large world needs about 8 GB of memory to create., ru: Действует только при создании мира. Для создания большого нужно около 8 ГБ памяти. }
+    options:
+      - { value: '0', label: { en: Small, ru: Маленький } }
+      - { value: '1', label: { en: Standard, ru: Обычный } }
+      - { value: '2', label: { en: Large, ru: Большой } }
+  - env: WORLD_SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: Leave empty for a random world. Counts only when the world is made., ru: Оставьте пустым для случайного мира. Действует только при создании мира. }

@@ -1,0 +1,24 @@
+about: { en: 'Design boats, aircraft and vehicles and save people at sea in any storm.', ru: 'Конструируйте катера, самолёты и машины и спасайте людей в море в любой шторм.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the list. The first start writes the settings file, so this applies from the second one.', ru: 'Так сервер виден в списке. Файл настроек появляется при первом запуске, поэтому действует со второго.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'Up to 32 players. Applies from the second start.', ru: 'До 32 игроков. Действует со второго запуска.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in. Applies from the second start.', ru: 'Оставьте пустым, чтобы входили все. Действует со второго запуска.' }
+    secret: true
+  - env: STEAM_USER
+    group: updates
+    label: { en: 'Steam login', ru: 'Логин Steam' }
+    hint: { en: 'The server now comes with the game, so Steam asks for an account that owns it. Better a separate one.', ru: 'Сервер теперь входит в саму игру, поэтому Steam нужен аккаунт, на котором она куплена. Лучше отдельный.' }
+  - env: STEAM_AUTH
+    group: updates
+    label: { en: 'Steam Guard code', ru: 'Код Steam Guard' }
+    hint: { en: 'The code lives for a short time, so type a fresh one right before the installation.', ru: 'Код живёт недолго, поэтому впишите свежий прямо перед установкой.' }

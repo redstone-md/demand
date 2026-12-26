@@ -1,0 +1,29 @@
+about: { en: 'Fast side-view shooter with jet packs for up to 32 players.', ru: 'Быстрый двумерный шутер с реактивными ранцами, до 32 игроков.' }
+memory: 1024
+settings:
+  - env: SRV_PWD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASSWD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'For admin commands in the game and for remote control.', ru: 'Для команд администратора в игре и для удалённого управления.' }
+    secret: true
+    generate: true
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: 'Time on a map, minutes', ru: 'Время на карте, минут' }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: 'Friendly fire', ru: 'Урон по своим' }
+    hint: { en: 'Team mates can hurt each other.', ru: 'Игроки одной команды могут ранить друг друга.' }
+  - env: REALISTIC
+    group: rules
+    label: { en: 'Realistic mode', ru: 'Реалистичный режим' }
+    hint: { en: 'Less health, recoil, and enemies are only visible in your line of sight.', ru: 'Меньше здоровья, есть отдача, а врагов видно, только если их ничто не закрывает.' }
+  - env: SURVIVAL
+    group: rules
+    label: { en: 'Survival mode', ru: 'Режим выживания' }
+    hint: { en: 'The dead come back only when the round ends.', ru: 'Погибшие возвращаются только в следующем раунде.' }

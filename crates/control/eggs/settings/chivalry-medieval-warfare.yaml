@@ -1,0 +1,23 @@
+about: { en: 'Medieval battles with swords, bows and siege weapons.', ru: 'Средневековые сражения с мечами, луками и осадными орудиями.' }
+memory: 2048
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: 'The start of the name is the mode: FFA all against all, TD team fight, TO team goals, LTS last team standing.', ru: 'Начало имени задаёт режим: FFA каждый за себя, TD командный бой, TO командные цели, LTS до последней команды.' }
+    options:
+      - { value: 'AOCTD-Frigid_p', label: { en: 'Frigid, team fight', ru: 'Frigid, командный бой' } }
+      - { value: 'AOCTD-Moor_p', label: { en: 'Moor, team fight', ru: 'Moor, командный бой' } }
+      - { value: 'AOCFFA-Arena3_p', label: { en: 'Arena, all against all', ru: 'Arena, каждый за себя' } }
+      - { value: 'AOCFFA-Moor_p', label: { en: 'Moor, all against all', ru: 'Moor, каждый за себя' } }
+      - { value: 'AOCLTS-Arena3_p', label: { en: 'Arena, last team standing', ru: 'Arena, до последней команды' } }
+      - { value: 'AOCDuel-Arena_p', label: { en: 'Arena, duels', ru: 'Arena, дуэли' } }
+  - env: WELCOME_MESSAGE
+    group: main
+    label: { en: Welcome message, ru: Приветствие }
+    hint: { en: Players see it when they join., ru: Игроки видят его при входе. }
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }

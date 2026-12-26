@@ -19,7 +19,7 @@
     },
     "file_denylist": [],
     "startup_commands": {
-        "Default": "./VintagestoryServer --dataPath ./data --port={{SERVER_PORT}} --maxclients={{MAX_CLIENTS}} {{OPTIONS}}"
+        "Default": "W=; s(){ [ -z \"$2\" ] || W=\"$W,$(printf '\"%s\":\"%s\"' \"$1\" \"$2\")\"; }; s Seed \"$WORLD_SEED\"; s PlayStyle \"$PLAY_STYLE\"; if [ -n \"$WORLD_SIZE\" ]; then G=$W; W=; s worldWidth \"$WORLD_SIZE\"; s worldLength \"$WORLD_SIZE\"; W=\"$G,$(printf '\"WorldConfiguration\":{%s}' \"${W#,}\")\"; fi; G=${W#,}; W=; s ServerName \"$SERVER_NAME\"; s ServerDescription \"$SERVER_DESC\"; s WelcomeMessage \"$SERVER_MOTD\"; s WhitelistMode \"$WHITELIST\"; s AdvertiseServer \"$PUBLIC_SERVER\"; s AllowPvP \"$PVP\"; if [ -n \"$SERVER_PASSWORD\" ]; then s Password \"$SERVER_PASSWORD\"; mkdir -p data; echo set > data/.password; elif [ -s data/.password ]; then sed -i -E 's/\"Password\": \".*\"/\"Password\": null/' data/serverconfig.json; : > data/.password; fi; [ -z \"$G\" ] || W=\"$W,$(printf '\"WorldConfig\":{%s}' \"$G\")\"; ./VintagestoryServer --dataPath ./data --port={{SERVER_PORT}} --maxclients={{MAX_CLIENTS}} --withconfig=\"{${W#,} }\" {{OPTIONS}}"
     },
     "config": {
         "files": "{}",
@@ -29,7 +29,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/bash\r\n# Vintage Story Installation Script\r\n#\r\n# Server Files: /mnt/server\r\napt update\r\napt -y install curl jq\r\n\r\ndeclare -A API_URLS=(\r\n  [\"stable\"]=\"http://api.vintagestory.at/stable.json\"\r\n  [\"unstable\"]=\"http://api.vintagestory.at/unstable.json\"\r\n)\r\n\r\ndeclare -A DOWNLOAD_URLS=(\r\n  [\"stable\"]=\"https://cdn.vintagestory.at/gamefiles/stable/vs_server_linux-x64_${RELEASE_VERSION}.tar.gz\"\r\n  [\"unstable\"]=\"https://cdn.vintagestory.at/gamefiles/unstable/vs_server_linux-x64_${RELEASE_VERSION}.tar.gz\"\r\n  [\"pre\"]=\"https://cdn.vintagestory.at/gamefiles/pre/vs_server_linux-x64_${RELEASE_VERSION}.tar.gz\"\r\n)\r\n\r\nBRANCH=\"${FILES_BRANCH}\"\r\n\r\nif [ -z \"${RELEASE_VERSION}\" ] || [ \"${RELEASE_VERSION}\" == \"latest\" ] && [ \"${BRANCH}\" == \"pre\" ]; then\r\n  echo \"-----------------------------------------\"\r\n  echo \"Installation failed...\"\r\n  echo \"Please specify the version when using RELEASE BRANCH: pre\"\r\n  echo \"-----------------------------------------\"  \r\n  exit\r\nfi\r\n\r\nif [ -z \"${RELEASE_VERSION}\" ] || [ \"${RELEASE_VERSION}\" == \"latest\" ]; then\r\n  API_URL=\"${API_URLS[$BRANCH]}\"\r\n  echo \"API URL: $API_URL\"\r\n  DOWNLOAD_URL=$(curl -SsL \"$API_URL\" | jq -r 'if ([.[]] | .[0].linuxserver.urls.cdn) != null then [.[]] | .[0].linuxserver.urls.cdn else [.[]] | .[0].linuxserver.urls.local end')\r\nelse\r\n  DOWNLOAD_URL=\"${DOWNLOAD_URLS[$BRANCH]}\"\r\nfi\r\n\r\necho \"Download URL: $DOWNLOAD_URL\"\r\n\r\ncd /mnt/server/ || exit\r\n\r\n# make sure to cleanup the prior installation else this might cause issue with old asset files that do not exist in the new version\r\nif [ -d \"assets\" ]; then\r\n  echo \"Removing old installation files\"\r\n  rm -rf assets/\r\n  rm -rf Lib/\r\nfi\r\ncurl -o vs_server.tar.gz \"${DOWNLOAD_URL}\"\r\ntar -xzf vs_server.tar.gz\r\n\r\nif [ $? -ne 0 ]; then\r\n  echo \"-----------------------------------------\"\r\n  echo \"Installation failed...\"\r\n  echo \"Please make sure the specified version exists: $RELEASE_VERSION\"\r\n  echo \"-----------------------------------------\"\r\n  rm vs_server.tar.gz\r\n  exit\r\nfi\r\n\r\nrm vs_server.tar.gz\r\nrm server.sh\r\n\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!/bin/bash\r\n# Vintage Story Installation Script\r\n#\r\n# Server Files: /mnt/server\r\napt update\r\napt -y install curl jq\r\n\r\ndeclare -A API_URLS=(\r\n  [\"stable\"]=\"http://api.vintagestory.at/stable.json\"\r\n  [\"unstable\"]=\"http://api.vintagestory.at/unstable.json\"\r\n)\r\n\r\ndeclare -A DOWNLOAD_URLS=(\r\n  [\"stable\"]=\"https://cdn.vintagestory.at/gamefiles/stable/vs_server_linux-x64_${RELEASE_VERSION}.tar.gz\"\r\n  [\"unstable\"]=\"https://cdn.vintagestory.at/gamefiles/unstable/vs_server_linux-x64_${RELEASE_VERSION}.tar.gz\"\r\n  [\"pre\"]=\"https://cdn.vintagestory.at/gamefiles/pre/vs_server_linux-x64_${RELEASE_VERSION}.tar.gz\"\r\n)\r\n\r\nBRANCH=\"${FILES_BRANCH}\"\r\n\r\nif [ -z \"${RELEASE_VERSION}\" ] || [ \"${RELEASE_VERSION}\" == \"latest\" ] && [ \"${BRANCH}\" == \"pre\" ]; then\r\n  echo \"-----------------------------------------\"\r\n  echo \"Installation failed...\"\r\n  echo \"Please specify the version when using RELEASE BRANCH: pre\"\r\n  echo \"-----------------------------------------\"  \r\n  exit 1\r\nfi\r\n\r\nif [ -z \"${RELEASE_VERSION}\" ] || [ \"${RELEASE_VERSION}\" == \"latest\" ]; then\r\n  API_URL=\"${API_URLS[$BRANCH]}\"\r\n  echo \"API URL: $API_URL\"\r\n  DOWNLOAD_URL=$(curl -SsL \"$API_URL\" | jq -r 'if ([.[]] | .[0].linuxserver.urls.cdn) != null then [.[]] | .[0].linuxserver.urls.cdn else [.[]] | .[0].linuxserver.urls.local end')\r\nelse\r\n  DOWNLOAD_URL=\"${DOWNLOAD_URLS[$BRANCH]}\"\r\nfi\r\n\r\necho \"Download URL: $DOWNLOAD_URL\"\r\n\r\ncd /mnt/server/ || exit\r\n\r\n# make sure to cleanup the prior installation else this might cause issue with old asset files that do not exist in the new version\r\nif [ -d \"assets\" ]; then\r\n  echo \"Removing old installation files\"\r\n  rm -rf assets/\r\n  rm -rf Lib/\r\nfi\r\ncurl -o vs_server.tar.gz \"${DOWNLOAD_URL}\"\r\ntar -xzf vs_server.tar.gz\r\n\r\nif [ $? -ne 0 ]; then\r\n  echo \"-----------------------------------------\"\r\n  echo \"Installation failed...\"\r\n  echo \"Please make sure the specified version exists: $RELEASE_VERSION\"\r\n  echo \"-----------------------------------------\"\r\n  rm vs_server.tar.gz\r\n  exit 1\r\nfi\r\n\r\nrm vs_server.tar.gz\r\nrm server.sh\r\n\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "ghcr.io/pelican-eggs/installers:debian",
             "entrypoint": "bash"
         }
@@ -87,9 +87,154 @@
             "rules": [
                 "required",
                 "integer",
-                "max:256"
+                "between:1,256"
             ],
             "sort": 4
+        },
+        {
+            "name": "Server Name",
+            "description": "ServerName in serverconfig.json. Empty keeps what the file has.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "between:4,80",
+                "not_regex:/[\"\\\\]/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Server Description",
+            "description": "ServerDescription in serverconfig.json. Empty keeps what the file has.",
+            "env_variable": "SERVER_DESC",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:500",
+                "not_regex:/[\"\\\\]/"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Welcome Message",
+            "description": "WelcomeMessage in serverconfig.json. Empty keeps what the file has.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:500",
+                "not_regex:/[\"\\\\]/"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Server Password",
+            "description": "Password in serverconfig.json.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64",
+                "not_regex:/[\"\\\\]/"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Whitelist",
+            "description": "WhitelistMode in serverconfig.json. Empty keeps what the file has.",
+            "env_variable": "WHITELIST",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,1,2"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Public Server",
+            "description": "AdvertiseServer in serverconfig.json. Empty keeps what the file has.",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,true,false"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "PvP",
+            "description": "AllowPvP in serverconfig.json. Empty keeps what the file has.",
+            "env_variable": "PVP",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,true,false"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Play Style",
+            "description": "Preset of a new world.",
+            "env_variable": "PLAY_STYLE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,surviveandbuild,exploration,wildernesssurvival,homosapiens,creativebuilding"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "World Seed",
+            "description": "Seed of a new world.",
+            "env_variable": "WORLD_SEED",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "regex:/^[A-Za-z0-9 _-]*$/"
+            ],
+            "sort": 14
+        },
+        {
+            "name": "World Size",
+            "description": "Width and length of a new world in blocks.",
+            "env_variable": "WORLD_SIZE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "integer",
+                "between:1024,8192000"
+            ],
+            "sort": 15
         },
         {
             "name": "Sqlite temporary files directory",

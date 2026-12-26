@@ -15,7 +15,7 @@
         "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
     },
     "file_denylist": [],
-    "startup": "sed -i 's\/\"true\"\/true\/g; s\/\"false\"\/false\/g' config.json; .\/ArmaReforgerServer -gproj .\/addons\/data\/ArmaReforger.gproj -config .\/config.json -profile .\/profile -backendlog -nothrow -listScenarios -logStats $(({{LOG_INTERVAL}}*1000)) -logTime {{LOG_TIME}} -maxFPS {{MAX_FPS}} -addonTempDir .\/tmp",
+    "startup": "sed -i 's\/\"true\"\/true\/g; s\/\"false\"\/false\/g' config.json; [ -z \"${CROSSPLAY}\" ] || { grep -q '\"crossPlatform\"' config.json || sed -i 's\/\"scenarioId\"\/\"crossPlatform\": false, \"scenarioId\"\/' config.json; sed -i \"s\/\\\"crossPlatform\\\": *[a-z]*\/\\\"crossPlatform\\\": $CROSSPLAY\/\" config.json; }; .\/ArmaReforgerServer -gproj .\/addons\/data\/ArmaReforger.gproj -config .\/config.json -profile .\/profile -backendlog -nothrow -listScenarios -logStats $(({{LOG_INTERVAL}}*1000)) -logTime {{LOG_TIME}} ${MAX_FPS:+-maxFPS $MAX_FPS} -addonTempDir .\/tmp",
     "config": {
         "files": "{\n    \"config.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"bindAddress\": \"0.0.0.0\",\n            \"bindPort\": \"{{server.build.default.port}}\",\n            \"publicAddress\": \"{{server.build.default.ip}}\",\n            \"publicPort\": \"{{server.build.default.port}}\",\n            \"game.name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"game.password\": \"{{server.build.env.SERVER_PASS}}\",\n            \"game.passwordAdmin\": \"{{server.build.env.ADMIN_PASS}}\",\n            \"game.scenarioId\": \"{{server.build.env.SCENARIO_ID}}\",\n            \"game.maxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"game.visible\": \"{{server.build.env.VISIBLE}}\",\n            \"game.gameProperties.disableThirdPerson\": \"{{server.build.env.DISABLE_THIRD}}\",\n            \"game.gameProperties.fastValidation\": true,\n            \"game.gameProperties.battlEye\": \"{{server.build.env.BATTLEYE}}\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"Starting RPL server\"\n}",
@@ -47,7 +47,7 @@
             "default_value": "Arma Reforger Server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:255",
+            "rules": "required|string|max:100",
             "field_type": "text"
         },
         {
@@ -57,7 +57,7 @@
             "default_value": "32",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|integer|between:1,256",
+            "rules": "required|integer|between:1,128",
             "field_type": "text"
         },
         {
@@ -72,12 +72,12 @@
         },
         {
             "name": "Admin Password",
-            "description": "",
+            "description": "Password for the admin login in the game chat (#login). No spaces.",
             "env_variable": "ADMIN_PASS",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:32",
+            "rules": "nullable|string|regex:\/^\\S*$\/|max:32",
             "field_type": "text"
         },
         {
@@ -88,6 +88,16 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Crossplay",
+            "description": "Lets Xbox and PlayStation players join too.",
+            "env_variable": "CROSSPLAY",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
             "field_type": "text"
         },
         {
@@ -127,7 +137,7 @@
             "default_value": "120",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|integer|gt:0",
+            "rules": "nullable|integer|min:1",
             "field_type": "text"
         },
         {
@@ -152,12 +162,12 @@
         },
         {
             "name": "[Repair] Validate Server Files",
-            "description": "\"true\" to enable; empty to disable. Validates all server files when Automatic Updates is enabled. Note: This will significantly increase server startup times, so it is recommended to only enable this when needed.",
+            "description": "1 to enable, 0 to disable. Checks and repairs all server files when Automatic Updates is on. The start takes much longer.",
             "env_variable": "VALIDATE",
-            "default_value": "",
+            "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string",
+            "rules": "nullable|boolean",
             "field_type": "text"
         },
         {

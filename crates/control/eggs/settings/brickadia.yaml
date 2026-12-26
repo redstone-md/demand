@@ -1,0 +1,29 @@
+about: { en: A sandbox where players build anything from small bricks together., ru: 'Песочница, где игроки вместе строят что угодно из мелких кубиков.' }
+memory: 3072
+settings:
+  - env: WORLD_NAME
+    group: world
+    label: { en: World to load, ru: Загружаемый мир }
+    hint: { en: 'Leave empty for the usual one. The world must exist already: save it in the console with br.world.saveas and a name.', ru: 'Оставьте пустым для обычного. Мир уже должен быть: сохраните его в консоли командой br.world.saveas с именем.' }
+  - env: BRICKADIA_TOKEN
+    group: access
+    label: { en: Server token, ru: Токен сервера }
+    hint: { en: 'The server does not start without it. Create one at brickadia.com/account and paste it whole, it ends with ==', ru: 'Без него сервер не запустится. Создайте его на brickadia.com/account и вставьте целиком, в конце стоит ==' }
+    secret: true
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }
+  - env: STEAM_USER
+    group: updates
+    label: { en: Steam login, ru: Логин Steam }
+    hint: { en: 'Not needed: without it the server downloads the game as a guest.', ru: 'Не нужен: без него сервер скачает игру как гость.' }
+  - env: STEAM_PASS
+    group: updates
+    label: { en: Steam password, ru: Пароль Steam }
+    hint: { en: Only together with a login., ru: Только вместе с логином. }
+    secret: true
+  - env: STEAM_AUTH
+    group: updates
+    label: { en: Steam Guard code, ru: Код Steam Guard }
+    hint: { en: Only together with a login. It is valid for a short time., ru: Только вместе с логином. Код быстро устаревает. }

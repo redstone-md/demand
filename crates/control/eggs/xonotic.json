@@ -17,7 +17,7 @@
     },
     "file_denylist": [],
     "startup_commands": {
-        "Default": "./xonotic-linux64-dedicated +log_file latest.log +net_address 0.0.0.0 +port {{SERVER_PORT}} +maxplayers {{MAX_PLAYERS}}"
+        "Default": "s(){ [ -z \"$2\" ] || echo \"$1\" '\"'\"$2\"'\"'; }; mkdir -p .xonotic/data; { echo \"exec server.cfg\"; s hostname \"$SERVER_NAME\"; s sv_motd \"$SERVER_MOTD\"; s sv_public \"$PUBLIC_SERVER\"; s gametype \"$GAME_TYPE\"; s minplayers \"$BOT_FILL\"; s skill \"$BOT_SKILL\"; s rcon_password \"$RCON_PASSWORD\"; } > .xonotic/data/settings.cfg; ./xonotic-linux64-dedicated +log_file latest.log +net_address 0.0.0.0 +port {{SERVER_PORT}} +maxplayers {{MAX_PLAYERS}} +serverconfig settings.cfg"
     },
     "config": {
         "files": "{}",
@@ -27,7 +27,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/ash\r\n# Vanilla Xonotic Installation Script\r\n#\r\n# Server Files: /mnt/server\r\napk add rsync --no-cache\r\n\r\nmkdir -p /mnt/server\r\n\r\ncd /mnt/server\r\n\r\nwget -O xonotic.zip http://dl.xonotic.org/xonotic-${VERSION}.zip\r\n\r\nunzip -o xonotic.zip\r\n\r\nmv Xonotic/* ./\r\n\r\n./misc/tools/rsync-updater/update-to-autobuild.sh -y\r\n\r\necho \"finished autobuild\"\r\n\r\n# create initial folder structure to copy the default config to, because it only gets created on first startup\r\nmkdir -p .xonotic/data\r\ncp -n server/server.cfg .xonotic/data/server.cfg || true # do not overwrite existing config file\r\n\r\nrm -rf COPYING Makefile *glx* *glx *sdl* *sdl *linux32* *exe *.app *.sh bin* GPL* Docs/ gmqcc/ source/ misc/ Xonotic/ xonotic.zip\r\n\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!/bin/ash\r\n# Vanilla Xonotic Installation Script\r\n#\r\n# Server Files: /mnt/server\r\nmkdir -p /mnt/server\r\n\r\ncd /mnt/server\r\n\r\nwget -O xonotic.zip https://dl.xonotic.org/xonotic-${VERSION}.zip && unzip -oq xonotic.zip || { echo \"Could not download Xonotic ${VERSION}.\"; exit 1; }\r\n\r\n# the game data of another version would clash with this one\r\nrm -f data/xonotic-*.pk3 data/font-*.pk3\r\ncp -r Xonotic/. ./\r\n\r\n# create initial folder structure to copy the default config to, because it only gets created on first startup\r\nmkdir -p .xonotic/data\r\ncp -n server/server.cfg .xonotic/data/server.cfg || true # do not overwrite existing config file\r\n\r\nrm -rf COPYING Makefile *glx* *glx *sdl* *sdl *linux32* *exe *.app *.sh bin* GPL* Docs/ gmqcc/ source/ misc/ Xonotic/ xonotic.zip\r\n\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "ghcr.io/pelican-eggs/installers:alpine",
             "entrypoint": "ash"
         }
@@ -42,10 +42,111 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
-                "digits_between:1,2"
+                "integer",
+                "between:1,99"
             ],
             "sort": 1
+        },
+        {
+            "name": "Server Name",
+            "description": "hostname. Empty keeps what server.cfg has.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:100",
+                "not_regex:/[\"\\\\$]/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Message",
+            "description": "sv_motd. Empty keeps what server.cfg has.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200",
+                "not_regex:/[\"\\\\$]/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Public Server",
+            "description": "sv_public. Empty keeps what server.cfg has.",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,1,0"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Game Mode",
+            "description": "gametype. Empty keeps what server.cfg has.",
+            "env_variable": "GAME_TYPE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,dm,duel,tdm,ctf,ca,ft,kh,as,dom,lms,ka,ons,nb,rc,cts"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Fill With Bots",
+            "description": "minplayers. Empty keeps what server.cfg has.",
+            "env_variable": "BOT_FILL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "integer",
+                "between:0,64"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Bot Skill",
+            "description": "skill. Empty keeps what server.cfg has.",
+            "env_variable": "BOT_SKILL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "integer",
+                "between:0,10"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Rcon Password",
+            "description": "rcon_password. Empty keeps what server.cfg has.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64",
+                "regex:/^[A-Za-z0-9_-]*$/"
+            ],
+            "sort": 9
         },
         {
             "name": "Version",
@@ -57,7 +158,8 @@
             "rules": [
                 "required",
                 "string",
-                "max:20"
+                "max:20",
+                "regex:/^[0-9.]+$/"
             ],
             "sort": 2
         }

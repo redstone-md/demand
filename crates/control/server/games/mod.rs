@@ -10,6 +10,8 @@ use voltrs::{App, AppHandle};
 use crate::app::{Module, Services};
 use application::{CatalogService, EggFetcher};
 
+pub use infrastructure::{COMMON_GUIDE, guide};
+
 /// The games services, registered as one piece of state: `ctx.state::<Games>()`.
 pub struct Games {
     pub catalog: CatalogService,

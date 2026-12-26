@@ -1,0 +1,88 @@
+about: { en: 'A slow and careful survival game in a world of blocks, from stone tools to machines.', ru: 'Неспешное выживание в мире из блоков, от каменных орудий до механизмов.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: Leave empty to keep the name in the settings file., ru: 'Если пусто, остаётся название из файла настроек.' }
+  - env: SERVER_DESC
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown in the server list. Leave empty to keep what the settings file has., ru: 'Видно в списке серверов. Если пусто, остаётся текст из файла настроек.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: Greeting, ru: Приветствие }
+    hint: { en: 'What players read when they join; {0} becomes the name of the player. Leave empty to keep what the settings file has.', ru: 'Это сообщение игроки видят при входе, а {0} заменяется именем игрока. Если пусто, остаётся текст из файла настроек.' }
+  - env: MAX_CLIENTS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in whom the whitelist allows., ru: 'Если пусто, пароль не нужен. Белый список действует и без него.' }
+  - env: WHITELIST
+    group: access
+    label: { en: Whitelist, ru: Белый список }
+    hint: { en: A new server lets in only players from the whitelist. Add them in the console with /whitelist add and the name., ru: Новый сервер пускает только игроков из белого списка. Добавляйте их в консоли командой /whitelist add с именем. }
+    options:
+      - { value: "", label: { en: As in the settings file, ru: Как в файле настроек } }
+      - { value: "1", label: { en: 'Off, anyone can join', ru: 'Выключен, войти может любой' } }
+      - { value: "2", label: { en: 'On', ru: Включён } }
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+    hint: { en: 'A new server is hidden, and players join by address.', ru: 'Новый сервер скрыт, и игроки входят по адресу.' }
+    options:
+      - { value: "", label: { en: As in the settings file, ru: Как в файле настроек } }
+      - { value: "true", label: { en: 'Yes', ru: Да } }
+      - { value: "false", label: { en: 'No', ru: Нет } }
+  - env: PLAY_STYLE
+    group: world
+    label: { en: Play style, ru: Стиль игры }
+    hint: { en: 'Used only when a new world is made. To start over, delete the file in data/Saves.', ru: 'Действует только при создании мира. Чтобы начать заново, удалите файл в папке data/Saves.' }
+    options:
+      - { value: "", label: { en: 'As in the settings file, Standard at first', ru: 'Как в файле настроек, сначала «Обычный»' } }
+      - { value: "surviveandbuild", label: { en: Standard, ru: Обычный } }
+      - { value: "exploration", label: { en: 'Exploration: calm, less fighting', ru: 'Исследование: спокойно, меньше боёв' } }
+      - { value: "wildernesssurvival", label: { en: 'Wilderness survival: harder', ru: 'Выживание в дикой природе: сложнее' } }
+      - { value: "homosapiens", label: { en: 'Homo sapiens: realistic, no story', ru: 'Человек разумный: реалистично, без сюжета' } }
+      - { value: "creativebuilding", label: { en: Creative building on flat land, ru: Творческое строительство на равнине } }
+  - env: WORLD_SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: The same seed makes the same world. Empty makes a random one. Used only when a new world is made., ru: 'Одинаковое зерно даёт одинаковый мир. Если пусто, оно случайное. Действует только при создании мира.' }
+  - env: WORLD_SIZE
+    group: world
+    label: { en: World size, ru: Размер мира }
+    hint: { en: Width in blocks. Empty means the usual 1024000. Used only when a new world is made., ru: 'Ширина в блоках. Если пусто, обычные 1024000. Действует только при создании мира.' }
+  - env: PVP
+    group: rules
+    label: { en: Fights between players, ru: Бои между игроками }
+    options:
+      - { value: "", label: { en: As in the settings file, ru: Как в файле настроек } }
+      - { value: "true", label: { en: Allowed, ru: Разрешены } }
+      - { value: "false", label: { en: 'Off', ru: Запрещены } }
+  - env: RELEASE_VERSION
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: Write latest or a number such as 1.22.8. Players need the same version. Reinstall the server after a change., ru: 'Напишите latest или номер, например 1.22.8. У игроков должна быть та же версия. После смены переустановите сервер.' }
+    options:
+      - { value: "latest", label: { en: Newest, ru: Самая новая } }
+  - env: FILES_BRANCH
+    group: updates
+    label: { en: Kind of version, ru: Вид версии }
+    hint: { en: Test versions can break the world. Reinstall the server after a change., ru: Тестовые версии могут испортить мир. После смены переустановите сервер. }
+    options:
+      - { value: "stable", label: { en: Stable, ru: Стабильная } }
+      - { value: "unstable", label: { en: Test, ru: Тестовая } }
+      - { value: "pre", label: { en: Early test, ru: Ранняя тестовая } }
+  - env: SQLITE_TMPDIR
+    group: advanced
+    label: { en: Folder for temporary files, ru: Папка для временных файлов }
+    hint: { en: The game needs it when it compacts the world file., ru: 'Нужна игре, когда она сжимает файл мира.' }
+  - env: OPTIONS
+    group: advanced
+    label: { en: Start options, ru: Параметры запуска }
+    hint: { en: Extra options for the start command. Usually empty., ru: Дополнительные параметры команды запуска. Обычно пусто. }

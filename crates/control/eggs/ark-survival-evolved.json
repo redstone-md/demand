@@ -21,7 +21,7 @@
     },
     "file_denylist": [],
     "startup_commands": {
-        "Default": "rmv() { echo  \"stopping server\"; rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD} saveworld &&rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD} DoExit && wait ${ARK_PID}; echo \"Server Closed\"; exit; }; trap rmv 15 2; cd ShooterGame/Binaries/Linux && ./ShooterGameServer {{SERVER_MAP}}?listen?SessionName=\"{{SESSION_NAME}}\"?ServerPassword={{ARK_PASSWORD}}?ServerAdminPassword={{ARK_ADMIN_PASSWORD}}?Port={{SERVER_PORT}}?RCONPort={{RCON_PORT}}?QueryPort={{QUERY_PORT}}?RCONEnabled=True?MaxPlayers={{MAX_PLAYERS}}?GameModIds={{MOD_ID}}$( [ \"$BATTLE_EYE\" == \"1\" ] || printf %s ' -NoBattlEye' ) -server -automanagedmods {{ARGS}} -log & ARK_PID=$! ; until echo \"waiting for rcon connection...\"; (rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD})<&0 & wait $!; do sleep 5; done"
+        "Default": "rmv() { echo  \"stopping server\"; rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD} saveworld &&rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD} DoExit && wait ${ARK_PID}; echo \"Server Closed\"; exit; }; trap rmv 15 2; cd ShooterGame/Binaries/Linux && ./ShooterGameServer {{SERVER_MAP}}?listen?SessionName=\"{{SESSION_NAME}}\"?ServerPassword={{ARK_PASSWORD}}?ServerAdminPassword={{ARK_ADMIN_PASSWORD}}?Port={{SERVER_PORT}}?RCONPort={{RCON_PORT}}?QueryPort={{QUERY_PORT}}?RCONEnabled=True?MaxPlayers={{MAX_PLAYERS}}$( [ \"$SERVER_PVE\" != \"1\" ] || printf %s '?ServerPVE=True' )?GameModIds={{MOD_ID}}$( [ \"$BATTLE_EYE\" == \"1\" ] || printf %s ' -NoBattlEye' ) -server -automanagedmods {{ARGS}} -log & ARK_PID=$! ; until echo \"waiting for rcon connection...\"; (rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD})<&0 & wait $!; do sleep 5; done"
     },
     "config": {
         "files": "{}",
@@ -55,7 +55,7 @@
             "name": "Admin Password",
             "description": "If specified, players must provide this password (via the in-game console) to gain access to administrator commands on the server.",
             "env_variable": "ARK_ADMIN_PASSWORD",
-            "default_value": "PleaseChangeMe",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
@@ -75,7 +75,7 @@
             "rules": [
                 "required",
                 "string",
-                "max:20"
+                "max:64"
             ],
             "sort": 3
         },
@@ -102,7 +102,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric"
+                "integer",
+                "between:1024,65535"
             ],
             "sort": 5
         },
@@ -115,7 +116,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric"
+                "integer",
+                "between:1024,65535"
             ],
             "sort": 6
         },
@@ -191,9 +193,24 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "numeric"
+                "required",
+                "integer",
+                "between:1,200"
             ],
             "sort": 12
+        },
+        {
+            "name": "Server PvE",
+            "description": "1 = players cannot hurt each other (PvE), 0 = players can fight (PvP).",
+            "env_variable": "SERVER_PVE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 15
         },
         {
             "name": "Beta ID",

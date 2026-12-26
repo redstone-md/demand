@@ -1,0 +1,162 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Echoes of Elysium",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "00dbaa9a-2bab-4ff2-9b64-ada419715602",
+    "description": "Build and fly your own airship between floating islands of a mythic world.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/ElysiumServer --config config.json",
+    "config": {
+        "files": "{\n    \"config.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"port\": \"{{server.build.default.port}}\",\n            \"name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"maxConnections\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"allPlayersAdmin\": \"{{server.build.env.ALL_ADMINS}}\",\n            \"seed\": \"{{server.build.env.WORLD_SEED}}\",\n            \"saveFreqMins\": \"{{server.build.env.SAVE_MINUTES}}\",\n            \"maxSaves\": \"{{server.build.env.SAVES_KEPT}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Host service on-line\"\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\nchmod +x ElysiumServer\n[[ -s config.json ]] || { mkdir -p \"$(dirname config.json)\"; cat > config.json <<'EOF'\n{\n  \"address\": \"0.0.0.0\",\n  \"port\": 33000,\n  \"name\": \"\",\n  \"password\": \"\",\n  \"maxConnections\": 16,\n  \"allPlayersAdmin\": false,\n  \"seed\": \"\",\n  \"saveFreqMins\": 5,\n  \"maxSaves\": 5,\n  \"gameDataDir\": \".\/GameData\/\",\n  \"worldDataDir\": \".\/world\/\",\n  \"logsDir\": \".\/logs\/\"\n}\nEOF\n}\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Echoes of Elysium server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Everyone is an admin",
+            "description": "Only for a server among friends.",
+            "env_variable": "ALL_ADMINS",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:true,false"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "World seed",
+            "description": "Leave empty for a random world. Counts only when the world is made.",
+            "env_variable": "WORLD_SEED",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Minutes between saves",
+            "description": "",
+            "env_variable": "SAVE_MINUTES",
+            "default_value": "5",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,120"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Saves to keep",
+            "description": "",
+            "env_variable": "SAVES_KEPT",
+            "default_value": "5",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,100"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "2915100",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:2915100"
+            ],
+            "sort": 9
+        }
+    ]
+}

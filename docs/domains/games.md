@@ -87,11 +87,15 @@ defaults show only to admins.
 
 ### Built-in eggs
 
-Demand ships 175 eggs in `crates/control/eggs/`: 28 for Minecraft (servers,
-loaders, modpacks, proxies), 144 for other games and 3 voice servers, copied from
-`pterodactyl/panel` and `pelican-eggs/*`; `eggs/NOTICE.md` lists each file's
-source commit, the MIT notice and the two eggs whose installers needed a fix. They are compiled into the binary and
-upserted on every start, so an update arrives with a Demand release.
+Demand ships COUNT_ALL eggs in `crates/control/eggs/`: COUNT_MC for Minecraft (servers,
+loaders, modpacks, proxies), COUNT_OTHER for other games and COUNT_VOICE voice servers. Most began as
+eggs of `pterodactyl/panel` and `pelican-eggs/*`, the others are Demand's own; `eggs/NOTICE.md` has each
+file's source commit and the MIT notice, `eggs/CHANGES.md` what Demand changed in it and why. They are compiled
+into the binary and upserted on every start, so an update arrives with a Demand release.
+
+A release can add a variable to a built-in egg. A server made before that has no value for it and starts with the
+variable's default; a line of a config file that would take the default is left as its owner wrote it. Saving the
+server's **Game** tab stores a value for every variable, and from then on config files follow them.
 
 | Origin | Set by | Edit | Remove |
 |---|---|---|---|
@@ -100,16 +104,49 @@ upserted on every start, so an update arrives with a Demand release.
 | `copy` | **Duplicate** on an egg's page | yes | yes |
 
 An egg joins the catalogue when its runtime and installer images exist and its
-download sources answer. Eggs that fail this are left out and can still be imported:
-Folia, Waterfall, Mohist, Bannerlord, Portal Knights, Sponge, Nukkit and PocketMine among them, whose
-download addresses had moved or did not answer in December 2026. Not every
-game was started before it was added; one whose install fails shows the installer's log.
+download sources answer. Eggs that fail this are left out and can still be imported, LEFT_OUT among them. Many of
+the games were installed and started before they joined, but not all: some need gigabytes or a paid
+account. An install that fails shows the installer's log.
 
 An admin changes a built-in egg by duplicating it: the copy gets a new UUID,
 the name `<name> (copy)` and no `meta.update_url`, so imports and updates of
 the original never overwrite it. `/games/[id]/edit` edits the copy's source
 (JSON or YAML) in place; the egg's UUID stays pinned to the stored one. An
 import or seed never replaces an egg of another origin with the same UUID.
+
+### What the settings mean
+
+An egg names its variables for an admin, in English, and checks them as text. `eggs/settings/<file>.yaml` explains
+each built-in egg to a player (`server/games/domain/guide.rs`):
+
+```yaml
+about: { en: What the game is, ru: Что это за игра }
+memory: 4096          # MiB a new server for a few friends starts with
+settings:             # in the order the form shows them
+  - env: DIFFICULTY
+    group: rules      # main, access, world, rules, network, updates or advanced
+    label: { en: Difficulty, ru: Сложность }
+    hint: { en: Changes the damage of monsters., ru: Меняет урон чудовищ. }
+    options:
+      - { value: "0", label: { en: Peaceful, ru: Мирная } }
+```
+
+| Key | Effect |
+|---|---|
+| `options` | names for the values of an `in:` rule; without that rule, suggestions beside free text |
+| `on`, `off` | the two values of a switch, where the rules do not tell |
+| `min`, `max` | bounds of a number, where the rules have none |
+| `long`, `secret` | several lines; a value hidden until asked for |
+| `generate` | a new server gets a random value, for administrator passwords; the egg's default is empty |
+
+`common.yaml` explains what many games share; a game's own file wins. The control follows from the egg's rules:
+`boolean` and `in:0,1` are a switch, another `in:` a select, a number with near bounds a slider, and a name with
+`PASS` or `TOKEN` a hidden text. An imported egg has no guide, so its fields keep the egg's words, with the same
+controls. A switch sends the spelling the egg's default has (`1` or `true`).
+
+A new server asks for the first four groups, at most 12 settings, and always for those it cannot start without; the
+rest keep their defaults. The Game tab of a server has every group. A test fails when a built-in
+setting lacks a language, a value lacks a name or a default breaks its own rules.
 
 ## Artwork
 

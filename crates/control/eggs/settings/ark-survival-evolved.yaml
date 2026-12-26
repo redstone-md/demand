@@ -1,0 +1,58 @@
+about: { en: 'Tame dinosaurs, build and survive on islands full of danger, the first version of ARK.', ru: 'Приручение динозавров, стройка и выживание на опасных островах, первая версия ARK.' }
+memory: 8192
+settings:
+  - env: SESSION_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_MAP
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: Every map keeps its own world. For a map from a mod type its name and add the mod number below., ru: У каждой карты свой мир. Для карты из мода впишите её имя и добавьте номер мода ниже. }
+    options:
+      - { value: "TheIsland", label: { en: The Island, ru: The Island } }
+      - { value: "TheCenter", label: { en: The Center, ru: The Center } }
+      - { value: "ScorchedEarth_P", label: { en: Scorched Earth, ru: Scorched Earth } }
+      - { value: "Ragnarok", label: { en: Ragnarok, ru: Ragnarok } }
+      - { value: "Aberration_P", label: { en: Aberration, ru: Aberration } }
+      - { value: "Extinction", label: { en: Extinction, ru: Extinction } }
+      - { value: "Valguero_P", label: { en: Valguero, ru: Valguero } }
+      - { value: "Genesis", label: { en: 'Genesis: Part 1', ru: 'Genesis: Part 1' } }
+      - { value: "CrystalIsles", label: { en: Crystal Isles, ru: Crystal Isles } }
+      - { value: "Gen2", label: { en: 'Genesis: Part 2', ru: 'Genesis: Part 2' } }
+      - { value: "LostIsland", label: { en: Lost Island, ru: Lost Island } }
+      - { value: "Fjordur", label: { en: Fjordur, ru: Fjordur } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: ARK_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Leave empty to let anyone in. Latin letters, digits, - and _ only.', ru: 'Оставьте пустым, чтобы входили все. Только латинские буквы, цифры, - и _.' }
+    secret: true
+  - env: ARK_ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Turns on cheats in the game. The console on this page needs it too., ru: Включает команды администратора в игре. Он нужен и консоли на этой странице. }
+    secret: true
+    generate: true
+  - env: BATTLE_EYE
+    group: access
+    label: { en: BattlEye anti-cheat, ru: Защита от читов BattlEye }
+  - env: SERVER_PVE
+    group: rules
+    label: { en: Peace between players, ru: Мир между игроками }
+    hint: { en: 'When on, players cannot hurt each other or their buildings.', ru: 'Если включено, игроки не могут ранить друг друга и ломать чужие постройки.' }
+  - env: MOD_ID
+    group: updates
+    label: { en: Mods, ru: Моды }
+    hint: { en: 'Steam Workshop numbers, separated by commas without spaces. The server downloads them itself.', ru: Номера из Мастерской Steam через запятую без пробелов. Сервер скачает их сам. }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }
+  - env: ARGS
+    group: advanced
+    label: { en: Extra launch options, ru: Дополнительные параметры запуска }
+    hint: { en: 'Options with a dash, separated by spaces: -crossplay lets Epic Games players join.', ru: 'Параметры с дефисом через пробел: -crossplay пустит игроков из Epic Games.' }

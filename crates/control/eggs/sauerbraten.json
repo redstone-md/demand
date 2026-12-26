@@ -1,0 +1,120 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Cube 2: Sauerbraten",
+    "author": "holeintheseat@gmail.com",
+    "uuid": "705cc9ec-3d48-495b-807a-2a022fc8f576",
+    "description": "A free fast shooter whose players can also build maps together while they play.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/bin_unix\/linux_64_server -q\/home\/container -j{{SERVER_PORT}} -n\"{{CUBE_SERVERDESCRIPTION}}\" -c{{CUBE_MAXPLAYERS}} -p\"{{CUBE_ADMINPASSWORD}}\" -y\"{{SERVER_PASSWORD}}\" -o{{ACCESS_MODE}} -m\"$( [ \"{{PUBLIC}}\" = 1 ] && echo master.sauerbraten.org )\"",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"dedicated server started, waiting for clients...\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the server of Cube 2: Sauerbraten from its project page. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\napt-get update -q && apt-get install -yq --no-install-recommends bzip2 curl ca-certificates || exit 1\nURL=https:\/\/sourceforge.net\/projects\/sauerbraten\/files\/sauerbraten\/2020_11_29\/sauerbraten_2020_12_29_linux.tar.bz2\/download\necho \"Downloading Sauerbraten, about 1 GB. Only the server is kept.\"\nset -o pipefail\ncurl -fSL --retry 3 \"$URL\" | tar -xj --strip-components=1 --wildcards '*\/bin_unix\/linux_64_server' '*\/server-init.cfg' '*\/data\/default_map_settings.cfg' '*\/server.txt' 2>\/tmp\/tar.log\n[ -f bin_unix\/linux_64_server ] || { cat \/tmp\/tar.log; echo \"The download failed\"; exit 1; }\nchmod +x bin_unix\/linux_64_server\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "CUBE_SERVERDESCRIPTION",
+            "default_value": "Sauerbraten server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "CUBE_MAXPLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,128"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives control over the server from inside the game.",
+            "env_variable": "CUBE_ADMINPASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:1,0"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Who can take control",
+            "description": "What players may do without the password.",
+            "env_variable": "ACCESS_MODE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 6
+        }
+    ]
+}

@@ -1,0 +1,34 @@
+about: { en: 'Build ships and bases, explore planets and fight in space.', ru: 'Стройте корабли и базы, исследуйте планеты и сражайтесь в космосе.' }
+memory: 12288
+settings:
+  - env: SRV_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SRV_DESC
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown in the server list., ru: Показывается в списке серверов. }
+  - env: SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: A number that shapes the galaxy. It counts only for a new game., ru: 'Число, по которому создаётся галактика. Действует только для новой игры.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SRV_PWD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: VERSION
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    options:
+      - { value: "", label: { en: Stable, ru: Стабильная } }
+      - { value: "experimental", label: { en: Experimental, ru: Экспериментальная } }
+  - env: TELNET_PORT
+    group: network
+    label: { en: Console port, ru: Порт консоли }
+    hint: { en: Demand reads the game console through it., ru: Через него Demand читает консоль игры. }

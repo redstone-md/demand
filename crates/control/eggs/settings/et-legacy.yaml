@@ -1,0 +1,52 @@
+about: { en: A free team shooter of the Second World War with classes and objectives., ru: Бесплатный командный шутер о Второй мировой с классами и заданиями. }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: Type any name for a map you added., ru: Для своей карты впишите её имя. }
+    options:
+      - { value: "oasis", label: { en: Oasis, ru: Oasis } }
+      - { value: "battery", label: { en: Battery, ru: Battery } }
+      - { value: "goldrush", label: { en: Goldrush, ru: Goldrush } }
+      - { value: "radar", label: { en: Radar, ru: Radar } }
+      - { value: "railgun", label: { en: Railgun, ru: Railgun } }
+      - { value: "fueldump", label: { en: Fueldump, ru: Fueldump } }
+  - env: MAP_CYCLE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    hint: { en: It also decides which map comes next., ru: 'От него зависит и то, какая карта будет следующей.' }
+    options:
+      - { value: "mapvotecycle", label: { en: Players vote for the next map, ru: Игроки голосуют за следующую карту } }
+      - { value: "objectivecycle", label: { en: 'Objective: one map after another', ru: 'Задания: карты идут по очереди' } }
+      - { value: "campaigncycle", label: { en: 'Campaign: several linked maps', ru: 'Кампания: несколько связанных карт' } }
+      - { value: "lmscycle", label: { en: Last man standing, ru: Последний выживший } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: Whoever knows it controls the server from outside. Leave empty to turn the remote console off., ru: 'Кто знает пароль, тот управляет сервером снаружи. Оставьте пустым, чтобы выключить удалённую консоль.' }
+    secret: true
+  - env: OMNIBOT
+    group: rules
+    label: { en: Computer players, ru: Боты }
+    hint: { en: Bots fill up the teams., ru: Боты дополняют команды. }
+  - env: ET_VERSION
+    group: updates
+    label: { en: Kind of server program, ru: Вид программы сервера }
+    hint: { en: Some old mods work only with 32 bit. Reinstall the server after a change., ru: Некоторые старые моды работают только с 32-битной. После смены переустановите сервер. }
+    options:
+      - { value: "64", label: { en: 64 bit, ru: 64-битная } }
+      - { value: "32", label: { en: 32 bit, ru: 32-битная } }

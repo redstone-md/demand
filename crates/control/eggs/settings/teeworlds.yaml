@@ -1,0 +1,75 @@
+about: { en: 'A free cartoon shooter seen from the side, with grappling hooks.', ru: 'Бесплатная мультяшная стрелялка с видом сбоку и крюками.' }
+memory: 256
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'What players read when they join.', ru: 'Это сообщение игроки видят при входе.' }
+  - env: GAME_TYPE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'Capture the Flag needs a map whose name begins with ctf.', ru: 'Для захвата флага нужна карта, название которой начинается с ctf.' }
+    options:
+      - { value: "dm", label: { en: 'Deathmatch', ru: 'Каждый сам за себя' } }
+      - { value: "tdm", label: { en: 'Team Deathmatch', ru: 'Команда на команду' } }
+      - { value: "ctf", label: { en: 'Capture the Flag', ru: 'Захват флага' } }
+      - { value: "lms", label: { en: 'Last Man Standing', ru: 'Последний выживший' } }
+      - { value: "lts", label: { en: 'Last Team Standing', ru: 'Последняя команда' } }
+  - env: SERVER_MAP
+    group: main
+    label: { en: 'First map', ru: 'Первая карта' }
+    hint: { en: 'The map the server starts on. You can type the name of any installed map.', ru: 'С этой карты сервер начинает. Можно вписать любую установленную карту.' }
+    options:
+      - { value: "dm1", label: { en: 'dm1', ru: 'dm1' } }
+      - { value: "dm2", label: { en: 'dm2', ru: 'dm2' } }
+      - { value: "dm6", label: { en: 'dm6', ru: 'dm6' } }
+      - { value: "dm7", label: { en: 'dm7', ru: 'dm7' } }
+      - { value: "dm8", label: { en: 'dm8', ru: 'dm8' } }
+      - { value: "dm9", label: { en: 'dm9', ru: 'dm9' } }
+      - { value: "ctf1", label: { en: 'ctf1', ru: 'ctf1' } }
+      - { value: "ctf2", label: { en: 'ctf2', ru: 'ctf2' } }
+      - { value: "ctf3", label: { en: 'ctf3', ru: 'ctf3' } }
+      - { value: "ctf4", label: { en: 'ctf4', ru: 'ctf4' } }
+      - { value: "ctf5", label: { en: 'ctf5', ru: 'ctf5' } }
+      - { value: "ctf6", label: { en: 'ctf6', ru: 'ctf6' } }
+      - { value: "ctf7", label: { en: 'ctf7', ru: 'ctf7' } }
+      - { value: "ctf8", label: { en: 'ctf8', ru: 'ctf8' } }
+      - { value: "lms1", label: { en: 'lms1', ru: 'lms1' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type it in the game to run the server from there. Share it only with people you trust.', ru: 'Введите его в игре, чтобы управлять сервером оттуда. Делитесь только с теми, кому доверяете.' }
+    generate: true
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+    on: '1'
+    off: '0'
+  - env: SCORE_LIMIT
+    group: rules
+    label: { en: 'Points to win', ru: 'Очков до победы' }
+    hint: { en: '0 means no limit. A flag counts as 100 points.', ru: '0 значит без ограничения. Флаг приносит 100 очков.' }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: 'Match length', ru: 'Длина матча' }
+    hint: { en: 'In minutes. 0 means no limit.', ru: 'В минутах. 0 значит без ограничения.' }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: 'Damage to teammates', ru: 'Урон по своим' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 0.7.5, or latest. Players need the same one.', ru: 'Например 0.7.5, или latest для самой новой. У игроков должна быть та же.' }

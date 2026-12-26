@@ -1,0 +1,28 @@
+about: { en: 'Multiplayer platform for Red Dead Redemption 2 with your own scripts and game modes.', ru: 'Мультиплеер для Red Dead Redemption 2 со своими скриптами и режимами.' }
+memory: 4096
+settings:
+  - env: SERVER_HOSTNAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: CFX_LICENSE
+    group: access
+    label: { en: 'Cfx.re license key', ru: 'Лицензионный ключ Cfx.re' }
+    hint: { en: 'The server does not start without it. Get one for free at portal.cfx.re.', ru: 'Без него сервер не запустится. Бесплатный ключ можно получить на portal.cfx.re.' }
+    secret: true
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once, up to 32.', ru: 'Сколько человек могут играть одновременно, до 32.' }
+  - env: STEAM_WEBAPIKEY
+    group: access
+    label: { en: 'Steam Web API key', ru: 'Ключ Steam Web API' }
+    hint: { en: 'Lets scripts recognise players by Steam. Leave "none" if you do not need it.', ru: 'Позволяет скриптам узнавать игроков по Steam. Если не нужен, оставьте none.' }
+    secret: true
+  - env: CFX_VERSION
+    group: updates
+    label: { en: 'Server version', ru: 'Версия сервера' }
+    hint: { en: 'Or a full build name from the Cfx.re list. Takes effect after a reinstall.', ru: 'Или полное имя сборки из списка Cfx.re. Применяется после переустановки.' }
+    options:
+      - { value: "recommended", label: { en: 'Recommended, stable', ru: 'Рекомендуемая, стабильная' } }
+      - { value: "latest", label: { en: 'Newest', ru: 'Самая новая' } }

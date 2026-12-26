@@ -1,0 +1,134 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "KissMP",
+    "author": "mail@wuffy.eu",
+    "uuid": "3a08119d-4164-45fd-8d4b-9c1ad3dda5ab",
+    "description": "Plays BeamNG.drive together. The players need the KissMP mod and its bridge program.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/kissmp-server",
+    "config": {
+        "files": "{\n    \"config.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"server_name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"description\": \"{{server.build.env.SERVER_DESC}}\",\n            \"map\": \"{{server.build.env.SERVER_MAP}}\",\n            \"max_players\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"port\": \"{{server.build.default.port}}\",\n            \"max_vehicles_per_client\": \"{{server.build.env.MAX_VEHICLES}}\",\n            \"show_in_server_list\": \"{{server.build.env.PUBLIC}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Server is running!\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the KissMP server from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest TheHellBox\/KISS-multiplayer '^v[0-9]+\\.[0-9]+\\.[0-9]+$')\nfi\nVERSION=v${VERSION#v}\necho \"Downloading KissMP $VERSION\"\ncurl -fSL --retry 3 -o \/tmp\/kissmp.zip \"https:\/\/github.com\/TheHellBox\/KISS-multiplayer\/releases\/download\/$VERSION\/KissMP_$VERSION.zip\" || { echo \"There is no version $VERSION\"; exit 1; }\nFOLDER=linux; [ \"$(uname -m)\" = aarch64 ] && FOLDER=linux-arm\nunzip -ojq \/tmp\/kissmp.zip \"*$FOLDER\/kissmp-server\" -d . || exit 1\nchmod +x kissmp-server\nmkdir -p mods addons\n[ -f config.json ] || cat > config.json <<EOF\n{\n  \"server_name\": \"KissMP server\",\n  \"description\": \"\",\n  \"map\": \"\/levels\/smallgrid\/info.json\",\n  \"max_players\": 8,\n  \"tickrate\": 60,\n  \"port\": 3698,\n  \"max_vehicles_per_client\": 3,\n  \"show_in_server_list\": false,\n  \"upnp_enabled\": false,\n  \"server_identifier\": \"$(head -c 5 \/dev\/urandom | od -An -tx1 | tr -d ' \\n')\",\n  \"require_scripts\": false\n}\nEOF\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "KissMP server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Description",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_DESC",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Map",
+            "description": "The map of the server.",
+            "env_variable": "SERVER_MAP",
+            "default_value": "\/levels\/smallgrid\/info.json",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:120",
+                "regex:\/^\\\/levels\\\/[\\w.\\\/-]+$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,250"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Vehicles per player",
+            "description": "How many vehicles one player may have.",
+            "env_variable": "MAX_VEHICLES",
+            "default_value": "3",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,50"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 0.8.0, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 7
+        }
+    ]
+}

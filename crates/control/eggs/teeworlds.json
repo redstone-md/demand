@@ -1,0 +1,205 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Teeworlds",
+    "author": "parker@parkervcp.com",
+    "uuid": "50508882-c5a1-4e99-a211-8fa1536107a7",
+    "description": "A free side-scrolling shooter for up to 64 players with grappling hooks.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/teeworlds_srv \"sv_port {{SERVER_PORT}}\" \"bindaddr 0.0.0.0\" \"sv_name {{SERVER_NAME}}\" \"sv_motd {{SERVER_MOTD}}\" \"password {{SERVER_PASSWORD}}\" \"sv_rcon_password {{RCON_PASSWORD}}\" \"sv_map {{SERVER_MAP}}\" \"sv_gametype {{GAME_TYPE}}\" \"sv_max_clients {{MAX_PLAYERS}}\" \"sv_player_slots {{MAX_PLAYERS}}\" \"sv_scorelimit {{SCORE_LIMIT}}\" \"sv_timelimit {{TIME_LIMIT}}\" \"sv_teamdamage {{FRIENDLY_FIRE}}\" \"sv_register {{PUBLIC}}\"",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"server name is '\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs Teeworlds from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest teeworlds\/teeworlds '^[0-9]+(\\.[0-9]+)+$')\nfi\necho \"Downloading Teeworlds $VERSION\"\ncurl -fSL --retry 3 -o \/tmp\/teeworlds.tar.gz \"https:\/\/github.com\/teeworlds\/teeworlds\/releases\/download\/$VERSION\/teeworlds-$VERSION-linux_x86_64.tar.gz\" || { echo \"There is no version $VERSION\"; exit 1; }\nmkdir -p \/tmp\/game && tar -xzf \/tmp\/teeworlds.tar.gz -C \/tmp\/game --strip-components=1 || exit 1\ncp -r \/tmp\/game\/teeworlds_srv \/tmp\/game\/data .\nchmod +x teeworlds_srv\n# Everything stays in this folder: own maps go to data\/maps.\nprintf 'add_path $CURRENTDIR\\nadd_path $CURRENTDIR\/data\\nadd_path $DATADIR\\n' > storage.cfg\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Teeworlds server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Greeting",
+            "description": "Shown to players when they join.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Game type",
+            "description": "What the players play.",
+            "env_variable": "GAME_TYPE",
+            "default_value": "dm",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:dm,tdm,ctf,lms,lts"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Map",
+            "description": "The first map.",
+            "env_variable": "SERVER_MAP",
+            "default_value": "dm1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[\\w.-]+$\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "12",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:31",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives control over the server from inside the game.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:31",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:1,0"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Score limit",
+            "description": "0 means no limit. A flag counts as 100 points.",
+            "env_variable": "SCORE_LIMIT",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1000"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Time limit",
+            "description": "In minutes. 0 means no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,600"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Friendly fire",
+            "description": "Whether shots hurt your own team.",
+            "env_variable": "FRIENDLY_FIRE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 0.7.5, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 12
+        }
+    ]
+}

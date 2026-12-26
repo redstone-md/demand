@@ -37,7 +37,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:20",
+            "rules": "nullable|string|regex:\/^\\d{17}$\/",
             "field_type": "text"
         },
         {
@@ -66,8 +66,8 @@
             "env_variable": "SNM_MAX_PLAYERS",
             "default_value": "16",
             "user_viewable": true,
-            "user_editable": false,
-            "rules": "required|string|max:16",
+            "user_editable": true,
+            "rules": "required|integer|between:1,16",
             "field_type": "text"
         },
         {
@@ -87,7 +87,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:20",
+            "rules": "required|integer|between:1,365",
             "field_type": "text"
         },
         {
@@ -97,7 +97,7 @@
             "default_value": "00:00",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:20",
+            "rules": "required|string|regex:\/^([01]\\d|2[0-3]):[0-5]\\d$\/",
             "field_type": "text"
         },
         {

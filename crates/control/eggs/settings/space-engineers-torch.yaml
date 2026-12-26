@@ -1,0 +1,27 @@
+about: { en: 'Space Engineers with Torch, which adds plugins and tools for admins.', ru: 'Space Engineers с Torch, который добавляет плагины и инструменты для администраторов.' }
+memory: 6144
+settings:
+  - env: SERVER_MODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    options:
+      - { value: "Survival", label: { en: 'Survival', ru: 'Выживание' } }
+      - { value: "Creative", label: { en: 'Creative', ru: 'Творчество' } }
+  - env: SAVE_ENABLED
+    group: world
+    label: { en: 'Save the world', ru: 'Сохранять мир' }
+    hint: { en: 'When off, everything built is lost after a restart.', ru: 'Если выключено, после перезапуска всё построенное пропадёт.' }
+  - env: SAVE_INTERVAL
+    group: world
+    label: { en: 'Autosave every, minutes', ru: 'Автосохранение каждые, минут' }
+  - env: WORLD_NAME
+    group: advanced
+    label: { en: 'World folder', ru: 'Папка мира' }
+    hint: { en: 'Torch only works with this one.', ru: 'Torch работает только с этой папкой.' }
+  - env: REMOTEAPI_ENABLE
+    group: advanced
+    label: { en: 'Remote control', ru: 'Удалённое управление' }
+    hint: { en: 'For programs that manage the server from outside. The key is in the settings file.', ru: 'Для программ, которые управляют сервером снаружи. Ключ лежит в файле настроек.' }
+  - env: REMOTEAPI_PORT
+    group: network
+    label: { en: 'Remote control port', ru: 'Порт удалённого управления' }

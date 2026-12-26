@@ -1,0 +1,47 @@
+about: { en: 'Survive together in a strange, dark world with its seasons, monsters and caves.', ru: 'Совместное выживание в странном мрачном мире с сезонами, чудовищами и пещерами.' }
+memory: 4096
+settings:
+  - env: CLUSTER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: CLUSTER_DESC
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown in the details of the server in the list., ru: Показывается в подробностях сервера в списке. }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    options:
+      - { value: "survival", label: { en: 'Survival: the world restarts when all are dead', ru: 'Выживание: если погибли все, мир начнётся заново' } }
+      - { value: "endless", label: { en: 'Endless: the dead can come back at the portal', ru: 'Бесконечный: погибшие оживают у портала' } }
+      - { value: "wilderness", label: { en: 'Wilderness: the dead start over in a random place', ru: 'Дикий: погибшие начинают в случайном месте' } }
+  - env: SERVER_TOKEN
+    group: access
+    label: { en: Klei server token, ru: Токен сервера Klei }
+    hint: { en: 'The server does not start without it. Get it free at accounts.klei.com, Games, Don’t Starve Together servers.', ru: 'Без него сервер не запустится. Его бесплатно выдают на accounts.klei.com: игры, серверы Don’t Starve Together.' }
+    secret: true
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: VOTE_KICK
+    group: access
+    label: { en: Votes to kick, ru: Голосование за исключение }
+    hint: { en: Players can vote to throw somebody out., ru: Игроки могут голосованием выгнать кого-то с сервера. }
+  - env: PVP
+    group: rules
+    label: { en: Players can hurt each other, ru: Игроки могут ранить друг друга }
+  - env: PAUSE_EMPTY
+    group: rules
+    label: { en: Pause when empty, ru: Пауза без игроков }
+    hint: { en: The world stands still while nobody plays., ru: 'Пока никого нет, время в мире стоит.' }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }

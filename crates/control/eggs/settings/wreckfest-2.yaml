@@ -1,0 +1,16 @@
+about: { en: Races and demolition derbies where crashing into others is the point., ru: 'Гонки и дерби на выживание, где главное удовольствие: врезаться в других.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_DESC
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: A few words about the server., ru: Пара слов о сервере. }
+  - env: SERVER_PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Up to 31 characters. Leave empty to let anyone in., ru: 'До 31 символа. Оставьте пустым, чтобы входили все.' }

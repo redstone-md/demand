@@ -1,0 +1,97 @@
+about: { en: 'Survive on an island: gather, build a base and defend it from other players.', ru: 'Выживание на острове: добывайте ресурсы, стройте базу и защищайте её от других игроков.' }
+memory: 12288
+settings:
+  - env: HOSTNAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list. Up to 60 characters.', ru: 'Так сервер виден игрокам в списке. До 60 символов.' }
+  - env: GAMEMODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'Changing it in the middle of a wipe resets players and their things.', ru: 'Если сменить режим посреди вайпа, игроки и их вещи сбросятся.' }
+    options:
+      - { value: "", label: { en: 'Usual Rust', ru: 'Обычный Rust' } }
+      - { value: "softcore", label: { en: 'Softcore, easier rules', ru: 'Softcore, правила мягче' } }
+      - { value: "primitive", label: { en: 'Primitive, no modern weapons', ru: 'Primitive, без современного оружия' } }
+      - { value: "hardcore", label: { en: 'Hardcore, no longer updated', ru: 'Hardcore, больше не обновляется' } }
+  - env: DESCRIPTION
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Rules and news on the page of your server. Write \n for a new line.', ru: 'Правила и новости на странице сервера. Для новой строки напишите \n.' }
+    long: true
+  - env: SERVER_TAGS
+    group: main
+    label: { en: 'Tags in the server list', ru: 'Метки в списке серверов' }
+    hint: { en: 'Separated by commas, no spaces, up to four are shown: monthly or weekly, vanilla, roleplay, EU and so on.', ru: 'Через запятую без пробелов, видно до четырёх: monthly или weekly, vanilla, roleplay, EU и другие.' }
+  - env: SERVER_IMG
+    group: main
+    label: { en: 'Banner', ru: 'Баннер' }
+    hint: { en: 'Address of a picture for the page of your server.', ru: 'Адрес картинки для страницы сервера.' }
+  - env: SERVER_LOGO
+    group: main
+    label: { en: 'Logo for Rust+', ru: 'Логотип для Rust+' }
+    hint: { en: 'Address of a round picture for the phone app.', ru: 'Адрес круглой картинки для приложения на телефоне.' }
+  - env: SERVER_URL
+    group: main
+    label: { en: 'Website', ru: 'Сайт' }
+    hint: { en: 'Opens from the page of your server.', ru: 'Открывается со страницы сервера.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. More slots need more memory and a faster processor.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти и мощнее процессор.' }
+  - env: RCON_PASS
+    group: access
+    label: { en: 'Remote console password', ru: 'Пароль удалённой консоли' }
+    hint: { en: 'Full control over the server. Demand uses it for the console too. Letters, digits, dots, - and _.', ru: 'Полная власть над сервером. Нужен и для консоли в Demand. Буквы, цифры, точки, - и _.' }
+    secret: true
+    generate: true
+  - env: WORLD_SIZE
+    group: world
+    label: { en: 'Map size', ru: 'Размер карты' }
+    hint: { en: 'In metres, from 1000 to 6000. 3000 suits a small server. Larger maps need more memory, a new size makes a new map.', ru: 'В метрах, от 1000 до 6000. Для небольшого сервера хватит 3000. Большой карте нужно больше памяти, новый размер создаст новую карту.' }
+  - env: WORLD_SEED
+    group: world
+    label: { en: 'Map seed', ru: 'Сид карты' }
+    hint: { en: 'The same number and size give the same map. A new number makes a new map. Leave empty and the server picks one.', ru: 'Одинаковые сид и размер дают одну и ту же карту. Новый сид создаст новую карту. Если пусто, сервер выберет сам.' }
+  - env: MAP_URL
+    group: world
+    label: { en: 'Custom map', ru: 'Своя карта' }
+    hint: { en: 'Direct link to a .map file. It replaces the size and the seed. With a broken link the server does not start.', ru: 'Прямая ссылка на файл .map. Заменяет размер и сид. С нерабочей ссылкой сервер не запустится.' }
+  - env: SAVEINTERVAL
+    group: world
+    label: { en: 'Save every, seconds', ru: 'Сохранять каждые, секунд' }
+    hint: { en: 'Saving can cause a short freeze on a large server. Many use 300 to 600 there.', ru: 'На большом сервере сохранение может дать короткую задержку. Там часто ставят от 300 до 600.' }
+  - env: PVE
+    group: rules
+    label: { en: 'Peaceful server (PvE)', ru: 'Мирный сервер (PvE)' }
+    hint: { en: 'Whoever hits another player takes the damage instead.', ru: 'Кто бьёт другого игрока, получает урон сам.' }
+  - env: QUERY_PORT
+    group: network
+    label: { en: 'Server list port', ru: 'Порт для списка серверов' }
+    hint: { en: 'Steam and server lists read the player count here.', ru: 'Отсюда Steam и списки серверов узнают число игроков.' }
+  - env: APP_PORT
+    group: network
+    label: { en: 'Rust+ port', ru: 'Порт Rust+' }
+    hint: { en: 'For the phone app that shows the map and alarms.', ru: 'Для приложения на телефоне с картой и сигналами тревоги.' }
+  - env: FRAMEWORK
+    group: updates
+    label: { en: 'Mods', ru: 'Моды' }
+    hint: { en: 'Oxide and Carbon let you add plugins. They can need a day after a game update.', ru: 'Oxide и Carbon позволяют ставить плагины. После обновления игры им может понадобиться день.' }
+    options:
+      - { value: "vanilla", label: { en: 'No mods', ru: 'Без модов' } }
+      - { value: "oxide", label: { en: 'Oxide (uMod)', ru: 'Oxide (uMod)' } }
+      - { value: "carbon", label: { en: 'Carbon', ru: 'Carbon' } }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: 'Update on start', ru: 'Обновлять при запуске' }
+    hint: { en: 'Keep it on: players can only join a server of their own version.', ru: 'Лучше не выключать: игроки могут зайти только на сервер своей версии.' }
+  - env: LEVEL
+    group: advanced
+    label: { en: 'Kind of map', ru: 'Тип карты' }
+    hint: { en: 'Procedural Map is the only one the developers still support.', ru: 'Разработчики поддерживают только Procedural Map.' }
+    options:
+      - { value: "Procedural Map", label: { en: 'Procedural Map', ru: 'Procedural Map' } }
+  - env: ADDITIONAL_ARGS
+    group: advanced
+    label: { en: 'Extra start options', ru: 'Дополнительные параметры запуска' }
+    hint: { en: 'Added to the start command, such as +server.radiation false.', ru: 'Добавляются к команде запуска, например +server.radiation false.' }

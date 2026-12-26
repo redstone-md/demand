@@ -1,0 +1,260 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Assetto Corsa EVO",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "16aebb62-6512-459f-afcd-075f9f2b5f0f",
+    "description": "Race and drive freely in the newest simulator of the Assetto Corsa series.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
+    },
+    "file_denylist": [],
+    "startup": "wine .\/AssettoCorsaEVOServer.exe -configjson serverconfig.json -seasonjson seasondefinition.json",
+    "config": {
+        "files": "{\n    \"serverconfig.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"server_tcp_listener_port\": \"{{server.build.default.port}}\",\n            \"server_udp_listener_port\": \"{{server.build.default.port}}\",\n            \"server_http_port\": \"{{server.build.env.HTTP_PORT}}\",\n            \"server_name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"max_players\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"driver_password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"admin_password\": \"{{server.build.env.ADMIN_PASSWORD}}\"\n        }\n    },\n    \"seasondefinition.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"game_type\": \"{{server.build.env.MODE}}\",\n            \"event.track\": \"{{server.build.env.TRACK}}\",\n            \"event.layout\": \"{{server.build.env.TRACK_LAYOUT}}\",\n            \"weather_type\": \"{{server.build.env.WEATHER}}\",\n            \"game_config.practice_duration\": \"{{server.build.env.PRACTICE_TIME}}\",\n            \"game_config.qualify_duration\": \"{{server.build.env.QUALIFY_TIME}}\",\n            \"game_config.race_duration\": \"{{server.build.env.RACE_TIME}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Listening to UDP\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +@sSteamCmdForcePlatformType windows +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\n[[ -s serverconfig.json ]] || { mkdir -p \"$(dirname serverconfig.json)\"; cat > serverconfig.json <<'EOF'\n{\n  \"server_tcp_listener_port\": 9700,\n  \"server_udp_listener_port\": 9700,\n  \"server_http_port\": 9701,\n  \"server_name\": \"\",\n  \"max_players\": 16,\n  \"driver_password\": \"\",\n  \"spectator_password\": \"\",\n  \"admin_password\": \"\",\n  \"type\": \"MultiplayerServerListSessionType_UNRANKED\",\n  \"tuning_type\": \"TuningAllowed\",\n  \"cycle\": true,\n  \"pi_min\": 0,\n  \"pi_max\": 100,\n  \"allowed_cars_list_full\": [],\n  \"entry_list_path\": \"\",\n  \"results_path\": \"\"\n}\nEOF\n}\n[[ -s seasondefinition.json ]] || { mkdir -p \"$(dirname seasondefinition.json)\"; cat > seasondefinition.json <<'EOF'\n{\n  \"game_type\": \"GameModeType_PRACTICE\",\n  \"event\": {\n    \"track\": \"Brands Hatch\",\n    \"layout\": \"GP\",\n    \"track_length\": 1\n  },\n  \"weather_type\": \"GameModeSelectionWeatherType_CLEAR\",\n  \"weather_behaviour\": \"GameModeSelectionWeatherBehaviour_STATIC\",\n  \"initial_grip\": \"InitialGrip_OPTIMUM\",\n  \"game_config\": {\n    \"practice_duration\": 3600,\n    \"practice_time_of_day\": {\n      \"hour\": 14,\n      \"minute\": 0,\n      \"time_multiplier\": 1\n    },\n    \"qualify_duration\": 900,\n    \"qualify_time_of_day\": {\n      \"hour\": 15,\n      \"minute\": 0,\n      \"time_multiplier\": 1\n    },\n    \"warmup_duration\": 0,\n    \"warmup_time_of_day\": {\n      \"hour\": 15,\n      \"minute\": 0,\n      \"time_multiplier\": 1\n    },\n    \"race_duration\": 1200,\n    \"race_duration_type\": \"GameModeSelectionDuration_TIME\",\n    \"race_time_of_day\": {\n      \"hour\": 16,\n      \"minute\": 0,\n      \"time_multiplier\": 1\n    },\n    \"mandatory_pit_stop\": false,\n    \"requires_tyre_change\": false,\n    \"requires_refuelling\": false,\n    \"race_start_mode\": \"Standing_Grid\",\n    \"freeroam_time_of_day\": {\n      \"hour\": 12,\n      \"minute\": 0,\n      \"time_multiplier\": 1\n    },\n    \"freeroam_experience\": \"FreeRoamExperience_Realistic\",\n    \"freeroam_traffic_quantity\": \"FreeRoamTrafficQuantity_Medium\",\n    \"freeroam_traffic_mode\": \"FreeRoamTrafficMode_Standard\",\n    \"freeroam_enable_traffic_collisions\": true\n  }\n}\nEOF\n}\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Assetto Corsa EVO server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Mode",
+            "description": "Free roam needs the track Eifel with the layout Freeroam.",
+            "env_variable": "MODE",
+            "default_value": "GameModeType_PRACTICE",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:GameModeType_PRACTICE,GameModeType_RACE_WEEKEND,GameModeType_FREEROAM"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Track",
+            "description": "",
+            "env_variable": "TRACK",
+            "default_value": "Brands Hatch",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Track layout",
+            "description": "It has to exist on that track: Nordschleife only on Nurburgring, Indy only on Brands Hatch.",
+            "env_variable": "TRACK_LAYOUT",
+            "default_value": "GP",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:32"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives full control in the game. Share it only with people you trust.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Weather",
+            "description": "",
+            "env_variable": "WEATHER",
+            "default_value": "GameModeSelectionWeatherType_CLEAR",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:GameModeSelectionWeatherType_CLEAR,GameModeSelectionWeatherType_SCATTERED_CLOUDS,GameModeSelectionWeatherType_OVERCAST,GameModeSelectionWeatherType_DRIZZLE,GameModeSelectionWeatherType_RAIN,GameModeSelectionWeatherType_HEAVY_RAIN"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Practice",
+            "description": "In seconds.",
+            "env_variable": "PRACTICE_TIME",
+            "default_value": "3600",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,86400"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Qualifying",
+            "description": "In seconds, only for a race weekend.",
+            "env_variable": "QUALIFY_TIME",
+            "default_value": "900",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,86400"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Race",
+            "description": "In seconds, only for a race weekend.",
+            "env_variable": "RACE_TIME",
+            "default_value": "1200",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:60,86400"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Web port",
+            "description": "The game reads details of the server from it, over TCP.",
+            "env_variable": "HTTP_PORT",
+            "default_value": "9701",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "4564210",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:4564210"
+            ],
+            "sort": 14
+        },
+        {
+            "name": "Windows files",
+            "description": "",
+            "env_variable": "WINDOWS_INSTALL",
+            "default_value": "1",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1"
+            ],
+            "sort": 15
+        },
+        {
+            "name": "Wine log",
+            "description": "",
+            "env_variable": "WINEDEBUG",
+            "default_value": "-all",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string"
+            ],
+            "sort": 16
+        }
+    ]
+}

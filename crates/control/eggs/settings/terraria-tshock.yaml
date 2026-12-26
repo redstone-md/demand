@@ -1,0 +1,19 @@
+about: { en: 'Terraria with TShock: accounts, player rights, bans and protected areas.', ru: 'Terraria с TShock: аккаунты, права игроков, баны и защищённые области.' }
+memory: 2048
+settings:
+  - env: WORLD_SIZE
+    group: world
+    label: { en: 'World size', ru: 'Размер мира' }
+    hint: { en: 'Used when a new world is created. A large one needs more memory.', ru: 'Действует при создании нового мира. Большому нужно больше памяти.' }
+    options:
+      - { value: "1", label: { en: 'Small', ru: 'Маленький' } }
+      - { value: "2", label: { en: 'Medium', ru: 'Средний' } }
+      - { value: "3", label: { en: 'Large', ru: 'Большой' } }
+  - env: WORLD_SEED
+    group: world
+    label: { en: 'World seed', ru: 'Ключ генерации мира' }
+    hint: { en: 'The same seed gives the same world. Empty: a random one. Used only for a new world.', ru: 'С одинаковым ключом миры одинаковые. Пусто: случайный мир. Действует только для нового мира.' }
+  - env: TSHOCK_VERSION
+    group: updates
+    label: { en: 'TShock version', ru: 'Версия TShock' }
+    hint: { en: 'latest for the newest one, or a release such as v6.2.1. It decides which Terraria version can join.', ru: 'latest для самой новой или выпуск, например v6.2.1. От него зависит, с какой версией Terraria можно войти.' }

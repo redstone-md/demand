@@ -83,6 +83,8 @@ pub enum CountGap {
 /// Games by a part of their start command.
 const PROGRAMS: &[(&str, PlayerSource)] = &[
     ("bedrock_server", PlayerSource::Bedrock),
+    ("PocketMine-MP.phar", PlayerSource::Bedrock),
+    ("powernukkitx.jar", PlayerSource::Bedrock),
     ("PalServer-Linux", PlayerSource::Palworld),
     ("-Linux-Shipping FactoryGame", PlayerSource::Satisfactory),
     ("ArkAscendedServer", PlayerSource::ArkAscended),

@@ -1,0 +1,42 @@
+about: { en: 'GTA V multiplayer with your own rules, cars and scripts.', ru: 'Мультиплеер GTA V со своими правилами, машинами и скриптами.' }
+memory: 4096
+settings:
+  - env: SERVER_HOSTNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: FIVEM_LICENSE
+    group: access
+    label: { en: FiveM license key, ru: Лицензионный ключ FiveM }
+    hint: { en: The server does not start without it. Get it free at portal.cfx.re., ru: Без него сервер не запустится. Его бесплатно выдают на portal.cfx.re. }
+    secret: true
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: More than 48 need a paid subscription of Cfx.re., ru: Больше 48 требуют платной подписки Cfx.re. }
+  - env: STEAM_WEBAPIKEY
+    group: access
+    label: { en: Steam Web API key, ru: Ключ Steam Web API }
+    hint: { en: 'Lets scripts recognise players by Steam. Get it at steamcommunity.com/dev/apikey, or leave none.', ru: 'Нужен скриптам, которые узнают игроков по Steam. Ключ выдают на steamcommunity.com/dev/apikey. Без него оставьте none.' }
+    secret: true
+  - env: TXADMIN_ENABLE
+    group: advanced
+    label: { en: txAdmin panel, ru: Панель txAdmin }
+    hint: { en: 'A separate web panel. With it on, the server is set up and started from there.', ru: Отдельная веб-панель. С ней сервер настраивают и запускают уже оттуда. }
+  - env: TXHOST_GAME_NAME
+    group: advanced
+    label: { en: Game in txAdmin, ru: Игра в txAdmin }
+    options:
+      - { value: "fivem", label: { en: GTA V (FiveM), ru: GTA V (FiveM) } }
+      - { value: "redm", label: { en: Red Dead Redemption 2 (RedM), ru: Red Dead Redemption 2 (RedM) } }
+  - env: TXHOST_TXA_PORT
+    group: network
+    label: { en: txAdmin port, ru: Порт txAdmin }
+    hint: { en: Used only when txAdmin is on., ru: 'Нужен, только если txAdmin включена.' }
+  - env: FIVEM_VERSION
+    group: updates
+    label: { en: Server version, ru: Версия сервера }
+    hint: { en: 'A build number, or pick one. Reinstall the server after a change.', ru: Номер сборки или вариант из списка. После смены переустановите сервер. }
+    options:
+      - { value: "recommended", label: { en: Recommended, ru: Рекомендуемая } }
+      - { value: "latest", label: { en: Newest, ru: Самая новая } }

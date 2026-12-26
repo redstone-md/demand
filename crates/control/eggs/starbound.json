@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": ".\/starbound_server",
     "config": {
-        "files": "{\r\n    \"storage\/starbound_server.config\": {\r\n        \"parser\": \"json\",\r\n        \"find\": {\r\n            \"gameServerPort\": \"{{server.build.default.port}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"storage\/starbound_server.config\": {\r\n        \"parser\": \"json\",\r\n        \"find\": {\r\n            \"gameServerPort\": \"{{server.build.default.port}}\",\r\n            \"serverName\": \"{{server.build.env.SERVER_NAME}}\",\r\n            \"maxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Starting UniverseServer\"\r\n}",
         "logs": "{}",
         "stop": "^C"
@@ -39,8 +39,8 @@
             "description": "This is a required setting and cannot be set to anonymous.",
             "env_variable": "STEAM_USER",
             "default_value": "",
-            "user_viewable": false,
-            "user_editable": false,
+            "user_viewable": true,
+            "user_editable": true,
             "rules": "required|string",
             "sort": null,
             "field_type": "text"
@@ -50,8 +50,8 @@
             "description": "Steam User Password",
             "env_variable": "STEAM_PASS",
             "default_value": "",
-            "user_viewable": false,
-            "user_editable": false,
+            "user_viewable": true,
+            "user_editable": true,
             "rules": "nullable|string",
             "sort": null,
             "field_type": "text"
@@ -61,9 +61,9 @@
             "description": "The ID corresponding to the game to download and run using SRCDS.",
             "env_variable": "SRCDS_APPID",
             "default_value": "211820",
-            "user_viewable": true,
+            "user_viewable": false,
             "user_editable": false,
-            "rules": "string",
+            "rules": "required|string|in:211820",
             "sort": null,
             "field_type": "text"
         },
@@ -98,6 +98,28 @@
             "user_editable": true,
             "rules": "boolean",
             "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Server Name",
+            "description": "The name of the server.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Starbound server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64",
+            "sort": 1,
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "How many players can be online at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,64",
+            "sort": 2,
             "field_type": "text"
         }
     ]

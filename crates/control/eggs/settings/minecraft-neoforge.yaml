@@ -1,0 +1,11 @@
+about: { en: 'A modern mod loader for Minecraft that grew out of Forge.', ru: 'Современный загрузчик модов для Minecraft, который вырос из Forge.' }
+memory: 4096
+settings:
+  - env: MC_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'A version such as 1.21.1, or latest for the newest one. Reinstall the server to change it.', ru: 'Например 1.21.1, или latest для самой новой. Чтобы сменить её, переустановите сервер.' }
+  - env: NEOFORGE_VERSION
+    group: updates
+    label: { en: 'NeoForge version', ru: 'Версия NeoForge' }
+    hint: { en: 'The full number, such as 21.1.90. Empty installs the newest one for the Minecraft version.', ru: 'Полный номер, например 21.1.90. Если пусто, ставится самая новая для выбранной версии Minecraft.' }

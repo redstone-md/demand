@@ -43,7 +43,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "string"
+                "string",
+                "max:64"
             ],
             "sort": 1
         },
@@ -56,7 +57,7 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
+                "integer",
                 "between:2,32"
             ],
             "sort": 2
@@ -71,7 +72,7 @@
             "rules": [
                 "required",
                 "string",
-                "max:40"
+                "max:64"
             ],
             "sort": 3
         },
@@ -98,8 +99,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
-                "between:-1,255"
+                "integer",
+                "in:-1,0,1,2,3,4,5,6,7,255"
             ],
             "sort": 5
         },

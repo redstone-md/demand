@@ -1,0 +1,32 @@
+about: { en: A free shooter with large battles and official tools for mods., ru: Бесплатный шутер с большими сражениями и официальными инструментами для модов. }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAP_NAME
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: 'The mode, a dash and the map, such as AAS-TestMap. Maps from mods work too.', ru: 'Режим, дефис и карта, например AAS-TestMap. Подойдут и карты из модов.' }
+    options:
+      - { value: "AAS-TestMap", label: { en: Test map, ru: Проверочная карта } }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: For RCON programs that control the server from outside., ru: 'Для программ, которые управляют сервером по RCON.' }
+    secret: true
+    generate: true
+  - env: RCON_MAX_CONNECTIONS
+    group: advanced
+    label: { en: Remote console connections, ru: Подключений к удалённой консоли }
+    hint: { en: How many programs may be connected at once., ru: Сколько программ могут быть подключены одновременно. }
+  - env: RCON_MAX_AUTH_ATTEMPTS
+    group: advanced
+    label: { en: Password attempts, ru: Попыток ввода пароля }
+    hint: { en: 'For the remote console, before it stops answering.', ru: 'Для удалённой консоли, потом она перестаёт отвечать.' }

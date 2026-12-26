@@ -1,0 +1,54 @@
+about: { en: 'The classic round-based team shooter: Terrorists against Counter-Terrorists.', ru: 'Классический командный шутер по раундам: террористы против спецназа.' }
+memory: 512
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'de_dust2', label: { en: Dust2, ru: Dust2 } }
+      - { value: 'de_dust', label: { en: Dust, ru: Dust } }
+      - { value: 'de_inferno', label: { en: Inferno, ru: Inferno } }
+      - { value: 'de_nuke', label: { en: Nuke, ru: Nuke } }
+      - { value: 'de_train', label: { en: Train, ru: Train } }
+      - { value: 'de_aztec', label: { en: Aztec, ru: Aztec } }
+      - { value: 'de_cbble', label: { en: Cobblestone, ru: Cobblestone } }
+      - { value: 'de_prodigy', label: { en: Prodigy, ru: Prodigy } }
+      - { value: 'cs_assault', label: { en: Assault, ru: Assault } }
+      - { value: 'cs_italy', label: { en: Italy, ru: Italy } }
+      - { value: 'cs_office', label: { en: Office, ru: Office } }
+      - { value: 'cs_militia', label: { en: Militia, ru: Militia } }
+      - { value: 'cs_havana', label: { en: Havana, ru: Havana } }
+      - { value: 'cs_747', label: { en: '747', ru: '747' } }
+  - env: MONEY
+    group: rules
+    label: { en: Starting money, ru: Стартовые деньги }
+    hint: { en: 'What every player gets in the first round, in dollars.', ru: Сколько долларов у каждого игрока в первом раунде. }
+  - env: ROUND_TIME
+    group: rules
+    label: { en: Round length, ru: Длина раунда }
+    hint: { en: 'In minutes, from 1 to 9.', ru: 'В минутах, от 1 до 9.' }
+  - env: FREEZE_TIME
+    group: rules
+    label: { en: Buy pause before a round, ru: Пауза на закупку }
+    hint: { en: Players cannot move for this many seconds at the start of a round., ru: Столько секунд в начале раунда игроки стоят на месте. }
+  - env: C4_TIMER
+    group: rules
+    label: { en: Bomb timer, ru: Таймер бомбы }
+    hint: { en: Seconds from planting to the explosion., ru: Секунд от установки до взрыва. }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+    hint: { en: Teammates can hurt each other., ru: Игроки могут ранить своих. }
+  - env: TEAM_BALANCE
+    group: rules
+    label: { en: Even out teams, ru: Выравнивать команды }
+    hint: { en: Moves players over when one team is larger., ru: 'Переводит игроков, когда в одной команде их больше.' }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }
+  - env: ALL_TALK
+    group: rules
+    label: { en: Everyone hears everyone, ru: Общий голосовой чат }
+    hint: { en: Both teams hear each other in voice chat., ru: Обе команды слышат друг друга в голосовом чате. }

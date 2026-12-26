@@ -1,0 +1,42 @@
+about: { en: 'A free tank battle in 3D with flags that give special powers.', ru: 'Бесплатные танковые бои в 3D с флагами, которые дают особые способности.' }
+memory: 256
+settings:
+  - env: MODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    options:
+      - { value: "-offa", label: { en: 'Free for All', ru: 'Каждый сам за себя' } }
+      - { value: "-noTeamKills", label: { en: 'Teams', ru: 'Команды' } }
+      - { value: "-cr", label: { en: 'Capture the Flag', ru: 'Захват флага' } }
+      - { value: "-rabbit", label: { en: 'Rabbit chase', ru: 'Охота на кролика' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type /password and it in the game to run the server from there.', ru: 'Введите в игре /password и этот пароль, чтобы управлять сервером оттуда.' }
+    generate: true
+  - env: SHOTS
+    group: rules
+    label: { en: 'Shots at once', ru: 'Выстрелов сразу' }
+    hint: { en: 'How many shells of one tank can fly at the same time.', ru: 'Сколько снарядов одного танка могут лететь одновременно.' }
+  - env: FLAGS
+    group: rules
+    label: { en: 'Flags with powers', ru: 'Флагов со способностями' }
+    hint: { en: 'They lie in the world, and a tank that takes one gets its power.', ru: 'Они лежат на карте, и танк, взявший флаг, получает его способность.' }
+  - env: JUMPING
+    group: rules
+    label: { en: 'Tanks can jump', ru: 'Танки прыгают' }
+  - env: RICOCHET
+    group: rules
+    label: { en: 'Shots bounce off walls', ru: 'Снаряды отскакивают от стен' }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: 'Match length', ru: 'Длина матча' }
+    hint: { en: 'In minutes. 0 means no limit.', ru: 'В минутах. 0 значит без ограничения.' }
+  - env: WORLD_SIZE
+    group: world
+    label: { en: 'Size of the world', ru: 'Размер мира' }
+    hint: { en: 'A new world is made at every start.', ru: 'При каждом запуске создаётся новый мир.' }

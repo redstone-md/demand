@@ -1,0 +1,47 @@
+about: { en: 'A free strategy game in turns: lead a people from the stone age into space.', ru: 'Бесплатная пошаговая стратегия: проведите народ от каменного века до космоса.' }
+memory: 512
+settings:
+  - env: RULESET
+    group: rules
+    label: { en: 'Rules', ru: 'Правила' }
+    hint: { en: 'Only a new game takes them.', ru: 'Действуют только для новой игры.' }
+    options:
+      - { value: "civ2civ3", label: { en: 'Like Civilization III', ru: 'Как в Civilization III' } }
+      - { value: "classic", label: { en: 'Classic', ru: 'Классические' } }
+      - { value: "sandbox", label: { en: 'Sandbox', ru: 'Песочница' } }
+      - { value: "multiplayer", label: { en: 'Multiplayer', ru: 'Для сетевой игры' } }
+      - { value: "civ1", label: { en: 'Civilization I', ru: 'Civilization I' } }
+      - { value: "civ2", label: { en: 'Civilization II', ru: 'Civilization II' } }
+      - { value: "alien", label: { en: 'Alien planet', ru: 'Чужая планета' } }
+  - env: RESUME
+    group: world
+    label: { en: 'Go on with the last game', ru: 'Продолжать последнюю игру' }
+    hint: { en: 'Off, every start begins a new game. Old saves stay.', ru: 'Если выключить, каждый запуск начинает новую игру. Старые сохранения останутся.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'Computer players take places too.', ru: 'Компьютерные игроки тоже занимают места.' }
+  - env: START_PLAYERS
+    group: rules
+    label: { en: 'Players to start', ru: 'Игроков для старта' }
+    hint: { en: 'The game begins when this many people are there and all press Start.', ru: 'Игра начнётся, когда зайдут столько человек и все нажмут «Начать».' }
+  - env: AI_PLAYERS
+    group: rules
+    label: { en: 'Fill with computer players up to', ru: 'Дополнять компьютером до' }
+    hint: { en: '0 means people only.', ru: '0 значит только люди.' }
+  - env: TURN_TIME
+    group: rules
+    label: { en: 'Time for a turn', ru: 'Время на ход' }
+    hint: { en: 'In seconds. 0 waits until everybody is done.', ru: 'В секундах. 0 значит ждать, пока все закончат.' }
+  - env: MAP_SIZE
+    group: world
+    label: { en: 'Map size', ru: 'Размер карты' }
+    hint: { en: 'In thousands of tiles, for a new game.', ru: 'В тысячах клеток, для новой игры.' }
+  - env: LAND
+    group: world
+    label: { en: 'Land on the map', ru: 'Суши на карте' }
+    hint: { en: 'In percent, for a new game.', ru: 'В процентах, для новой игры.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 3.2.7, or latest. Players need the same one.', ru: 'Например 3.2.7, или latest для самой новой. У игроков должна быть та же.' }

@@ -1,0 +1,164 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Tower Unite",
+    "author": "teamwuffy@gmail.com",
+    "uuid": "2ed46ae5-8970-42e7-9a31-eab48b4dbed2",
+    "description": "A condo of your own in the online world of games and parties, open around the clock.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/Tower\/Binaries\/Linux\/TowerServer-Linux-Shipping {{GAME_MAP}} -log -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -nosteamclient",
+    "config": {
+        "files": "{\n    \"Tower\/Saved\/Config\/LinuxServer\/TowerServer.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[\/Script\/TowerNetworking.DedicatedServerOptions].ServerTitle\": \"{{server.build.env.SERVER_TITLE}}\",\n            \"[\/Script\/TowerNetworking.DedicatedServerOptions].MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"[\/Script\/TowerNetworking.DedicatedServerOptions].SteamLoginToken\": \"{{server.build.env.STEAM_LOGIN_TOKEN}}\",\n            \"[\/Script\/TowerNetworking.DedicatedServerOptions].TowerLoginToken\": \"{{server.build.env.TOWER_LOGIN_TOKEN}}\",\n            \"[\/Script\/TowerNetworking.DedicatedServerOptions].CondoAutoSave\": \"{{server.build.env.AUTO_SAVE}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"listening on port\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\nchmod +x Tower\/Binaries\/Linux\/TowerServer-Linux-Shipping\ncp linux64\/steamclient.so Tower\/Binaries\/Linux\/steamclient.so 2>\/dev\/null || cp .steam\/sdk64\/steamclient.so Tower\/Binaries\/Linux\/steamclient.so\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "",
+            "env_variable": "SERVER_TITLE",
+            "default_value": "My condo",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Condo",
+            "description": "",
+            "env_variable": "GAME_MAP",
+            "default_value": "\/Game\/Maps\/C_Condo",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:\/Game\/Maps\/C_Condo,\/Game\/Maps\/C_House,\/Game\/Maps\/C_SmoothDirt,\/Game\/Maps\/C_Lobby1,\/Game\/Maps\/C_SmoothAutumn,\/Game\/Maps\/C_Underwater,\/Game\/Maps\/C_Highrise,\/Game\/Maps\/C_Studio,\/Game\/Maps\/C_Theatre,\/Game\/Maps\/C_Courtyard,\/Game\/Maps\/C_IcePlanet"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "32",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:2,64"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Steam server token",
+            "description": "Make one for app 394690 at steamcommunity.com\/dev\/managegameservers.",
+            "env_variable": "STEAM_LOGIN_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "alpha_num",
+                "size:32"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Tower Unite token",
+            "description": "Puts the condo into the list of the game. Get it at moderation.towerunite.com.",
+            "env_variable": "TOWER_LOGIN_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:128"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Save the condo by itself",
+            "description": "",
+            "env_variable": "AUTO_SAVE",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:True,False"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Query port",
+            "description": "The port Steam and server lists read the player count from.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "27016",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "439660",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:439660"
+            ],
+            "sort": 9
+        }
+    ]
+}

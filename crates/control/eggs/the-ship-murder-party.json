@@ -87,7 +87,7 @@
             "default_value": "batavier",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|max:64|regex:\/^\\w+$\/",
             "field_type": "text"
         },
         {

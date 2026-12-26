@@ -1,0 +1,88 @@
+about: { en: Dungeons and Dragons adventures and online worlds made by players., ru: 'Приключения по Dungeons and Dragons и сетевые миры, созданные игроками.' }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MODULE_NAME
+    group: main
+    label: { en: Module, ru: Модуль }
+    hint: { en: 'The file name without .mod. The server comes without modules: upload yours to user/modules.', ru: 'Имя файла без .mod. Модулей в комплекте нет: загрузите свой в user/modules.' }
+  - env: SAVE_SLOT
+    group: world
+    label: { en: Saved game to load, ru: Загружаемое сохранение }
+    hint: { en: Number of the save slot. It is loaded in place of the module. Leave empty to start the module., ru: 'Номер сохранения, оно загрузится вместо модуля. Оставьте пустым, чтобы запустить модуль.' }
+  - env: AUTO_SAVE_INTERVAL
+    group: world
+    label: { en: Minutes between saves, ru: Минут между сохранениями }
+    hint: { en: '0 turns automatic saving off.', ru: '0 выключает автосохранение.' }
+  - env: MAX_CLIENTS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+  - env: PLAYER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: DM_PASSWORD
+    group: access
+    label: { en: Dungeon Master password, ru: Пароль мастера игры }
+    hint: { en: Whoever enters it leads the game. Set one before you open the server to others., ru: 'Кто его введёт, тот ведёт игру. Задайте его, прежде чем пускать других.' }
+    secret: true
+  - env: IS_PUBLIC
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: GAME_TYPE
+    group: access
+    label: { en: Section of the server list, ru: Раздел списка серверов }
+    hint: { en: 'A number, used only when the server is shown in the list.', ru: 'Число, важно только при показе сервера в списке.' }
+  - env: SERVER_VAULT
+    group: access
+    label: { en: Characters live on the server, ru: Персонажи хранятся на сервере }
+    hint: { en: 'When off, players bring characters from their computers.', ru: 'Если выключить, игроки приходят со своими персонажами с компьютера.' }
+  - env: MIN_LEVEL
+    group: access
+    label: { en: Lowest character level, ru: Наименьший уровень персонажа }
+  - env: MAX_LEVEL
+    group: access
+    label: { en: Highest character level, ru: Наибольший уровень персонажа }
+    hint: { en: The game itself ends at level 40., ru: В самой игре уровни заканчиваются на 40. }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    options:
+      - { value: "1", label: { en: Easy, ru: Лёгкая } }
+      - { value: "2", label: { en: Normal, ru: Обычная } }
+      - { value: "3", label: { en: 'D&D rules', ru: 'По правилам D&D' } }
+      - { value: "4", label: { en: Very difficult, ru: Очень тяжёлая } }
+  - env: PVP
+    group: rules
+    label: { en: Fights between players, ru: Бои между игроками }
+    options:
+      - { value: "0", label: { en: 'Off', ru: Выключены } }
+      - { value: "1", label: { en: Only against other parties, ru: Только с чужими группами } }
+      - { value: "2", label: { en: Everyone against everyone, ru: Все против всех } }
+  - env: ONE_PARTY
+    group: rules
+    label: { en: One party only, ru: Только одна группа }
+  - env: PAUSE_AND_PLAY
+    group: rules
+    label: { en: Players may pause, ru: Игроки могут ставить паузу }
+    hint: { en: 'When off, only the Dungeon Master can.', ru: 'Если выключить, это может только мастер игры.' }
+  - env: ELC
+    group: rules
+    label: { en: Only legal characters, ru: Только персонажи по правилам }
+    hint: { en: Turns away characters that break the rules of the game., ru: 'Не пускает персонажей, которые нарушают правила игры.' }
+  - env: ILR
+    group: rules
+    label: { en: Item level limits, ru: Ограничение вещей по уровню }
+    hint: { en: Strong items need a high enough character level., ru: Сильные вещи доступны только с нужного уровня. }
+  - env: RELOAD_WHEN_EMPTY
+    group: rules
+    label: { en: Restart the module when empty, ru: Перезапуск модуля без игроков }
+    hint: { en: The world starts afresh when the last player leaves., ru: 'Мир начинается заново, когда выходит последний игрок.' }
+  - env: NWN_VERSION
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: 'latest for the newest one, or a number such as 8193.34. Reinstall the server after a change.', ru: 'latest для самой новой или номер, например 8193.34. После смены переустановите сервер.' }

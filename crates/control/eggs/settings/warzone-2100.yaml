@@ -1,0 +1,77 @@
+about: { en: 'A free real-time strategy game with tanks you design. When a match ends, the next one opens.', ru: 'Бесплатная стратегия с танками по вашим чертежам. После матча открывается следующий.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SERVER_MAP
+    group: main
+    label: { en: 'Map', ru: 'Карта' }
+    hint: { en: 'Its name as in the game. Set as many slots as the map has.', ru: 'Название как в игре. Мест должно быть столько, сколько на карте.' }
+    options:
+      - { value: "Sk-Rush", label: { en: 'Rush, 4 players', ru: 'Rush, игроков: 4' } }
+      - { value: "Sk-Mountain", label: { en: 'Mountain, 4 players', ru: 'Mountain, игроков: 4' } }
+      - { value: "Sk-GreatRift", label: { en: 'GreatRift, 4 players', ru: 'GreatRift, игроков: 4' } }
+      - { value: "Sk-RollingHills", label: { en: 'RollingHills, 4 players', ru: 'RollingHills, игроков: 4' } }
+      - { value: "Sk-LittleEgypt", label: { en: 'LittleEgypt, 4 players', ru: 'LittleEgypt, игроков: 4' } }
+      - { value: "Sk-Startup", label: { en: 'Startup, 2 players', ru: 'Startup, игроков: 2' } }
+      - { value: "Sk-HighGround", label: { en: 'HighGround, 2 players', ru: 'HighGround, игроков: 2' } }
+      - { value: "Vision", label: { en: 'Vision, 2 players', ru: 'Vision, игроков: 2' } }
+      - { value: "Gamma", label: { en: 'Gamma, 3 players', ru: 'Gamma, игроков: 3' } }
+      - { value: "Bloat", label: { en: 'Bloat, 5 players', ru: 'Bloat, игроков: 5' } }
+      - { value: "Entropy", label: { en: 'Entropy, 6 players', ru: 'Entropy, игроков: 6' } }
+      - { value: "Sk-Manhattan", label: { en: 'Manhattan, 8 players', ru: 'Manhattan, игроков: 8' } }
+      - { value: "Sk-Concrete", label: { en: 'Concrete, 8 players', ru: 'Concrete, игроков: 8' } }
+      - { value: "Sk-ThePit", label: { en: 'ThePit, 8 players', ru: 'ThePit, игроков: 8' } }
+      - { value: "Emergence", label: { en: 'Emergence, 10 players', ru: 'Emergence, игроков: 10' } }
+      - { value: "WaterLoop", label: { en: 'WaterLoop, 10 players', ru: 'WaterLoop, игроков: 10' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'As many as the map has places for.', ru: 'Столько, сколько мест на карте.' }
+  - env: START_PLAYERS
+    group: rules
+    label: { en: 'Players to start', ru: 'Игроков для старта' }
+    hint: { en: 'The match begins when this many are there and ready.', ru: 'Матч начнётся, когда столько игроков зайдут и будут готовы.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: ADMIN_HASH
+    group: access
+    label: { en: 'Administrator', ru: 'Администратор' }
+    hint: { en: 'The hash of a player, seen in their player card. They can change the match before it starts.', ru: 'Хеш игрока из его карточки. Этот игрок сможет менять настройки матча до старта.' }
+  - env: ALLIANCES
+    group: rules
+    label: { en: 'Alliances', ru: 'Союзы' }
+    options:
+      - { value: "0", label: { en: 'Everyone for themselves', ru: 'Каждый сам за себя' } }
+      - { value: "1", label: { en: 'Players may form them', ru: 'Игроки могут заключать' } }
+      - { value: "2", label: { en: 'Fixed teams', ru: 'Постоянные команды' } }
+      - { value: "3", label: { en: 'Fixed teams, research apart', ru: 'Постоянные команды, исследования раздельно' } }
+  - env: BASES
+    group: rules
+    label: { en: 'Start with', ru: 'Начало игры' }
+    options:
+      - { value: "1", label: { en: 'No base', ru: 'Без базы' } }
+      - { value: "2", label: { en: 'Small base', ru: 'Маленькая база' } }
+      - { value: "3", label: { en: 'Advanced base', ru: 'Развитая база' } }
+  - env: POWER
+    group: rules
+    label: { en: 'Income', ru: 'Доход' }
+    options:
+      - { value: "0", label: { en: 'Low', ru: 'Низкий' } }
+      - { value: "1", label: { en: 'Medium', ru: 'Средний' } }
+      - { value: "2", label: { en: 'High', ru: 'Высокий' } }
+  - env: SCAVENGERS
+    group: rules
+    label: { en: 'Scavengers', ru: 'Мусорщики' }
+    options:
+      - { value: "0", label: { en: 'None', ru: 'Нет' } }
+      - { value: "1", label: { en: 'Normal', ru: 'Обычные' } }
+      - { value: "2", label: { en: 'Strong', ru: 'Сильные' } }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 4.7.0, or latest. Players need the same one.', ru: 'Например 4.7.0, или latest для самой новой. У игроков должна быть та же.' }

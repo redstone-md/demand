@@ -1,0 +1,30 @@
+about: { en: Scientists survive together in a huge underground lab after a disaster., ru: Учёные вместе выживают в огромной подземной лаборатории после катастрофы. }
+memory: 6144
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: WORLD_NAME
+    group: world
+    label: { en: World name, ru: Название мира }
+    hint: { en: The save the server loads. A new name starts a new world. Latin letters and digits only., ru: 'Сохранение, которое загружает сервер. Новое название создаст новый мир. Только латинские буквы и цифры.' }
+  - env: NUM_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: The game is made for 6. With more it may slow down., ru: 'Игра рассчитана на 6 человек. Если мест больше, она может тормозить.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Players who type it in the game become moderators., ru: 'Кто введёт его в игре, станет модератором.' }
+    secret: true
+    generate: true
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }

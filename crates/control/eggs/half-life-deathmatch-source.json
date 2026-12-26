@@ -1,0 +1,219 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Half-Life Deathmatch: Source",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "0c5b5924-5747-4c7c-b696-533335aab50d",
+    "description": "The deathmatch of the first Half-Life on the Source engine.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/srcds_run -game hl1mp -console -usercon -port {{SERVER_PORT}} +ip 0.0.0.0 -strictportbind -norestart -maxplayers {{MAX_PLAYERS}} +map {{SRCDS_MAP}} +sv_setsteamaccount {{STEAM_TOKEN}}",
+    "config": {
+        "files": "{\n    \"hl1mp\/cfg\/server.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"hostname \": \"hostname \\\"{{server.build.env.SERVER_NAME}}\\\"\",\n            \"sv_password \": \"sv_password \\\"{{server.build.env.SERVER_PASSWORD}}\\\"\",\n            \"rcon_password \": \"rcon_password \\\"{{server.build.env.RCON_PASSWORD}}\\\"\",\n            \"mp_fraglimit \": \"mp_fraglimit \\\"{{server.build.env.FRAG_LIMIT}}\\\"\",\n            \"mp_timelimit \": \"mp_timelimit \\\"{{server.build.env.TIME_LIMIT}}\\\"\",\n            \"mp_teamplay \": \"mp_teamplay \\\"{{server.build.env.TEAMPLAY}}\\\"\",\n            \"mp_friendlyfire \": \"mp_friendlyfire \\\"{{server.build.env.FRIENDLY_FIRE}}\\\"\",\n            \"mp_weaponstay \": \"mp_weaponstay \\\"{{server.build.env.WEAPON_STAY}}\\\"\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": [\n        \"Connection to Steam servers successful\",\n        \"Could not establish connection to Steam servers\",\n        \"gameserver Steam ID\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\n# Adds the settings of the panel to a config file that lacks them.\nensure() {\n    mkdir -p \"$(dirname \"$1\")\" && touch \"$1\"\n    [[ -z $(tail -c1 \"$1\") ]] || echo >> \"$1\"\n    grep -q \"^$2 \" \"$1\" || echo \"$2 \\\"$3\\\"\" >> \"$1\"\n}\nensure hl1mp\/cfg\/server.cfg hostname 'Half-Life Deathmatch: Source server'\nensure hl1mp\/cfg\/server.cfg sv_password ''\nensure hl1mp\/cfg\/server.cfg rcon_password ''\nensure hl1mp\/cfg\/server.cfg mp_fraglimit '0'\nensure hl1mp\/cfg\/server.cfg mp_timelimit '20'\nensure hl1mp\/cfg\/server.cfg mp_teamplay '0'\nensure hl1mp\/cfg\/server.cfg mp_friendlyfire '0'\nensure hl1mp\/cfg\/server.cfg mp_weaponstay '0'\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Half-Life Deathmatch: Source server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "First map",
+            "description": "The map the server starts on. Your own maps work too.",
+            "env_variable": "SRCDS_MAP",
+            "default_value": "crossfire",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "regex:\/^[\\w\\-\\\/]+$\/",
+                "max:64"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,32"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Remote console password",
+            "description": "For RCON programs that control the server from outside. Leave empty to keep it off.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "alpha_dash",
+                "max:64"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Steam server token",
+            "description": "Needed for the public server list. Make one for app 360 at steamcommunity.com\/dev\/managegameservers.",
+            "env_variable": "STEAM_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "alpha_num",
+                "size:32"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Kills to win",
+            "description": "The map changes when a player gets there. 0 means no limit.",
+            "env_variable": "FRAG_LIMIT",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1000"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Minutes per map",
+            "description": "The next map comes after this time. 0 means no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1440"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Team play",
+            "description": "",
+            "env_variable": "TEAMPLAY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Friendly fire",
+            "description": "Teammates can hurt each other.",
+            "env_variable": "FRIENDLY_FIRE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Weapons stay after pickup",
+            "description": "Everyone can take the same weapon from its place.",
+            "env_variable": "WEAPON_STAY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "255470",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:255470"
+            ],
+            "sort": 13
+        }
+    ]
+}

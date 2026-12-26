@@ -19,14 +19,14 @@
     "file_denylist": [],
     "startup": ".\/FrozenFlame\/Binaries\/Linux\/FrozenFlameServer-Linux-Shipping -log -MetaGameServerName=\"{{SERVER_NAME}}\" -port={{SERVER_PORT}} -queryPort={{QUERY_PORT}} -RconPort={{RCON_PORT}} -RconPassword=\"{{RCON_PASSWORD}}\"",
     "config": {
-        "files": "{\r\n    \"FrozenFlame\/Saved\/Config\/LinuxServer\/Game.ini\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"MaxPlayers\": \"MaxPlayers={{server.build.env.MAX_PLAYERS}}\",\r\n            \"ServerPassword\": \"ServerPassword=\\\"{{server.build.env.SERVER_PASSWORD}}\\\"\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"FrozenFlame\/Saved\/Config\/LinuxServer\/Game.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"[\/Script\/Engine.GameSession].MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\r\n            \"[\/Script\/FrozenFlame.FGameSession].ServerPassword\": \"\\\"{{server.build.env.SERVER_PASSWORD}}\\\"\",\r\n            \"[\/Script\/FrozenFlame.FrozenFlameSettings].CampaignDayLengthDefaultMinutes\": \"{{server.build.env.DAY_LENGTH}}\",\r\n            \"[\/Script\/FrozenFlame.GameBalance].bFreePVP\": \"{{server.build.env.PVP}}\",\r\n            \"[\/Script\/FrozenFlame.GameBalance].PlayerDamageMultiplier\": \"{{server.build.env.PLAYER_DAMAGE}}\",\r\n            \"[\/Script\/FrozenFlame.GameBalance].MonstersHealthMultiplier\": \"{{server.build.env.MONSTER_HEALTH}}\",\r\n            \"[\/Script\/FrozenFlame.GameBalance].MonstersDamageMultiplier\": \"{{server.build.env.MONSTER_DAMAGE}}\",\r\n            \"[\/Script\/FrozenFlame.GameBalance].bDropFoodItems\": \"{{server.build.env.DROP_FOOD}}\",\r\n            \"[\/Script\/FrozenFlame.GameBalance].bDropEquipableItems\": \"{{server.build.env.DROP_GEAR}}\",\r\n            \"[\/Script\/FrozenFlame.GameBalance].bAllowCreaturesToDamageBuildings\": \"{{server.build.env.CREATURES_BREAK}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"LogWorld: Bringing up level for play took\"\r\n}",
         "logs": "{}",
         "stop": "^^C"
     },
     "scripts": {
         "installation": {
-            "script": "!\/bin\/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n# Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\n\r\n## just in case someone removed the defaults.\r\nif [[ \"${STEAM_USER}\" == \"\" ]] || [[ \"${STEAM_PASS}\" == \"\" ]]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd \/tmp\r\nmkdir -p \/mnt\/server\/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steamcmd\r\nmkdir -p \/mnt\/server\/steamapps # Fix steamcmd disk write error when this folder is missing\r\ncd \/mnt\/server\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\nexport HOME=\/mnt\/server\r\n\r\n## install game using steamcmd\r\n.\/steamcmd.sh +force_install_dir \/mnt\/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) ${INSTALL_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6\r\n\r\n## set up 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v linux32\/steamclient.so ..\/.steam\/sdk32\/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v linux64\/steamclient.so ..\/.steam\/sdk64\/steamclient.so\r\n\r\n## add below your custom commands if needed\r\n\r\nmkdir -p \/mnt\/server\/FrozenFlame\/Saved\/Config\/LinuxServer\r\n\r\ncd \/mnt\/server\/FrozenFlame\/Saved\/Config\/LinuxServer\r\n\r\nFILE=\/mnt\/server\/FrozenFlame\/Saved\/Config\/LinuxServer\/Game.ini\r\nif [ -f \"$FILE\" ]; then\r\n    echo \"Config file already exits. updating.\"\r\n    mv Game.ini Game.ini.back\r\n    curl -sSL o Game.ini https:\/\/raw.githubusercontent.com\/DreamsideInteractive\/FrozenFlameServer\/main\/Game.ini\r\nelse \r\n    echo \"Downloading a config file\"\r\n    curl -sSL -o Game.ini https:\/\/raw.githubusercontent.com\/DreamsideInteractive\/FrozenFlameServer\/main\/Game.ini\r\nfi\r\n\r\n\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!\/bin\/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n# Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\n\r\n## just in case someone removed the defaults.\r\nif [[ \"${STEAM_USER}\" == \"\" ]] || [[ \"${STEAM_PASS}\" == \"\" ]]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd \/tmp\r\nmkdir -p \/mnt\/server\/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steamcmd\r\nmkdir -p \/mnt\/server\/steamapps # Fix steamcmd disk write error when this folder is missing\r\ncd \/mnt\/server\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\nexport HOME=\/mnt\/server\r\n\r\n## install game using steamcmd\r\n.\/steamcmd.sh +force_install_dir \/mnt\/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) ${INSTALL_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6\r\n\r\n## set up 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v linux32\/steamclient.so ..\/.steam\/sdk32\/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v linux64\/steamclient.so ..\/.steam\/sdk64\/steamclient.so\r\n\r\n## add below your custom commands if needed\r\n\r\nmkdir -p \/mnt\/server\/FrozenFlame\/Saved\/Config\/LinuxServer\r\n\r\ncd \/mnt\/server\/FrozenFlame\/Saved\/Config\/LinuxServer\r\n\r\nFILE=\/mnt\/server\/FrozenFlame\/Saved\/Config\/LinuxServer\/Game.ini\r\nif [ -f \"$FILE\" ]; then\r\n    echo \"Config file already exists\"\r\nelse \r\n    echo \"Downloading a config file\"\r\n    curl -sSL -o Game.ini https:\/\/raw.githubusercontent.com\/DreamsideInteractive\/FrozenFlameServer\/main\/Game.ini\r\nfi\r\n\r\n\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "ghcr.io\/parkervcp\/installers:debian",
             "entrypoint": "bash"
         }
@@ -50,7 +50,7 @@
             "default_value": "10",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1,128",
             "sort": null,
             "field_type": "text"
         },
@@ -61,7 +61,7 @@
             "default_value": "25575",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|integer|between:1024,65536",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -69,10 +69,10 @@
             "name": "Server Name",
             "description": "The server name",
             "env_variable": "SERVER_NAME",
-            "default_value": "My Frozen Flame Server",
+            "default_value": "Frozen Flame server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:128",
+            "rules": "required|string|max:128|not_regex:\/\"\/",
             "sort": null,
             "field_type": "text"
         },
@@ -83,7 +83,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:128",
+            "rules": "nullable|string|max:128|not_regex:\/[\"?#]\/",
             "sort": null,
             "field_type": "text"
         },
@@ -105,7 +105,7 @@
             "default_value": "27015",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|string|",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -116,8 +116,96 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:128",
+            "rules": "required|string|max:128|not_regex:\/[\"?#]\/",
             "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "PvP",
+            "description": "Players who are not friends can hurt each other.",
+            "env_variable": "PVP",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "sort": 1,
+            "field_type": "text"
+        },
+        {
+            "name": "Player damage",
+            "description": "A multiplier.",
+            "env_variable": "PLAYER_DAMAGE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,100",
+            "sort": 2,
+            "field_type": "text"
+        },
+        {
+            "name": "Monster health",
+            "description": "A multiplier.",
+            "env_variable": "MONSTER_HEALTH",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,100",
+            "sort": 3,
+            "field_type": "text"
+        },
+        {
+            "name": "Monster damage",
+            "description": "A multiplier.",
+            "env_variable": "MONSTER_DAMAGE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,100",
+            "sort": 4,
+            "field_type": "text"
+        },
+        {
+            "name": "Drop food on death",
+            "description": "Drop food on death.",
+            "env_variable": "DROP_FOOD",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "sort": 5,
+            "field_type": "text"
+        },
+        {
+            "name": "Drop gear on death",
+            "description": "Drop gear on death.",
+            "env_variable": "DROP_GEAR",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "sort": 6,
+            "field_type": "text"
+        },
+        {
+            "name": "Creatures break buildings",
+            "description": "Creatures break buildings.",
+            "env_variable": "CREATURES_BREAK",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "sort": 7,
+            "field_type": "text"
+        },
+        {
+            "name": "Day length",
+            "description": "Real minutes in a day.",
+            "env_variable": "DAY_LENGTH",
+            "default_value": "60",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|in:30,40,50,60,70,80,90,100,110,120",
+            "sort": 8,
             "field_type": "text"
         }
     ]

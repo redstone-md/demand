@@ -40,10 +40,10 @@
             "name": "Modpack Version",
             "description": "",
             "env_variable": "MODPACK_VERSION",
-            "default_value": "v1.0.5",
+            "default_value": "v1.2.6",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:10",
+            "rules": "required|string|max:20",
             "sort": null,
             "field_type": "text"
         }

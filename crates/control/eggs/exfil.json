@@ -1,0 +1,149 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "EXFIL",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "a95cbf1b-e0fc-4561-a97e-c467275c39a0",
+    "description": "A tactical shooter where teams fight for a target and have to bring it out alive.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/Exfil\/Binaries\/Linux\/ExfilServer-Linux-Shipping Exfil -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -log -stdout -FullStdOutLogOutput",
+    "config": {
+        "files": "{\n    \"Exfil\/Saved\/ServerSettings\/DedicatedSettings.JSON\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"ServerPassword\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"MaxPlayerCount\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"AutoStartTimer\": \"{{server.build.env.AUTO_START}}\",\n            \"MinAutoStartPlayers\": \"{{server.build.env.AUTO_START_PLAYERS}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": [\n        \"Started Dedicated Server Session\",\n        \"Dedicated Server Created\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\nchmod +x Exfil\/Binaries\/Linux\/ExfilServer-Linux-Shipping\ncd Exfil\/Saved\/ServerSettings 2>\/dev\/null || { mkdir -p Exfil\/Saved\/ServerSettings && cd Exfil\/Saved\/ServerSettings; }\nfor file in DedicatedSettings ServerSettings Community; do\n    [[ -s ${file}.JSON || ! -f ${file}.JSON.sample ]] || cp ${file}.JSON.sample ${file}.JSON\ndone\n[[ -s DedicatedSettings.JSON ]] || echo '{ \"ServerName\": \"\", \"ServerPassword\": \"\", \"MaxPlayerCount\": 32, \"AutoStartTimer\": 0, \"MinAutoStartPlayers\": 2 }' > DedicatedSettings.JSON\n[[ -s AdminSettings.JSON ]] || echo '{ \"AdminList\": [], \"BanList\": [] }' > AdminSettings.JSON\ncd \/mnt\/server\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "EXFIL server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "32",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Query port",
+            "description": "The port Steam and server lists read the player count from.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "27015",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Start by itself after",
+            "description": "In seconds. 0 means players start the match themselves.",
+            "env_variable": "AUTO_START",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,3600"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Players needed for that",
+            "description": "",
+            "env_variable": "AUTO_START_PLAYERS",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "3093190",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:3093190"
+            ],
+            "sort": 8
+        }
+    ]
+}

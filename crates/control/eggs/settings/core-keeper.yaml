@@ -1,0 +1,55 @@
+about: { en: 'Dig, build and fight giant bosses together in a cave world.', ru: 'Копайте, стройте и сражайтесь с огромными боссами в подземном мире.' }
+memory: 4096
+settings:
+  - env: WORLD_NAME
+    group: main
+    label: { en: World name, ru: Название мира }
+    hint: { en: What players see when they join., ru: Его видят игроки при входе. }
+  - env: WORLD_MODE
+    group: main
+    label: { en: World mode, ru: Режим мира }
+    hint: { en: Set when the world is created., ru: Выбирается при создании мира. }
+    options:
+      - { value: "0", label: { en: Normal, ru: Обычный } }
+      - { value: "1", label: { en: Hard, ru: Сложный } }
+      - { value: "2", label: { en: Creative, ru: Творческий } }
+      - { value: "4", label: { en: Casual, ru: Спокойный } }
+  - env: WORLD_INDEX
+    group: world
+    label: { en: World slot, ru: Ячейка мира }
+    hint: { en: 'The server keeps up to 30 worlds, from 0 to 29. An unused number starts a new one.', ru: 'Сервер хранит до 30 миров, от 0 до 29. Свободный номер создаст новый.' }
+  - env: WORLD_SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: The same number gives the same world. 0 makes a random one. Matters only for a new world., ru: Одинаковое число даёт одинаковый мир. 0 создаёт случайный. Действует только для нового мира. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: 'The game is made for 8. More is possible, up to 100, but may be slow.', ru: 'Игра рассчитана на 8 человек. Можно больше, до 100, но она может тормозить.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Leave empty to let anyone in. Letters and digits only, up to 28.', ru: 'Оставьте пустым, чтобы входили все. Только латинские буквы и цифры, до 28 знаков.' }
+    secret: true
+  - env: GAME_ID
+    group: access
+    label: { en: Game ID, ru: Код игры }
+    hint: { en: 'A code of at least 28 letters and digits without Y, y, x, 0 and O. Leave empty: the server makes one itself.', ru: 'Код не короче 28 латинских букв и цифр, без Y, y, x, 0 и O. Оставьте пустым, и сервер создаст его сам.' }
+  - env: SEASON
+    group: rules
+    label: { en: Season, ru: Праздник }
+    hint: { en: Turns on the content of a holiday at any time of the year., ru: Включает праздничные события в любое время года. }
+    options:
+      - { value: "", label: { en: By the calendar, ru: По календарю } }
+      - { value: "None", label: { en: None, ru: Без праздника } }
+      - { value: "Easter", label: { en: Easter, ru: Пасха } }
+      - { value: "Halloween", label: { en: Halloween, ru: Хэллоуин } }
+      - { value: "Christmas", label: { en: Christmas, ru: Рождество } }
+      - { value: "Valentine", label: { en: Valentine, ru: День святого Валентина } }
+      - { value: "Anniversary", label: { en: Anniversary, ru: Годовщина игры } }
+      - { value: "CherryBlossom", label: { en: Cherry blossom, ru: Цветение сакуры } }
+      - { value: "LunarNewYear", label: { en: Lunar New Year, ru: Лунный Новый год } }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }

@@ -1,0 +1,7 @@
+about: { en: 'Tekkit Classic: the first Tekkit, with IndustrialCraft and BuildCraft.', ru: 'Tekkit Classic: самый первый Tekkit с IndustrialCraft и BuildCraft.' }
+memory: 2048
+settings:
+  - env: MODPACK_VERSION
+    group: updates
+    label: { en: 'Modpack version', ru: 'Версия сборки' }
+    hint: { en: 'Must exist on the site of the modpack. Reinstall the server to change it.', ru: 'Такая версия должна быть на сайте сборки. Чтобы сменить её, переустановите сервер.' }

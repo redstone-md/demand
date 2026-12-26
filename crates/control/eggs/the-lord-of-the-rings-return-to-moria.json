@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": "xvfb-run wine .\/Moria\/Binaries\/Win64\/MoriaServer-Win64-Shipping.exe & MS_PID=$! ; tail -c0 -F .\/Moria\/Saved\/Logs\/Moria.log --pid=$MS_PID",
     "config": {
-        "files": "{\r\n    \"MoriaServerConfig.ini\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"OptionalPassword=\": \"OptionalPassword={{env.SRV_PW}}\",\r\n            \"ListenPort=\": \"ListenPort={{server.allocations.default.port}}\",\r\n            \"AdvertiseAddress=\": \"AdvertiseAddress={{server.allocations.default.ip}}\",\r\n            \"AdvertisePort=\": \"AdvertisePort=-1\",\r\n            \"Name=\": \"Name=\\\"{{env.SRV_NAME}}\\\"\",\r\n            \"Difficulty.Preset=\": \"Difficulty.Preset={{env.WORLD_DIFF}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"MoriaServerConfig.ini\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"OptionalPassword=\": \"OptionalPassword={{env.SRV_PW}}\",\r\n            \"ListenPort=\": \"ListenPort={{server.allocations.default.port}}\",\r\n            \"AdvertiseAddress=\": \"AdvertiseAddress=auto\",\r\n            \"AdvertisePort=\": \"AdvertisePort=-1\",\r\n            \"Name=\": \"Name=\\\"{{env.SRV_NAME}}\\\"\",\r\n            \"Difficulty.Preset=\": \"Difficulty.Preset={{env.WORLD_DIFF}}\",\r\n            \"Type=\": \"Type={{env.WORLD_TYPE}}\",\r\n            \"Seed=\": \"Seed={{env.WORLD_SEED}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"LogOnline: Warning: OSS: Unable to AutoLogin user\"\r\n}",
         "logs": "{}",
         "stop": "^C"
@@ -39,7 +39,7 @@
             "name": "[SERVER] Server Name",
             "description": "",
             "env_variable": "SRV_NAME",
-            "default_value": "",
+            "default_value": "Moria",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
@@ -58,7 +58,8 @@
             "user_editable": true,
             "rules": [
                 "nullable",
-                "string"
+                "string",
+                "max:64"
             ]
         },
         {
@@ -140,6 +141,35 @@
             "user_editable": true,
             "rules": [
                 "boolean"
+            ]
+        },
+        {
+            "sort": 9,
+            "name": "[SERVER] World type",
+            "description": "campaign or sandbox, only for a new world",
+            "env_variable": "WORLD_TYPE",
+            "default_value": "campaign",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:campaign,sandbox"
+            ]
+        },
+        {
+            "sort": 10,
+            "name": "[SERVER] World seed",
+            "description": "random or a whole number, only for a new world",
+            "env_variable": "WORLD_SEED",
+            "default_value": "random",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "regex:\/^(random",
+                "\\d{1,18})$\/"
             ]
         }
     ]

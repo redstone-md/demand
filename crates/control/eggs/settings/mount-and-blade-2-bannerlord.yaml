@@ -1,0 +1,16 @@
+about: { en: 'Medieval battles: sieges, team fights and duels.', ru: 'Средневековые сражения: осады, командные бои и дуэли.' }
+memory: 4096
+settings:
+  - env: CONFIG_FILE
+    group: main
+    label: { en: Mode, ru: Режим }
+    hint: { en: 'Name, map and slots are set in this file in Modules/Native.', ru: 'Название, карта и число мест задаются в этом файле в папке Modules/Native.' }
+    options:
+      - { value: 'ds_config_tdm.txt', label: { en: Team deathmatch, ru: Командный бой } }
+      - { value: 'ds_config_siege.txt', label: { en: Siege, ru: Осада } }
+      - { value: 'ds_config_duel.txt', label: { en: Duel, ru: Дуэль } }
+  - env: AUTH_TOKEN
+    group: access
+    secret: true
+    label: { en: Server token of the game, ru: Токен сервера из игры }
+    hint: { en: 'In the multiplayer lobby press Alt and ~, enter customserver.gettoken and copy the text of the file. It lasts 3 months.', ru: 'В лобби сетевой игры нажмите Alt и ~, введите customserver.gettoken и скопируйте текст из файла. Действует 3 месяца.' }

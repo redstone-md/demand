@@ -1,0 +1,41 @@
+about: { en: 'Clans build, farm and storm castles in ancient China.', ru: 'Кланы строят, возделывают землю и штурмуют крепости в древнем Китае.' }
+memory: 12288
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAP_NAME
+    group: main
+    label: { en: Map, ru: Карта }
+    options:
+      - { value: "LargeTerrain_Central_Main", label: { en: Central (first map), ru: Центральная (первая карта) } }
+      - { value: "LargeTerrain_Central2_Main", label: { en: Central 2, ru: Центральная 2 } }
+  - env: PVP
+    group: rules
+    label: { en: Fights between players, ru: Бои между игроками }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: At least 5 letters or digits., ru: Не меньше 5 букв или цифр. }
+    secret: true
+    generate: true
+  - env: ADMIN_IDS
+    group: access
+    label: { en: Admin SteamIDs, ru: SteamID администраторов }
+    hint: { en: 'The 17-digit SteamID64 of each admin, with commas between them.', ru: '17-значные SteamID64 администраторов через запятую.' }
+  - env: SHUTDOWN_SERVICE
+    group: advanced
+    label: { en: Remote shutdown, ru: Удалённое выключение }
+    hint: { en: Lets the server be stopped cleanly through its shutdown port., ru: Позволяет корректно остановить сервер через его порт выключения. }
+  - env: CLUSTER_ID
+    group: advanced
+    label: { en: Cluster number, ru: Номер кластера }
+    hint: { en: The same for servers that belong together., ru: 'Одинаковый у серверов, которые связаны друг с другом.' }
+  - env: SERVER_ID
+    group: advanced
+    label: { en: Number in the cluster, ru: Номер в кластере }
+    hint: { en: Different for every server of the cluster., ru: Свой у каждого сервера в кластере. }
+  - env: EXTRA_FLAGS
+    group: advanced
+    label: { en: Extra launch options, ru: Дополнительные параметры запуска }

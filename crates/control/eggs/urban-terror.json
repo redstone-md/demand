@@ -1,0 +1,220 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Urban Terror",
+    "author": "Juli199696@web.de",
+    "uuid": "25fbbb64-341c-41ca-ab67-c7c199735b27",
+    "description": "A free team shooter with real weapons, wall jumps and sprints.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/Quake3-UrT-Ded.x86_64 +set fs_game q3ut4 +set fs_basepath \/home\/container +set fs_homepath \/home\/container +set dedicated {{PUBLIC}} +set com_hunkmegs 256 +set net_port {{SERVER_PORT}} +set sv_hostname \"{{SERVER_NAME}}\" +set sv_maxclients {{MAX_PLAYERS}} +set sv_joinmessage \"{{SERVER_MOTD}}\" +set rconpassword \"{{RCON_PASSWORD}}\" +set g_password \"{{SERVER_PASSWORD}}\" +set g_gametype {{GAME_TYPE}} +set timelimit {{TIME_LIMIT}} +set fraglimit {{FRAG_LIMIT}} +set capturelimit {{CAPTURE_LIMIT}} +set g_friendlyfire {{FRIENDLY_FIRE}} +set bot_enable 1 +set bot_minplayers {{BOTS}} +set g_mapcycle mapcycle.txt +exec server.cfg +map {{SERVER_MAP}}",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"------- Game Initialization -------\"\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs Urban Terror from its download server. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\napt-get update -q && apt-get install -yq --no-install-recommends unzip curl ca-certificates || exit 1\nURL=https:\/\/cdn.urbanterror.info\/urt\/43\/releases\/zips\/UrbanTerror434_full.zip\necho \"Downloading Urban Terror 4.3.4, about 1.4 GB\"\ncurl -fSL --retry 3 -C - -o urt.zip \"$URL\" || { echo \"The download failed\"; exit 1; }\nunzip -oq urt.zip 'UrbanTerror43\/q3ut4\/*' 'UrbanTerror43\/Quake3-UrT-Ded.x86_64' || exit 1\nrm -f urt.zip\nmkdir -p q3ut4\n[ -f q3ut4\/server.cfg ] || mv UrbanTerror43\/q3ut4\/server_example.cfg q3ut4\/server_example.cfg\n[ -f q3ut4\/mapcycle.txt ] || cp UrbanTerror43\/q3ut4\/mapcycle_example.txt q3ut4\/mapcycle.txt\nmv -f UrbanTerror43\/q3ut4\/*.pk3 q3ut4\/ && mv -f UrbanTerror43\/Quake3-UrT-Ded.x86_64 .\nrm -rf UrbanTerror43\n[ -f q3ut4\/server.cfg ] || echo '\/\/ Your own server commands go here. Settings from the panel are already set.' > q3ut4\/server.cfg\nchmod +x Quake3-UrT-Ded.x86_64\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Urban Terror server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Greeting",
+            "description": "Shown to players when they join.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "Welcome",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Game type",
+            "description": "What the players play.",
+            "env_variable": "GAME_TYPE",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,3,4,5,6,7,8,9,10,11"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Map",
+            "description": "The first map.",
+            "env_variable": "SERVER_MAP",
+            "default_value": "ut4_casa",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[\\w.-]+$\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives control over the server from inside the game.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:2,1"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Time limit",
+            "description": "In minutes. 0 means no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,600"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Frag limit",
+            "description": "In modes where kills count. 0 means no limit.",
+            "env_variable": "FRAG_LIMIT",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1000"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Capture limit",
+            "description": "In Capture the Flag and similar modes. 0 means no limit.",
+            "env_variable": "CAPTURE_LIMIT",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1000"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Friendly fire",
+            "description": "Whether shots hurt your own team.",
+            "env_variable": "FRIENDLY_FIRE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Bots",
+            "description": "Computer players fill the server up to this many players.",
+            "env_variable": "BOTS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,32"
+            ],
+            "sort": 13
+        }
+    ]
+}

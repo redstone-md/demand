@@ -1,0 +1,100 @@
+about: { en: 'Luanti (once Minetest) is a free game of blocks where every game and mod can be changed.', ru: 'Luanti (раньше Minetest) это свободная игра из блоков, где можно менять и игры, и моды.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: DEFAULT_GAME
+    group: main
+    label: { en: 'Game', ru: 'Игра' }
+    hint: { en: 'Luanti runs different games. Demand downloads the ones listed here; reinstall the server after a change, and use a new world.', ru: 'В Luanti есть разные игры. Те, что в списке, Demand скачает сам. После смены переустановите сервер и начните новый мир.' }
+    options:
+      - { value: "minetest", label: { en: 'Minetest Game: the basic one', ru: 'Minetest Game: основная' } }
+      - { value: "mineclone2", label: { en: 'VoxeLibre: like Minecraft', ru: 'VoxeLibre: как Minecraft' } }
+      - { value: "mineclonia", label: { en: 'Mineclonia: like Minecraft', ru: 'Mineclonia: как Minecraft' } }
+      - { value: "nodecore", label: { en: 'NodeCore: puzzles and crafting by hand', ru: 'NodeCore: головоломки и ручной крафт' } }
+      - { value: "repixture", label: { en: 'Repixture: simple survival', ru: 'Repixture: простое выживание' } }
+      - { value: "asuna", label: { en: 'Asuna: exploring nature', ru: 'Asuna: путешествия по природе' } }
+      - { value: "capturetheflag", label: { en: 'Capture the Flag', ru: 'Захват флага' } }
+  - env: SERVER_DESC
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Shown in the server list.', ru: 'Показывается в списке серверов.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'What players read when they join.', ru: 'Это сообщение игроки видят при входе.' }
+  - env: SERVER_ADMIN_NAME
+    group: access
+    label: { en: 'Admin name', ru: 'Имя администратора' }
+    hint: { en: 'The player with this name gets all rights. Join with it first and set a password. Without it the console takes no commands.', ru: 'Игрок с этим именем получает все права. Зайдите под ним первым и задайте пароль. Без имени консоль не принимает команды.' }
+  - env: SERVER_MAX_USERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password for new players', ru: 'Пароль для новых игроков' }
+    hint: { en: 'New players type it at their first join. Empty lets anyone in.', ru: 'Новые игроки вводят его при первом входе. Если пусто, войти может любой.' }
+  - env: SERVER_ANNOUNCE
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+    hint: { en: 'Everyone finds the server in the list of the game.', ru: 'Сервер найдёт любой в списке внутри игры.' }
+  - env: WORLD_NAME
+    group: world
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'The world the server loads. A new name starts a new world.', ru: 'Мир, который загружает сервер. Новое название создаст новый мир.' }
+  - env: WORLD_SEED
+    group: world
+    label: { en: 'World seed', ru: 'Ключ генерации мира' }
+    hint: { en: 'The same seed gives the same new world. Empty means a random one.', ru: 'С одним и тем же ключом получится один и тот же новый мир. Если пусто, мир случайный.' }
+  - env: MAPGEN
+    group: world
+    label: { en: 'Landscape', ru: 'Ландшафт' }
+    hint: { en: 'How a new world is made. Does not change a world that exists.', ru: 'Как создаётся новый мир. Уже созданный мир не изменится.' }
+    options:
+      - { value: "v7", label: { en: 'Mountains, rivers and caves (v7)', ru: 'Горы, реки и пещеры (v7)' } }
+      - { value: "valleys", label: { en: 'Deep valleys with rivers', ru: 'Глубокие долины с реками' } }
+      - { value: "carpathian", label: { en: 'Rolling hills and mountains', ru: 'Холмы и горные хребты' } }
+      - { value: "v5", label: { en: 'Rugged land with huge caves (v5)', ru: 'Скалы и огромные пещеры (v5)' } }
+      - { value: "v6", label: { en: 'The old one with villages (v6)', ru: 'Старый, с деревнями (v6)' } }
+      - { value: "flat", label: { en: 'Flat', ru: 'Плоский' } }
+      - { value: "fractal", label: { en: 'Fractals', ru: 'Фракталы' } }
+      - { value: "singlenode", label: { en: 'Empty: only air', ru: 'Пустой: только воздух' } }
+  - env: CREATIVE_MODE
+    group: rules
+    label: { en: 'Creative mode', ru: 'Творческий режим' }
+    hint: { en: 'Unlimited blocks for everybody.', ru: 'Бесконечные блоки для всех.' }
+  - env: ENABLE_DAMAGE
+    group: rules
+    label: { en: 'Damage', ru: 'Урон' }
+    hint: { en: 'Players can get hurt and die.', ru: 'Игроки могут получать урон и умирать.' }
+  - env: ENABLE_PVP
+    group: rules
+    label: { en: 'Players fight each other', ru: 'Бои между игроками' }
+    hint: { en: 'Works only while damage is on.', ru: 'Работает, только если включён урон.' }
+  - env: COMMUNITY_DOWNLOAD
+    group: updates
+    label: { en: 'Download another game', ru: 'Скачать другую игру' }
+    hint: { en: 'On install, takes the game named below from content.luanti.org. Set the same name as the game above.', ru: 'При установке берёт с content.luanti.org игру, указанную ниже. Впишите то же название и в поле с игрой выше.' }
+  - env: COMMUNITY_GAME_NAME
+    group: updates
+    label: { en: 'Name of the other game', ru: 'Название другой игры' }
+    hint: { en: 'The last part of its address on content.luanti.org, such as mineclone2.', ru: 'Последняя часть адреса игры на content.luanti.org, например mineclone2.' }
+  - env: COMMUNITY_GAME_AUTOR
+    group: updates
+    label: { en: 'Author of the other game', ru: 'Автор другой игры' }
+    hint: { en: 'The part before the name in the address, such as Wuzzy.', ru: 'Часть адреса перед названием, например Wuzzy.' }
+  - env: SERVER_DOMAIN
+    group: advanced
+    label: { en: 'Address in the server list', ru: 'Адрес в списке серверов' }
+    hint: { en: 'Your domain, if you have one. Empty shows the address the server is seen from.', ru: 'Ваш домен, если он есть. Если пусто, список сам определит адрес сервера.' }
+  - env: SERVER_URL
+    group: advanced
+    label: { en: 'Website', ru: 'Сайт' }
+    hint: { en: 'Shown in the server list.', ru: 'Показывается в списке серверов.' }
+  - env: SERVER_LIST_URL
+    group: advanced
+    label: { en: 'Server list', ru: 'Список серверов' }
+    hint: { en: 'Where the server is announced. Usually left as it is.', ru: 'Где объявляется сервер. Обычно менять не нужно.' }

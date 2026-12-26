@@ -1,0 +1,19 @@
+about: { en: 'Joins several Minecraft Bedrock servers into one network. It has no world of its own.', ru: 'Объединяет несколько серверов Minecraft Bedrock в одну сеть. Своего мира у него нет.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'Players see it in their list of servers.', ru: 'Игроки видят его в своём списке серверов.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. More slots need more memory.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: LOBBY_ADDRESS
+    group: main
+    label: { en: 'First server', ru: 'Первый сервер' }
+    hint: { en: 'Address and port of the Bedrock server players come to first. More servers go into config.yml.', ru: 'Адрес и порт сервера Bedrock, куда игроки попадают сначала. Остальные серверы добавьте в config.yml.' }
+  - env: WATERDOG_VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 2.0.3, or latest for the newest one.', ru: 'Например 2.0.3, или latest для самой новой.' }

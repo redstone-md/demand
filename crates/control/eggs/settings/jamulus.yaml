@@ -1,0 +1,44 @@
+about: { en: 'A server for musicians who play together over the internet.', ru: 'Сервер для музыкантов, которые играют вместе через интернет.' }
+memory: 256
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'Musicians read it in the chat when they join.', ru: 'Музыканты видят его в чате при входе.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many musicians can play at once.', ru: 'Сколько музыкантов могут играть одновременно.' }
+  - env: DIRECTORY
+    group: access
+    label: { en: 'Public list', ru: 'Общий список' }
+    hint: { en: 'In a list, anybody can find the server and join.', ru: 'Из списка сервер может найти и зайти на него кто угодно.' }
+    options:
+      - { value: "none", label: { en: 'Nowhere', ru: 'Нигде' } }
+      - { value: "anygenre1.jamulus.io:22124", label: { en: 'Any genre 1', ru: 'Любой жанр 1' } }
+      - { value: "anygenre2.jamulus.io:22224", label: { en: 'Any genre 2', ru: 'Любой жанр 2' } }
+      - { value: "anygenre3.jamulus.io:22624", label: { en: 'Any genre 3', ru: 'Любой жанр 3' } }
+      - { value: "rock.jamulus.io:22424", label: { en: 'Rock', ru: 'Рок' } }
+      - { value: "jazz.jamulus.io:22324", label: { en: 'Jazz', ru: 'Джаз' } }
+      - { value: "classical.jamulus.io:22524", label: { en: 'Classical and folk', ru: 'Классика и фолк' } }
+      - { value: "choral.jamulus.io:22724", label: { en: 'Choral and barbershop', ru: 'Хор и барбершоп' } }
+  - env: CITY
+    group: main
+    label: { en: 'City', ru: 'Город' }
+    hint: { en: 'Musicians look for a server near them.', ru: 'Музыканты ищут сервер поближе к себе.' }
+  - env: COUNTRY
+    group: main
+    label: { en: 'Country', ru: 'Страна' }
+    hint: { en: 'Two letters such as DE or RU.', ru: 'Две буквы, например DE или RU.' }
+  - env: FAST
+    group: network
+    label: { en: 'Less delay', ru: 'Меньше задержка' }
+    hint: { en: 'Sends smaller pieces of sound more often. Needs more traffic and processor time.', ru: 'Звук отправляется чаще и мелкими частями. Нужно больше трафика и мощности процессора.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 3.12.6, or latest for the newest one.', ru: 'Например 3.12.6, или latest для самой новой.' }

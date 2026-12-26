@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": "rm \/home\/container\/TT2\/Saved\/Logs\/TT2.log; proton run .\/TT2\/Binaries\/Win64\/TT2Server-Win64-Shipping.exe -log & TTW_PID=$!; tail -c0 -F \/home\/container\/TT2\/Saved\/Logs\/TT2.log --pid=$TTW_PID",
     "config": {
-        "files": "{\r\n    \"dedicated_server_config.json\": {\r\n        \"parser\": \"json\",\r\n        \"find\": {\r\n            \"Port\": \"{{server.build.default.port}}\",\r\n            \"Password\": \"{{server.build.env.SERVER_PASSWORD}}\",\r\n            \"SlotCount\": \"{{server.build.env.MAX_PLAYERS}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"dedicated_server_config.json\": {\r\n        \"parser\": \"json\",\r\n        \"find\": {\r\n            \"Port\": \"{{server.build.default.port}}\",\r\n            \"Password\": \"{{server.build.env.SERVER_PASSWORD}}\",\r\n            \"SlotCount\": \"{{server.build.env.MAX_PLAYERS}}\",\r\n            \"Map\": \"{{server.build.env.WORLD_MAP}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Waiting Players...\"\r\n}",
         "logs": "{}",
         "stop": "^C"
@@ -63,7 +63,7 @@
             "default_value": "6",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|min:1|max:6",
+            "rules": "required|integer|between:1,6",
             "sort": null,
             "field_type": "text"
         },
@@ -87,6 +87,17 @@
             "user_editable": true,
             "rules": "boolean",
             "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Planet",
+            "description": "The planet of the world: Niburu or Phaeton",
+            "env_variable": "WORLD_MAP",
+            "default_value": "Niburu",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:Niburu,Phaeton",
+            "sort": 1,
             "field_type": "text"
         }
     ]

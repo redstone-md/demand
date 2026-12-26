@@ -1,0 +1,26 @@
+about: { en: 'Survival on a wild planet with missions and an open world, for up to 8.', ru: 'Выживание на дикой планете: задания и открытый мир, до 8 игроков.' }
+memory: 8192
+settings:
+  - env: NEW_PROSPECT
+    group: main
+    label: { en: World to create, ru: Какой мир создать }
+    hint: { en: 'Type, difficulty 1 to 4, hardcore, name. Example: Tier1_Forest_Recon_0 3 false MyWorld. Empty: players choose in the game.', ru: 'Тип, сложность от 1 до 4, без возрождения, имя. Пример: Tier1_Forest_Recon_0 3 false MyWorld. Если пусто, выберут игроки.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: ANYONE_LAUNCHES
+    group: access
+    label: { en: Everyone may start worlds, ru: Миры запускает любой игрок }
+    hint: { en: 'Off: only admins.', ru: 'Если выключить, только администраторы.' }
+  - env: ANYONE_DELETES
+    group: access
+    label: { en: Everyone may delete worlds, ru: Миры удаляет любой игрок }
+  - env: RESUME
+    group: world
+    label: { en: Go on with the last world, ru: Продолжать последний мир }
+  - env: EMPTY_SECONDS
+    group: world
+    label: { en: Close the world when empty after, ru: Закрывать пустой мир через }
+    hint: { en: 'In seconds. -1 keeps it running, 0 closes it at once.', ru: 'В секундах. -1: мир не закрывается, 0: сразу.' }

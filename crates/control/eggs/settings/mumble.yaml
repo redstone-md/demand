@@ -1,0 +1,24 @@
+about: { en: 'A free voice server with clear sound and very little delay.', ru: 'Свободный голосовой сервер с чистым звуком и очень маленькой задержкой.' }
+memory: 256
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'The name of the main channel.', ru: 'Так называется главный канал.' }
+  - env: WELCOME_TEXT
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'Everyone who joins reads it. HTML such as <b>bold</b> works.', ru: 'Его видит каждый, кто зашёл. Работает HTML, например <b>жирный</b>.' }
+  - env: MAX_USERS
+    group: access
+    label: { en: 'Slots', ru: 'Мест' }
+    hint: { en: 'How many people can be connected at once.', ru: 'Сколько человек могут быть на сервере одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: 'SuperUser password', ru: 'Пароль SuperUser' }
+    hint: { en: 'Join as SuperUser with it to make channels and give rights to others. Empty keeps the password as it was.', ru: 'С ним заходят под именем SuperUser, чтобы создавать каналы и раздавать права. Если пусто, пароль остаётся прежним.' }

@@ -23,12 +23,23 @@ impl Context {
             }
             "server.build.default.ip" | "server.allocations.default.ip" | "SERVER_IP" => Some(self.ip.clone()),
             "server.build.memory" | "SERVER_MEMORY" => Some(self.memory.to_string()),
-            _ => {
-                let name = key.strip_prefix("server.build.env.").or_else(|| key.strip_prefix("env.")).unwrap_or(key);
-                self.env.get(name).cloned()
-            }
+            _ => self.env.get(variable(key)).cloned(),
         }
     }
+}
+
+/// The variable a placeholder's `key` names, in every spelling eggs use.
+fn variable(key: &str) -> &str {
+    ["server.build.env.", "server.environment.", "env."]
+        .iter()
+        .find_map(|prefix| key.strip_prefix(prefix))
+        .unwrap_or(key)
+}
+
+/// The variables `template` takes values from.
+pub fn variables(template: &str) -> impl Iterator<Item = &str> {
+    let keys = template.split("{{").skip(1).filter_map(|rest| rest.split_once("}}"));
+    keys.map(|(key, _)| variable(key.trim()))
 }
 
 /// Replaces every `{{key}}` the context knows; unknown placeholders stay as written, as in Wings.
@@ -62,9 +73,9 @@ mod tests {
             memory: 2048,
         };
         let rendered = render(
-            "java -Xmx{{SERVER_MEMORY}}M -jar {{ SERVER_JARFILE }} --port {{server.allocations.default.port}} {{config.docker.interface}}",
+            "java -Xmx{{SERVER_MEMORY}}M -jar {{ SERVER_JARFILE }} {{server.environment.SERVER_JARFILE}} --port {{server.allocations.default.port}} {{config.docker.interface}}",
             &context,
         );
-        assert_eq!(rendered, "java -Xmx2048M -jar server.jar --port 25565 {{config.docker.interface}}");
+        assert_eq!(rendered, "java -Xmx2048M -jar server.jar server.jar --port 25565 {{config.docker.interface}}");
     }
 }

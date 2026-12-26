@@ -1,0 +1,81 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Mohist",
+    "author": "alex.chang-lam@protonmail.com",
+    "uuid": "ad11c2b0-a89d-42c0-b3dc-b27b2c0b1a23",
+    "description": "Runs Forge mods and Bukkit, Spigot and Paper plugins on one server, for Minecraft up to 1.20.1.",
+    "features": [
+        "eula",
+        "java_version",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Java 17": "ghcr.io\/pelican-eggs\/yolks:java_17",
+        "Java 8": "ghcr.io\/pelican-eggs\/yolks:java_8",
+        "Java 11": "ghcr.io\/pelican-eggs\/yolks:java_11",
+        "Java 21": "ghcr.io\/pelican-eggs\/yolks:java_21"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+    "config": {
+        "files": "{\n    \"server.properties\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server-ip\": \"0.0.0.0\",\n            \"server-port\": \"{{server.build.default.port}}\",\n            \"query.port\": \"{{server.build.default.port}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \")! For help, type \"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/ash\n# Installs Mohist from MohistMC's download service. Server files: \/mnt\/server\nAPI=https:\/\/api.mohistmc.com\/project\/mohist\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\nVERSIONS=$(curl -fsSL --retry 3 \"$API\/versions\" | jq -r '.[].name' | sort -V)\nif ! echo \"$VERSIONS\" | grep -qxF \"$MC_VERSION\"; then\n    echo \"Mohist has no version $MC_VERSION. It has:\" $VERSIONS\n    exit 1\nfi\nURL=\"$API\/$MC_VERSION\/builds\/$BUILD_NUMBER\/download\"\necho \"Downloading Mohist $MC_VERSION, build $BUILD_NUMBER\"\n[ -f \"$SERVER_JARFILE\" ] && mv \"$SERVER_JARFILE\" \"$SERVER_JARFILE.old\"\ncurl -fSL --retry 3 -o \"$SERVER_JARFILE\" \"$URL\" || { echo \"There is no such build\"; exit 1; }\necho \"Installation completed. The first start downloads the rest.\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:alpine",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Minecraft Version",
+            "description": "The version of Minecraft to install, or latest.",
+            "env_variable": "MC_VERSION",
+            "default_value": "1.20.1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Build",
+            "description": "The build to install, or latest.",
+            "env_variable": "BUILD_NUMBER",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:32"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Server Jar File",
+            "description": "The name of the server jarfile to run the server with.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "regex:\/^([\\w\\d._-]+)(\\.jar)$\/"
+            ],
+            "sort": 3
+        }
+    ]
+}

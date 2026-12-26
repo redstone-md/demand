@@ -1,0 +1,57 @@
+about: { en: 'Half-Life and Counter-Strike 1.6 on ReHLDS, a faster and safer server made by the community.', ru: 'Half-Life и Counter-Strike 1.6 на ReHLDS, более быстром и защищённом сервере от сообщества.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: HLDS_GAME
+    group: main
+    label: { en: Game, ru: Игра }
+    hint: { en: Pick a game or type the folder of a mod. Reinstall the server after a change., ru: Выберите игру или впишите папку мода. После смены переустановите сервер. }
+    options:
+      - { value: "cstrike", label: { en: Counter-Strike, ru: Counter-Strike } }
+      - { value: "czero", label: { en: 'Counter-Strike: Condition Zero', ru: 'Counter-Strike: Condition Zero' } }
+      - { value: "valve", label: { en: Half-Life, ru: Half-Life } }
+      - { value: "gearbox", label: { en: 'Half-Life: Opposing Force', ru: 'Half-Life: Opposing Force' } }
+      - { value: "dmc", label: { en: Deathmatch Classic, ru: Deathmatch Classic } }
+      - { value: "dod", label: { en: Day of Defeat, ru: Day of Defeat } }
+      - { value: "tfc", label: { en: Team Fortress Classic, ru: Team Fortress Classic } }
+      - { value: "ricochet", label: { en: Ricochet, ru: Ricochet } }
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. It has to belong to the game you picked., ru: 'Карта, с которой сервер запускается. Она должна быть из выбранной игры.' }
+    options:
+      - { value: "de_dust2", label: { en: Dust II (Counter-Strike), ru: Dust II (Counter-Strike) } }
+      - { value: "de_inferno", label: { en: Inferno (Counter-Strike), ru: Inferno (Counter-Strike) } }
+      - { value: "crossfire", label: { en: Crossfire (Half-Life), ru: Crossfire (Half-Life) } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: Whoever knows it controls the server from outside. Leave empty to turn the remote console off., ru: 'Кто знает пароль, тот управляет сервером снаружи. Оставьте пустым, чтобы выключить удалённую консоль.' }
+    secret: true
+  - env: VAC_PORT
+    group: network
+    label: { en: Steam port, ru: Порт Steam }
+    hint: { en: The server talks to Steam and its anti-cheat VAC here., ru: Здесь сервер связывается со Steam и античитом VAC. }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: ReHLDS works only with the older version., ru: ReHLDS работает только со старой версией. }
+    options:
+      - { value: "", label: { en: Newest, ru: Самая новая } }
+      - { value: "steam_legacy", label: { en: Before the 25th anniversary, ru: До обновления к 25-летию } }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }

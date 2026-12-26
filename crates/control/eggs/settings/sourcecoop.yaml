@@ -1,0 +1,50 @@
+about: { en: 'Play the Black Mesa campaign together. Needs about 30 GB of disk space.', ru: 'Проходите кампанию Black Mesa вместе. Нужно около 30 ГБ на диске.' }
+memory: 4096
+settings:
+  - env: STARTING_MAP
+    group: main
+    label: { en: 'Chapter to start from', ru: 'С какой главы начать' }
+    hint: { en: 'Or type the name of any map. Later chapters follow by themselves.', ru: 'Или введите название любой карты. Следующие главы пойдут сами.' }
+    options:
+      - { value: "bm_c0a0a", label: { en: 'Black Mesa Inbound', ru: 'Прибытие в «Чёрную Мезу»' } }
+      - { value: "bm_c1a0a", label: { en: 'Anomalous Materials', ru: 'Аномальные материалы' } }
+      - { value: "bm_c1a1a", label: { en: 'Unforeseen Consequences', ru: 'Непредвиденные последствия' } }
+      - { value: "bm_c1a2a", label: { en: 'Office Complex', ru: 'Офисный комплекс' } }
+      - { value: "bm_c1a3a", label: { en: 'We''ve Got Hostiles', ru: 'Враждебные силы' } }
+      - { value: "bm_c1a4a", label: { en: 'Blast Pit', ru: 'Шахта' } }
+      - { value: "bm_c2a1a", label: { en: 'Power Up', ru: 'Включение энергии' } }
+      - { value: "bm_c2a2a", label: { en: 'On a Rail', ru: 'По рельсам' } }
+      - { value: "bm_c2a3a", label: { en: 'Apprehension', ru: 'Задержание' } }
+      - { value: "bm_c2a4a", label: { en: 'Residue Processing', ru: 'Переработка отходов' } }
+      - { value: "bm_c2a4e", label: { en: 'Questionable Ethics', ru: 'Сомнительная этика' } }
+      - { value: "bm_c2a5a", label: { en: 'Surface Tension', ru: 'Поверхностное натяжение' } }
+      - { value: "bm_c3a1a", label: { en: 'Forget About Freeman!', ru: 'Забудьте о Фримене!' } }
+      - { value: "bm_c3a2a", label: { en: 'Lambda Core', ru: 'Ядро «Лямбды»' } }
+      - { value: "bm_c4a1a", label: { en: 'Xen', ru: 'Зен' } }
+      - { value: "bm_c4a2a", label: { en: 'Gonarch''s Lair', ru: 'Логово Гонарча' } }
+      - { value: "bm_c4a3a", label: { en: 'Interloper', ru: 'Незваный гость' } }
+      - { value: "bm_c4a4a", label: { en: 'Nihilanth', ru: 'Нихилант' } }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: 'Friendly fire', ru: 'Урон по своим' }
+    hint: { en: 'Players can hurt each other.', ru: 'Игроки могут ранить друг друга.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'SourceCoop version', ru: 'Версия SourceCoop' }
+    hint: { en: 'latest, or a release such as v1.6. Takes effect after a reinstall.', ru: 'latest для самой новой или номер выпуска, например v1.6. Применяется после переустановки.' }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: 'Update the game on start', ru: 'Обновлять игру при запуске' }
+    hint: { en: 'After an update of Black Mesa the mod may need a reinstall, so this is off.', ru: 'После обновления Black Mesa мод может потребовать переустановки, поэтому здесь выключено.' }
+  - env: MOD_FORCETOUCHDATA
+    group: advanced
+    label: { en: 'Load map data in advance', ru: 'Загружать данные карты заранее' }
+    hint: { en: 'Switch it off if a map freezes or crashes, such as the Nihilanth one.', ru: 'Выключите, если карта зависает или вылетает, например карта с Нихилантом.' }
+  - env: MMS_BUILD
+    group: advanced
+    label: { en: 'Metamod build', ru: 'Сборка Metamod' }
+    hint: { en: 'latest, or a number. Takes effect after a reinstall.', ru: 'latest для самой новой или номер. Применяется после переустановки.' }
+  - env: SM_BUILD
+    group: advanced
+    label: { en: 'SourceMod build', ru: 'Сборка SourceMod' }
+    hint: { en: 'latest, or a number. Old builds are removed from the site after a while.', ru: 'latest для самой новой или номер. Старые сборки со временем удаляют с сайта.' }

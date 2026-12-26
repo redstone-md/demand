@@ -1,0 +1,59 @@
+about: { en: 'Survival as a tiny person among insects and giant plants, for up to 10 players.', ru: 'Выживание крошечного человека среди насекомых и гигантских растений, до 10 игроков.' }
+memory: 6144
+settings:
+  - env: PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'At least 3 characters. Leave empty to let anyone in.', ru: 'Не короче 3 символов. Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: PRIVATE
+    group: access
+    label: { en: 'Hide from the server list', ru: 'Скрыть из списка серверов' }
+  - env: CROSSPLAY
+    group: access
+    label: { en: 'Players from other platforms', ru: 'Игроки с других платформ' }
+  - env: WORLDNAME
+    group: world
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'A new name starts a new world. The old one stays in the files.', ru: 'Новое название создаст новый мир. Старый останется в файлах.' }
+  - env: PEACEFULMODE
+    group: rules
+    label: { en: 'Peaceful mode', ru: 'Мирный режим' }
+    hint: { en: 'Creatures do not attack first.', ru: 'Существа не нападают первыми.' }
+  - env: FRIENDLYFIRE
+    group: rules
+    label: { en: 'Players can hurt each other', ru: 'Урон между игроками' }
+  - env: KEEPINVENTORY
+    group: rules
+    label: { en: 'Keep things after death', ru: 'Сохранять вещи после смерти' }
+  - env: DETERIORATION
+    group: rules
+    label: { en: 'Buildings wear out', ru: 'Постройки разрушаются' }
+    hint: { en: 'Structures slowly fall apart with time.', ru: 'Постройки со временем постепенно ветшают.' }
+  - env: TAMEDCREATURESIMMORTAL
+    group: rules
+    label: { en: 'Pets cannot die', ru: 'Питомцы не погибают' }
+  - env: LENGTHOFDAYSECONDS
+    group: rules
+    label: { en: 'Length of a day, seconds', ru: 'Длина суток, секунд' }
+    hint: { en: '1800 is half an hour.', ru: '1800 это полчаса.' }
+  - env: LENGTHOFSEASONSECONDS
+    group: rules
+    label: { en: 'Length of a season, seconds', ru: 'Длина сезона, секунд' }
+    hint: { en: '10800 is 3 hours.', ru: '10800 это 3 часа.' }
+  - env: CREATUREHEALTHMODIFIER
+    group: rules
+    label: { en: 'Creature health, %', ru: 'Здоровье существ, %' }
+    hint: { en: '100 is usual, from 20 to 300.', ru: 'Обычно 100, можно от 20 до 300.' }
+  - env: CREATUREDAMAGEMODIFIER
+    group: rules
+    label: { en: 'Creature damage, %', ru: 'Урон существ, %' }
+    hint: { en: '100 is usual, from 20 to 300.', ru: 'Обычно 100, можно от 20 до 300.' }
+  - env: NOURISHMENTLOSSMODIFIER
+    group: rules
+    label: { en: 'Hunger speed, %', ru: 'Скорость голода, %' }
+    hint: { en: '100 is usual. With 0 nobody gets hungry.', ru: 'Обычно 100. При 0 никто не голодает.' }
+  - env: FALLDAMAGEMODIFIER
+    group: rules
+    label: { en: 'Fall damage, %', ru: 'Урон от падения, %' }
+    hint: { en: '100 is usual, 50 is half.', ru: 'Обычно 100, при 50 урон вдвое меньше.' }

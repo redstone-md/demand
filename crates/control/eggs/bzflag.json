@@ -1,0 +1,158 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "BZFlag",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "25c2eed0-31d7-42e9-a445-94c019907e13",
+    "description": "A free tank battle in 3D with flags that give special powers.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "LD_LIBRARY_PATH=.\/lib .\/bzfs -d -conf server.conf -p {{SERVER_PORT}} {{MODE}} -mp {{MAX_PLAYERS}} -ms {{SHOTS}} -a 50 38 -s {{FLAGS}} -worldsize {{WORLD_SIZE}} -h $( [ \"{{JUMPING}}\" = 1 ] && echo -j ) $( [ \"{{RICOCHET}}\" = 1 ] && echo +r ) $( [ \"{{TIME_LIMIT}}\" != 0 ] && echo -time $(( {{TIME_LIMIT}} * 60 )) ) $( [ -n \"$RCON_PASSWORD\" ] && echo -passwd \"$RCON_PASSWORD\" )",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"listening on \"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the BZFlag server from the packages of Debian. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\napt-get update -q && apt-get install -yq --no-install-recommends bzflag-server || exit 1\n\nbundle() { # folder, programs...\n    local to=$1; shift; mkdir -p \"$to\"\n    ldd \"$@\" | awk '$2 == \"=>\" && $3 ~ \/^\\\/\/ {print $3}' | sort -u | grep -vE '\/(libc|libm|libdl|libpthread|librt|ld-linux[^\/]*)\\.so' | while read -r lib; do cp -Lf \"$lib\" \"$to\/\"; done\n}\n\ncp -f \/usr\/games\/bzfs . || exit 1\nrm -rf lib plugins && bundle lib bzfs && cp -r \/usr\/lib\/bzflag-server plugins\n[ -f server.conf ] || echo '# Your own options go here, one in a line, for example: -srvmsg \"Welcome\"' > server.conf\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Mode",
+            "description": "What the players play.",
+            "env_variable": "MODE",
+            "default_value": "-offa",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:-offa,-noTeamKills,-cr,-rabbit"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,200"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives control over the server from inside the game.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "regex:\/^\\w*$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Shots",
+            "description": "How many shots of one tank can fly at once.",
+            "env_variable": "SHOTS",
+            "default_value": "3",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,20"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Super flags",
+            "description": "How many flags with powers lie in the world.",
+            "env_variable": "FLAGS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,200"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Jumping",
+            "description": "Whether tanks can jump.",
+            "env_variable": "JUMPING",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Ricochet",
+            "description": "Whether shots bounce off walls.",
+            "env_variable": "RICOCHET",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Time limit",
+            "description": "In minutes. 0 means no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,600"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "World size",
+            "description": "How large the random world is.",
+            "env_variable": "WORLD_SIZE",
+            "default_value": "400",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:100,2000"
+            ],
+            "sort": 9
+        }
+    ]
+}

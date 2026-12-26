@@ -1,0 +1,55 @@
+about: { en: A free and very fast arena shooter., ru: Бесплатный и очень быстрый арена-шутер. }
+memory: 1024
+settings:
+  - env: GAME_TYPE
+    group: main
+    label: { en: Mode, ru: Режим }
+    options:
+      - { value: 'ffa', label: { en: Free for all, ru: Каждый за себя } }
+      - { value: 'tdm', label: { en: Team deathmatch, ru: Командный бой } }
+      - { value: 'ca', label: { en: Clan arena, ru: Клановая арена } }
+      - { value: 'ctf', label: { en: Capture the flag, ru: Захват флага } }
+      - { value: 'bomb', label: { en: Bomb and defuse, ru: Бомба } }
+      - { value: 'duel', label: { en: Duel, ru: Дуэль } }
+      - { value: 'da', label: { en: Duel arena, ru: Арена дуэлей } }
+      - { value: 'headhunt', label: { en: Headhunt, ru: Охота за головами } }
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: 'Maps for flags are called wfctf, for bombs wfbomb.', ru: 'Карты для флагов называются wfctf, для бомбы wfbomb.' }
+    options:
+      - { value: 'wfdm1', label: { en: wfdm1, ru: wfdm1 } }
+      - { value: 'wfdm2', label: { en: wfdm2, ru: wfdm2 } }
+      - { value: 'wfdm4', label: { en: wfdm4, ru: wfdm4 } }
+      - { value: 'wfdm6', label: { en: wfdm6, ru: wfdm6 } }
+      - { value: 'wfdm7', label: { en: wfdm7, ru: wfdm7 } }
+      - { value: 'wfdm9', label: { en: wfdm9, ru: wfdm9 } }
+      - { value: 'wfdm10', label: { en: wfdm10, ru: wfdm10 } }
+      - { value: 'wfdm11', label: { en: wfdm11, ru: wfdm11 } }
+      - { value: 'wfdm12', label: { en: wfdm12, ru: wfdm12 } }
+      - { value: 'wfdm13', label: { en: wfdm13, ru: wfdm13 } }
+      - { value: 'wfdm14', label: { en: wfdm14, ru: wfdm14 } }
+      - { value: 'wfdm16', label: { en: wfdm16, ru: wfdm16 } }
+      - { value: 'wfdm17', label: { en: wfdm17, ru: wfdm17 } }
+      - { value: 'wfdm18', label: { en: wfdm18, ru: wfdm18 } }
+      - { value: 'wfdm19', label: { en: wfdm19, ru: wfdm19 } }
+  - env: OPERATOR_PASSWORD
+    group: access
+    generate: true
+    label: { en: Operator password, ru: Пароль оператора }
+    hint: { en: 'Votes of an operator pass at once: change the map, kick, ban.', ru: 'Голосования оператора проходят сразу: смена карты, исключение, бан.' }
+  - env: BOTS
+    group: rules
+    label: { en: Bots, ru: Боты }
+    hint: { en: Computer players., ru: Игроки под управлением компьютера. }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per match, ru: Минут на матч }
+    hint: { en: 0 means no limit., ru: 0 означает без ограничения. }
+  - env: INSTAGIB
+    group: rules
+    label: { en: One shot kills, ru: Смерть с одного выстрела }
+  - env: HTTP_PORT
+    group: network
+    label: { en: Map download port, ru: Порт загрузки карт }
+    hint: { en: 'Players fetch missing maps through it, over TCP.', ru: 'Через него игроки скачивают недостающие карты, по TCP.' }

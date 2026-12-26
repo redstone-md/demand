@@ -1,0 +1,70 @@
+about: { en: 'GT races with practice, qualifying and changing weather.', ru: 'Гонки GT с тренировкой, квалификацией и переменной погодой.' }
+memory: 1024
+settings:
+  - env: TRACK
+    group: main
+    label: { en: Track, ru: Трасса }
+    options:
+      - { value: 'barcelona', label: { en: Barcelona, ru: Barcelona } }
+      - { value: 'brands_hatch', label: { en: Brands Hatch, ru: Brands Hatch } }
+      - { value: 'cota', label: { en: Circuit of the Americas, ru: Circuit of the Americas } }
+      - { value: 'donington', label: { en: Donington, ru: Donington } }
+      - { value: 'hungaroring', label: { en: Hungaroring, ru: Hungaroring } }
+      - { value: 'imola', label: { en: Imola, ru: Imola } }
+      - { value: 'indianapolis', label: { en: Indianapolis, ru: Indianapolis } }
+      - { value: 'kyalami', label: { en: Kyalami, ru: Kyalami } }
+      - { value: 'laguna_seca', label: { en: Laguna Seca, ru: Laguna Seca } }
+      - { value: 'misano', label: { en: Misano, ru: Misano } }
+      - { value: 'monza', label: { en: Monza, ru: Monza } }
+      - { value: 'mount_panorama', label: { en: Mount Panorama, ru: Mount Panorama } }
+      - { value: 'nurburgring', label: { en: Nürburgring, ru: Nürburgring } }
+      - { value: 'nurburgring_24h', label: { en: Nürburgring 24h, ru: Nürburgring 24h } }
+      - { value: 'oulton_park', label: { en: Oulton Park, ru: Oulton Park } }
+      - { value: 'paul_ricard', label: { en: Paul Ricard, ru: Paul Ricard } }
+      - { value: 'red_bull_ring', label: { en: Red Bull Ring, ru: Red Bull Ring } }
+      - { value: 'silverstone', label: { en: Silverstone, ru: Silverstone } }
+      - { value: 'snetterton', label: { en: Snetterton, ru: Snetterton } }
+      - { value: 'spa', label: { en: Spa, ru: Spa } }
+      - { value: 'suzuka', label: { en: Suzuka, ru: Suzuka } }
+      - { value: 'valencia', label: { en: Valencia, ru: Valencia } }
+      - { value: 'watkins_glen', label: { en: Watkins Glen, ru: Watkins Glen } }
+      - { value: 'zandvoort', label: { en: Zandvoort, ru: Zandvoort } }
+      - { value: 'zolder', label: { en: Zolder, ru: Zolder } }
+  - env: CAR_GROUP
+    group: main
+    label: { en: Cars, ru: Машины }
+    options:
+      - { value: 'FreeForAll', label: { en: Any, ru: Любые } }
+      - { value: 'GT3', label: { en: GT3, ru: GT3 } }
+      - { value: 'GT4', label: { en: GT4, ru: GT4 } }
+      - { value: 'GTC', label: { en: GTC, ru: GTC } }
+      - { value: 'TCX', label: { en: TCX, ru: TCX } }
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: SAFETY_RATING
+    group: access
+    label: { en: Safety rating needed, ru: Нужный рейтинг безопасности }
+    hint: { en: The SA rating a driver must have. -1 lets everyone in., ru: 'Рейтинг SA, который нужен гонщику. -1 пускает всех.' }
+  - env: RAIN
+    group: world
+    label: { en: Rain, ru: Дождь }
+    hint: { en: From 0 for dry to 1 for a downpour., ru: От 0 (сухо) до 1 (ливень). }
+  - env: WEATHER_CHANGE
+    group: world
+    label: { en: Changing weather, ru: Переменчивость погоды }
+    hint: { en: '0 keeps it the same, 1 to 4 are realistic, 5 to 7 wild.', ru: '0: погода не меняется, 1–4: как в жизни, 5–7: очень переменчиво.' }
+  - env: PRACTICE_MINUTES
+    group: rules
+    label: { en: Practice, ru: Тренировка }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: QUALIFY_MINUTES
+    group: rules
+    label: { en: Qualifying, ru: Квалификация }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: RACE_MINUTES
+    group: rules
+    label: { en: Race, ru: Гонка }
+    hint: { en: In minutes., ru: В минутах. }

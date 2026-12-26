@@ -13,16 +13,16 @@
         "Mumble": "ghcr.io\/parkervcp\/yolks:voice_mumble"
     },
     "file_denylist": [],
-    "startup": "mumble-server -fg -ini murmur.ini",
+    "startup": "[ -z \"{{ADMIN_PASSWORD}}\" ] || mumble-server -ini murmur.ini -supw \"{{ADMIN_PASSWORD}}\" >\/dev\/null 2>&1; exec mumble-server -fg -ini murmur.ini",
     "config": {
-        "files": "{\r\n    \"murmur.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"database\": \"\/home\/container\/murmur.sqlite\",\r\n            \"logfile\": \"\/home\/container\/murmur.log\",\r\n            \"port\": \"{{server.build.default.port}}\",\r\n            \"host\": \"0.0.0.0\",\r\n            \"users\": \"{{server.build.env.MAX_USERS}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"murmur.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"database\": \"\/home\/container\/murmur.sqlite\",\r\n            \"logfile\": \"\/home\/container\/murmur.log\",\r\n            \"port\": \"{{server.build.default.port}}\",\r\n            \"host\": \"0.0.0.0\",\r\n            \"users\": \"{{server.build.env.MAX_USERS}}\",\r\n            \"serverpassword\": \"{{server.build.env.SERVER_PASSWORD}}\",\r\n            \"registerName\": \"{{server.build.env.SERVER_NAME}}\",\r\n            \"welcometext\": \"\\\"{{server.build.env.WELCOME_TEXT}}\\\"\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Server listening on\"\r\n}",
         "logs": "{}",
         "stop": "^C"
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/ash\r\n\r\nif [ ! -d \/mnt\/server\/ ]; then\r\n    mkdir \/mnt\/server\/\r\nfi\r\n\r\ncd \/mnt\/server\r\n\r\nFILE=\/mnt\/server\/murmur.ini\r\nif [ -f \"$FILE\" ]; then\r\n    echo \"Config file already exists.\"\r\nelse \r\n    echo \"Downloading the config file.\"\r\n    apk add --no-cache murmur\r\n    cp \/etc\/murmur.ini \/mnt\/server\/murmur.ini\r\n    apk del murmur\r\nfi\r\necho \"done\"",
+            "script": "#!\/bin\/ash\r\n\r\nif [ ! -d \/mnt\/server\/ ]; then\r\n    mkdir \/mnt\/server\/\r\nfi\r\n\r\ncd \/mnt\/server\r\n\r\nFILE=\/mnt\/server\/murmur.ini\r\nif [ -f \"$FILE\" ]; then\r\n    echo \"Config file already exists.\"\r\nelse \r\n    echo \"Downloading the config file.\"\r\n    apk add --no-cache murmur\r\n    cp \/etc\/mumble-server.ini \/mnt\/server\/murmur.ini\r\n    apk del murmur\r\nfi\r\necho \"done\"",
             "container": "ghcr.io\/pterodactyl\/installers:alpine",
             "entrypoint": "ash"
         }
@@ -34,8 +34,48 @@
             "env_variable": "MAX_USERS",
             "default_value": "100",
             "user_viewable": true,
-            "user_editable": false,
-            "rules": "required|numeric|digits_between:1,5",
+            "user_editable": true,
+            "rules": "required|integer|between:1,99999",
+            "field_type": "text"
+        },
+        {
+            "name": "Server name",
+            "description": "Name of the main channel.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Mumble server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:100",
+            "field_type": "text"
+        },
+        {
+            "name": "Server password",
+            "description": "Players need it to join. Empty lets anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "SuperUser password",
+            "description": "Password of the SuperUser account.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64|regex:\/^[^\"$`\\\\]+$\/",
+            "field_type": "text"
+        },
+        {
+            "name": "Welcome text",
+            "description": "Shown to everyone who joins; HTML is allowed.",
+            "env_variable": "WELCOME_TEXT",
+            "default_value": "Welcome to this server running <b>Mumble<\/b>.",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:1000|not_regex:\/\"\/",
             "field_type": "text"
         }
     ]

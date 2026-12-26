@@ -1,0 +1,14 @@
+about: { en: 'Keeps multiplayer games of Unciv, a free remake of Civilization V. Players type http:// and the server address in the options.', ru: 'Хранит партии Unciv, бесплатной переделки Civilization V. Игроки вводят в настройках http:// и адрес сервера.' }
+memory: 512
+settings:
+  - env: AUTH
+    group: access
+    label: { en: 'Password for each player', ru: 'Свой пароль у каждого игрока' }
+    hint: { en: 'A player sets it in the options of the game, and nobody else can change their games.', ru: 'Игрок задаёт его в настройках игры, и никто другой не сможет изменить его партии.' }
+  - env: CHAT
+    group: rules
+    label: { en: 'Chat', ru: 'Чат' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release of Unciv, or latest for the newest one.', ru: 'Выпуск Unciv, или latest для самого нового.' }

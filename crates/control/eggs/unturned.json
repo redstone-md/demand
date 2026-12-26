@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
     },
     "file_denylist": [],
-    "startup": ".\/Unturned_Headless.x86_64 -batchmode -nographics -bind 0.0.0.0 -port {{SERVER_PORT}} -GSLT {{GSLT}} -Name \"{{SRV_NAME}}\" -Password {{SRV_PW}} +InternetServer\/{{SRV_ID}}",
+    "startup": ".\/Unturned_Headless.x86_64 -batchmode -nographics -bind 0.0.0.0 -port {{SERVER_PORT}} -Name \"{{SRV_NAME}}\" -MaxPlayers {{MAX_PLAYERS}} -Map \"{{MAP}}\" -Mode {{MODE}} -Perspective {{PERSPECTIVE}}$([ \"$PVE\" = 1 ] && echo \" -PvE\")$([ \"$CHEATS\" = 1 ] && echo \" -Cheats\")${OWNER:+ -Owner \"$OWNER\"}${SRV_PW:+ -Password \"$SRV_PW\"}${GSLT:+ -GSLT \"$GSLT\"} +InternetServer\/{{SRV_ID}}",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"Loading level: 100%\"\r\n}",
@@ -38,10 +38,10 @@
             "name": "Server Name",
             "description": "",
             "env_variable": "SRV_NAME",
-            "default_value": "Unturned Server",
+            "default_value": "Unturned server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "string|max:50",
+            "rules": "required|string|max:50",
             "sort": null,
             "field_type": "text"
         },
@@ -63,7 +63,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "nullable|string|alpha_num|max:64",
             "sort": null,
             "field_type": "text"
         },
@@ -109,6 +109,83 @@
             "user_editable": false,
             "rules": "required|string",
             "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Map",
+            "description": "The map the server runs.",
+            "env_variable": "MAP",
+            "default_value": "PEI",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64",
+            "sort": 1,
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "How many players can be online at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "24",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,200",
+            "sort": 2,
+            "field_type": "text"
+        },
+        {
+            "name": "Difficulty",
+            "description": "easy, normal or hard",
+            "env_variable": "MODE",
+            "default_value": "normal",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:easy,normal,hard",
+            "sort": 3,
+            "field_type": "text"
+        },
+        {
+            "name": "No fights between players",
+            "description": "On: players cannot hurt each other.",
+            "env_variable": "PVE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "sort": 4,
+            "field_type": "text"
+        },
+        {
+            "name": "Camera",
+            "description": "first, third, vehicle or both",
+            "env_variable": "PERSPECTIVE",
+            "default_value": "both",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:first,third,vehicle,both",
+            "sort": 5,
+            "field_type": "text"
+        },
+        {
+            "name": "Owner",
+            "description": "The 17-digit SteamID64 of the owner, who is always admin.",
+            "env_variable": "OWNER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|regex:\/^\\d{17}$\/",
+            "sort": 6,
+            "field_type": "text"
+        },
+        {
+            "name": "Cheats",
+            "description": "Allows admin commands such as giving items.",
+            "env_variable": "CHEATS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "sort": 7,
             "field_type": "text"
         }
     ]

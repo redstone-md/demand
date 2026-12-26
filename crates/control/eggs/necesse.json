@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
     },
     "file_denylist": [],
-    "startup": ".\/jre\/bin\/java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar Server.jar -localdir -nogui -world {{SAVE_NAME}}",
+    "startup": ".\/jre\/bin\/java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true -jar Server.jar -localdir -nogui -world \"{{SAVE_NAME}}\" -motd \"{{SERVER_MOTD}}\" $( [ -z \"$OWNER\" ] || printf \"%s \" -owner \"$OWNER\" )",
     "config": {
         "files": "{\r\n    \"cfg\/server.cfg\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"port\": \"{{server.build.default.port}},\",\r\n            \"slots\": \"{{server.build.env.SERVER_SLOTS}},\",\r\n            \"password\": \"{{server.build.env.SERVER_PASSWORD}},\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Type help for list of commands.\"\r\n}",
@@ -41,7 +41,7 @@
             "default_value": "Save1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:20",
+            "rules": "required|string|max:20|regex:\/^[\\w -]+$\/",
             "sort": null,
             "field_type": "text"
         },
@@ -52,7 +52,7 @@
             "default_value": "10",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|max:99",
+            "rules": "required|integer|between:1,250",
             "sort": null,
             "field_type": "text"
         },
@@ -63,7 +63,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:32",
+            "rules": "nullable|string|max:32|regex:\/^[^,\\s]*$\/",
             "sort": null,
             "field_type": "text"
         },
@@ -82,7 +82,7 @@
             "name": "Steam Auto Update",
             "description": "Enable or disable auto-update on startup. 0 to disable and 1 to enable.",
             "env_variable": "AUTO_UPDATE",
-            "default_value": "0",
+            "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
             "rules": "boolean",
@@ -97,6 +97,28 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:64",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Message of the Day",
+            "description": "Shown to players when they join.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "Welcome!",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128|regex:\/^[^\"]*$\/",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Owner",
+            "description": "Player name that gets owner rights.",
+            "env_variable": "OWNER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:32|regex:\/^\\S*$\/",
             "sort": null,
             "field_type": "text"
         }

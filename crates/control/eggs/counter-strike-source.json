@@ -15,7 +15,7 @@
         "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
     },
     "file_denylist": [],
-    "startup": ".\/srcds_run -game cstrike -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +sv_setsteamaccount {{STEAM_TOKEN}} +ip 0.0.0.0 -strictportbind -norestart",
+    "startup": "( [ -z \"$SERVER_NAME\" ] || echo \"hostname \\\"$SERVER_NAME\\\"\"; [ -z \"$SERVER_PASSWORD\" ] || echo \"sv_password \\\"$SERVER_PASSWORD\\\"\"; [ -z \"$RCON_PASSWORD\" ] || echo \"rcon_password \\\"$RCON_PASSWORD\\\"\"; ) > cstrike\/cfg\/demand.cfg; grep -qs \"^exec demand.cfg\" cstrike\/cfg\/server.cfg || echo \"exec demand.cfg\" >> cstrike\/cfg\/server.cfg; .\/srcds_run -game cstrike -console -port {{SERVER_PORT}} $( [ -z \"$MAX_PLAYERS\" ] || echo \"-maxplayers $MAX_PLAYERS\" ) +map {{SRCDS_MAP}} +sv_setsteamaccount {{STEAM_TOKEN}} +ip 0.0.0.0 -strictportbind -norestart",
     "config": {
         "files": "{}",
         "startup": "{\n    \"done\": \"gameserver Steam ID \"\n}",
@@ -57,7 +57,7 @@
             "default_value": "de_dust2",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string",
+            "rules": "required|string|alpha_dash|max:64",
             "field_type": "text"
         },
         {
@@ -68,6 +68,46 @@
             "user_viewable": false,
             "user_editable": false,
             "rules": "required|string|in:232330",
+            "field_type": "text"
+        },
+        {
+            "name": "Server name",
+            "description": "The name in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Counter-Strike: Source server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Max players",
+            "description": "The number of player slots.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "24",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:2,64",
+            "field_type": "text"
+        },
+        {
+            "name": "Server password",
+            "description": "The password to join; empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64|not_regex:\/[\"\\s]\/",
+            "field_type": "text"
+        },
+        {
+            "name": "RCON password",
+            "description": "The password of the remote console; empty turns it off.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64|not_regex:\/[\"\\s]\/",
             "field_type": "text"
         }
     ]

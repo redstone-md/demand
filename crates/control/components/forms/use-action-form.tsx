@@ -28,10 +28,10 @@ export function useActionForm<Input, Output>(action: Action<Input, Output>, show
     (dispatch as (formData: FormData) => void)(formData);
   };
   const notice = (state as { message?: string } | null)?.message;
-  // A select keeps its first default after React resets the form, so it is remounted with the typed value.
+  // A select, a switch and a slider keep their first default after React resets the form, so they are remounted with the typed value.
   const field = ({ wide: _, ...props }: Field): ReactNode => (
     <FormField
-      key={props.options ? `${props.name}:${typed[props.name] ?? ""}` : props.name}
+      key={props.options || props.type === "switch" || props.type === "range" ? `${props.name}:${typed[props.name] ?? ""}` : props.name}
       {...props}
       defaultValue={props.type === "password" || props.type === "file" ? undefined : (typed[props.name] ?? props.defaultValue)}
       error={error}

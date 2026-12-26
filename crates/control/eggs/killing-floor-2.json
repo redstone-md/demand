@@ -19,9 +19,9 @@
         "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
     },
     "file_denylist": [],
-    "startup": "\/home\/container\/Binaries\/Win64\/KFGameSteamServer.bin.x86_64 {{MAP_NAME}}?Port={{SERVER_PORT}}?QueryPort={{QUERY_PORT}}?AdminPassword={{ADMIN_PASS}}?Difficulty={{DIFFICULTY}}$( [ \"$WEB_ADMIN\" == \"true\" ] || printf %s '??WebAdminPort={{WEB_ADMIN_PORT}}' )",
+    "startup": "\/home\/container\/Binaries\/Win64\/KFGameSteamServer.bin.x86_64 {{MAP_NAME}}?Port={{SERVER_PORT}}?QueryPort={{QUERY_PORT}}?AdminPassword={{ADMIN_PASS}}?Difficulty={{DIFFICULTY}}?WebAdminPort={{WEB_ADMIN_PORT}}?Game=KFGameContent.KFGameInfo_{{GAME_MODE}}?GameLength={{GAME_LENGTH}}",
     "config": {
-        "files": "{\r\n    \"KFGame\/Config\/KFWeb.ini\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"bEnabled\": \"benabled={{server.build.env.WEB_ADMIN}}\",\r\n            \"ListenPort\": \"ListenPort={{server.build.env.WEB_ADMIN_PORT}}\"\r\n        }\r\n    },\r\n    \"KFGame\/Config\/LinuxServer-KFGame.ini\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"AdminPassword\": \"AdminPassword={{server.build.env.ADMIN_PASS}}\",\r\n            \"ServerName\": \"ServerName={{server.build.env.SERVER_NAME}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\n    \"KFGame\/Config\/KFWeb.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"bEnabled\": \"benabled={{server.build.env.WEB_ADMIN}}\",\n            \"ListenPort\": \"ListenPort={{server.build.env.WEB_ADMIN_PORT}}\"\n        }\n    },\n    \"KFGame\/Config\/LinuxServer-KFGame.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"AdminPassword\": \"AdminPassword={{server.build.env.ADMIN_PASS}}\",\n            \"ServerName\": \"ServerName={{server.build.env.SERVER_NAME}}\",\n            \"GamePassword\": \"GamePassword={{server.build.env.GAME_PASSWORD}}\"\n        }\n    }\n}",
         "startup": "{\r\n    \"done\": \"DevOnline: Playfab server registered with lobby ID \"\r\n}",
         "logs": "{}",
         "stop": "^C"
@@ -93,10 +93,10 @@
             "name": "Map Name",
             "description": "The map to load when the server starts\r\n\r\ndefault - 'kf-bioticslab'",
             "env_variable": "MAP_NAME",
-            "default_value": "kf-bioticslab",
+            "default_value": "KF-BioticsLab",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|regex:\/^[\\w-]+$\/",
             "sort": null,
             "field_type": "text"
         },
@@ -107,17 +107,17 @@
             "default_value": "27015",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|numeric|max:65535",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
         {
             "name": "Enable WebAdmin (beta)",
-            "description": "",
+            "description": "Web page to control the server, in a browser at the web admin port.",
             "env_variable": "WEB_ADMIN",
             "default_value": "false",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": "required|string|in:true,false",
             "sort": null,
             "field_type": "text"
@@ -129,7 +129,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|max:32|regex:\/^[^?\"\\s]+$\/",
             "sort": null,
             "field_type": "text"
         },
@@ -162,7 +162,7 @@
             "default_value": "8089",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|string|max:20",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -174,6 +174,39 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "boolean",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Game Mode",
+            "description": "KFGameInfo class",
+            "env_variable": "GAME_MODE",
+            "default_value": "Survival",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:Survival,WeeklySurvival,VersusSurvival,Endless,Objective",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Game Length",
+            "description": "0 = short, 1 = medium, 2 = long",
+            "env_variable": "GAME_LENGTH",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:0,1,2",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Game Password",
+            "description": "Password to join, empty for none.",
+            "env_variable": "GAME_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:32|regex:\/^[^\"\\s]*$\/",
             "sort": null,
             "field_type": "text"
         }

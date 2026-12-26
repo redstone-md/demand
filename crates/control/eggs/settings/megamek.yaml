@@ -1,0 +1,15 @@
+about: { en: 'The board game BattleTech on the computer: battles of giant robots in turns.', ru: 'Настольная игра BattleTech на компьютере: пошаговые бои гигантских роботов.' }
+memory: 2048
+settings:
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password for the rules', ru: 'Пароль для правил игры' }
+    hint: { en: 'Players type it in the game to change its rules. It does not keep anyone out.', ru: 'Игроки вводят его в игре, чтобы менять правила. Войти он не мешает.' }
+  - env: SAVE_NAME
+    group: world
+    label: { en: 'Saved game', ru: 'Сохранённая игра' }
+    hint: { en: 'The name of a file in savegames. Leave empty for a new battle.', ru: 'Название файла в папке savegames. Для нового боя оставьте пустым.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 0.51.02.3, or latest. Players need the same one.', ru: 'Например 0.51.02.3, или latest для самой новой. У игроков должна быть та же.' }

@@ -85,7 +85,7 @@
             "default_value": "80",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required",
+            "rules": "required|integer|between:1,100",
             "sort": null,
             "field_type": "text"
         },
@@ -96,7 +96,7 @@
             "default_value": "true",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|in:true,false",
             "sort": null,
             "field_type": "text"
         },
@@ -107,7 +107,7 @@
             "default_value": "true",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|in:true,false",
             "sort": null,
             "field_type": "text"
         },
@@ -118,7 +118,7 @@
             "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|integer|between:0,100",
             "sort": null,
             "field_type": "text"
         },
@@ -129,7 +129,7 @@
             "default_value": "true",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|in:true,false",
             "sort": null,
             "field_type": "text"
         },
@@ -140,7 +140,7 @@
             "default_value": "true",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|in:true,false",
             "sort": null,
             "field_type": "text"
         },
@@ -151,7 +151,7 @@
             "default_value": "true",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|in:true,false",
             "sort": null,
             "field_type": "text"
         },

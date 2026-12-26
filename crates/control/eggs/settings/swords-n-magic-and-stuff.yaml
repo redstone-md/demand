@@ -1,0 +1,28 @@
+about: { en: 'A cosy adventure in an open world with quests, crafting and building.', ru: 'Уютное приключение в открытом мире с заданиями, ремеслом и строительством.' }
+memory: 4096
+settings:
+  - env: SNM_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: '2 to 5 different words from the game list in SNM2020/Saved/Logs/Allowed-Words.txt, such as Goblin Sword. Empty: a random name.', ru: 'От 2 до 5 разных слов из списка игры SNM2020/Saved/Logs/Allowed-Words.txt, например Goblin Sword. Пусто: случайное имя.' }
+  - env: SNM_MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'Up to 16 players.', ru: 'До 16 игроков.' }
+  - env: SNM_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: SNM_OWNER_STEAM_ID
+    group: access
+    label: { en: 'Owner', ru: 'Владелец' }
+    hint: { en: 'Your SteamID64, 17 digits. The owner sees the admin panel in the game menu. Empty: nobody does.', ru: 'Ваш SteamID64, 17 цифр. Владелец видит в меню игры панель управления. Пусто: не видит никто.' }
+  - env: SNM_DAYS_UNTIL_RESET
+    group: world
+    label: { en: 'Days between resets', ru: 'Дней между перезапусками' }
+    hint: { en: 'The game restarts its server by itself. The authors advise to keep 1, longer runs cause errors.', ru: 'Игра сама перезапускает свой сервер. Авторы советуют оставить 1, при долгой работе бывают ошибки.' }
+  - env: SNM_RESET_TIME_OF_DAY
+    group: world
+    label: { en: 'Time of the reset', ru: 'Время перезапуска' }
+    hint: { en: 'Hours and minutes such as 04:30, by UTC.', ru: 'Часы и минуты, например 04:30, по UTC.' }

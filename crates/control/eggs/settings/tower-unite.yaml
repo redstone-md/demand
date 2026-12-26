@@ -1,0 +1,34 @@
+about: { en: 'Your own condo for friends, open around the clock.', ru: 'Собственные апартаменты для друзей, открытые круглые сутки.' }
+memory: 6144
+settings:
+  - env: SERVER_TITLE
+    group: main
+    label: { en: Server name, ru: Название сервера }
+  - env: GAME_MAP
+    group: main
+    label: { en: Condo, ru: Апартаменты }
+    options:
+      - { value: '/Game/Maps/C_Condo', label: { en: Condo, ru: Квартира } }
+      - { value: '/Game/Maps/C_House', label: { en: House, ru: Дом } }
+      - { value: '/Game/Maps/C_SmoothDirt', label: { en: Smooth Dirt, ru: Ровная земля } }
+      - { value: '/Game/Maps/C_Lobby1', label: { en: Resort, ru: Курорт } }
+      - { value: '/Game/Maps/C_SmoothAutumn', label: { en: Autumn, ru: Осень } }
+      - { value: '/Game/Maps/C_Underwater', label: { en: Underwater, ru: Под водой } }
+      - { value: '/Game/Maps/C_Highrise', label: { en: High-rise, ru: Небоскрёб } }
+      - { value: '/Game/Maps/C_Studio', label: { en: Studio, ru: Студия } }
+      - { value: '/Game/Maps/C_Theatre', label: { en: Theatre, ru: Театр } }
+      - { value: '/Game/Maps/C_Courtyard', label: { en: Courtyard, ru: Двор } }
+      - { value: '/Game/Maps/C_IcePlanet', label: { en: Ice planet, ru: Ледяная планета } }
+  - env: STEAM_LOGIN_TOKEN
+    group: access
+    secret: true
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Make one for app 394690 at steamcommunity.com/dev/managegameservers., ru: Создайте его для приложения 394690 на steamcommunity.com/dev/managegameservers. }
+  - env: TOWER_LOGIN_TOKEN
+    group: access
+    secret: true
+    label: { en: Tower Unite token, ru: Токен Tower Unite }
+    hint: { en: Puts the condo into the list of the game. Get it at moderation.towerunite.com., ru: Добавляет апартаменты в список игры. Получите его на moderation.towerunite.com. }
+  - env: AUTO_SAVE
+    group: world
+    label: { en: Save the condo by itself, ru: Автосохранение }

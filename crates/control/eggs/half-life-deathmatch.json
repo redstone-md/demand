@@ -1,0 +1,230 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Half-Life Deathmatch",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "4204b802-77bb-40d5-a2f2-fc3828b5e8d5",
+    "description": "The multiplayer of the first Half-Life: fast deathmatch with the gauss gun, snarks and the long jump.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/hlds_run -console -game valve -port {{SERVER_PORT}} +ip 0.0.0.0 -strictportbind -norestart +maxplayers {{MAX_PLAYERS}} +map {{SRCDS_MAP}}",
+    "config": {
+        "files": "{\n    \"valve\/server.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"hostname \": \"hostname \\\"{{server.build.env.SERVER_NAME}}\\\"\",\n            \"sv_password \": \"sv_password \\\"{{server.build.env.SERVER_PASSWORD}}\\\"\",\n            \"rcon_password \": \"rcon_password \\\"{{server.build.env.RCON_PASSWORD}}\\\"\",\n            \"mp_fraglimit \": \"mp_fraglimit \\\"{{server.build.env.FRAG_LIMIT}}\\\"\",\n            \"mp_timelimit \": \"mp_timelimit \\\"{{server.build.env.TIME_LIMIT}}\\\"\",\n            \"mp_teamplay \": \"mp_teamplay \\\"{{server.build.env.TEAMPLAY}}\\\"\",\n            \"mp_friendlyfire \": \"mp_friendlyfire \\\"{{server.build.env.FRIENDLY_FIRE}}\\\"\",\n            \"mp_weaponstay \": \"mp_weaponstay \\\"{{server.build.env.WEAPON_STAY}}\\\"\",\n            \"mp_falldamage \": \"mp_falldamage \\\"{{server.build.env.FALL_DAMAGE}}\\\"\",\n            \"mp_flashlight \": \"mp_flashlight \\\"{{server.build.env.FLASHLIGHT}}\\\"\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": [\n        \"Connection to Steam servers successful\",\n        \"Could not establish connection to Steam servers\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_set_config 90 mod valve +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\n# Adds the settings of the panel to a config file that lacks them.\nensure() {\n    mkdir -p \"$(dirname \"$1\")\" && touch \"$1\"\n    [[ -z $(tail -c1 \"$1\") ]] || echo >> \"$1\"\n    grep -q \"^$2 \" \"$1\" || echo \"$2 \\\"$3\\\"\" >> \"$1\"\n}\nensure valve\/server.cfg hostname 'Half-Life Deathmatch server'\nensure valve\/server.cfg sv_password ''\nensure valve\/server.cfg rcon_password ''\nensure valve\/server.cfg mp_fraglimit '0'\nensure valve\/server.cfg mp_timelimit '30'\nensure valve\/server.cfg mp_teamplay '0'\nensure valve\/server.cfg mp_friendlyfire '0'\nensure valve\/server.cfg mp_weaponstay '0'\nensure valve\/server.cfg mp_falldamage '0'\nensure valve\/server.cfg mp_flashlight '1'\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Half-Life Deathmatch server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "First map",
+            "description": "The map the server starts on. Your own maps work too.",
+            "env_variable": "SRCDS_MAP",
+            "default_value": "crossfire",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "regex:\/^[\\w\\-\\\/]+$\/",
+                "max:64"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:2,32"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Remote console password",
+            "description": "For RCON programs that control the server from outside. Leave empty to keep it off.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "alpha_dash",
+                "max:64"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Kills to win",
+            "description": "The map changes when a player gets there. 0 means no limit.",
+            "env_variable": "FRAG_LIMIT",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1000"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Minutes per map",
+            "description": "The next map comes after this time. 0 means no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "30",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1440"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Team play",
+            "description": "",
+            "env_variable": "TEAMPLAY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Friendly fire",
+            "description": "Teammates can hurt each other.",
+            "env_variable": "FRIENDLY_FIRE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Weapons stay after pickup",
+            "description": "Everyone can take the same weapon from its place.",
+            "env_variable": "WEAPON_STAY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Realistic fall damage",
+            "description": "Off: every fall costs 10 health.",
+            "env_variable": "FALL_DAMAGE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Flashlight",
+            "description": "",
+            "env_variable": "FLASHLIGHT",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "90",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:90"
+            ],
+            "sort": 14
+        }
+    ]
+}

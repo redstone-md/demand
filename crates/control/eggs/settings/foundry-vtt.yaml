@@ -1,0 +1,25 @@
+about: { en: 'A virtual table for role-playing games such as Dungeons & Dragons, right in the browser.', ru: 'Виртуальный стол для ролевых игр вроде Dungeons & Dragons прямо в браузере.' }
+memory: 2048
+settings:
+  - env: WORLD_NAME
+    group: main
+    label: { en: World to open, ru: Какой мир открыть }
+    hint: { en: The folder name of a world. Leave empty to choose in the browser., ru: 'Имя папки мира. Оставьте пустым, чтобы выбирать в браузере.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Protects the setup page. A password set in Foundry itself comes first., ru: 'Защищает страницу настройки. Пароль, заданный в самой Foundry, важнее.' }
+    secret: true
+    generate: true
+  - env: TIMED_URL
+    group: updates
+    label: { en: Download link, ru: Ссылка на скачивание }
+    hint: { en: 'On foundryvtt.com open Purchased Licenses, choose Node.js and copy the timed URL. It works for about 5 minutes.', ru: 'На foundryvtt.com откройте Purchased Licenses, выберите Node.js и скопируйте Timed URL. Она действует около 5 минут.' }
+  - env: FOUNDRY_LANGUAGE
+    group: advanced
+    label: { en: Language, ru: Язык }
+    hint: { en: 'The code of the language and its module, such as en.core.', ru: 'Код языка и его модуля, например en.core.' }
+  - env: UPDATE_CHANNEL
+    group: advanced
+    label: { en: Update channel, ru: Канал обновлений }
+    hint: { en: Which updates Foundry offers. Normally release., ru: Какие обновления предлагает Foundry. Обычно release. }

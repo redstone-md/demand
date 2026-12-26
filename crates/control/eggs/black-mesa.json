@@ -63,7 +63,7 @@
             "default_value": "dm_crossfire",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:25",
+            "rules": "required|string|max:64",
             "sort": null,
             "field_type": "text"
         },
@@ -74,7 +74,7 @@
             "default_value": "27005",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|regex:\/^(\\w{1,20})$\/",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -85,7 +85,7 @@
             "default_value": "27020",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|string|max:20",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -96,7 +96,7 @@
             "default_value": "32",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|integer|max:128",
+            "rules": "required|integer|between:1,128",
             "sort": null,
             "field_type": "text"
         },

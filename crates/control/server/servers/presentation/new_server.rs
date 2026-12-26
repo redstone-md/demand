@@ -12,12 +12,12 @@ use crate::art::domain::Subject;
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
 use crate::clouds::presentation::plan::{CloudPlan, plan};
-use crate::games::Games;
 use crate::games::domain::GameEntry;
+use crate::games::{Games, guide};
 use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::application::DEFAULT_PORT;
-use crate::servers::domain::{free_port, suggest_ports};
+use crate::servers::domain::{ServerVariable, free_port, suggest_ports};
 
 #[model]
 struct GamePickerPage {
@@ -100,7 +100,9 @@ pub(crate) async fn new_form(ctx: &Ctx, owner_id: &str, id: &str) -> Result<(Egg
     let fleet = &ctx.state::<Machines>().service;
     let taken = ctx.state::<Servers>().service.taken_ports(owner_id, fleet).await?;
     let port = free_port(&egg, DEFAULT_PORT, &taken).unwrap_or(DEFAULT_PORT);
-    let suggested = suggest_ports(&egg, port, &taken);
+    let mut suggested = suggest_ports(&egg, port, &taken);
+    let invented = guide(id).generated(&egg).map(|(env, value)| ServerVariable { env, value }).collect::<Vec<_>>();
+    suggested.extend(invented);
     let art = ctx.state::<Art>().service.view(Subject { server_id: None, egg_id: id, egg_name: &egg.name }).await?;
     Ok((EggForm::new(&egg, &suggested, art), port))
 }

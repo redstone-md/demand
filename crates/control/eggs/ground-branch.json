@@ -19,7 +19,7 @@
     "file_denylist": [],
     "startup": "wine .\/GroundBranch\/Binaries\/Win64\/GroundBranchServer-Win64-Shipping.exe MultiHome=0.0.0.0 Port={{SERVER_PORT}} QueryPort={{QUERY_PORT}} -log & GB_PID=$!; tail -c0 -F .\/GroundBranch\/Saved\/Logs\/GroundBranch.log --pid=$GB_PID",
     "config": {
-        "files": "{\n    \"GroundBranch\/ServerConfig\/Server.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"ServerName=\": \"ServerName={{env.SERVER_NAME}}\",\n            \"MaxPlayers=\": \"MaxPlayers={{env.MAX_PLAYERS}}\"\n        }\n    },\n    \"GroundBranch\/Config\/DefaultModding.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"ModPath=\": \"ModPath=..\/steamapps\/workshop\/content\/16900\/\"\n        }\n    }\n}",
+        "files": "{\n    \"GroundBranch\/ServerConfig\/Server.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"ServerName=\": \"ServerName={{env.SERVER_NAME}}\",\n            \"MaxPlayers=\": \"MaxPlayers={{env.MAX_PLAYERS}}\",\n            \";ServerPassword=\": \"ServerPassword={{env.SERVER_PASSWORD}}\",\n            \"ServerPassword=\": \"ServerPassword={{env.SERVER_PASSWORD}}\",\n            \"ServerMOTD=\": \"ServerMOTD=\\\"{{env.MOTD}}\\\"\"\n        }\n    },\n    \"GroundBranch\/Config\/DefaultModding.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"ModPath=\": \"ModPath=..\/steamapps\/workshop\/content\/16900\/\"\n        }\n    }\n}",
         "startup": "{\r\n    \"done\": \"Bringing up level for play took\"\r\n}",
         "logs": "{}",
         "stop": "^^C"
@@ -54,7 +54,7 @@
             "rules": [
                 "required",
                 "integer",
-                "min:1"
+                "between:1,64"
             ],
             "sort": 2
         },
@@ -62,13 +62,13 @@
             "name": "Server Name",
             "description": "The name of the server that will appear in the server list.",
             "env_variable": "SERVER_NAME",
-            "default_value": "Unnamed Ground Branch Server",
+            "default_value": "Ground Branch server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
                 "string",
-                "max:255"
+                "max:64"
             ],
             "sort": 3
         },
@@ -82,7 +82,7 @@
             "rules": [
                 "required",
                 "integer",
-                "between:1024,65536"
+                "between:1024,65535"
             ],
             "sort": 4
         },
@@ -94,8 +94,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
+                "nullable",
                 "string",
-                "nullable"
+                "in:1,true"
             ],
             "sort": 5
         },
@@ -153,6 +154,35 @@
                 "nullable"
             ],
             "sort": 9
+        },
+        {
+            "name": "Server password",
+            "description": "The password to join; empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Greeting",
+            "description": "What players read when they join.",
+            "env_variable": "MOTD",
+            "default_value": "Welcome!",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:512",
+                "not_regex:\/\"\/"
+            ],
+            "sort": 11
         }
     ]
 }

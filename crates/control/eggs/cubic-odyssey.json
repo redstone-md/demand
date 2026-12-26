@@ -22,10 +22,10 @@
     },
     "file_denylist": [],
     "startup_commands": {
-        "Start server": "wine ./server/CubicOdysseyServer.exe"
+        "Start server": "wine ./server/CubicOdysseyServer.exe -Gamemode=${GAME_MODE,,}"
     },
     "config": {
-        "files": "{\n    \"config/server_config.txt\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"\\t\\tstartingPort\": \"\\t\\tstartingPort {{env.STARTING_PORT}}\",\n            \"\\t\\tendingPort\": \"\\t\\tendingPort {{env.ENDING_PORT}}\",\n            \"\\t\\tserverName\": \"\\t\\tserverName \\\"{{env.SERVER_NAME}}\\\"\",\n            \"\\t\\tserverPassword\": \"\\t\\tserverPassword \\\"{{env.SERVER_PASSWORD}}\\\"\",\n            \"\\t\\tmaxPlayers\": \"\\t\\tmaxPlayers {{env.MAX_PLAYERS}}\",\n            \"\\t\\tgameMode\": \"\\t\\tgameMode {{env.GAME_MODE}}\",\n            \"\\t\\tprivateServer\": \"\\t\\tprivateServer {{env.PRIVATE_SERVER}}\",\n            \"\\t\\tgalaxySeed\": \"\\t\\tgalaxySeed {{env.GALAXY_SEED}}\",\n            \"\\t\\tenableCrashDumps\": \"\\t\\tenableCrashDumps {{env.ENABLE_CRASH_DUMPS}}\",\n            \"\\t\\tallowRelaying\": \"\\t\\tallowRelaying {{env.ALLOW_RELAYING}}\",\n            \"\\t\\tenableLogging\": \"\\t\\tenableLogging {{env.ENABLE_LOGGING}}\"\n        }\n    }\n}",
+        "files": "{\n    \"config/server_config.txt\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"\\t\\tstartingPort\": \"\\t\\tstartingPort {{env.STARTING_PORT}}\",\n            \"\\t\\tendingPort\": \"\\t\\tendingPort {{env.ENDING_PORT}}\",\n            \"\\t\\tserverName\": \"\\t\\tserverName \\\"{{env.SERVER_NAME}}\\\"\",\n            \"\\t\\tserverPassword\": \"\\t\\tserverPassword \\\"{{env.SERVER_PASSWORD}}\\\"\",\n            \"\\t\\tmaxPlayers\": \"\\t\\tmaxPlayers {{env.MAX_PLAYERS}}\",\n            \"\\t\\tprivateServer\": \"\\t\\tprivateServer {{env.PRIVATE_SERVER}}\",\n            \"\\t\\tgalaxySeed\": \"\\t\\tgalaxySeed {{env.GALAXY_SEED}}\",\n            \"\\t\\tenableCrashDumps\": \"\\t\\tenableCrashDumps {{env.ENABLE_CRASH_DUMPS}}\",\n            \"\\t\\tallowRelaying\": \"\\t\\tallowRelaying {{env.ALLOW_RELAYING}}\",\n            \"\\t\\tenableLogging\": \"\\t\\tenableLogging {{env.ENABLE_LOGGING}}\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"Lobby Id: \"\n}",
         "logs": "{}",
         "stop": "^C"
@@ -95,7 +95,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "numeric"
+                "required",
+                "integer",
+                "min:0"
             ],
             "sort": 7
         },
@@ -115,11 +117,13 @@
             "name": "Max players",
             "description": "Will set the maximum number of allowed players",
             "env_variable": "MAX_PLAYERS",
-            "default_value": "48",
+            "default_value": "20",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "numeric"
+                "required",
+                "integer",
+                "between:1,48"
             ],
             "sort": 5
         },
@@ -139,11 +143,14 @@
             "name": "Server name",
             "description": "The name of the server",
             "env_variable": "SERVER_NAME",
-            "default_value": "Cubic Odyssey Dedicated Server - Pelican",
+            "default_value": "Cubic Odyssey server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "string"
+                "required",
+                "string",
+                "max:64",
+                "not_regex:/[\"\\\\]/"
             ],
             "sort": 3
         },
@@ -155,7 +162,10 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "string"
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:/[\"\\\\]/"
             ],
             "sort": 4
         },

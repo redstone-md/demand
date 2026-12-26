@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/games:source": "ghcr.io\/parkervcp\/games:source"
     },
     "file_denylist": [],
-    "startup": ".\/srcds_run -game {{SRCDS_GAME}} -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +ip 0.0.0.0 -strictportbind -norestart",
+    "startup": ".\/srcds_run -game {{SRCDS_GAME}} -console -port {{SERVER_PORT}} +hostname \"{{SERVER_NAME}}\" +sv_password \"{{SERVER_PASSWORD}}\" +sv_difficulty {{DIFFICULTY}} +sv_realism {{REALISM}} +map {{SRCDS_MAP}} +ip 0.0.0.0 -strictportbind -norestart",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"gameserver Steam ID\"}",
@@ -75,6 +75,50 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "boolean",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Server Name",
+            "description": "Name in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "No More Room in Hell server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64|regex:\/^[^\"]+$\/",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Server Password",
+            "description": "Password to join, empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:32|regex:\/^[^\"\\s]*$\/",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Difficulty",
+            "description": "sv_difficulty",
+            "env_variable": "DIFFICULTY",
+            "default_value": "classic",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:casual,classic,nightmare",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Realism",
+            "description": "sv_realism",
+            "env_variable": "REALISM",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
             "sort": null,
             "field_type": "text"
         }

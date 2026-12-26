@@ -1,0 +1,23 @@
+about: { en: 'Minecraft with mods and Bukkit plugins at once. Players need the same mods.', ru: 'Minecraft сразу с модами и плагинами Bukkit. Игрокам нужны те же моды.' }
+memory: 6144
+settings:
+  - env: MC_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'Players need the same version of the game. latest takes the newest one that has a build.', ru: 'У игроков должна быть та же версия игры. latest возьмёт самую новую, для которой есть сборка.' }
+    options:
+      - { value: "latest", label: { en: 'Newest', ru: 'Самая новая' } }
+      - { value: "26.3", label: { en: '26.3', ru: '26.3' } }
+      - { value: "26.1.2", label: { en: '26.1.2', ru: '26.1.2' } }
+      - { value: "1.21.11", label: { en: '1.21.11', ru: '1.21.11' } }
+      - { value: "1.21.1", label: { en: '1.21.1', ru: '1.21.1' } }
+      - { value: "1.20.1", label: { en: '1.20.1', ru: '1.20.1' } }
+      - { value: "1.16.5", label: { en: '1.16.5', ru: '1.16.5' } }
+  - env: LOADER
+    group: updates
+    label: { en: 'Kind of mods', ru: 'Какие моды' }
+    hint: { en: 'Not every Minecraft version has all three. After a change delete the old mods.', ru: 'Не для каждой версии Minecraft есть все три. После смены удалите старые моды.' }
+    options:
+      - { value: "neoforge", label: { en: 'NeoForge', ru: 'NeoForge' } }
+      - { value: "forge", label: { en: 'Forge', ru: 'Forge' } }
+      - { value: "fabric", label: { en: 'Fabric', ru: 'Fabric' } }

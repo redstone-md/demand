@@ -1,0 +1,45 @@
+about: { en: 'Survive among zombies: gather, build and fight in a blocky world.', ru: 'Выживайте среди зомби: собирайте, стройте и сражайтесь в мире из блоков.' }
+memory: 4096
+settings:
+  - env: MAP
+    group: main
+    label: { en: 'Map', ru: 'Карта' }
+    hint: { en: 'Every map keeps its own world. For a workshop map type its name and add it in WorkshopDownloadConfig.json.', ru: 'У каждой карты свой мир. Для карты из Мастерской впишите её имя и добавьте её в WorkshopDownloadConfig.json.' }
+    options:
+      - { value: "PEI", label: { en: 'PEI', ru: 'PEI' } }
+      - { value: "Washington", label: { en: 'Washington', ru: 'Washington' } }
+      - { value: "Yukon", label: { en: 'Yukon', ru: 'Yukon' } }
+      - { value: "Russia", label: { en: 'Russia', ru: 'Russia' } }
+      - { value: "Germany", label: { en: 'Germany', ru: 'Germany' } }
+  - env: OWNER
+    group: access
+    label: { en: 'Owner', ru: 'Владелец' }
+    hint: { en: 'Your SteamID64, 17 digits. The owner is always an admin. Empty: nobody is.', ru: 'Ваш SteamID64, 17 цифр. Владелец всегда администратор. Пусто: никто.' }
+  - env: GSLT
+    group: access
+    label: { en: 'Steam server token', ru: 'Токен сервера Steam' }
+    hint: { en: 'Without it the server is not in the list. Get one at steamcommunity.com/dev/managegameservers for app 304930.', ru: 'Без него сервера нет в списке. Получите на steamcommunity.com/dev/managegameservers для приложения 304930.' }
+    secret: true
+  - env: MODE
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    options:
+      - { value: "easy", label: { en: 'Easy', ru: 'Лёгкая' } }
+      - { value: "normal", label: { en: 'Normal', ru: 'Обычная' } }
+      - { value: "hard", label: { en: 'Hard', ru: 'Сложная' } }
+  - env: PVE
+    group: rules
+    label: { en: 'No fights between players', ru: 'Без боёв между игроками' }
+    hint: { en: 'On: players cannot hurt each other.', ru: 'Включено: игроки не могут ранить друг друга.' }
+  - env: PERSPECTIVE
+    group: rules
+    label: { en: 'Camera', ru: 'Камера' }
+    options:
+      - { value: "both", label: { en: 'Any', ru: 'Любая' } }
+      - { value: "first", label: { en: 'First person', ru: 'От первого лица' } }
+      - { value: "third", label: { en: 'Third person', ru: 'От третьего лица' } }
+      - { value: "vehicle", label: { en: 'Third person only in vehicles', ru: 'От третьего лица только в машине' } }
+  - env: CHEATS
+    group: rules
+    label: { en: 'Cheats for admins', ru: 'Читы для администраторов' }
+    hint: { en: 'Admins can give items and vehicles with commands.', ru: 'Администраторы смогут выдавать вещи и машины командами.' }

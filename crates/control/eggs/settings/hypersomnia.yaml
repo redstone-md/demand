@@ -1,0 +1,42 @@
+about: { en: 'A free competitive shooter seen from above. Friends can also join from a browser.', ru: 'Бесплатный соревновательный шутер с видом сверху. Друзья могут зайти и из браузера.' }
+memory: 1024
+settings:
+  - env: HYPERSOMNIA_SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: HYPERSOMNIA_MAP_CYCLE
+    group: main
+    label: { en: 'Arenas', ru: 'Арены' }
+    hint: { en: 'Names with commas between them. The server downloads community arenas by itself.', ru: 'Названия через запятую. Арены сообщества сервер скачает сам.' }
+  - env: HYPERSOMNIA_SLOTS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: HYPERSOMNIA_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: HYPERSOMNIA_ADMINS
+    group: access
+    label: { en: 'Administrators', ru: 'Администраторы' }
+    hint: { en: 'Account ids such as steam_76561198000000000, with commas between them.', ru: 'Номера аккаунтов вида steam_76561198000000000 через запятую.' }
+  - env: HYPERSOMNIA_BOT_QUOTA
+    group: rules
+    label: { en: 'Fill with bots up to', ru: 'Дополнять ботами до' }
+    hint: { en: 'Bots leave as people join. 0 means no bots.', ru: 'Боты уходят, когда заходят люди. 0 значит без ботов.' }
+  - env: HYPERSOMNIA_FRIENDLY_FIRE
+    group: rules
+    label: { en: 'Damage to teammates', ru: 'Урон по своим' }
+    on: 'on'
+    off: 'off'
+  - env: HYPERSOMNIA_BROWSER_PLAYERS
+    group: network
+    label: { en: 'Players from a browser', ru: 'Игроки из браузера' }
+    hint: { en: 'They need the second port below.', ru: 'Для них нужен второй порт ниже.' }
+    on: 'on'
+    off: 'off'
+  - env: HYPERSOMNIA_WEB_PORT
+    group: network
+    label: { en: 'Port for browsers', ru: 'Порт для браузеров' }
+    hint: { en: 'A UDP port of its own. It must differ from the server port.', ru: 'Отдельный порт UDP. Он должен отличаться от порта сервера.' }

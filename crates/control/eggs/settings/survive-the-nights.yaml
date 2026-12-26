@@ -1,0 +1,35 @@
+about: { en: 'Zombie survival: loot by day, defend your house by night.', ru: 'Выживание среди зомби: днём добыча, ночью оборона дома.' }
+memory: 6144
+settings:
+  - env: WELCOME_MESSAGE
+    group: main
+    label: { en: Welcome message, ru: Приветствие }
+    hint: { en: Players see it when they join., ru: Игроки видят его при входе. }
+  - env: OWNER_ID
+    group: access
+    label: { en: SteamID64 of the owner, ru: SteamID64 владельца }
+    hint: { en: This player gets all rights in the game., ru: Этот игрок получит в игре все права. }
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: DAY_MINUTES
+    group: world
+    label: { en: Length of a day, ru: Длина суток }
+    hint: { en: 'In minutes, day and night together.', ru: 'В минутах, день и ночь вместе.' }
+  - env: NO_PVP
+    group: rules
+    label: { en: No fights between players, ru: Без боёв между игроками }
+  - env: ZOMBIES
+    group: rules
+    label: { en: Number of zombies, ru: Количество зомби }
+    options:
+      - { value: '1', label: { en: Low, ru: Низкий уровень } }
+      - { value: '2', label: { en: Normal, ru: Обычный уровень } }
+      - { value: '3', label: { en: High, ru: Высокий уровень } }
+  - env: HORDES
+    group: rules
+    label: { en: Difficulty of hordes, ru: Сложность орд }
+    options:
+      - { value: '1', label: { en: Low, ru: Низкий уровень } }
+      - { value: '2', label: { en: Normal, ru: Обычный уровень } }
+      - { value: '3', label: { en: High, ru: Высокий уровень } }

@@ -20,7 +20,7 @@
     },
     "file_denylist": [],
     "startup_commands": {
-        "Default": "stty cols 80 rows 24; ./rocketstation_DedicatedServer.x86_64 -file start \"{{STATION_NAME}}\" {{WORLD_ID}} {{DIFFICULTY}} {{START_CONDITION}} {{START_LOCATION}} -settings StartLocalHost true ServerVisible true GamePort {{SERVER_PORT}} UPNPEnabled {{UPNP}} ServerName \"{{STATION_NAME}}\" ServerPassword \"{{SERVER_PASSWD}}\" ServerMaxPlayers {{MAX_PLAYERS}} AutoSave {{AUTOSAVE}} SaveInterval {{SAVE_INTERVAL}} ServerAuthSecret \"{{SERVER_AUTH_SECRET}}\" UpdatePort {{UPDATE_PORT}} AutoPauseServer {{AUTO_PAUSE}} UseSteamP2P {{USE_STEAM_P2_P}} LocalIpAddress 0.0.0.0 ;2>&1"
+        "Default": "stty cols 80 rows 24; ./rocketstation_DedicatedServer.x86_64 -file start \"{{STATION_NAME}}\" {{WORLD_ID}} {{DIFFICULTY}} {{START_CONDITION}} {{START_LOCATION}} -settings StartLocalHost true ServerVisible true GamePort {{SERVER_PORT}} UPNPEnabled {{UPNP}} ServerName \"{{STATION_NAME}}\" ServerPassword \"{{SERVER_PASSWD}}\" ServerMaxPlayers {{MAX_PLAYERS}} AutoSave {{AUTOSAVE}} SaveInterval {{SAVE_INTERVAL}} ServerAuthSecret \"{{SERVER_AUTH_SECRET}}\" UpdatePort {{UPDATE_PORT}} AutoPauseServer {{AUTO_PAUSE}} UseSteamP2P {{USE_STEAM_P2_P}} LocalIpAddress 0.0.0.0 2>&1"
     },
     "config": {
         "files": "{}",
@@ -96,6 +96,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
+                "required",
                 "string",
                 "in:Creative,Easy,Normal,Stationeer"
             ],
@@ -109,7 +110,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "nullable",
+                "required",
                 "string",
                 "in:Lunar,Mars2,Europa3,MimasHerschel,Vulcan,Venus"
             ],
@@ -147,10 +148,11 @@
             "name": "Server Auth Secret",
             "description": "",
             "env_variable": "SERVER_AUTH_SECRET",
-            "default_value": "changechange",
+            "default_value": "",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
+                "nullable",
                 "string",
                 "max:128"
             ],
@@ -160,9 +162,9 @@
             "name": "Server Password",
             "description": "",
             "env_variable": "SERVER_PASSWD",
-            "default_value": "change",
-            "user_viewable": false,
-            "user_editable": false,
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
             "rules": [
                 "string",
                 "nullable"
@@ -177,8 +179,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
+                "required",
                 "string",
-                "in: DefaultStart,DefaultStartCommunity,Brutal,BrutalCommunity"
+                "in:DefaultStart,DefaultStartCommunity,Brutal,BrutalCommunity,EuropaDefault,EuropaDefaultCommunity,EuropaBrutal,EuropaBrutalCommunity,MimasDefault,MimasDefaultCommunity,MimasBrutal,MimasBrutalCommunity,VulcanDefault,VulcanBrutal,VulcanBrutalCommunity,VenusDefault,VenusDefaultCommunity"
             ],
             "sort": 12
         },
@@ -186,10 +189,11 @@
             "name": "Start Location",
             "description": "Highly depend on Map! Search trough https://stationeers-wiki.com/Dedicated_Server_Guide World types to get exact Location IDs",
             "env_variable": "START_LOCATION",
-            "default_value": "MarsSpawnButchersFlat",
+            "default_value": "DefaultStartLocation",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
+                "required",
                 "string",
                 "max:100"
             ],
@@ -199,7 +203,7 @@
             "name": "Station Name",
             "description": "Name of the save of your world.\r\nAuto save & auto load worlds on server startup.",
             "env_variable": "STATION_NAME",
-            "default_value": "Stationeers Server",
+            "default_value": "Stationeers server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [

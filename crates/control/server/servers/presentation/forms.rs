@@ -4,7 +4,8 @@ use demand_eggs::Egg;
 use voltrs::prelude::*;
 
 use crate::art::domain::ArtView;
-use crate::games::domain::Edition;
+use crate::games::domain::{Edition, SettingControl, SettingGroup, Words};
+use crate::games::{COMMON_GUIDE, guide};
 use crate::servers::application::{
     PlayerSource, java_properties, needs_eula, owner_editable, player_source, variable_field,
 };
@@ -20,8 +21,10 @@ pub struct ImageChoice {
 pub struct VariableField {
     /// The form field name, `var.<ENV>`.
     pub field: String,
-    pub name: String,
-    pub description: String,
+    pub label: Words,
+    pub hint: Option<Words>,
+    pub group: SettingGroup,
+    pub control: SettingControl,
     /// The server's value, or the egg default on a new server.
     pub value: String,
     pub required: bool,
@@ -37,9 +40,12 @@ pub struct EggForm {
     pub game: String,
     /// The game whose programs to go back to, when it has several.
     pub family: Option<String>,
-    pub description: String,
+    pub about: Words,
     pub art: ArtView,
     pub images: Vec<ImageChoice>,
+    /// The memory a new server of this game starts with, in MiB; `None` when Demand does not know the game.
+    pub memory: Option<u32>,
+    /// By group, in the order the form shows them.
     pub variables: Vec<VariableField>,
     /// A Minecraft Java server, whose `server.properties` has its own editor.
     pub properties: bool,
@@ -54,14 +60,18 @@ pub struct EggForm {
 impl EggForm {
     /// The form for `egg`, filled with `current` values where the server has them.
     pub fn new(egg: &Egg, current: &[ServerVariable], art: ArtView) -> Self {
-        let mut variables: Vec<_> = egg.variables.iter().filter(|variable| variable.viewable).collect();
-        variables.sort_by_key(|variable| variable.sort.unwrap_or(i64::MAX));
+        let guide = guide(&egg.id.to_string());
+        let visible = egg.variables.iter().filter(|variable| variable.viewable);
+        let mut variables: Vec<_> =
+            visible.map(|variable| (guide.setting(&COMMON_GUIDE, variable), variable)).collect();
+        variables.sort_by_key(|(setting, variable)| (setting.order, variable.sort.unwrap_or(i64::MAX)));
         Self {
             id: egg.id.to_string(),
             name: egg.name.clone(),
             game: Edition::title(&egg.name),
             family: Edition::of(&egg.name).map(|edition| edition.family.id.to_owned()),
-            description: egg.description.clone(),
+            about: guide.about.unwrap_or_else(|| Words::same(&egg.description)),
+            memory: guide.memory,
             art,
             images: egg
                 .images
@@ -70,10 +80,12 @@ impl EggForm {
                 .collect(),
             variables: variables
                 .into_iter()
-                .map(|variable| VariableField {
+                .map(|(setting, variable)| VariableField {
                     field: variable_field(&variable.env),
-                    name: variable.name.clone(),
-                    description: variable.description.clone(),
+                    label: setting.label,
+                    hint: setting.hint,
+                    group: setting.group,
+                    control: setting.control,
                     value: current
                         .iter()
                         .find(|value| value.env == variable.env)

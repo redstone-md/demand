@@ -1,0 +1,57 @@
+about: { en: 'Survival with crafting and building, where you defend your base with traps, tanks and aircraft.', ru: 'Выживание с ремеслом и строительством, где базу защищают ловушками, танками и авиацией.' }
+memory: 12288
+settings:
+  - env: GAMEMODE
+    group: main
+    label: { en: 'No fights between players', ru: 'Без боёв между игроками' }
+    hint: { en: 'On is PvE. Off is PvP, where players fight each other.', ru: 'Включено: PvE. Выключено: PvP, игроки воюют друг с другом.' }
+  - env: SRV_ADMIN
+    group: access
+    label: { en: 'Admins', ru: 'Администраторы' }
+    hint: { en: 'Their SteamID64, 17 digits each, with semicolons between them.', ru: 'Их SteamID64 по 17 цифр, через точку с запятой.' }
+  - env: ANTI_CHEAT
+    group: access
+    label: { en: 'Protection from cheaters', ru: 'Защита от читеров' }
+  - env: SRV_TAGS
+    group: access
+    label: { en: 'Tags in the server list', ru: 'Метки в списке серверов' }
+    hint: { en: 'Up to 5 numbers with commas: 0 PvP, 1 PvE, 2 experience, 3 gathering, 4 items kept, wipes: 6 is 15 days, 7 is 30, 5 is 45, 8 is 60.', ru: 'До 5 чисел через запятую: 0 PvP, 1 PvE, 2 опыт, 3 добыча, 4 вещи остаются, очистка: 6 раз в 15 дней, 7 в 30, 5 в 45, 8 в 60.' }
+  - env: CFG_NAME
+    group: world
+    label: { en: 'Save name', ru: 'Название сохранения' }
+    hint: { en: 'Latin letters and digits without spaces. A new name starts a new world.', ru: 'Латинские буквы и цифры без пробелов. Новое название начнёт новый мир.' }
+  - env: SRV_SAVETIME
+    group: world
+    label: { en: 'Seconds between saves', ru: 'Секунд между сохранениями' }
+    hint: { en: 'From 150 to 600.', ru: 'От 150 до 600.' }
+  - env: GREENHAND
+    group: rules
+    label: { en: 'Protection of beginners', ru: 'Защита новичков' }
+    hint: { en: 'New characters are safe for a while.', ru: 'Новые персонажи некоторое время в безопасности.' }
+  - env: SELFDMG
+    group: rules
+    label: { en: 'Damage to yourself', ru: 'Урон самому себе' }
+    hint: { en: 'Your own explosions and shots can hurt you.', ru: 'Ваши взрывы и выстрелы могут ранить вас самих.' }
+  - env: DMGALLIES
+    group: rules
+    label: { en: 'Damage to teammates', ru: 'Урон по своим' }
+  - env: ADMIN_LABEL
+    group: rules
+    label: { en: 'Admin badge', ru: 'Значок администратора' }
+    hint: { en: 'Marks admins for all players.', ru: 'Все игроки видят, кто администратор.' }
+  - env: SENSITIVE_WORDS
+    group: rules
+    label: { en: 'Swearing in chat', ru: 'Брань в чате' }
+    hint: { en: 'The egg says that the game blocks swear words when this is off.', ru: 'По описанию, если это выключить, игра скрывает бранные слова.' }
+  - env: STEAMSOCKET
+    group: network
+    label: { en: 'Connection through Steam', ru: 'Подключение через Steam' }
+    hint: { en: 'For a computer without a public address. The delay grows, and joining can fail when Steam is busy.', ru: 'Для компьютера без публичного адреса. Задержка вырастет, а когда Steam перегружен, войти может не получиться.' }
+  - env: SHUTDOWN_PORT
+    group: network
+    label: { en: 'Shutdown port', ru: 'Порт остановки' }
+    hint: { en: 'The game listens here for the command to stop.', ru: 'Здесь игра ждёт команду остановки.' }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: 'Update on start', ru: 'Обновлять при запуске' }
+    hint: { en: 'Off by default: an update can break the Linux server until its authors fix it.', ru: 'По умолчанию выключено: обновление может сломать сервер для Linux, пока авторы его не исправят.' }

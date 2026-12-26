@@ -1,0 +1,48 @@
+about: { en: A sandbox where you build with physics and play countless game modes made by others., ru: 'Песочница с физикой, где можно строить что угодно и играть в режимы других игроков.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: GAMEMODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    hint: { en: 'Pick one or type the folder name of a mode from your add-ons, such as darkrp.', ru: 'Выберите режим или впишите имя папки режима из дополнений, например darkrp.' }
+    options:
+      - { value: "sandbox", label: { en: Sandbox, ru: Песочница } }
+      - { value: "terrortown", label: { en: Trouble in Terrorist Town, ru: Trouble in Terrorist Town } }
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Type any name for a map from your add-ons., ru: 'Карта, с которой сервер запускается. Для карты из дополнений впишите её имя.' }
+    options:
+      - { value: "gm_flatgrass", label: { en: Flatgrass, ru: Flatgrass } }
+      - { value: "gm_construct", label: { en: Construct, ru: Construct } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: Whoever knows it controls the server from outside. Leave empty to turn the remote console off., ru: 'Кто знает пароль, тот управляет сервером снаружи. Оставьте пустым, чтобы выключить удалённую консоль.' }
+    secret: true
+  - env: STEAM_ACC
+    group: access
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Without it the server is missing from the public list. Get one for app 4000 at steamcommunity.com/dev/managegameservers., ru: Без него сервера нет в общем списке. Токен для приложения 4000 выдают на steamcommunity.com/dev/managegameservers. }
+    secret: true
+  - env: WORKSHOP_ID
+    group: updates
+    label: { en: Workshop collection, ru: Коллекция Мастерской Steam }
+    hint: { en: The number at the end of the link to a public collection. The server loads all its add-ons. Leave empty for none., ru: 'Число в конце ссылки на открытую коллекцию. Сервер загрузит все дополнения из неё. Оставьте пустым, если их нет.' }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }

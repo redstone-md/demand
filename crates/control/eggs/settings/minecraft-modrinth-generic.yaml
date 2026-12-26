@@ -1,0 +1,11 @@
+about: { en: 'Installs a Minecraft modpack from Modrinth.', ru: 'Ставит сборку модов Minecraft с Modrinth.' }
+memory: 6144
+settings:
+  - env: PROJECT_ID
+    group: main
+    label: { en: 'Modpack ID', ru: 'Код сборки' }
+    hint: { en: 'Eight letters and digits from the page of the modpack on Modrinth.', ru: 'Восемь букв и цифр со страницы сборки на Modrinth.' }
+  - env: VERSION_ID
+    group: updates
+    label: { en: 'Version ID', ru: 'Код версии' }
+    hint: { en: 'Eight letters and digits of one version, or latest for the newest one.', ru: 'Восемь букв и цифр одной версии, или latest для самой новой.' }

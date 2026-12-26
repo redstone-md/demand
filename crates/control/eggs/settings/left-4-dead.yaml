@@ -1,0 +1,35 @@
+about: { en: 'Four survivors fight through crowds of zombies, or play against each other.', ru: Четверо выживших пробиваются сквозь толпы зомби или играют друг против друга. }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First campaign, ru: Первая кампания }
+    hint: { en: 'The first chapter of a campaign. Versus needs a map with l4d_vs_ in its name, survival one with l4d_sv_.', ru: 'Первая глава кампании. Для сражения нужна карта с l4d_vs_ в названии, для выживания с l4d_sv_.' }
+    options:
+      - { value: "l4d_hospital01_apartment", label: { en: No Mercy, ru: Нет милосердию } }
+      - { value: "l4d_garage01_alleys", label: { en: Crash Course, ru: Роковой полёт } }
+      - { value: "l4d_smalltown01_caves", label: { en: Death Toll, ru: Похоронный звон } }
+      - { value: "l4d_airport01_greenhouse", label: { en: Dead Air, ru: Смерть в воздухе } }
+      - { value: "l4d_farm01_hilltop", label: { en: Blood Harvest, ru: Кровавая жатва } }
+      - { value: "l4d_river01_docks", label: { en: The Sacrifice, ru: Жертва } }
+      - { value: "l4d_vs_hospital01_apartment", label: { en: 'No Mercy, versus', ru: 'Нет милосердию, сражение' } }
+      - { value: "l4d_sv_lighthouse", label: { en: 'The Last Stand, survival', ru: 'Последний рубеж, выживание' } }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    options:
+      - { value: "coop", label: { en: Campaign, ru: Кампания } }
+      - { value: "versus", label: { en: Versus, ru: Сражение } }
+      - { value: "survival", label: { en: Survival, ru: Выживание } }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    options:
+      - { value: "Easy", label: { en: Easy, ru: Лёгкая } }
+      - { value: "Normal", label: { en: Normal, ru: Обычная } }
+      - { value: "Hard", label: { en: Advanced, ru: Мастер } }
+      - { value: "Impossible", label: { en: Expert, ru: Эксперт } }

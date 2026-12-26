@@ -1,0 +1,26 @@
+about: { en: Realistic racing and practice laps with friends., ru: Реалистичные гонки и тренировочные заезды с друзьями. }
+memory: 1024
+settings:
+  - env: HOSTNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Type /admin and this password in the game chat. At least 8 characters., ru: Введите в чате игры /admin и этот пароль. Не короче 8 знаков. }
+    secret: true
+    generate: true
+  - env: HTTP_PORT
+    group: network
+    label: { en: Web port, ru: Веб-порт }
+    hint: { en: The game reads the server details here., ru: Отсюда игра узнаёт данные о сервере. }
+  - env: STEAM_AUTH
+    group: updates
+    label: { en: Steam Guard code, ru: Код Steam Guard }
+    hint: { en: 'The code Steam sends for a new sign-in. It is valid only for a short time, so enter it right before installing.', ru: 'Код, который Steam присылает при новом входе. Он быстро устаревает, вводите его прямо перед установкой.' }

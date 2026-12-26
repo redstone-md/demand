@@ -1,0 +1,67 @@
+about: { en: 'Survive on an island of cannibals: build a camp, explore caves, look for your son.', ru: 'Выживайте на острове каннибалов: стройте лагерь, исследуйте пещеры, ищите сына.' }
+memory: 4096
+settings:
+  - env: INIT_TYPE
+    group: main
+    label: { en: 'On start', ru: 'При запуске' }
+    hint: { en: 'After the first start choose the saved world, or the server begins a new one each time.', ru: 'После первого запуска выберите сохранённый мир, иначе сервер каждый раз начнёт новый.' }
+    options:
+      - { value: "New", label: { en: 'Begin a new world', ru: 'Начать новый мир' } }
+      - { value: "Continue", label: { en: 'Continue the saved world', ru: 'Продолжить сохранённый мир' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'The game is made for up to 8 players.', ru: 'Игра рассчитана на 8 игроков.' }
+  - env: SERVER_PASS
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASS
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Letters and digits, without spaces. Join with it instead of the usual password to become an admin.', ru: 'Буквы и цифры без пробелов. Войдите с ним вместо обычного пароля, чтобы стать администратором.' }
+    secret: true
+    generate: true
+  - env: STEAM_ACC
+    group: access
+    label: { en: 'Steam server token', ru: 'Токен сервера Steam' }
+    hint: { en: 'Needed to keep the progress of players. Get one at steamcommunity.com/dev/managegameservers for app 242760.', ru: 'Нужен, чтобы сохранялся прогресс игроков. Получите на steamcommunity.com/dev/managegameservers для приложения 242760.' }
+    secret: true
+  - env: VAC
+    group: access
+    label: { en: 'Valve Anti-Cheat', ru: 'Защита Valve Anti-Cheat' }
+  - env: SAVE_SLOT
+    group: world
+    label: { en: 'Save slot', ru: 'Ячейка сохранения' }
+    hint: { en: 'Each slot keeps its own world.', ru: 'В каждой ячейке свой мир.' }
+    options:
+      - { value: "1", label: { en: 'Slot 1', ru: 'Ячейка 1' } }
+      - { value: "2", label: { en: 'Slot 2', ru: 'Ячейка 2' } }
+      - { value: "3", label: { en: 'Slot 3', ru: 'Ячейка 3' } }
+      - { value: "4", label: { en: 'Slot 4', ru: 'Ячейка 4' } }
+      - { value: "5", label: { en: 'Slot 5', ru: 'Ячейка 5' } }
+  - env: SERVER_DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    options:
+      - { value: "Peaceful", label: { en: 'Peaceful, no enemies', ru: 'Мирная, без врагов' } }
+      - { value: "Normal", label: { en: 'Normal', ru: 'Обычная' } }
+      - { value: "Hard", label: { en: 'Hard', ru: 'Сложная' } }
+  - env: VEGETARIAN_MODE
+    group: rules
+    label: { en: 'Enemies only at night', ru: 'Враги только ночью' }
+  - env: VEGAN_MODE
+    group: rules
+    label: { en: 'No enemies at all', ru: 'Совсем без врагов' }
+  - env: BUILDING_DESTRUCTION
+    group: rules
+    label: { en: 'Buildings can be destroyed', ru: 'Постройки можно разрушить' }
+  - env: TREE_REGROW
+    group: rules
+    label: { en: 'Trees grow back', ru: 'Деревья вырастают заново' }
+    hint: { en: 'A tenth of the cut trees returns each time the players sleep.', ru: 'Каждый раз, когда игроки спят, возвращается десятая часть срубленных деревьев.' }
+  - env: ALLOW_CHEATS
+    group: rules
+    label: { en: 'Developer console', ru: 'Консоль разработчика' }
+    hint: { en: 'Players can use cheats.', ru: 'Игроки смогут пользоваться читами.' }

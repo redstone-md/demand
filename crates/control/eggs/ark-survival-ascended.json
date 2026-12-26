@@ -19,7 +19,7 @@
         "Proton": "ghcr.io\/parkervcp\/steamcmd:proton"
     },
     "file_denylist": [],
-    "startup": "rmv() { echo \"stopping server\"; rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD} KeepAlive && rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD} DoExit && wait ${ARK_PID}; echo \"Server Closed\"; exit; }; trap rmv 15 2; proton run .\/ShooterGame\/Binaries\/Win64\/ArkAscendedServer.exe {{SERVER_MAP}}?listen?MaxPlayers={{MAX_PLAYERS}}?SessionName=\\\"{{SESSION_NAME}}\\\"?Port={{SERVER_PORT}}?RCONPort={{RCON_PORT}}?RCONEnabled=True$( [  \"$SERVER_PVE\" == \"0\" ] || printf %s '?ServerPVE=True' )?ServerPassword=\"{{SERVER_PASSWORD}}\"{{ARGS_PARAMS}}?ServerAdminPassword=\"{{ARK_ADMIN_PASSWORD}}\" -WinLiveMaxPlayers={{MAX_PLAYERS}} -oldconsole -servergamelog $( [ -z \"$MOD_IDS\" ] || printf %s ' -mods=' $MOD_IDS )$( [ \"$BATTLE_EYE\" == \"1\" ] || printf %s ' -NoBattlEye' ) -Port={{SERVER_PORT}} {{ARGS_FLAGS}} & ARK_PID=$! ; tail -c0 -F .\/ShooterGame\/Saved\/Logs\/ShooterGame.log --pid=$ARK_PID & until echo \"waiting for rcon connection...\"; (rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD})<&0 & wait $!; do sleep 5; done",
+    "startup": "rmv() { echo \"stopping server\"; rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD} KeepAlive && rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD} DoExit && wait ${ARK_PID}; echo \"Server Closed\"; exit; }; trap rmv 15 2; proton run .\/ShooterGame\/Binaries\/Win64\/ArkAscendedServer.exe {{SERVER_MAP}}?listen?MaxPlayers={{MAX_PLAYERS}}?SessionName=\\\"{{SESSION_NAME}}\\\"?Port={{SERVER_PORT}}?RCONPort={{RCON_PORT}}?RCONEnabled=True$( [  \"$SERVER_PVE\" == \"0\" ] || printf %s '?ServerPVE=True' )?ServerPassword=\"{{SERVER_PASSWORD}}\"${DIFFICULTY:+\"?OverrideOfficialDifficulty=$DIFFICULTY\"}${XP_MULTIPLIER:+\"?XPMultiplier=$XP_MULTIPLIER\"}${TAMING_MULTIPLIER:+\"?TamingSpeedMultiplier=$TAMING_MULTIPLIER\"}${HARVEST_MULTIPLIER:+\"?HarvestAmountMultiplier=$HARVEST_MULTIPLIER\"}{{ARGS_PARAMS}}?ServerAdminPassword=\"{{ARK_ADMIN_PASSWORD}}\" -WinLiveMaxPlayers={{MAX_PLAYERS}} -oldconsole -servergamelog $( [ -z \"$MOD_IDS\" ] || printf %s ' -mods=' $MOD_IDS )$( [ \"$BATTLE_EYE\" == \"1\" ] || printf %s ' -NoBattlEye' ) -Port={{SERVER_PORT}} ${SERVER_PLATFORM:+-ServerPlatform=$SERVER_PLATFORM} {{ARGS_FLAGS}} & ARK_PID=$! ; tail -c0 -F .\/ShooterGame\/Saved\/Logs\/ShooterGame.log --pid=$ARK_PID & until echo \"waiting for rcon connection...\"; (rcon -t rcon -a 127.0.0.1:${RCON_PORT} -p ${ARK_ADMIN_PASSWORD})<&0 & wait $!; do sleep 5; done",
     "config": {
         "files": "{\r\n    \"ShooterGame\/Saved\/Config\/WindowsServer\/GameUserSettings.ini\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"MaxPlayers=\": \"MaxPlayers={{server.environment.MAX_PLAYERS}}\",\r\n            \"ServerAdminPassword=\": \"ServerAdminPassword={{server.environment.ARK_ADMIN_PASSWORD}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Waiting commands for 127.0.0.1:\"\r\n}",
@@ -160,7 +160,7 @@
         },
         {
             "name": "Server Map",
-            "description": "Available Maps: TheIsland_WP",
+            "description": "The Island by default. Official maps: TheIsland_WP, TheCenter_WP, ScorchedEarth_WP, Aberration_WP, Extinction_WP, Ragnarok_WP, Valguero_WP, Genesis_WP. Modded maps need their mod ID in MOD IDs.",
             "env_variable": "SERVER_MAP",
             "default_value": "TheIsland_WP",
             "user_viewable": true,
@@ -212,6 +212,76 @@
                 "boolean"
             ],
             "sort": 10
+        },
+        {
+            "name": "Difficulty",
+            "description": "Override of the official difficulty: the highest wild dino level is this times 30. Empty keeps the one in GameUserSettings.ini.",
+            "env_variable": "DIFFICULTY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "numeric",
+                "between:0.5,20.0"
+            ],
+            "sort": 14
+        },
+        {
+            "name": "Experience Multiplier",
+            "description": "1 is the usual speed. Empty keeps the one in GameUserSettings.ini.",
+            "env_variable": "XP_MULTIPLIER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "numeric",
+                "between:0.1,1000.0"
+            ],
+            "sort": 15
+        },
+        {
+            "name": "Taming Speed Multiplier",
+            "description": "1 is the usual speed. Empty keeps the one in GameUserSettings.ini.",
+            "env_variable": "TAMING_MULTIPLIER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "numeric",
+                "between:0.1,1000.0"
+            ],
+            "sort": 16
+        },
+        {
+            "name": "Harvest Amount Multiplier",
+            "description": "1 is the usual speed. Empty keeps the one in GameUserSettings.ini.",
+            "env_variable": "HARVEST_MULTIPLIER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "numeric",
+                "between:0.1,1000.0"
+            ],
+            "sort": 17
+        },
+        {
+            "name": "Allowed Platforms",
+            "description": "PC, PS5, XSX and WINGDK joined by +, or ALL. Empty allows all.",
+            "env_variable": "SERVER_PLATFORM",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "regex:\/^[A-Z0-9+]*$\/",
+                "max:32"
+            ],
+            "sort": 18
         }
     ]
 }

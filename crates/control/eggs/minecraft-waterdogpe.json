@@ -1,0 +1,105 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "WaterdogPE",
+    "author": "parker@pelican.dev",
+    "uuid": "63b1dd13-d792-4d91-b3b3-3ad6c9975ce1",
+    "description": "A proxy for Minecraft Bedrock: it joins several servers into one, and players move between them without leaving.",
+    "features": [],
+    "docker_images": {
+        "Java 21": "ghcr.io\/pelican-eggs\/yolks:java_21",
+        "Java 17": "ghcr.io\/pelican-eggs\/yolks:java_17"
+    },
+    "file_denylist": [],
+    "startup": "java -Dterminal.ansi=true -Xms128M -XX:MaxRAMPercentage=85.0 -jar {{SERVER_JARFILE}}",
+    "config": {
+        "files": "{\n    \"config.yml\": {\n        \"parser\": \"yaml\",\n        \"find\": {\n            \"listener.host\": \"0.0.0.0:{{server.build.default.port}}\",\n            \"listener.motd\": \"{{server.build.env.SERVER_NAME}}\",\n            \"listener.name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"listener.max_players\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"servers.lobby1.address\": \"{{server.build.env.LOBBY_ADDRESS}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Started query on \"\n}",
+        "logs": "{}",
+        "stop": "end"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs WaterdogPE from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nif [ \"$WATERDOG_VERSION\" = latest ]; then\n    WATERDOG_VERSION=$(newest WaterdogPE\/WaterdogPE '^v[0-9]+\\.[0-9]+\\.[0-9]+$')\nfi\nWATERDOG_VERSION=v${WATERDOG_VERSION#v}\necho \"Downloading WaterdogPE $WATERDOG_VERSION\"\ncurl -fSL --retry 3 -o \"$SERVER_JARFILE.new\" \"https:\/\/github.com\/WaterdogPE\/WaterdogPE\/releases\/download\/$WATERDOG_VERSION\/Waterdog.jar\" || { echo \"There is no version $WATERDOG_VERSION\"; exit 1; }\nmv \"$SERVER_JARFILE.new\" \"$SERVER_JARFILE\"\n\n# The proxy adds everything that is missing here on its first start.\nif [ ! -f config.yml ]; then\n    cat > config.yml <<'EOF'\nlistener:\n  motd: WaterdogPE\n  name: WaterdogPE\n  priorities:\n  - lobby1\n  host: 0.0.0.0:19132\n  max_players: 20\nservers:\n  lobby1:\n    address: 127.0.0.1:19133\n    server_type: bedrock\npermissions: {}\nEOF\nfi\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the list of servers in the game.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "WaterdogPE",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[;\u00a7\"\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,10000"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "First server",
+            "description": "Address and port of the Bedrock server players come to first.",
+            "env_variable": "LOBBY_ADDRESS",
+            "default_value": "127.0.0.1:19133",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:100",
+                "regex:\/^[\\w.-]+:\\d{1,5}$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 2.0.3, or latest.",
+            "env_variable": "WATERDOG_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Server Jar File",
+            "description": "The name of the server jarfile to run the server with.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "regex:\/^([\\w\\d._-]+)(\\.jar)$\/"
+            ],
+            "sort": 5
+        }
+    ]
+}

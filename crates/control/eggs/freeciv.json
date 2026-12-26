@@ -1,0 +1,158 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Freeciv",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "f67fa89a-70e1-4bb7-b351-8aa1525ef65d",
+    "description": "A free strategy game in turns: lead a people from the stone age into space. It remembers the game and goes on after a restart.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "export LD_LIBRARY_PATH=.\/lib FREECIV_DATA_PATH=\/home\/container\/data FREECIV_SAVE_PATH=\/home\/container\/saves; .\/freeciv-server -p {{SERVER_PORT}} --Announce none --saves saves --ruleset {{RULESET}} --read config.serv $( SAVE=$(ls -t saves\/* 2>\/dev\/null | head -n 1); [ \"{{RESUME}}\" = 1 ] && [ -n \"$SAVE\" ] && echo --file \"$SAVE\" )",
+    "config": {
+        "files": "{\n    \"config.serv\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"set minplayers \": \"set minplayers {{server.build.env.START_PLAYERS}}\",\n            \"set maxplayers \": \"set maxplayers {{server.build.env.MAX_PLAYERS}}\",\n            \"set aifill \": \"set aifill {{server.build.env.AI_PLAYERS}}\",\n            \"set timeout \": \"set timeout {{server.build.env.TURN_TIME}}\",\n            \"set size \": \"set size {{server.build.env.MAP_SIZE}}\",\n            \"set landmass \": \"set landmass {{server.build.env.LAND}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Now accepting new client connections\"\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Builds the server of Freeciv from its source. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nbundle() { # folder, programs...\n    local to=$1; shift; mkdir -p \"$to\"\n    ldd \"$@\" | awk '$2 == \"=>\" && $3 ~ \/^\\\/\/ {print $3}' | sort -u | grep -vE '\/(libc|libm|libdl|libpthread|librt|ld-linux[^\/]*)\\.so' | while read -r lib; do cp -Lf \"$lib\" \"$to\/\"; done\n}\n\nexport DEBIAN_FRONTEND=noninteractive\napt-get update -q && apt-get install -yq --no-install-recommends g++ make pkg-config python3 curl ca-certificates xz-utils libcurl4-gnutls-dev libicu-dev zlib1g-dev libbz2-dev liblzma-dev libzstd-dev > \/tmp\/apt.log 2>&1 || { tail -n 20 \/tmp\/apt.log; exit 1; }\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(curl -fsSL \"https:\/\/sourceforge.net\/projects\/freeciv\/rss?path=\/\" | grep -oE '\/freeciv-[0-9]+\\.[0-9]+\\.[0-9]+\\.tar\\.xz' | grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+' | sort -uV | tail -n 1)\nfi\necho \"Downloading Freeciv $VERSION\"\nmkdir -p \/build && curl -fSL --retry 3 \"https:\/\/sourceforge.net\/projects\/freeciv\/files\/Freeciv%20${VERSION%.*}\/$VERSION\/freeciv-$VERSION.tar.xz\/download\" | tar -xJ -C \/build --strip-components=1\n[ -f \/build\/configure ] || { echo \"There is no version $VERSION\"; exit 1; }\necho \"Building the server, this takes some minutes\"\ncd \/build && .\/configure --enable-client=no --enable-fcmp=no --enable-fcdb=no --disable-nls --prefix=\/out > configure.log 2>&1 || { tail -n 20 configure.log; exit 1; }\nmake -j \"$(nproc)\" > make.log 2>&1 && make install > install.log 2>&1 || { tail -n 20 make.log; exit 1; }\ncd \/mnt\/server && cp -f \/out\/bin\/freeciv-server . && rm -rf data lib && cp -r \/out\/share\/freeciv data && bundle lib freeciv-server || exit 1\nmkdir -p saves\n[ -f config.serv ] || cat > config.serv <<'EOF'\n# Commands the server runs at every start. \"show all\" in the console lists the settings.\nset minplayers 1\nset maxplayers 8\nset aifill 4\nset timeout 0\nset size 4\nset landmass 30\nset saveturns 1\nset autosaves TURN|GAMEOVER|QUITIDLE|INTERRUPT\ncmdlevel ctrl first\nEOF\necho \"Installation completed\"\n",
+            "container": "debian:trixie-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Rules",
+            "description": "The rules of a new game.",
+            "env_variable": "RULESET",
+            "default_value": "civ2civ3",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:civ2civ3,classic,sandbox,multiplayer,civ1,civ2,alien"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Go on with the last game",
+            "description": "Whether the newest save is loaded.",
+            "env_variable": "RESUME",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,100"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Players to start",
+            "description": "The game can start when this many people are there.",
+            "env_variable": "START_PLAYERS",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,50"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Computer players",
+            "description": "The game is filled up to this many players.",
+            "env_variable": "AI_PLAYERS",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,100"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Turn time",
+            "description": "Seconds for a turn.",
+            "env_variable": "TURN_TIME",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,86400"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Map size",
+            "description": "Size of a new map in thousands of tiles.",
+            "env_variable": "MAP_SIZE",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,100"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Land",
+            "description": "Percent of a new map that is land.",
+            "env_variable": "LAND",
+            "default_value": "30",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:15,85"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 3.2.7, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 9
+        }
+    ]
+}

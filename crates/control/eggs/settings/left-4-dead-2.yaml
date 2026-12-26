@@ -1,0 +1,43 @@
+about: { en: 'Four survivors fight through crowds of zombies, or play against each other.', ru: Четверо выживших пробиваются сквозь толпы зомби или играют друг против друга. }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First campaign, ru: Первая кампания }
+    hint: { en: The first chapter of a campaign. A map from an add-on works too., ru: Первая глава кампании. Подойдёт и карта из дополнения. }
+    options:
+      - { value: "c1m1_hotel", label: { en: Dead Center, ru: Вымерший центр } }
+      - { value: "c2m1_highway", label: { en: Dark Carnival, ru: Мрачный карнавал } }
+      - { value: "c3m1_plankcountry", label: { en: Swamp Fever, ru: Болотная лихорадка } }
+      - { value: "c4m1_milltown_a", label: { en: Hard Rain, ru: Ливень } }
+      - { value: "c5m1_waterfront", label: { en: The Parish, ru: Приход } }
+      - { value: "c6m1_riverbank", label: { en: The Passing, ru: Переход } }
+      - { value: "c7m1_docks", label: { en: The Sacrifice, ru: Жертва } }
+      - { value: "c8m1_apartment", label: { en: No Mercy, ru: Нет милосердию } }
+      - { value: "c9m1_alleys", label: { en: Crash Course, ru: Роковой полёт } }
+      - { value: "c10m1_caves", label: { en: Death Toll, ru: Похоронный звон } }
+      - { value: "c11m1_greenhouse", label: { en: Dead Air, ru: Смерть в воздухе } }
+      - { value: "c12m1_hilltop", label: { en: Blood Harvest, ru: Кровавая жатва } }
+      - { value: "c13m1_alpinecreek", label: { en: Cold Stream, ru: Холодный ручей } }
+      - { value: "c14m1_junkyard", label: { en: The Last Stand, ru: Последний рубеж } }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    options:
+      - { value: "coop", label: { en: Campaign, ru: Кампания } }
+      - { value: "realism", label: { en: Realism, ru: Реализм } }
+      - { value: "versus", label: { en: Versus, ru: Сражение } }
+      - { value: "survival", label: { en: Survival, ru: Выживание } }
+      - { value: "scavenge", label: { en: Scavenge, ru: Сбор мусора } }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    options:
+      - { value: "Easy", label: { en: Easy, ru: Лёгкая } }
+      - { value: "Normal", label: { en: Normal, ru: Обычная } }
+      - { value: "Hard", label: { en: Advanced, ru: Мастер } }
+      - { value: "Impossible", label: { en: Expert, ru: Эксперт } }

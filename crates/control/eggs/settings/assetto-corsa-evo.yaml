@@ -1,0 +1,83 @@
+about: { en: Races and free driving in the newest Assetto Corsa., ru: Гонки и свободная езда в новейшей Assetto Corsa. }
+memory: 3072
+settings:
+  - env: MODE
+    group: main
+    label: { en: Mode, ru: Режим }
+    hint: { en: Free roam needs the track Eifel with the layout Freeroam., ru: Для свободной езды выберите трассу Eifel и её вариант Freeroam. }
+    options:
+      - { value: 'GameModeType_PRACTICE', label: { en: Practice, ru: Тренировка } }
+      - { value: 'GameModeType_RACE_WEEKEND', label: { en: Race weekend, ru: Гоночный уик-энд } }
+      - { value: 'GameModeType_FREEROAM', label: { en: Free roam, ru: Свободная езда } }
+  - env: TRACK
+    group: main
+    label: { en: Track, ru: Трасса }
+    options:
+      - { value: 'Brands Hatch', label: { en: Brands Hatch, ru: Brands Hatch } }
+      - { value: 'Circuit Of The Americas', label: { en: Circuit Of The Americas, ru: Circuit Of The Americas } }
+      - { value: 'Circuit de Spa Francorchamps', label: { en: Circuit de Spa Francorchamps, ru: Circuit de Spa Francorchamps } }
+      - { value: 'Donington Park', label: { en: Donington Park, ru: Donington Park } }
+      - { value: 'Fuji Speedway', label: { en: Fuji Speedway, ru: Fuji Speedway } }
+      - { value: 'Imola', label: { en: Imola, ru: Imola } }
+      - { value: 'Kyalami', label: { en: Kyalami, ru: Kyalami } }
+      - { value: 'Laguna Seca', label: { en: Laguna Seca, ru: Laguna Seca } }
+      - { value: 'Monza', label: { en: Monza, ru: Monza } }
+      - { value: 'Mount Panorama', label: { en: Mount Panorama, ru: Mount Panorama } }
+      - { value: 'Nurburgring', label: { en: Nurburgring, ru: Nurburgring } }
+      - { value: 'Oulton Park', label: { en: Oulton Park, ru: Oulton Park } }
+      - { value: 'Paul Ricard', label: { en: Paul Ricard, ru: Paul Ricard } }
+      - { value: 'Red Bull Ring', label: { en: Red Bull Ring, ru: Red Bull Ring } }
+      - { value: 'Road Atlanta', label: { en: Road Atlanta, ru: Road Atlanta } }
+      - { value: 'Sebring International Raceway', label: { en: Sebring International Raceway, ru: Sebring International Raceway } }
+      - { value: 'Suzuka', label: { en: Suzuka, ru: Suzuka } }
+      - { value: 'Watkins Glen International', label: { en: Watkins Glen International, ru: Watkins Glen International } }
+      - { value: 'Eifel', label: { en: Eifel, ru: Eifel } }
+  - env: TRACK_LAYOUT
+    group: main
+    label: { en: Track layout, ru: Вариант трассы }
+    hint: { en: 'It has to exist on that track: Nordschleife only on Nurburgring, Indy only on Brands Hatch.', ru: 'Он должен быть у этой трассы: Nordschleife есть только у Nurburgring, Indy только у Brands Hatch.' }
+    options:
+      - { value: 'GP', label: { en: GP, ru: GP } }
+      - { value: 'Indy', label: { en: Indy, ru: Indy } }
+      - { value: 'National', label: { en: National, ru: National } }
+      - { value: 'International', label: { en: International, ru: International } }
+      - { value: 'Nordschleife', label: { en: Nordschleife, ru: Nordschleife } }
+      - { value: 'Touristenfahrten', label: { en: Touristenfahrten, ru: Touristenfahrten } }
+      - { value: '24h', label: { en: 24h, ru: 24h } }
+      - { value: 'Sprint', label: { en: Sprint, ru: Sprint } }
+      - { value: 'Short', label: { en: Short, ru: Short } }
+      - { value: 'East', label: { en: East, ru: East } }
+      - { value: 'West', label: { en: West, ru: West } }
+      - { value: 'Fosters', label: { en: Fosters, ru: Fosters } }
+      - { value: 'Freeroam', label: { en: Freeroam, ru: Freeroam } }
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: WEATHER
+    group: world
+    label: { en: Weather, ru: Погода }
+    options:
+      - { value: 'GameModeSelectionWeatherType_CLEAR', label: { en: Clear, ru: Ясно } }
+      - { value: 'GameModeSelectionWeatherType_SCATTERED_CLOUDS', label: { en: Some clouds, ru: Небольшая облачность } }
+      - { value: 'GameModeSelectionWeatherType_OVERCAST', label: { en: Overcast, ru: Пасмурно } }
+      - { value: 'GameModeSelectionWeatherType_DRIZZLE', label: { en: Drizzle, ru: Морось } }
+      - { value: 'GameModeSelectionWeatherType_RAIN', label: { en: Rain, ru: Дождь } }
+      - { value: 'GameModeSelectionWeatherType_HEAVY_RAIN', label: { en: Heavy rain, ru: Ливень } }
+  - env: PRACTICE_TIME
+    group: rules
+    label: { en: Practice, ru: Тренировка }
+    hint: { en: In seconds., ru: В секундах. }
+  - env: QUALIFY_TIME
+    group: rules
+    label: { en: Qualifying, ru: Квалификация }
+    hint: { en: 'In seconds, only for a race weekend.', ru: 'В секундах, только для гоночного уик-энда.' }
+  - env: RACE_TIME
+    group: rules
+    label: { en: Race, ru: Гонка }
+    hint: { en: 'In seconds, only for a race weekend.', ru: 'В секундах, только для гоночного уик-энда.' }
+  - env: HTTP_PORT
+    group: network
+    label: { en: Web port, ru: Порт для веб-запросов }
+    hint: { en: 'The game reads details of the server from it, over TCP.', ru: 'По нему игра узнаёт сведения о сервере, по TCP.' }

@@ -22,7 +22,7 @@
         "Default": "./Robust.Server"
     },
     "config": {
-        "files": "{\n    \"server_config.toml\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"port\": \"port = {{server.allocations.default.port}}\",\n            \"hostname\": \"hostname = \\\"{{server.environment.SERVER_NAME}}\\\"\",\n            \"tickrate\": \"tickrate = {{server.environment.SERVER_TICK}}\",\n            \"max_connections\": \"max_connections = {{server.environment.SERVER_MAX_PLAYERS}}\",\n            \"mode\": \"mode = {{server.environment.SERVER_AUTH}\"\n        }\n    }\n}",
+        "files": "{\n    \"server_config.toml\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"net.port\": \"{{server.allocations.default.port}}\",\n            \"net.tickrate\": \"{{env.SERVER_TICK}}\",\n            \"game.hostname\": \"\\\"{{env.SERVER_NAME}}\\\"\",\n            \"game.desc\": \"\\\"{{env.SERVER_DESC}}\\\"\",\n            \"game.soft_max_players\": \"{{env.SERVER_MAX_PLAYERS}}\",\n            \"game.defaultpreset\": \"\\\"{{env.GAME_PRESET}}\\\"\",\n            \"auth.mode\": \"{{env.SERVER_AUTH}}\",\n            \"hub.advertise\": \"{{env.SERVER_PUBLIC}}\",\n            \"whitelist.enabled\": \"{{env.WHITELIST}}\",\n            \"console.login_host_user\": \"\\\"{{env.HOST_USER}}\\\"\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"Server Version\"\n}",
         "logs": "{}",
         "stop": "^C"
@@ -53,12 +53,12 @@
             "name": "Max players",
             "description": "",
             "env_variable": "SERVER_MAX_PLAYERS",
-            "default_value": "256",
+            "default_value": "30",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
+                "integer",
                 "between:1,256"
             ],
             "sort": 3
@@ -67,29 +67,99 @@
             "name": "Server name",
             "description": "Changes the name of the server as it appears in the lobby and launcher.",
             "env_variable": "SERVER_NAME",
-            "default_value": "MyServer",
+            "default_value": "Space Station 14 server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
                 "string",
-                "max:48"
+                "max:100"
             ],
             "sort": 1
         },
         {
             "name": "Server tickrate",
-            "description": "The tickrate of the server. Default is 60",
+            "description": "The tickrate of the server. Default is 30",
             "env_variable": "SERVER_TICK",
-            "default_value": "60",
+            "default_value": "30",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
+                "integer",
                 "between:1,80"
             ],
             "sort": 2
+        },
+        {
+            "name": "Description",
+            "description": "Shown in the launcher.",
+            "env_variable": "SERVER_DESC",
+            "default_value": "A friendly Space Station 14 server.",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:300"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Public listing",
+            "description": "Advertise the server on the public hub.",
+            "env_variable": "SERVER_PUBLIC",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Host player",
+            "description": "The SS14 account that gets full admin rights on joining.",
+            "env_variable": "HOST_USER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:40"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Whitelist",
+            "description": "Only players added with whitelistadd may join.",
+            "env_variable": "WHITELIST",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Round type",
+            "description": "The game preset every round starts with.",
+            "env_variable": "GAME_PRESET",
+            "default_value": "secret",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:40"
+            ],
+            "sort": 9
         }
     ]
 }

@@ -1,0 +1,42 @@
+about: { en: 'A tactical shooter from 2014 with short rounds, against people or bots.', ru: 'Тактический шутер 2014 года с короткими раундами, против людей или ботов.' }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: For checkpoint and outpost use a map that ends in _coop. Workshop maps work too., ru: Для контрольных точек и заставы нужна карта с _coop на конце. Подойдут и карты из мастерской. }
+    options:
+      - { value: "sinjar", label: { en: Sinjar, ru: Sinjar } }
+      - { value: "market", label: { en: Market, ru: Market } }
+      - { value: "heights", label: { en: Heights, ru: Heights } }
+      - { value: "ministry", label: { en: Ministry, ru: Ministry } }
+      - { value: "contact", label: { en: Contact, ru: Contact } }
+      - { value: "panj", label: { en: Panj, ru: Panj } }
+      - { value: "peak", label: { en: Peak, ru: Peak } }
+      - { value: "revolt", label: { en: Revolt, ru: Revolt } }
+      - { value: "siege", label: { en: Siege, ru: Siege } }
+      - { value: "station", label: { en: Station, ru: Station } }
+      - { value: "district", label: { en: District, ru: District } }
+      - { value: "buhriz", label: { en: Buhriz, ru: Buhriz } }
+      - { value: "sinjar_coop", label: { en: 'Sinjar, against bots', ru: 'Sinjar, против ботов' } }
+      - { value: "market_coop", label: { en: 'Market, against bots', ru: 'Market, против ботов' } }
+      - { value: "heights_coop", label: { en: 'Heights, against bots', ru: 'Heights, против ботов' } }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    hint: { en: Leave empty for the usual mode of the map. The map has to support the mode., ru: 'Оставьте пустым, чтобы был обычный режим карты. Карта должна подходить режиму.' }
+    options:
+      - { value: "push", label: { en: Push, ru: Наступление } }
+      - { value: "skirmish", label: { en: Skirmish, ru: Стычка } }
+      - { value: "firefight", label: { en: Firefight, ru: Перестрелка } }
+      - { value: "occupy", label: { en: Occupy, ru: Удержание } }
+      - { value: "ambush", label: { en: Ambush, ru: Засада } }
+      - { value: "strike", label: { en: Strike, ru: Удар } }
+      - { value: "infiltrate", label: { en: Infiltrate, ru: Проникновение } }
+      - { value: "flashpoint", label: { en: Flashpoint, ru: Горячая точка } }
+      - { value: "outpost", label: { en: 'Outpost, against bots', ru: 'Застава, против ботов' } }
+      - { value: "checkpoint", label: { en: 'Checkpoint, against bots', ru: 'Контрольные точки, против ботов' } }

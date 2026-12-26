@@ -1,0 +1,20 @@
+about: { en: 'Explore endless planets, build bases and fight in a two-dimensional universe.', ru: 'Исследуйте бесконечные планеты, стройте базы и сражайтесь в двухмерной вселенной.' }
+memory: 4096
+settings:
+  - env: STEAM_USER
+    group: updates
+    label: { en: 'Steam login', ru: 'Логин Steam' }
+    hint: { en: 'Steam gives the server only to an account that owns the game. Better a separate one than your own.', ru: 'Steam отдаёт сервер только аккаунту, на котором куплена игра. Лучше отдельный, не ваш основной.' }
+  - env: STEAM_PASS
+    group: updates
+    label: { en: 'Steam password', ru: 'Пароль Steam' }
+    hint: { en: 'Used only to download the game from Steam.', ru: 'Нужен только для загрузки игры из Steam.' }
+    secret: true
+  - env: STEAM_AUTH
+    group: updates
+    label: { en: 'Steam Guard code', ru: 'Код Steam Guard' }
+    hint: { en: 'The code lives for a short time, so type a fresh one right before the installation.', ru: 'Код живёт недолго, поэтому впишите свежий прямо перед установкой.' }
+  - env: WORKSHOP
+    group: updates
+    label: { en: 'Workshop mods', ru: 'Моды из Мастерской' }
+    hint: { en: 'Adds the mods this Steam account is subscribed to. Reinstall the server after a change.', ru: 'Добавляет моды, на которые подписан этот аккаунт Steam. После изменения переустановите сервер.' }

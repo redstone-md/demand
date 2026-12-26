@@ -21,7 +21,7 @@
     },
     "file_denylist": [],
     "startup_commands": {
-        "Default": "./valheim_server.x86_64 -nographics -batchmode -name \"{{SERVER_NAME}}\" -port {{SERVER_PORT}} -world \"{{WORLD}}\" -password \"{{PASSWORD}}\" -public {{PUBLIC_SERVER}} -saveinterval {{BACKUP_INTERVAL}} -backups {{BACKUP_COUNT}} -backupshort {{BACKUP_SHORTTIME}} -backuplong {{BACKUP_LONGTIME}} $( [[ {{ENABLE_CROSSPLAY}} -eq 1 ]] && echo \" -crossplay \") > >(sed -uE \"{{CONSOLE_FILTER}}\")"
+        "Default": "l(){ f=\".config/unity3d/IronGate/Valheim/$1.txt\"; if [ -n \"$2\" ]; then mkdir -p \"$(dirname \"$f\")\"; { echo \"// Written by the server settings\"; for i in ${2//,/ }; do echo \"$i\"; done; } > \"$f\"; elif grep -qs \"Written by the server settings\" \"$f\"; then : > \"$f\"; fi; }; l adminlist \"$ADMIN_IDS\"; l permittedlist \"$PERMITTED_IDS\"; ./valheim_server.x86_64 -nographics -batchmode -name \"{{SERVER_NAME}}\" -port {{SERVER_PORT}} -world \"{{WORLD}}\" -password \"{{PASSWORD}}\" -public {{PUBLIC_SERVER}} -saveinterval {{BACKUP_INTERVAL}} -backups {{BACKUP_COUNT}} -backupshort {{BACKUP_SHORTTIME}} -backuplong {{BACKUP_LONGTIME}} $( [[ {{ENABLE_CROSSPLAY}} -eq 1 ]] && echo \" -crossplay \") $( [ -z \"$WORLD_PRESET\" ] || echo \"-preset $WORLD_PRESET\" ) $( [ -z \"$MODIFIER_COMBAT\" ] || echo \"-modifier combat $MODIFIER_COMBAT\" ) $( [ -z \"$MODIFIER_DEATH\" ] || echo \"-modifier deathpenalty $MODIFIER_DEATH\" ) $( [ -z \"$MODIFIER_RESOURCES\" ] || echo \"-modifier resources $MODIFIER_RESOURCES\" ) $( [ -z \"$MODIFIER_RAIDS\" ] || echo \"-modifier raids $MODIFIER_RAIDS\" ) $( [ -z \"$MODIFIER_PORTALS\" ] || echo \"-modifier portals $MODIFIER_PORTALS\" ) $( [ \"$KEY_NO_MAP\" != 1 ] || echo \"-setkey nomap\" ) $( [ \"$KEY_PLAYER_EVENTS\" != 1 ] || echo \"-setkey playerevents\" ) $( [ \"$KEY_PASSIVE_MOBS\" != 1 ] || echo \"-setkey passivemobs\" ) $( [ \"$KEY_NO_BUILD_COST\" != 1 ] || echo \"-setkey nobuildcost\" ) > >(sed -uE \"{{CONSOLE_FILTER}}\")"
     },
     "config": {
         "files": "{}",
@@ -31,7 +31,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: /mnt/server\r\n# Image to install with is 'ghcr.io/parkervcp/installers:debian'\r\n\r\n##\r\n#\r\n# Variables\r\n# STEAM_USER, STEAM_PASS, STEAM_AUTH - Steam user setup. If a user has 2fa enabled it will most likely fail due to timeout. Leave blank for anon install.\r\n# WINDOWS_INSTALL - if it's a windows server you want to install set to 1\r\n# SRCDS_APPID - steam app id found here - https://developer.valvesoftware.com/wiki/Dedicated_Servers_List\r\n# SRCDS_BETAID - beta branch of a steam app. Leave blank to install normal branch\r\n# SRCDS_BETAPASS - password for a beta branch should one be required during private or closed testing phases.. Leave blank for no password.\r\n# INSTALL_FLAGS - Any additional SteamCMD  flags to pass during install.. Keep in mind that steamcmd auto update process in the docker image might overwrite or ignore these when it performs update on server boot.\r\n# AUTO_UPDATE - Adding this variable to the egg allows disabling or enabling automated updates on boot. Boolean value. 0 to disable and 1 to enable.\r\n#\r\n ##\r\n\r\n# Install packages. Default packages below are not required if using our existing install image thus speeding up the install process.\r\napt -y update\r\napt -y --no-install-recommends install curl lib32gcc-s1 ca-certificates\r\n\r\n## just in case someone removed the defaults.\r\nif [[ \"${STEAM_USER}\" == \"\" ]] || [[ \"${STEAM_PASS}\" == \"\" ]]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd /tmp\r\nmkdir -p /mnt/server/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C /mnt/server/steamcmd\r\nmkdir -p /mnt/server/steamapps # Fix steamcmd disk write error when this folder is missing\r\ncd /mnt/server/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root /mnt\r\nexport HOME=/mnt/server\r\n\r\n## install game using steamcmd\r\n./steamcmd.sh +force_install_dir /mnt/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) ${INSTALL_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6\r\n\r\n## set up 32 bit libraries\r\nmkdir -p /mnt/server/.steam/sdk32\r\ncp -v linux32/steamclient.so ../.steam/sdk32/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p /mnt/server/.steam/sdk64\r\ncp -v linux64/steamclient.so ../.steam/sdk64/steamclient.so",
+            "script": "#!/bin/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: /mnt/server\r\n# Image to install with is 'ghcr.io/parkervcp/installers:debian'\r\n\r\n##\r\n#\r\n# Variables\r\n# STEAM_USER, STEAM_PASS, STEAM_AUTH - Steam user setup. If a user has 2fa enabled it will most likely fail due to timeout. Leave blank for anon install.\r\n# WINDOWS_INSTALL - if it's a windows server you want to install set to 1\r\n# SRCDS_APPID - steam app id found here - https://developer.valvesoftware.com/wiki/Dedicated_Servers_List\r\n# SRCDS_BETAID - beta branch of a steam app. Leave blank to install normal branch\r\n# SRCDS_BETAPASS - password for a beta branch should one be required during private or closed testing phases.. Leave blank for no password.\r\n# INSTALL_FLAGS - Any additional SteamCMD  flags to pass during install.. Keep in mind that steamcmd auto update process in the docker image might overwrite or ignore these when it performs update on server boot.\r\n# AUTO_UPDATE - Adding this variable to the egg allows disabling or enabling automated updates on boot. Boolean value. 0 to disable and 1 to enable.\r\n#\r\n ##\r\n\r\n# Install packages. Default packages below are not required if using our existing install image thus speeding up the install process.\r\napt -y update\r\napt -y --no-install-recommends install curl lib32gcc-s1 ca-certificates\r\n\r\n## just in case someone removed the defaults.\r\nif [[ \"${STEAM_USER}\" == \"\" ]] || [[ \"${STEAM_PASS}\" == \"\" ]]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd /tmp\r\nmkdir -p /mnt/server/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C /mnt/server/steamcmd\r\nmkdir -p /mnt/server/steamapps # Fix steamcmd disk write error when this folder is missing\r\ncd /mnt/server/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root /mnt\r\nexport HOME=/mnt/server\r\n\r\n## install game using steamcmd\r\n# a fresh SteamCMD can fail the first time with \"Missing configuration\"\r\nfor i in 1 2 3; do\r\n    ./steamcmd.sh +force_install_dir /mnt/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) ${INSTALL_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6\r\n    [ -f \"/mnt/server/valheim_server.x86_64\" ] && break\r\ndone\r\nif [ ! -f \"/mnt/server/valheim_server.x86_64\" ]; then\r\n    echo \"Steam did not deliver the game. Try to install it again.\"\r\n    exit 1\r\nfi\r\n\r\n## set up 32 bit libraries\r\nmkdir -p /mnt/server/.steam/sdk32\r\ncp -v linux32/steamclient.so ../.steam/sdk32/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p /mnt/server/.steam/sdk64\r\ncp -v linux64/steamclient.so ../.steam/sdk64/steamclient.so",
             "container": "ghcr.io/parkervcp/installers:debian",
             "entrypoint": "bash"
         }
@@ -59,8 +59,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
-                "min:0"
+                "integer",
+                "between:0,100"
             ]
         },
         {
@@ -73,8 +73,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
-                "min:0"
+                "integer",
+                "between:60,86400"
             ]
         },
         {
@@ -87,8 +87,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
-                "min:0"
+                "integer",
+                "between:60,2592000"
             ]
         },
         {
@@ -101,8 +101,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
-                "min:0"
+                "integer",
+                "between:60,2592000"
             ]
         },
         {
@@ -147,7 +147,7 @@
             "name": "Server Password",
             "description": "Server password.",
             "env_variable": "PASSWORD",
-            "default_value": "secret",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
@@ -174,7 +174,7 @@
             "name": "Server Name",
             "description": "Name that appears in server browser.",
             "env_variable": "SERVER_NAME",
-            "default_value": "My Server",
+            "default_value": "Valheim server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
@@ -205,6 +205,8 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
+                "nullable",
+                "string",
                 "max:30"
             ]
         },
@@ -217,6 +219,8 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
+                "nullable",
+                "string",
                 "max:30"
             ]
         },
@@ -232,6 +236,168 @@
                 "required",
                 "string",
                 "max:20"
+            ]
+        },
+        {
+            "sort": 16,
+            "name": "World Preset",
+            "description": "Sets all world modifiers at once (-preset). Empty keeps what the world has.",
+            "env_variable": "WORLD_PRESET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,normal,casual,easy,hard,hardcore,immersive,hammer"
+            ]
+        },
+        {
+            "sort": 17,
+            "name": "Combat Modifier",
+            "description": "World modifier for combat. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_COMBAT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,veryeasy,easy,hard,veryhard"
+            ]
+        },
+        {
+            "sort": 18,
+            "name": "Death Penalty Modifier",
+            "description": "World modifier for the death penalty. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_DEATH",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,casual,veryeasy,easy,hard,hardcore"
+            ]
+        },
+        {
+            "sort": 19,
+            "name": "Resources Modifier",
+            "description": "World modifier for the resource rate. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_RESOURCES",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,muchless,less,more,muchmore,most"
+            ]
+        },
+        {
+            "sort": 20,
+            "name": "Raids Modifier",
+            "description": "World modifier for the raid rate. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_RAIDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,none,muchless,less,more,muchmore"
+            ]
+        },
+        {
+            "sort": 21,
+            "name": "Portals Modifier",
+            "description": "World modifier for portals. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_PORTALS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "in:,casual,hard,veryhard"
+            ]
+        },
+        {
+            "sort": 22,
+            "name": "No Map",
+            "description": "World key nomap.",
+            "env_variable": "KEY_NO_MAP",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "boolean"
+            ]
+        },
+        {
+            "sort": 23,
+            "name": "Player Based Raids",
+            "description": "World key playerevents.",
+            "env_variable": "KEY_PLAYER_EVENTS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "boolean"
+            ]
+        },
+        {
+            "sort": 24,
+            "name": "Passive Enemies",
+            "description": "World key passivemobs.",
+            "env_variable": "KEY_PASSIVE_MOBS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "boolean"
+            ]
+        },
+        {
+            "sort": 25,
+            "name": "No Build Cost",
+            "description": "World key nobuildcost.",
+            "env_variable": "KEY_NO_BUILD_COST",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "boolean"
+            ]
+        },
+        {
+            "sort": 26,
+            "name": "Admins",
+            "description": "Player IDs written to adminlist.txt. Empty leaves the file alone.",
+            "env_variable": "ADMIN_IDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:4000",
+                "regex:/^[A-Za-z0-9_, ]*$/"
+            ]
+        },
+        {
+            "sort": 27,
+            "name": "Allowed Players",
+            "description": "Player IDs written to permittedlist.txt. Empty leaves the file alone.",
+            "env_variable": "PERMITTED_IDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:4000",
+                "regex:/^[A-Za-z0-9_, ]*$/"
             ]
         }
     ]

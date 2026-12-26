@@ -1,0 +1,50 @@
+about: { en: 'Minecraft for phones, consoles and Windows, with PowerNukkitX plugins.', ru: 'Minecraft для телефонов, приставок и Windows с плагинами PowerNukkitX.' }
+memory: 3072
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'Players see it in their list of servers.', ru: 'Игроки видят его в своём списке серверов.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. More slots need more memory.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: WHITELIST
+    group: access
+    label: { en: 'Only invited players', ru: 'Только приглашённые' }
+    hint: { en: 'Lets in only the players you added to the list. Add someone in the console: whitelist add Name', ru: 'Пускает только игроков из списка. Добавить игрока можно в консоли: whitelist add Имя' }
+  - env: WORLD_NAME
+    group: world
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'The world the server loads. A new name starts a new world.', ru: 'Мир, который загружает сервер. Новое название создаст новый мир.' }
+  - env: VIEW_DISTANCE
+    group: world
+    label: { en: 'View distance', ru: 'Дальность обзора' }
+    hint: { en: 'In chunks of 16 blocks. Less makes the server faster.', ru: 'В чанках по 16 блоков. Чем меньше, тем быстрее работает сервер.' }
+  - env: GAMEMODE
+    group: rules
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'For players who join for the first time.', ru: 'Для игроков, которые зашли впервые.' }
+    options:
+      - { value: "0", label: { en: 'Survival', ru: 'Выживание' } }
+      - { value: "1", label: { en: 'Creative', ru: 'Творческий' } }
+      - { value: "2", label: { en: 'Adventure', ru: 'Приключение' } }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    options:
+      - { value: "0", label: { en: 'Peaceful', ru: 'Мирная' } }
+      - { value: "1", label: { en: 'Easy', ru: 'Лёгкая' } }
+      - { value: "2", label: { en: 'Normal', ru: 'Обычная' } }
+      - { value: "3", label: { en: 'Hard', ru: 'Сложная' } }
+  - env: PVP
+    group: rules
+    label: { en: 'Players can fight each other', ru: 'Бои между игроками' }
+  - env: NETHERNET_PORT
+    group: network
+    label: { en: 'Second game port', ru: 'Второй игровой порт' }
+    hint: { en: 'New versions of the game send their data here. It must differ from the server port.', ru: 'Новые версии игры передают данные через него. Он должен отличаться от порта сервера.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 3.0.8, or latest for the newest one.', ru: 'Например 3.0.8, или latest для самой новой.' }

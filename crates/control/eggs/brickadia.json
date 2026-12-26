@@ -17,7 +17,7 @@
         "Mono": "ghcr.io\/parkervcp\/yolks:mono_latest"
     },
     "file_denylist": [],
-    "startup": ".\/Brickadia\/Binaries\/Linux\/BrickadiaServer-Linux-Shipping -token={{BRICKADIA_TOKEN}} -port={{SERVER_PORT}} $( [[ -z ${WORLD_NAME} ]] || printf %s \"-world ${WORLD_NAME}\" )",
+    "startup": ".\/Brickadia\/Binaries\/Linux\/BrickadiaServer-Linux-Shipping -token={{BRICKADIA_TOKEN}} -port={{SERVER_PORT}} ${WORLD_NAME:+-world \"$WORLD_NAME\"}",
     "config": {
         "files": "{}",
         "startup": "{\n    \"done\": \"Posting server.\"\n}",
@@ -109,7 +109,9 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "string"
+                "nullable",
+                "string",
+                "max:64"
             ],
             "sort": 7
         }

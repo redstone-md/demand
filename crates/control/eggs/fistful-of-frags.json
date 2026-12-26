@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/games:source": "ghcr.io\/parkervcp\/games:source"
     },
     "file_denylist": [],
-    "startup": ".\/srcds_run -game {{SRCDS_GAME}} -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +ip 0.0.0.0 -strictportbind -norestart",
+    "startup": "( [ -z \"$SERVER_NAME\" ] || echo \"hostname \\\"$SERVER_NAME\\\"\"; [ -z \"$SERVER_PASSWORD\" ] || echo \"sv_password \\\"$SERVER_PASSWORD\\\"\"; [ -z \"$RCON_PASSWORD\" ] || echo \"rcon_password \\\"$RCON_PASSWORD\\\"\"; ) > fof\/cfg\/demand.cfg; grep -qs \"^exec demand.cfg\" fof\/cfg\/server.cfg || echo \"exec demand.cfg\" >> fof\/cfg\/server.cfg; .\/srcds_run -game {{SRCDS_GAME}} -console -port {{SERVER_PORT}} $( [ -z \"$MAX_PLAYERS\" ] || echo \"-maxplayers $MAX_PLAYERS\" ) +map {{SRCDS_MAP}} +ip 0.0.0.0 -strictportbind -norestart",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"gameserver Steam ID\"\r\n}",
@@ -39,7 +39,7 @@
             "description": "fof ID",
             "env_variable": "SRCDS_APPID",
             "default_value": "295230",
-            "user_viewable": true,
+            "user_viewable": false,
             "user_editable": false,
             "rules": "required|string|in:295230",
             "sort": null,
@@ -50,7 +50,7 @@
             "description": "fof game",
             "env_variable": "SRCDS_GAME",
             "default_value": "fof",
-            "user_viewable": true,
+            "user_viewable": false,
             "user_editable": false,
             "rules": "required|regex:\/^(fof)$\/",
             "sort": null,
@@ -63,7 +63,7 @@
             "default_value": "fof_revenge",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|regex:\/^(\\w{1,20})$\/",
+            "rules": "required|string|alpha_dash|max:64",
             "sort": null,
             "field_type": "text"
         },
@@ -76,6 +76,50 @@
             "user_editable": true,
             "rules": "boolean",
             "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Server name",
+            "description": "The name in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Fistful of Frags server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:128",
+            "sort": 1,
+            "field_type": "text"
+        },
+        {
+            "name": "Max players",
+            "description": "The number of player slots.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:2,32",
+            "sort": 2,
+            "field_type": "text"
+        },
+        {
+            "name": "Server password",
+            "description": "The password to join; empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64|not_regex:\/[\"\\s]\/",
+            "sort": 3,
+            "field_type": "text"
+        },
+        {
+            "name": "RCON password",
+            "description": "The password of the remote console; empty turns it off.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64|not_regex:\/[\"\\s]\/",
+            "sort": 4,
             "field_type": "text"
         }
     ]

@@ -1,0 +1,47 @@
+about: { en: 'A zombie survival game: scavenge, build a base and hold out alone or with friends.', ru: 'Выживание среди зомби: ищите припасы, стройте базу и держитесь в одиночку или с друзьями.' }
+memory: 6144
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: WORLD_NAME
+    group: main
+    label: { en: World name, ru: Название мира }
+    hint: { en: 'Only a name for now: the game does not use it yet.', ru: 'Пока это просто название: игра его ещё не использует.' }
+  - env: SERVER_MAP
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: The usual map is MainLevel., ru: 'Обычная карта: MainLevel.' }
+    options:
+      - { value: "MainLevel", label: { en: Main map, ru: Основная карта } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 32. The developers advise no more than 20., ru: До 32. Разработчики советуют не больше 20. }
+  - env: SERVER_PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Letters, digits, dashes and underscores. Leave empty to let anyone in.', ru: 'Буквы, цифры, дефисы и подчёркивания. Оставьте пустым, чтобы входили все.' }
+  - env: ADVERTISE_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+    hint: { en: 'When off, players join by address.', ru: 'Если выключить, игроки входят по адресу.' }
+  - env: LAN
+    group: access
+    label: { en: Home network only, ru: Только домашняя сеть }
+    hint: { en: Shows the server only to players in the same network., ru: Сервер виден только игрокам в той же сети. }
+  - env: ANTI_CHEAT
+    group: access
+    label: { en: Cheat protection (VAC), ru: Защита от читеров (VAC) }
+    hint: { en: Keeps out players with a Steam ban for cheating., ru: 'Не пускает игроков, которых Steam заблокировал за читы.' }
+  - env: USE_GSLT
+    group: advanced
+    label: { en: Use a Steam token, ru: Использовать токен Steam }
+    hint: { en: Turn this on if you fill in the token below., ru: 'Включите, если указали токен ниже.' }
+  - env: GSLT_TOKEN
+    group: advanced
+    secret: true
+    label: { en: Steam token, ru: Токен Steam }
+    hint: { en: Get it on Steam under Manage Game Servers. It ties the server to your account; most servers do without it., ru: Его выдаёт Steam на странице управления игровыми серверами. Он привязывает сервер к вашему аккаунту; обычно можно без него. }

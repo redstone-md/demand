@@ -1,0 +1,49 @@
+about: { en: Demolition derbies and races without rules., ru: Дерби на разрушение и гонки без правил. }
+memory: 2048
+settings:
+  - env: GAME_MODE
+    group: main
+    label: { en: Mode, ru: Режим }
+    options:
+      - { value: 'racing', label: { en: Race, ru: Гонка } }
+      - { value: 'derby', label: { en: 'Derby, last one standing', ru: Дерби до последнего } }
+      - { value: 'derby deathmatch', label: { en: Derby for points, ru: Дерби на очки } }
+      - { value: 'team derby', label: { en: Team derby, ru: Командное дерби } }
+      - { value: 'team race', label: { en: Team race, ru: Командная гонка } }
+      - { value: 'elimination race', label: { en: Elimination race, ru: Гонка на вылет } }
+  - env: TRACK
+    group: main
+    label: { en: Track, ru: Трасса }
+    hint: { en: The name of a track that fits the mode; server_config.cfg lists them., ru: 'Имя трассы, подходящей для режима. Список есть в server_config.cfg.' }
+    options:
+      - { value: 'speedway2_figure_8', label: { en: Figure eight, ru: Восьмёрка } }
+      - { value: 'speedway2_demolition_arena', label: { en: Demolition arena (derby), ru: Арена для дерби } }
+  - env: WELCOME_MESSAGE
+    group: main
+    label: { en: Welcome message, ru: Приветствие }
+    hint: { en: Players see it when they join., ru: Игроки видят его при входе. }
+  - env: BOTS
+    group: rules
+    label: { en: Bots, ru: Боты }
+    hint: { en: Computer drivers on the track., ru: Сколько машин под управлением игры. }
+  - env: AI_SKILL
+    group: rules
+    label: { en: Skill of the bots, ru: Уровень ботов }
+    options:
+      - { value: 'novice', label: { en: Novice, ru: Новичок } }
+      - { value: 'amateur', label: { en: Amateur, ru: Любитель } }
+      - { value: 'expert', label: { en: Expert, ru: Знаток } }
+  - env: LAPS
+    group: rules
+    label: { en: Laps, ru: Кругов }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per derby, ru: Минут на дерби }
+  - env: DAMAGE
+    group: rules
+    label: { en: Damage to cars, ru: Повреждения машин }
+    options:
+      - { value: 'normal', label: { en: Normal, ru: Обычные } }
+      - { value: 'intense', label: { en: Intense, ru: Сильные } }
+      - { value: 'realistic', label: { en: Realistic, ru: Реалистичные } }
+      - { value: 'extreme', label: { en: Extreme, ru: Предельные } }

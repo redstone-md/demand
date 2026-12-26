@@ -1,0 +1,234 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Conan Exiles Enhanced",
+    "author": "mrbretzel@proton.me",
+    "uuid": "4104dedd-643c-4ed3-a126-c7a15d06c2d5",
+    "description": "Survival in the brutal world of Conan the Barbarian: build, enslave, summon gods and go to war. The version of 2026 on Unreal Engine 5.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/ConanSandbox\/Binaries\/Linux\/ConanSandboxServer-Linux-Shipping ConanSandbox -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -RconEnabled=$( [[ -n \"${RCON_PASSWORD}\" ]] && echo 1 || echo 0 ) -RconPort={{RCON_PORT}} -RconPassword=\"{{RCON_PASSWORD}}\" -MaxPlayers={{MAX_PLAYERS}} -ServerName=\"{{SRV_NAME}}\" -ServerPassword=\"{{SRV_PW}}\" -log -stdout -FullStdOutLogOutput",
+    "config": {
+        "files": "{\n    \"ConanSandbox\/Saved\/Config\/LinuxServer\/ServerSettings.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"ServerSettings.AdminPassword\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"ServerSettings.PVPEnabled\": \"{{server.build.env.PVP}}\",\n            \"ServerSettings.IsBattlEyeEnabled\": \"{{server.build.env.BATTLEYE}}\",\n            \"ServerSettings.serverRegion\": \"{{server.build.env.SERVER_REGION}}\",\n            \"ServerSettings.HarvestAmountMultiplier\": \"{{server.build.env.HARVEST_RATE}}\",\n            \"ServerSettings.PlayerXPRateMultiplier\": \"{{server.build.env.XP_RATE}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": [\n        \"Started SourceServerQueries\",\n        \"Bringing World\",\n        \"Engine is initialized\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\nchmod +x ConanSandbox\/Binaries\/Linux\/ConanSandboxServer-Linux-Shipping\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SRV_NAME",
+            "default_value": "Conan Exiles server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[^\"$`\\\\]*$\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,70"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SRV_PW",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64",
+                "regex:\/^[^\"$`\\\\]*$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives full control in the game. Share it only with people you trust.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Players can hurt each other",
+            "description": "",
+            "env_variable": "PVP",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "BattlEye against cheaters",
+            "description": "",
+            "env_variable": "BATTLEYE",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Region in the server list",
+            "description": "",
+            "env_variable": "SERVER_REGION",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3,4,5"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Gathering multiplier",
+            "description": "1 is normal, 2 gives twice as much.",
+            "env_variable": "HARVEST_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "numeric",
+                "between:0.1,100"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Experience multiplier",
+            "description": "1 is normal, 2 gives twice as much.",
+            "env_variable": "XP_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "numeric",
+                "between:0.1,100"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Query port",
+            "description": "The port Steam and server lists read the player count from.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "27015",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Remote console port",
+            "description": "Only used when a remote console password is set.",
+            "env_variable": "RCON_PORT",
+            "default_value": "25575",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Remote console password",
+            "description": "For RCON programs that control the server from outside. Leave empty to keep it off.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "alpha_dash",
+                "max:64"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "443030",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:443030"
+            ],
+            "sort": 14
+        }
+    ]
+}

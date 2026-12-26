@@ -1,0 +1,33 @@
+about: { en: 'Survival in a world of cubes with dinosaurs and magic, for up to 100 players.', ru: 'Выживание в кубическом мире с динозаврами и магией, до 100 игроков.' }
+memory: 6144
+settings:
+  - env: ARK_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Letters, digits, - and _ only. Leave empty to let anyone in.', ru: 'Только буквы, цифры, - и _. Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ARK_ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type it in the game console to use admin commands.', ru: 'Введите его в консоли игры, чтобы пользоваться командами администратора.' }
+    secret: true
+    generate: true
+  - env: WORLD_NAME
+    group: world
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'The world the server loads. Empty means the same as the server name, so renaming the server then starts a new world.', ru: 'Мир, который загружает сервер. Если пусто, берётся название сервера, и тогда новое название сервера создаст новый мир.' }
+  - env: WORLD_SEED
+    group: world
+    label: { en: 'World seed', ru: 'Сид мира' }
+    hint: { en: 'The number a new world grows from. A world that already exists does not change.', ru: 'Число, из которого создаётся новый мир. Уже созданный мир не изменится.' }
+  - env: QPORT
+    group: network
+    label: { en: 'Server list port', ru: 'Порт для списка серверов' }
+    hint: { en: 'Steam and server lists find the server here.', ru: 'По нему сервер находят Steam и списки серверов.' }
+  - env: CUBEPORT
+    group: network
+    label: { en: 'Terrain port', ru: 'Порт ландшафта' }
+    hint: { en: 'The game loads the ground through it. Without it players see an empty world.', ru: 'Через него игра загружает землю. Без него игроки увидят пустой мир.' }
+  - env: RCPORT
+    group: network
+    label: { en: 'Remote console port', ru: 'Порт удалённой консоли' }

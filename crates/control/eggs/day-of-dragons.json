@@ -1,0 +1,188 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Day of Dragons",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "38332945-2957-4cc8-af5c-49e09730dbd3",
+    "description": "Hatch, grow and fight as a dragon in an open world.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/Dragons\/Binaries\/Linux\/DragonsServer-Linux-Shipping Dragons -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -SteamServerName=\"{{SERVER_NAME}}\" -log -stdout -FullStdOutLogOutput",
+    "config": {
+        "files": "{\n    \"Dragons\/Saved\/Config\/LinuxServer\/Game.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[\/Game\/_Dev\/Runtime\/Classes\/DragonsGI.DragonsGI_C].iMaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"[\/Game\/_Dev\/Runtime\/Classes\/DragonsGI.DragonsGI_C].sServerMOTD\": \"{{server.build.env.WELCOME_MESSAGE}}\",\n            \"[\/Game\/_Dev\/Runtime\/Classes\/DragonsGI.DragonsGI_C].sServerPassword\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"[\/Game\/_Dev\/Runtime\/Classes\/DragonsGI.DragonsGI_C].bDisablePVP\": \"{{server.build.env.PVE_ONLY}}\",\n            \"[\/Game\/_Dev\/Runtime\/Classes\/DragonsGI.DragonsGI_C].bDisableAI\": \"{{server.build.env.NO_CREATURES}}\",\n            \"[\/Game\/_Dev\/Runtime\/Classes\/DragonsGI.DragonsGI_C].bRoleplay\": \"{{server.build.env.ROLEPLAY}}\",\n            \"[\/Game\/_Dev\/Runtime\/Classes\/DragonsGI.DragonsGI_C].bEnableGroupDamage\": \"{{server.build.env.GROUP_DAMAGE}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": [\n        \"from WaitingToStart to InProgress\",\n        \"All streaming levels loaded!\",\n        \"Server Started at\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\nchmod +x Dragons\/Binaries\/Linux\/DragonsServer-Linux-Shipping\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Day of Dragons server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[^\"$`\\\\]*$\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Welcome message",
+            "description": "Players see it when they join.",
+            "env_variable": "WELCOME_MESSAGE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "50",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,200"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives full control in the game. Share it only with people you trust.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "No fights between players",
+            "description": "",
+            "env_variable": "PVE_ONLY",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "No computer creatures",
+            "description": "",
+            "env_variable": "NO_CREATURES",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Role play",
+            "description": "Adds the RP tag to the server list and turns on role play features.",
+            "env_variable": "ROLEPLAY",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Damage inside a group",
+            "description": "",
+            "env_variable": "GROUP_DAMAGE",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Query port",
+            "description": "The port Steam and server lists read the player count from.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "27015",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "1088320",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1088320"
+            ],
+            "sort": 11
+        }
+    ]
+}

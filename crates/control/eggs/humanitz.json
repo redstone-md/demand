@@ -72,7 +72,7 @@
             "default_value": "27015",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -80,10 +80,10 @@
             "name": "Server Name",
             "description": "Name of the server",
             "env_variable": "SERVER_NAME",
-            "default_value": "HumanitZ [Dedicated]",
+            "default_value": "HumanitZ server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "required|string|max:64|not_regex:\/[\"\\\\]\/",
             "sort": null,
             "field_type": "text"
         },
@@ -127,7 +127,7 @@
             "default_value": "16",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1,50",
             "sort": null,
             "field_type": "text"
         },
@@ -149,7 +149,7 @@
             "default_value": "300",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:30,86400",
             "sort": null,
             "field_type": "text"
         },
@@ -160,7 +160,7 @@
             "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2",
             "sort": null,
             "field_type": "text"
         },
@@ -171,7 +171,7 @@
             "default_value": "2",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2",
             "sort": null,
             "field_type": "text"
         },
@@ -248,7 +248,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|numeric|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -270,7 +270,7 @@
             "default_value": "60",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -281,7 +281,7 @@
             "default_value": "90",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -292,7 +292,7 @@
             "default_value": "2",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2,3,4",
             "sort": null,
             "field_type": "text"
         },
@@ -303,7 +303,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -314,7 +314,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2,3,4,5",
             "sort": null,
             "field_type": "text"
         },
@@ -325,7 +325,7 @@
             "default_value": "2",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2,3,4,5",
             "sort": null,
             "field_type": "text"
         },
@@ -336,7 +336,7 @@
             "default_value": "3",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2,3,4,5",
             "sort": null,
             "field_type": "text"
         },
@@ -347,7 +347,7 @@
             "default_value": "3",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2,3,4,5",
             "sort": null,
             "field_type": "text"
         },
@@ -358,7 +358,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|numeric|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -369,7 +369,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|numeric|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -380,7 +380,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|numeric|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -391,7 +391,7 @@
             "default_value": "90",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -402,7 +402,7 @@
             "default_value": "90",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -413,7 +413,7 @@
             "default_value": "90",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -424,7 +424,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2,3",
             "sort": null,
             "field_type": "text"
         },
@@ -435,7 +435,7 @@
             "default_value": "5",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:1",
             "sort": null,
             "field_type": "text"
         },
@@ -446,7 +446,7 @@
             "default_value": "40",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:1",
             "sort": null,
             "field_type": "text"
         },
@@ -457,7 +457,7 @@
             "default_value": "20",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:1",
             "sort": null,
             "field_type": "text"
         },
@@ -468,7 +468,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2",
             "sort": null,
             "field_type": "text"
         },
@@ -490,7 +490,7 @@
             "default_value": "8",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -512,7 +512,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2",
             "sort": null,
             "field_type": "text"
         },
@@ -523,7 +523,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|in:0,1,2",
             "sort": null,
             "field_type": "text"
         },
@@ -578,7 +578,7 @@
             "default_value": "3600",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -589,7 +589,7 @@
             "default_value": "3000",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -600,7 +600,7 @@
             "default_value": "3000",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         }

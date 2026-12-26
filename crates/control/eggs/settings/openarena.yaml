@@ -1,0 +1,81 @@
+about: { en: 'A free arena shooter in the style of Quake III.', ru: 'Бесплатная арена в духе Quake III.' }
+memory: 512
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: GAME_TYPE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    options:
+      - { value: "0", label: { en: 'Free for All', ru: 'Каждый сам за себя' } }
+      - { value: "1", label: { en: 'Duel', ru: 'Дуэль' } }
+      - { value: "3", label: { en: 'Team Deathmatch', ru: 'Команда на команду' } }
+      - { value: "4", label: { en: 'Capture the Flag', ru: 'Захват флага' } }
+      - { value: "5", label: { en: 'One Flag', ru: 'Один флаг' } }
+      - { value: "6", label: { en: 'Overload', ru: 'Перегрузка' } }
+      - { value: "7", label: { en: 'Harvester', ru: 'Сборщик' } }
+      - { value: "8", label: { en: 'Elimination', ru: 'Устранение' } }
+      - { value: "9", label: { en: 'Capture the Flag without respawn', ru: 'Захват флага без возрождения' } }
+      - { value: "10", label: { en: 'Last Man Standing', ru: 'Последний выживший' } }
+      - { value: "11", label: { en: 'Double Domination', ru: 'Двойное господство' } }
+      - { value: "12", label: { en: 'Domination', ru: 'Господство' } }
+  - env: SERVER_MAP
+    group: main
+    label: { en: 'First map', ru: 'Первая карта' }
+    hint: { en: 'The map the server starts on. You can type the name of any installed map.', ru: 'С этой карты сервер начинает. Можно вписать любую установленную карту.' }
+    options:
+      - { value: "aggressor", label: { en: 'aggressor', ru: 'aggressor' } }
+      - { value: "oa_dm1", label: { en: 'oa_dm1', ru: 'oa_dm1' } }
+      - { value: "oa_dm2", label: { en: 'oa_dm2', ru: 'oa_dm2' } }
+      - { value: "oa_dm3", label: { en: 'oa_dm3', ru: 'oa_dm3' } }
+      - { value: "oa_dm4", label: { en: 'oa_dm4', ru: 'oa_dm4' } }
+      - { value: "oa_dm5", label: { en: 'oa_dm5', ru: 'oa_dm5' } }
+      - { value: "oa_dm6", label: { en: 'oa_dm6', ru: 'oa_dm6' } }
+      - { value: "oa_dm7", label: { en: 'oa_dm7', ru: 'oa_dm7' } }
+      - { value: "oa_rpg3dm2", label: { en: 'oa_rpg3dm2', ru: 'oa_rpg3dm2' } }
+      - { value: "kaos2", label: { en: 'kaos2', ru: 'kaos2' } }
+      - { value: "suspended", label: { en: 'suspended', ru: 'suspended' } }
+      - { value: "ps37ctf", label: { en: 'ps37ctf', ru: 'ps37ctf' } }
+      - { value: "oa_ctf2", label: { en: 'oa_ctf2', ru: 'oa_ctf2' } }
+      - { value: "oa_ctf4ish", label: { en: 'oa_ctf4ish', ru: 'oa_ctf4ish' } }
+      - { value: "pul1ctf", label: { en: 'pul1ctf', ru: 'pul1ctf' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type it in the game to run the server from there. Share it only with people you trust.', ru: 'Введите его в игре, чтобы управлять сервером оттуда. Делитесь только с теми, кому доверяете.' }
+    generate: true
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+    on: '2'
+    off: '1'
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: 'Match length', ru: 'Длина матча' }
+    hint: { en: 'In minutes. 0 means no limit.', ru: 'В минутах. 0 значит без ограничения.' }
+  - env: FRAG_LIMIT
+    group: rules
+    label: { en: 'Kills to win', ru: 'Убийств до победы' }
+    hint: { en: 'In modes where kills count. 0 means no limit.', ru: 'В режимах, где считают убийства. 0 значит без ограничения.' }
+  - env: CAPTURE_LIMIT
+    group: rules
+    label: { en: 'Flags to win', ru: 'Флагов до победы' }
+    hint: { en: 'In Capture the Flag and similar modes. 0 means no limit.', ru: 'В захвате флага и похожих режимах. 0 значит без ограничения.' }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: 'Damage to teammates', ru: 'Урон по своим' }
+  - env: BOTS
+    group: rules
+    label: { en: 'Fill with bots up to', ru: 'Дополнять ботами до' }
+    hint: { en: 'Bots leave as people join. 0 means no bots.', ru: 'Боты уходят, когда заходят люди. 0 значит без ботов.' }

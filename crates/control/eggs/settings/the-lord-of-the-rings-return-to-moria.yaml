@@ -1,0 +1,28 @@
+about: { en: 'Dwarves return to Moria: dig, build and fight orcs together, up to 8 players.', ru: 'Гномы возвращаются в Морию: копайте, стройте и бейтесь с орками вместе, до 8 игроков.' }
+memory: 8192
+settings:
+  - env: SRV_NAME
+    group: main
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'Players see it, and the save has the same name. A new name starts a new world.', ru: 'Его видят игроки, и так же называется сохранение. Новое название начнёт новый мир.' }
+  - env: WORLD_TYPE
+    group: main
+    label: { en: 'World type', ru: 'Вид мира' }
+    hint: { en: 'For a new world.', ru: 'Для нового мира.' }
+    options:
+      - { value: "campaign", label: { en: 'Campaign', ru: 'Кампания' } }
+      - { value: "sandbox", label: { en: 'Sandbox', ru: 'Песочница' } }
+  - env: WORLD_SEED
+    group: world
+    label: { en: 'World seed', ru: 'Ключ генерации мира' }
+    hint: { en: 'random or a whole number. The same number gives the same mines. Only for a new world.', ru: 'random или целое число. С одинаковым числом шахты одинаковые. Только для нового мира.' }
+  - env: WORLD_DIFF
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    hint: { en: 'For a new world. The custom one is described in the file MoriaServerConfig.ini.', ru: 'Для нового мира. Своя сложность описывается в файле MoriaServerConfig.ini.' }
+    options:
+      - { value: "story", label: { en: 'Story, little danger', ru: 'История, мало опасностей' } }
+      - { value: "solo", label: { en: 'For one dwarf', ru: 'Для одного гнома' } }
+      - { value: "normal", label: { en: 'For a small company', ru: 'Для небольшого отряда' } }
+      - { value: "hard", label: { en: 'For a large company', ru: 'Для большого отряда' } }
+      - { value: "custom", label: { en: 'Custom', ru: 'Своя' } }

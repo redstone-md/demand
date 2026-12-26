@@ -1,0 +1,36 @@
+about: { en: Automation and strategy with robots you program yourself., ru: 'Автоматизация и стратегия с роботами, которых вы программируете сами.' }
+memory: 4096
+settings:
+  - env: MODE
+    group: main
+    label: { en: Mode, ru: Режим }
+    options:
+      - { value: 'Shared/Coop', label: { en: One faction together, ru: Одна общая фракция } }
+      - { value: 'Separate/Versus', label: { en: Each their own faction, ru: У каждого своя фракция } }
+  - env: VISIBILITY
+    group: access
+    label: { en: Server list, ru: Список серверов }
+    options:
+      - { value: 'public', label: { en: Shown, ru: Показывать } }
+      - { value: 'private', label: { en: Hidden, ru: Скрыть } }
+  - env: WORLD_SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: A whole number. Counts only when the world is made., ru: Целое число. Действует только при создании мира. }
+  - env: RESOURCES
+    group: world
+    label: { en: Amount of resources, ru: Количество ресурсов }
+    hint: { en: '1 is normal, 2 is twice as much. Counts for a new world.', ru: '1 означает обычное, 2 вдвое больше. Действует для нового мира.' }
+  - env: RUN_EMPTY
+    group: world
+    label: { en: Go on without players, ru: Работать без игроков }
+    hint: { en: The factory works on while nobody is there., ru: 'База продолжает работать, пока никого нет.' }
+  - env: ENEMIES
+    group: rules
+    label: { en: Enemies, ru: Враги }
+    hint: { en: Counts for a new world., ru: Действует для нового мира. }
+    options:
+      - { value: '0', label: { en: None, ru: Нет } }
+      - { value: '1', label: { en: Fight back only, ru: Только отвечают } }
+      - { value: '2', label: { en: Attack when near, ru: Нападают вблизи } }
+      - { value: '3', label: { en: Swarm, ru: Наступают роем } }

@@ -1,0 +1,67 @@
+about: { en: Build ships from blocks and explore a galaxy to trade and fight., ru: 'Постройка кораблей из блоков, торговля и бои в огромной галактике.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Leave empty to let anyone in. Latin letters, digits, - and _ only.', ru: 'Оставьте пустым, чтобы входили все. Только латинские буквы, цифры, - и _.' }
+    secret: true
+  - env: ADMIN_ID
+    group: access
+    label: { en: Steam number of the admin, ru: Номер Steam администратора }
+    hint: { en: 17 digits. Find it at steamid.io. This player can use all commands in the game., ru: 17 цифр. Узнать номер можно на steamid.io. Этому игроку доступны все команды в игре. }
+  - env: SERVER_LISTED
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: GALAXY_NAME
+    group: world
+    label: { en: Galaxy name, ru: Название галактики }
+    hint: { en: The save the server loads. A new name starts a new galaxy. Latin letters and digits only., ru: 'Сохранение, которое загружает сервер. Новое название создаст новую галактику. Только латинские буквы и цифры.' }
+  - env: SAVE_INTERVAL
+    group: world
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: In seconds. 300 is 5 minutes., ru: В секундах. 300 это 5 минут. }
+  - env: SAME_START_SECTOR
+    group: world
+    label: { en: Shared starting place, ru: Общее место старта }
+    hint: { en: 'When off, every new player begins in a sector of their own.', ru: 'Если выключено, каждый новый игрок начинает в своём секторе.' }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    options:
+      - { value: "-3", label: { en: Beginner, ru: Новичок } }
+      - { value: "-2", label: { en: Easy, ru: Лёгкая } }
+      - { value: "-1", label: { en: Normal, ru: Обычная } }
+      - { value: "0", label: { en: Veteran, ru: Ветеран } }
+      - { value: "1", label: { en: Expert, ru: Эксперт } }
+      - { value: "2", label: { en: Hardcore, ru: Хардкор } }
+      - { value: "3", label: { en: Insane, ru: Безумная } }
+  - env: COLLISION_DMG
+    group: rules
+    label: { en: Damage from collisions, ru: Урон от столкновений }
+    hint: { en: '0 means no damage, 0.5 half, 1 full.', ru: '0 значит без урона, 0.5 половина, 1 полный.' }
+  - env: STEAM_MASTER_PORT
+    group: network
+    label: { en: Steam port, ru: Порт Steam }
+  - env: STEAM_QUERY_PORT
+    group: network
+    label: { en: Steam list port, ru: Порт списка Steam }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: Players need the same version., ru: У игроков должна быть такая же версия. }
+    options:
+      - { value: "", label: { en: Usual, ru: Обычная } }
+      - { value: "beta", label: { en: Beta, ru: Бета } }
+  - env: GAME_THREADS
+    group: advanced
+    label: { en: Processor threads, ru: Потоки процессора }
+    hint: { en: More helps when many players are in different sectors., ru: 'Больше потоков помогает, когда игроков много и они в разных секторах.' }

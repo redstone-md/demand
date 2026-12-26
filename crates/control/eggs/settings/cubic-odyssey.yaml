@@ -1,0 +1,46 @@
+about: { en: 'A space adventure made of blocks: explore planets, build and fly between the stars.', ru: 'Космическое приключение из блоков: исследуйте планеты, стройте и летайте между звёздами.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    options:
+      - { value: "ADVENTURE", label: { en: Adventure, ru: Приключение } }
+      - { value: "CREATIVE", label: { en: Creative, ru: Творческий } }
+  - env: GALAXY_SEED
+    group: world
+    label: { en: Galaxy seed, ru: Зерно галактики }
+    hint: { en: A number that shapes a new galaxy., ru: 'Число, по которому создаётся новая галактика.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: The game supports up to 20 players., ru: Игра рассчитана не более чем на 20 игроков. }
+    max: 20
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Up to 32 characters. Leave empty to let anyone in., ru: 'До 32 символов. Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: PRIVATE_SERVER
+    group: access
+    label: { en: Hide from the server list, ru: Скрыть из списка серверов }
+  - env: STARTING_PORT
+    group: network
+    label: { en: First port, ru: Первый порт }
+    hint: { en: Every player takes one port between the first and the last., ru: Каждый игрок занимает один порт между первым и последним. }
+  - env: ENDING_PORT
+    group: network
+    label: { en: Last port, ru: Последний порт }
+  - env: ENABLE_LOGGING
+    group: advanced
+    label: { en: Detailed log, ru: Подробный журнал }
+  - env: ENABLE_CRASH_DUMPS
+    group: advanced
+    label: { en: Save crash reports, ru: Сохранять отчёты о сбоях }
+  - env: ALLOW_RELAYING
+    group: advanced
+    label: { en: Send data to the developers, ru: Отправлять данные разработчикам }

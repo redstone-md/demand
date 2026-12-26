@@ -7,6 +7,13 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Every setting of the built-in games is explained in English and Russian and has a control that
+  fits: switches, lists with named values, sliders, hidden passwords. They are sorted into
+  sections such as World, Rules and Version. See
+  [games.md](docs/domains/games.md#what-the-settings-mean).
+- More games in the catalogue: NEW_GAMES
+- A new server starts with the memory its game needs and with an administrator password of its
+  own instead of the well-known one of its egg.
 - TeamSpeak 3 servers have a Voice tab instead of Players, Mods and Saves: channels with the
   people in them, moving, messages, kicks and bans, groups, keys, pictures and icons of
   channels, and a ready set of channels. The overview names the people. Needs agents of this

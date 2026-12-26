@@ -1,0 +1,6 @@
+about: { en: 'Survival after the apocalypse with zombies, farming and cars.', ru: 'Выживание после катастрофы: зомби, хозяйство и машины.' }
+memory: 10240
+settings:
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }

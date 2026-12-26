@@ -1,0 +1,94 @@
+about: { en: 'Large battles with vehicles, missions and thousands of mods.', ru: 'Масштабные бои с техникой, миссиями и тысячами модов.' }
+memory: 6144
+settings:
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: For BattlEye RCON programs that control the server from outside. Letters and digits only., ru: 'Для программ BattlEye RCON, которые управляют сервером снаружи. Только латинские буквы и цифры.' }
+    secret: true
+    generate: true
+  - env: RCON_PORT
+    group: network
+    label: { en: Remote console port, ru: Порт удалённой консоли }
+  - env: MOD_FILE
+    group: updates
+    label: { en: Mod list file, ru: Файл со списком модов }
+    hint: { en: 'Export a preset from the Arma 3 launcher, upload the file to the main folder and write its name here. The server downloads the mods.', ru: 'Сохраните набор модов из лаунчера Arma 3, загрузите файл в главную папку и впишите его имя. Сервер скачает моды сам.' }
+  - env: MODIFICATIONS
+    group: updates
+    label: { en: More mods and expansions, ru: Ещё моды и дополнения }
+    hint: { en: 'Names of folders you uploaded, or of paid expansions, separated by semicolons: vn;@my_mod;', ru: 'Имена загруженных папок или платных дополнений через точку с запятой: vn;@my_mod;' }
+  - env: SERVERMODS
+    group: updates
+    label: { en: Mods for the server only, ru: Моды только для сервера }
+    hint: { en: 'Players do not need them. Folder names, separated by semicolons.', ru: Игрокам они не нужны. Имена папок через точку с запятой. }
+  - env: OPTIONALMODS
+    group: updates
+    label: { en: Optional mods for players, ru: Необязательные моды игроков }
+    hint: { en: 'Players may use them, but do not have to. Numbers with @, separated by semicolons: @123456;', ru: 'Игроки могут их ставить, но не обязаны. Номера с @ через точку с запятой: @123456;' }
+  - env: UPDATE_SERVER
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Updates the game and the mods each time the server starts., ru: При каждом запуске обновляет игру и моды. }
+  - env: STEAMCMD_BETAID
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: Paid expansions such as S.O.G. Prairie Fire need their own version., ru: 'Для платных дополнений, например S.O.G. Prairie Fire, нужна отдельная версия.' }
+    options:
+      - { value: "public", label: { en: Usual, ru: Обычная } }
+      - { value: "creatordlc", label: { en: With paid expansions, ru: С платными дополнениями } }
+      - { value: "profiling", label: { en: For performance tests, ru: Для проверки быстродействия } }
+  - env: VALIDATE_SERVER
+    group: updates
+    label: { en: Check files on update, ru: Проверять файлы при обновлении }
+    hint: { en: 'Repairs damaged game files, but the start takes much longer.', ru: 'Чинит повреждённые файлы игры, но запуск намного дольше.' }
+  - env: MODS_LOWERCASE
+    group: updates
+    label: { en: Repair mod file names, ru: Исправить имена файлов модов }
+    hint: { en: Makes all names lower case. Turn it on for one start if the server cannot find uploaded mods., ru: 'Переводит имена в нижний регистр. Включите на один запуск, если сервер не видит загруженные моды.' }
+  - env: SERVER_BINARY
+    group: advanced
+    label: { en: Server program, ru: Программа сервера }
+    hint: { en: The profiling ones need the version for performance tests., ru: Для проверочных нужна версия для проверки быстродействия. }
+    options:
+      - { value: "arma3server_x64", label: { en: 'Usual, 64-bit', ru: 'Обычная, 64 бита' } }
+      - { value: "arma3server", label: { en: 'Old, 32-bit', ru: 'Старая, 32 бита' } }
+      - { value: "arma3serverprofiling_x64", label: { en: 'Performance test, 64-bit', ru: 'Проверочная, 64 бита' } }
+      - { value: "arma3serverprofiling", label: { en: 'Performance test, 32-bit', ru: 'Проверочная, 32 бита' } }
+  - env: PARAM_LOADMISSIONTOMEMORY
+    group: advanced
+    label: { en: Keep the mission in memory, ru: Держать миссию в памяти }
+    hint: { en: The mission reaches new players faster., ru: Миссия быстрее загружается у новых игроков. }
+  - env: PARAM_AUTOINIT
+    group: advanced
+    label: { en: Start the mission without players, ru: Запускать миссию без игроков }
+    hint: { en: Works only if server.cfg has persistent = 1., ru: 'Работает, только если в server.cfg стоит persistent = 1.' }
+  - env: PARAM_LIMITFPS
+    group: advanced
+    label: { en: Server speed limit, ru: Предел скорости сервера }
+    hint: { en: Updates per second. More is smoother but loads the processor. Usually 50., ru: 'Обновлений в секунду. Чем больше, тем плавнее игра и выше нагрузка на процессор. Обычно 50.' }
+  - env: PARAM_NOLOGS
+    group: advanced
+    label: { en: Fewer messages in the log, ru: Меньше сообщений в журнале }
+    hint: { en: Turn it off when you look for the cause of an error., ru: 'Выключите, когда ищете причину ошибки.' }
+  - env: PARAM_FILEPATCHING
+    group: advanced
+    label: { en: Allow unpacked game files, ru: Разрешить распакованные файлы игры }
+    hint: { en: Only for mod makers., ru: Только для разработчиков модов. }
+  - env: HC_NUM
+    group: advanced
+    label: { en: Helpers for the AI, ru: Помощники для ботов }
+    hint: { en: Extra programs (headless clients) that take over the soldiers of the computer. The mission must support them. 0 means none., ru: 'Дополнительные программы, которые берут на себя ботов. Миссия должна их поддерживать. 0 значит без них.' }
+  - env: HC_HIDE
+    group: advanced
+    label: { en: Hide messages of the helpers, ru: Скрывать сообщения помощников }
+    hint: { en: Keeps the console tidy., ru: Консоль остаётся чистой. }

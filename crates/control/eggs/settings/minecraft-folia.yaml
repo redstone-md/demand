@@ -1,0 +1,13 @@
+about: { en: 'Minecraft for many players spread over a large world. Only plugins made for Folia work.', ru: 'Minecraft для множества игроков в большом мире. Работают только плагины, сделанные для Folia.' }
+memory: 6144
+settings:
+  - env: MINECRAFT_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'Players need the same version of the game. latest takes the newest one that has a build.', ru: 'У игроков должна быть та же версия игры. latest возьмёт самую новую, для которой есть сборка.' }
+    options:
+      - { value: "latest", label: { en: 'Newest', ru: 'Самая новая' } }
+      - { value: "26.3", label: { en: '26.3', ru: '26.3' } }
+      - { value: "1.21.11", label: { en: '1.21.11', ru: '1.21.11' } }
+      - { value: "1.21.8", label: { en: '1.21.8', ru: '1.21.8' } }
+      - { value: "1.20.6", label: { en: '1.20.6', ru: '1.20.6' } }

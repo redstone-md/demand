@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": ".\/bin\/linux_x64\/eurotrucks2_server",
     "config": {
-        "files": "{\r\n    \"\/.local\/share\/Euro Truck Simulator 2\/server_config.sii\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \" connection_dedicated_port:\": \" connection_dedicated_port: {{server.build.default.port}}\",\r\n            \" query_dedicated_port:\": \" query_dedicated_port: {{env.QUERY_PORT}}\",\r\n            \" server_logon_token:\": \" server_logon_token: \\\"{{env.STEAM_TOKEN}}\\\"\",\r\n            \" lobby_name:\": \" lobby_name: \\\"{{env.LOBBY_NAME}}\\\"\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"\/.local\/share\/Euro Truck Simulator 2\/server_config.sii\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \" connection_dedicated_port:\": \" connection_dedicated_port: {{server.build.default.port}}\",\r\n            \" query_dedicated_port:\": \" query_dedicated_port: {{env.QUERY_PORT}}\",\r\n            \" server_logon_token:\": \" server_logon_token: \\\"{{env.STEAM_TOKEN}}\\\"\",\r\n            \" lobby_name:\": \" lobby_name: \\\"{{env.LOBBY_NAME}}\\\"\",\r\n            \" description:\": \" description: \\\"{{env.DESCRIPTION}}\\\"\",\r\n            \" welcome_message:\": \" welcome_message: \\\"{{env.WELCOME}}\\\"\",\r\n            \" password:\": \" password: \\\"{{env.SERVER_PASSWORD}}\\\"\",\r\n            \" max_players:\": \" max_players: {{env.MAX_PLAYERS}}\",\r\n            \" show_server:\": \" show_server: {{env.SHOW_SERVER}}\",\r\n            \" friends_only:\": \" friends_only: {{env.FRIENDS_ONLY}}\",\r\n            \" traffic:\": \" traffic: {{env.TRAFFIC}}\",\r\n            \" player_damage:\": \" player_damage: {{env.PLAYER_DAMAGE}}\",\r\n            \" force_speed_limiter:\": \" force_speed_limiter: {{env.SPEED_LIMITER}}\",\r\n            \" mods_optioning:\": \" mods_optioning: {{env.MODS_OPTIONAL}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"[MP] State: running\"\r\n}",
         "logs": "{}",
         "stop": "^^C"
@@ -63,7 +63,7 @@
             "default_value": "27016",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|string",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -74,7 +74,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:32",
+            "rules": "nullable|string|alpha_num|max:32",
             "sort": null,
             "field_type": "text"
         },
@@ -85,8 +85,118 @@
             "default_value": "Euro Truck Simulator 2 server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:64",
+            "rules": "required|string|max:64|not_regex:\/[\"\\\\]\/",
             "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Description",
+            "description": "Shown in the server list.",
+            "env_variable": "DESCRIPTION",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:63|not_regex:\/[\"\\\\]\/",
+            "sort": 1,
+            "field_type": "text"
+        },
+        {
+            "name": "Greeting",
+            "description": "What players read when they join.",
+            "env_variable": "WELCOME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128|not_regex:\/[\"\\\\]\/",
+            "sort": 2,
+            "field_type": "text"
+        },
+        {
+            "name": "Server password",
+            "description": "The password to join; empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:63|not_regex:\/[\"\\\\]\/",
+            "sort": 3,
+            "field_type": "text"
+        },
+        {
+            "name": "Max players",
+            "description": "More than 8 need a change in the game files of every player.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,128",
+            "sort": 4,
+            "field_type": "text"
+        },
+        {
+            "name": "Show in the server list",
+            "description": "Show in the server list.",
+            "env_variable": "SHOW_SERVER",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "sort": 5,
+            "field_type": "text"
+        },
+        {
+            "name": "Friends only",
+            "description": "Friends only.",
+            "env_variable": "FRIENDS_ONLY",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "sort": 6,
+            "field_type": "text"
+        },
+        {
+            "name": "Traffic",
+            "description": "Traffic.",
+            "env_variable": "TRAFFIC",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "sort": 7,
+            "field_type": "text"
+        },
+        {
+            "name": "Damage between players",
+            "description": "Damage between players.",
+            "env_variable": "PLAYER_DAMAGE",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "sort": 8,
+            "field_type": "text"
+        },
+        {
+            "name": "Speed limiter",
+            "description": "Speed limiter.",
+            "env_variable": "SPEED_LIMITER",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "sort": 9,
+            "field_type": "text"
+        },
+        {
+            "name": "Optional mods",
+            "description": "Optional mods.",
+            "env_variable": "MODS_OPTIONAL",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "sort": 10,
             "field_type": "text"
         }
     ]

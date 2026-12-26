@@ -1,0 +1,231 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "ICARUS",
+    "author": "bolverblitz@ebg.pw",
+    "uuid": "33ab92ca-1304-4b49-90b2-2b258840ca2a",
+    "description": "Survive on a deadly planet: drop from orbit, build, hunt and finish missions or settle in open world.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
+    },
+    "file_denylist": [],
+    "startup": "wine .\/Icarus\/Binaries\/Win64\/IcarusServer-Win64-Shipping.exe -Log -SteamServerName=\"{{SERVER_NAME}}\" -PORT={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -stdout -FullStdOutLogOutput",
+    "config": {
+        "files": "{\n    \"Icarus\/Saved\/Config\/WindowsServer\/ServerSettings.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[\/Script\/Icarus.DedicatedServerSettings].JoinPassword\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].AdminPassword\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].ShutdownIfEmptyFor\": \"{{server.build.env.EMPTY_SECONDS}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].ShutdownIfNotJoinedFor\": \"{{server.build.env.EMPTY_SECONDS}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].AllowNonAdminsToLaunchProspects\": \"{{server.build.env.ANYONE_LAUNCHES}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].AllowNonAdminsToDeleteProspects\": \"{{server.build.env.ANYONE_DELETES}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].ResumeProspect\": \"{{server.build.env.RESUME}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].CreateProspect\": \"{{server.build.env.NEW_PROSPECT}}\"\n        }\n    },\n    \"Icarus\/Saved\/Config\/ServerSettings.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[\/Script\/Icarus.DedicatedServerSettings].JoinPassword\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].AdminPassword\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].ShutdownIfEmptyFor\": \"{{server.build.env.EMPTY_SECONDS}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].ShutdownIfNotJoinedFor\": \"{{server.build.env.EMPTY_SECONDS}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].AllowNonAdminsToLaunchProspects\": \"{{server.build.env.ANYONE_LAUNCHES}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].AllowNonAdminsToDeleteProspects\": \"{{server.build.env.ANYONE_DELETES}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].ResumeProspect\": \"{{server.build.env.RESUME}}\",\n            \"[\/Script\/Icarus.DedicatedServerSettings].CreateProspect\": \"{{server.build.env.NEW_PROSPECT}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": [\n        \"(Engine Initialization) Total time:\",\n        \"Game Engine Initialized\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +@sSteamCmdForcePlatformType windows +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "ICARUS server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[^\"$`\\\\]*$\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "World to create",
+            "description": "Type, difficulty 1 to 4, hardcore, name. Example: Tier1_Forest_Recon_0 3 false MyWorld. Empty: players choose in the game.",
+            "env_variable": "NEW_PROSPECT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:100",
+                "regex:\/^[\\w \\-]+$\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Go on with the last world",
+            "description": "",
+            "env_variable": "RESUME",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,8"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives full control in the game. Share it only with people you trust.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Everyone may start worlds",
+            "description": "Off: only admins.",
+            "env_variable": "ANYONE_LAUNCHES",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Everyone may delete worlds",
+            "description": "",
+            "env_variable": "ANYONE_DELETES",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Close the world when empty after",
+            "description": "In seconds. -1 keeps it running, 0 closes it at once.",
+            "env_variable": "EMPTY_SECONDS",
+            "default_value": "300",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:-1,86400"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Query port",
+            "description": "The port Steam and server lists read the player count from.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "27015",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "2089300",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:2089300"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Windows files",
+            "description": "",
+            "env_variable": "WINDOWS_INSTALL",
+            "default_value": "1",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "Wine log",
+            "description": "",
+            "env_variable": "WINEDEBUG",
+            "default_value": "-all",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string"
+            ],
+            "sort": 14
+        }
+    ]
+}

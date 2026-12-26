@@ -15,7 +15,7 @@
         "ghcr.io\/pterodactyl\/games:source"
     ],
     "file_denylist": [],
-    "startup": ".\/srcds_run -game {{SRCDS_GAME}} -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +ip 0.0.0.0 -strictportbind -norestart",
+    "startup": "( [ -z \"$SERVER_NAME\" ] || echo \"hostname \\\"$SERVER_NAME\\\"\"; [ -z \"$SERVER_PASSWORD\" ] || echo \"sv_password \\\"$SERVER_PASSWORD\\\"\"; [ -z \"$RCON_PASSWORD\" ] || echo \"rcon_password \\\"$RCON_PASSWORD\\\"\"; ) > {{SRCDS_GAME}}\/cfg\/demand.cfg; grep -qs \"^exec demand.cfg\" {{SRCDS_GAME}}\/cfg\/server.cfg || echo \"exec demand.cfg\" >> {{SRCDS_GAME}}\/cfg\/server.cfg; .\/srcds_run -game {{SRCDS_GAME}} -console -port {{SERVER_PORT}} $( [ -z \"$MAX_PLAYERS\" ] || echo \"-maxplayers $MAX_PLAYERS\" ) +map {{SRCDS_MAP}} +ip 0.0.0.0 -strictportbind -norestart",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"gameserver Steam ID\"\r\n}",
@@ -36,8 +36,8 @@
             "env_variable": "SRCDS_APPID",
             "default_value": "",
             "user_viewable": true,
-            "user_editable": false,
-            "rules": "required|numeric|digits_between:1,6"
+            "user_editable": true,
+            "rules": "required|integer|between:1,99999999"
         },
         {
             "name": "Game Name",
@@ -45,7 +45,7 @@
             "env_variable": "SRCDS_GAME",
             "default_value": "",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": "required|alpha_dash|between:1,100"
         },
         {
@@ -55,7 +55,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|alpha_dash"
+            "rules": "required|string|alpha_dash|max:64"
         },
         {
             "name": "Steam Username",
@@ -83,6 +83,51 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string"
+        },
+        {
+            "name": "Server name",
+            "description": "The name in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Source server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:128"
+        },
+        {
+            "name": "Max players",
+            "description": "The number of player slots.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1,128"
+        },
+        {
+            "name": "Server password",
+            "description": "The password to join; empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64|not_regex:\/[\"\\s]\/"
+        },
+        {
+            "name": "RCON password",
+            "description": "The password of the remote console; empty turns it off.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64|not_regex:\/[\"\\s]\/"
+        },
+        {
+            "name": "Auto update",
+            "description": "Update the server when it starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean"
         }
     ]
 }

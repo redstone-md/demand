@@ -1,0 +1,17 @@
+about: { en: 'A shooter like an action film: dives, slides and slow motion.', ru: 'Шутер в духе боевика: прыжки, подкаты и замедление времени.' }
+memory: 1024
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'da_rooftops', label: { en: Rooftops, ru: Rooftops } }
+      - { value: 'da_apartments', label: { en: Apartments, ru: Apartments } }
+      - { value: 'da_cocaine', label: { en: Cocaine, ru: Cocaine } }
+      - { value: 'da_office', label: { en: Office, ru: Office } }
+      - { value: 'da_nightclub', label: { en: Nightclub, ru: Nightclub } }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }

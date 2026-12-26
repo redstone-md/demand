@@ -1,0 +1,58 @@
+about: { en: 'Survive in the ocean of an alien planet with friends through the Nitrox mod.', ru: 'Выживайте с друзьями в океане чужой планеты с модом Nitrox.' }
+memory: 4096
+settings:
+  - env: SERVER_MODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'Freedom has no hunger or thirst. In hardcore you have one life.', ru: 'В свободном режиме нет голода и жажды. В хардкоре у вас одна жизнь.' }
+    options:
+      - { value: "SURVIVAL", label: { en: 'Survival', ru: 'Выживание' } }
+      - { value: "FREEDOM", label: { en: 'Freedom', ru: 'Свобода' } }
+      - { value: "HARDCORE", label: { en: 'Hardcore', ru: 'Хардкор' } }
+      - { value: "CREATIVE", label: { en: 'Creative', ru: 'Творческий' } }
+  - env: SUBNAUTICA_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'From 3 to 12 characters. Leave empty to let anyone in.', ru: 'От 3 до 12 символов. Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: SUBNAUTICA_ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'From 3 to 16 characters. Gives all the commands to the player who enters it.', ru: 'От 3 до 16 символов. Открывает все команды тому, кто его введёт.' }
+    secret: true
+    generate: true
+  - env: SAVE_DISABLE
+    group: world
+    label: { en: 'No automatic saves', ru: 'Без автосохранений' }
+    hint: { en: 'When on, the world is saved only on a stop or by the save command.', ru: 'Если включить, мир сохраняется только при остановке или командой save.' }
+  - env: SAVE_INTERVAL
+    group: world
+    label: { en: 'Milliseconds between saves', ru: 'Миллисекунд между сохранениями' }
+    hint: { en: '120000 is two minutes.', ru: '120000 это две минуты.' }
+  - env: CACHE_ENTITIES
+    group: world
+    label: { en: 'Prepare the whole map', ru: 'Подготовить всю карту' }
+    hint: { en: 'The next start takes much longer, but new places then open faster.', ru: 'Следующий запуск займёт намного больше времени, зато новые места будут открываться быстрее.' }
+  - env: PVP
+    group: rules
+    label: { en: 'Players can hurt each other', ru: 'Урон между игроками' }
+    hint: { en: 'Turn off for a peaceful game together.', ru: 'Выключите для мирной совместной игры.' }
+  - env: KEEP_INVENTORY
+    group: rules
+    label: { en: 'Keep items after death', ru: 'Сохранять вещи после смерти' }
+  - env: NITROX_VERSION
+    group: updates
+    label: { en: 'Nitrox version', ru: 'Версия Nitrox' }
+    hint: { en: 'latest for the newest one, or a number such as 1.8.1.0. Players need the same version.', ru: 'latest для самой новой или номер, например 1.8.1.0. У игроков должна быть та же версия.' }
+  - env: STEAM_USERNAME
+    group: updates
+    label: { en: 'Steam login', ru: 'Логин Steam' }
+    hint: { en: 'The server needs the files of the game, so the account must own Subnautica.', ru: 'Серверу нужны файлы игры, поэтому на аккаунте должна быть куплена Subnautica.' }
+  - env: STEAM_PASSWORD
+    group: updates
+    label: { en: 'Steam password', ru: 'Пароль Steam' }
+    secret: true
+  - env: STEAM_GUARDCODE
+    group: updates
+    label: { en: 'Steam Guard code', ru: 'Код Steam Guard' }
+    hint: { en: 'The first installation asks Steam for a code. Type it here and reinstall the server at once.', ru: 'Первая установка запросит код у Steam. Впишите его сюда и сразу переустановите сервер.' }

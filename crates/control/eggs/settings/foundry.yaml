@@ -1,0 +1,35 @@
+about: { en: Build a huge automated factory in an endless world of blocks., ru: Стройте огромный автоматический завод в бесконечном мире из блоков. }
+memory: 6144
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: WORLD_NAME
+    group: world
+    label: { en: World name, ru: Имя мира }
+    hint: { en: Another name starts another world., ru: С другим именем начнётся другой мир. }
+  - env: MAP_SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: A number that shapes a new world., ru: 'Число, по которому создаётся новый мир.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SRV_PW
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: PAUSE_SERVER
+    group: rules
+    label: { en: Pause when empty, ru: Пауза без игроков }
+    hint: { en: The factory stands still while nobody plays., ru: 'Пока никого нет, завод стоит.' }
+  - env: AUTOSAVE_INTERVAL
+    group: advanced
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: In seconds., ru: В секундах. }

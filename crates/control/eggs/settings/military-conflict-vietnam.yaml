@@ -1,0 +1,12 @@
+about: { en: Battles of the Vietnam War in the style of classic shooters., ru: Сражения Вьетнамской войны в духе классических шутеров. }
+memory: 3072
+settings:
+  - env: SERVER_HOSTNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+  - env: START_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+  - env: PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }

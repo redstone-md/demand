@@ -1,0 +1,97 @@
+about: { en: Up to six players hold out against waves of monsters., ru: До шести игроков отбиваются от волн чудовищ. }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAP_NAME
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: Maps from the Steam workshop work too., ru: Подойдут и карты из мастерской Steam. }
+    options:
+      - { value: "KF-BioticsLab", label: { en: Biotics Lab, ru: Biotics Lab } }
+      - { value: "KF-BurningParis", label: { en: Burning Paris, ru: Burning Paris } }
+      - { value: "KF-Outpost", label: { en: Outpost, ru: Outpost } }
+      - { value: "KF-VolterManor", label: { en: Volter Manor, ru: Volter Manor } }
+      - { value: "KF-Catacombs", label: { en: Catacombs, ru: Catacombs } }
+      - { value: "KF-EvacuationPoint", label: { en: Evacuation Point, ru: Evacuation Point } }
+      - { value: "KF-Farmhouse", label: { en: Farmhouse, ru: Farmhouse } }
+      - { value: "KF-BlackForest", label: { en: Black Forest, ru: Black Forest } }
+      - { value: "KF-Prison", label: { en: Prison, ru: Prison } }
+      - { value: "KF-ContainmentStation", label: { en: Containment Station, ru: Containment Station } }
+      - { value: "KF-HostileGrounds", label: { en: Hostile Grounds, ru: Hostile Grounds } }
+      - { value: "KF-InfernalRealm", label: { en: Infernal Realm, ru: Infernal Realm } }
+      - { value: "KF-ZedLanding", label: { en: Zed Landing, ru: Zed Landing } }
+      - { value: "KF-Nuked", label: { en: Nuked, ru: Nuked } }
+      - { value: "KF-TheDescent", label: { en: The Descent, ru: The Descent } }
+      - { value: "KF-TragicKingdom", label: { en: Tragic Kingdom, ru: Tragic Kingdom } }
+      - { value: "KF-Nightmare", label: { en: Nightmare, ru: Nightmare } }
+      - { value: "KF-KrampusLair", label: { en: Krampus Lair, ru: Krampus Lair } }
+      - { value: "KF-DieSector", label: { en: Die Sector, ru: Die Sector } }
+      - { value: "KF-PowerCore_Holdout", label: { en: Power Core Holdout, ru: Power Core Holdout } }
+      - { value: "KF-Lockdown", label: { en: Lockdown, ru: Lockdown } }
+      - { value: "KF-Airship", label: { en: Airship, ru: Airship } }
+      - { value: "KF-MonsterBall", label: { en: Monster Ball, ru: Monster Ball } }
+      - { value: "KF-SteamFortress", label: { en: Steam Fortress, ru: Steam Fortress } }
+      - { value: "KF-SantasWorkshop", label: { en: Santas Workshop, ru: Santas Workshop } }
+      - { value: "KF-ShoppingSpree", label: { en: Shopping Spree, ru: Shopping Spree } }
+      - { value: "KF-Spillway", label: { en: Spillway, ru: Spillway } }
+      - { value: "KF-AshwoodAsylum", label: { en: Ashwood Asylum, ru: Ashwood Asylum } }
+      - { value: "KF-Biolapse", label: { en: Biolapse, ru: Biolapse } }
+      - { value: "KF-Desolation", label: { en: Desolation, ru: Desolation } }
+      - { value: "KF-HellmarkStation", label: { en: Hellmark Station, ru: Hellmark Station } }
+      - { value: "KF-Elysium", label: { en: Elysium, ru: Elysium } }
+      - { value: "KF-Dystopia2029", label: { en: Dystopia 2029, ru: Dystopia 2029 } }
+      - { value: "KF-Moonbase", label: { en: Moonbase, ru: Moonbase } }
+      - { value: "KF-Netherhold", label: { en: Netherhold, ru: Netherhold } }
+      - { value: "KF-CarillonHamlet", label: { en: Carillon Hamlet, ru: Carillon Hamlet } }
+      - { value: "KF-Rig", label: { en: Rig, ru: Rig } }
+      - { value: "KF-BarmwichTown", label: { en: Barmwich Town, ru: Barmwich Town } }
+      - { value: "KF-Crash", label: { en: Crash, ru: Crash } }
+      - { value: "KF-Subduction", label: { en: Subduction, ru: Subduction } }
+      - { value: "KF-Sanitarium", label: { en: Sanitarium, ru: Sanitarium } }
+      - { value: "KF-CastleVolter", label: { en: Castle Volter, ru: Castle Volter } }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    options:
+      - { value: "Survival", label: { en: Survival, ru: Выживание } }
+      - { value: "Endless", label: { en: Endless, ru: Бесконечный } }
+      - { value: "WeeklySurvival", label: { en: Weekly challenge, ru: Испытание недели } }
+      - { value: "VersusSurvival", label: { en: People against people, ru: Люди против людей } }
+      - { value: "Objective", label: { en: Objectives, ru: Задания } }
+  - env: GAME_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in. Works from the second start., ru: 'Оставьте пустым, чтобы входили все. Действует со второго запуска.' }
+    secret: true
+  - env: ADMIN_PASS
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: For the web page of the server and for admins in the game. No spaces., ru: Для страницы управления в браузере и для администраторов в игре. Без пробелов. }
+    secret: true
+    generate: true
+  - env: WEB_ADMIN
+    group: access
+    label: { en: Control page in the browser, ru: Управление через браузер }
+    hint: { en: Opens at the web page port with the login Admin and the admin password. Works from the second start., ru: 'Откроется на порту страницы управления: логин Admin и пароль администратора. Действует со второго запуска.' }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    options:
+      - { value: "0", label: { en: Normal, ru: Обычная } }
+      - { value: "1", label: { en: Hard, ru: Тяжёлая } }
+      - { value: "2", label: { en: Suicidal, ru: Самоубийственная } }
+      - { value: "3", label: { en: Hell on Earth, ru: Ад на земле } }
+  - env: GAME_LENGTH
+    group: rules
+    label: { en: Match length, ru: Длина матча }
+    hint: { en: Only for the survival mode., ru: Только для режима выживания. }
+    options:
+      - { value: "0", label: { en: 'Short, 4 waves', ru: 'Короткий, 4 волны' } }
+      - { value: "1", label: { en: 'Medium, 7 waves', ru: 'Средний, 7 волн' } }
+      - { value: "2", label: { en: 'Long, 10 waves', ru: 'Длинный, 10 волн' } }
+  - env: WEB_ADMIN_PORT
+    group: network
+    label: { en: Web page port, ru: Порт страницы управления }

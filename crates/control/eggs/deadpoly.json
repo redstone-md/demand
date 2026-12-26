@@ -1,0 +1,161 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "DeadPoly",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "52206237-5b1d-465f-a714-7a2be40a2370",
+    "description": "Open-world zombie survival in a low-poly style, with bases, vehicles and raids.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
+    },
+    "file_denylist": [],
+    "startup": "wine .\/DeadPoly\/Binaries\/Win64\/DeadPolyServer.exe DeadPoly -Port={{SERVER_PORT}} -nosteam -log -stdout -FullStdOutLogOutput",
+    "config": {
+        "files": "{\n    \"DeadPoly\/Saved\/Config\/WindowsServer\/Game.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[\/Game\/DeadPoly\/BP_Game.BP_Game_C].ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"[\/Game\/DeadPoly\/BP_Game.BP_Game_C].Mode\": \"{{server.build.env.MODE}}\",\n            \"[\/Game\/DeadPoly\/BP_Game.BP_Game_C].PlayerSlots\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"[\/Game\/DeadPoly\/BP_Game.BP_Game_C].Private\": \"{{server.build.env.PRIVATE_SERVER}}\",\n            \"[\/Game\/DeadPoly\/BP_Game.BP_Game_C].TravelOff\": \"{{server.build.env.NO_TRAVEL}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": [\n        \"Successfully created session\",\n        \"Game Engine Initialized\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# Steam sometimes breaks off a download, so it gets more than one try.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +@sSteamCmdForcePlatformType windows +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "DeadPoly server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[\\w \\-]+$\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Mode",
+            "description": "",
+            "env_variable": "MODE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,50"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Hidden and by list",
+            "description": "Hides the server and lets in only players allowed in Game.ini.",
+            "env_variable": "PRIVATE_SERVER",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "No gear from other servers",
+            "description": "Players bring nothing in and take nothing out. Cannot be changed for an existing world.",
+            "env_variable": "NO_TRAVEL",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:True,False"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "2208380",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:2208380"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Windows files",
+            "description": "",
+            "env_variable": "WINDOWS_INSTALL",
+            "default_value": "1",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Wine log",
+            "description": "",
+            "env_variable": "WINEDEBUG",
+            "default_value": "-all",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string"
+            ],
+            "sort": 9
+        }
+    ]
+}

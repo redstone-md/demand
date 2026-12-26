@@ -1,0 +1,51 @@
+about: { en: 'A pirate survival game: sail, fight at sea and build a base with friends.', ru: 'Пиратское выживание: ходите под парусом, сражайтесь на море и стройте базу с друзьями.' }
+memory: 12288
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see when they join., ru: Игроки видят его при входе. }
+  - env: INVITE_CODE
+    group: access
+    generate: true
+    secret: false
+    label: { en: Invite code, ru: Код приглашения }
+    hint: { en: Players type it in the game to find the server. At least 6 letters or digits; capital letters matter., ru: 'Игроки вводят его в игре, чтобы найти сервер. Не меньше 6 латинских букв или цифр, большие и маленькие буквы различаются.' }
+  - env: IS_PASSWORD_PROTECTED
+    group: access
+    label: { en: Ask for a password, ru: Спрашивать пароль }
+    hint: { en: Turn this on for the password below to work., ru: 'Включите, чтобы пароль ниже действовал.' }
+  - env: SERVER_PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Works only if the server asks for a password., ru: 'Действует, только если сервер спрашивает пароль.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: '4 players need about 12 GB of memory, 10 players about 16 GB.', ru: 'Для 4 игроков нужно около 12 ГБ памяти, для 10 около 16 ГБ.' }
+  - env: SERVER_REGION
+    group: network
+    label: { en: Region, ru: Регион }
+    hint: { en: Where the connection service is looked for. Automatic suits most servers., ru: Где искать службу соединения. Большинству подходит автоматический выбор. }
+    options:
+      - { value: "", label: { en: Automatic, ru: Автоматически } }
+      - { value: "EU", label: { en: Europe and North America, ru: Европа и Северная Америка } }
+      - { value: "CIS", label: { en: CIS, ru: СНГ } }
+      - { value: "SEA", label: { en: Southeast Asia, ru: Юго-Восточная Азия } }
+  - env: USE_DIRECT_CONNECTION
+    group: network
+    label: { en: Join by address, ru: Вход по адресу }
+    hint: { en: 'When on, players join by address and port, not by the invite code. Turn it on if the code does not work.', ru: 'Если включить, игроки входят по адресу и порту, а не по коду приглашения. Пригодится, если код не работает.' }
+  - env: DIRECT_CONNECTION_PORT
+    group: network
+    label: { en: Port for joining by address, ru: Порт для входа по адресу }
+    hint: { en: Used only when players join by address., ru: 'Нужен, только если игроки входят по адресу.' }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: Test version, ru: Тестовая версия }
+    hint: { en: Name of a branch on Steam. Leave empty for the normal game., ru: Название ветки в Steam. Оставьте пустым для обычной игры. }
+  - env: SRCDS_BETAPASS
+    group: updates
+    label: { en: Test version password, ru: Пароль тестовой версии }
+    hint: { en: Only if the branch asks for one., ru: 'Нужен, только если ветка закрыта паролем.' }

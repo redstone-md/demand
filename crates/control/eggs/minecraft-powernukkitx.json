@@ -1,0 +1,176 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "PowerNukkitX",
+    "author": "powernukkitx@github.com",
+    "uuid": "52303979-1e06-4a40-a852-d4dc8ea9f3c7",
+    "description": "A Minecraft Bedrock server written in Java, with plugins of its own and most features of the normal game.",
+    "features": [],
+    "docker_images": {
+        "Java 25": "ghcr.io\/pelican-eggs\/yolks:java_25",
+        "Java 21": "ghcr.io\/pelican-eggs\/yolks:java_21"
+    },
+    "file_denylist": [],
+    "startup": "java -Dfile.encoding=UTF-8 -Xms128M -XX:MaxRAMPercentage=85.0 --enable-native-access=ALL-UNNAMED -jar powernukkitx.jar --accept-license --skip-setup --language eng",
+    "config": {
+        "files": "{\n    \"pnx.yml\": {\n        \"parser\": \"yaml\",\n        \"find\": {\n            \"settings.ip\": \"0.0.0.0\",\n            \"settings.port\": \"{{server.build.default.port}}\",\n            \"settings.maxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"settings.defaultLevelName\": \"{{server.build.env.WORLD_NAME}}\",\n            \"settings.allowList\": \"{{server.build.env.WHITELIST}}\",\n            \"settings.motd\": \"{{server.build.env.SERVER_NAME}}\",\n            \"gameplay-settings.viewDistance\": \"{{server.build.env.VIEW_DISTANCE}}\",\n            \"gameplay-settings.gamemode\": \"{{server.build.env.GAMEMODE}}\",\n            \"gameplay-settings.difficulty\": \"{{server.build.env.DIFFICULTY}}\",\n            \"gameplay-settings.pvp\": \"{{server.build.env.PVP}}\",\n            \"network-settings.nethernet.udpPort\": \"{{server.build.env.NETHERNET_PORT}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \")! For help, type \"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs PowerNukkitX from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest PowerNukkitX\/PowerNukkitX '^[0-9]+\\.[0-9]+\\.[0-9]+$')\nfi\necho \"Downloading PowerNukkitX $VERSION\"\ncurl -fSL --retry 3 -o powernukkitx.jar.new \"https:\/\/github.com\/PowerNukkitX\/PowerNukkitX\/releases\/download\/$VERSION\/powernukkitx.jar\" || { echo \"There is no version $VERSION\"; exit 1; }\nmv powernukkitx.jar.new powernukkitx.jar\n\n# The server adds everything that is missing here on its first start.\nif [ ! -f pnx.yml ]; then\n    cat > pnx.yml <<'EOF'\nsettings:\n  ip: 0.0.0.0\n  port: 19132\n  maxPlayers: 20\n  defaultLevelName: world\n  allowList: false\n  motd: PowerNukkitX server\ngameplay-settings:\n  viewDistance: 8\n  gamemode: 0\n  difficulty: 1\n  pvp: true\nnetwork-settings:\n  nethernet:\n    udpPort: 0\nEOF\nfi\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the list of servers in the game.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "PowerNukkitX server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[;\u00a7\"\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,500"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Allow list",
+            "description": "Only players on the list may join.",
+            "env_variable": "WHITELIST",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "World name",
+            "description": "The folder of the world in worlds\/.",
+            "env_variable": "WORLD_NAME",
+            "default_value": "world",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[\\w .-]+$\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "View distance",
+            "description": "How many chunks players see.",
+            "env_variable": "VIEW_DISTANCE",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:4,32"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Game mode",
+            "description": "The game mode of new players.",
+            "env_variable": "GAMEMODE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Difficulty",
+            "description": "How dangerous the world is.",
+            "env_variable": "DIFFICULTY",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "PvP",
+            "description": "Whether players can hurt each other.",
+            "env_variable": "PVP",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "NetherNet port",
+            "description": "A second UDP port for the newer connection protocol of the game.",
+            "env_variable": "NETHERNET_PORT",
+            "default_value": "19134",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 3.0.8, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 10
+        }
+    ]
+}

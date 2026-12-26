@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/games:source": "ghcr.io\/parkervcp\/games:source"
     },
     "file_denylist": [],
-    "startup": ".\/srcds_run -console -port {{SERVER_PORT}} +map {{SRCDS_MAP}} +ip 0.0.0.0 -strictportbind -norestart",
+    "startup": ".\/srcds_run -console -port {{SERVER_PORT}} +hostname \"{{SERVER_NAME}}\" +sv_password \"{{SERVER_PASSWORD}}\" +mp_gamemode {{GAME_MODE}} +z_difficulty {{DIFFICULTY}} +map {{SRCDS_MAP}} +ip 0.0.0.0 -strictportbind -norestart",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"Connection to Steam servers successful.\"\r\n}",
@@ -64,6 +64,50 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "boolean",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Server Name",
+            "description": "Name in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Left 4 Dead server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64|regex:\/^[^\"]+$\/",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Server Password",
+            "description": "Password to join, empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:32|regex:\/^[^\"\\s]*$\/",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Game Mode",
+            "description": "mp_gamemode",
+            "env_variable": "GAME_MODE",
+            "default_value": "coop",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:coop,versus,survival",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Difficulty",
+            "description": "z_difficulty",
+            "env_variable": "DIFFICULTY",
+            "default_value": "Normal",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:Easy,Normal,Hard,Impossible",
             "sort": null,
             "field_type": "text"
         }

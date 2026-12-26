@@ -1,0 +1,19 @@
+about: { en: 'A light mod loader for Minecraft. Mods go to the mods folder.', ru: 'Лёгкий загрузчик модов для Minecraft. Моды лежат в папке mods.' }
+memory: 4096
+settings:
+  - env: MC_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'A version such as 1.21.11, latest for the newest one or snapshot for a test version. Reinstall the server to change it.', ru: 'Например 1.21.11, latest для самой новой или snapshot для тестовой. Чтобы сменить её, переустановите сервер.' }
+  - env: LOADER_VERSION
+    group: updates
+    label: { en: 'Fabric loader version', ru: 'Версия загрузчика Fabric' }
+    hint: { en: 'A version number, or latest for the newest one.', ru: 'Номер версии, или latest для самой новой.' }
+  - env: FABRIC_VERSION
+    group: advanced
+    label: { en: 'Installer version', ru: 'Версия установщика' }
+    hint: { en: 'The program that installs Fabric. Leave latest.', ru: 'Программа, которая ставит Fabric. Оставьте latest.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

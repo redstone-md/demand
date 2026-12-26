@@ -1,0 +1,11 @@
+about: { en: 'A free co-op shooter seen from above: marines against alien swarms.', ru: 'Бесплатный совместный шутер с видом сверху: десантники против полчищ чужих.' }
+memory: 2048
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The mission the server starts with., ru: 'Миссия, с которой сервер запускается.' }
+    options:
+      - { value: 'lobby', label: { en: 'Lobby, players choose', ru: 'Лобби, выбирают игроки' } }
+      - { value: 'asi-jac1-landingbay_01', label: { en: Landing Bay, ru: Landing Bay } }
+      - { value: 'rd-area9800lz', label: { en: 'Area 9800, landing zone', ru: 'Area 9800, landing zone' } }

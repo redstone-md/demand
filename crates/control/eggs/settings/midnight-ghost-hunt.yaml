@@ -1,0 +1,54 @@
+about: { en: 'Hide and seek: ghosts hide in objects, hunters look for them until midnight.', ru: 'Прятки: призраки прячутся в предметах, а охотники ищут их до полуночи.' }
+memory: 4096
+settings:
+  - env: GAME_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: Type the name of a newer map yourself., ru: Название более новой карты впишите сами. }
+    options:
+      - { value: "Asylum", label: { en: Asylum, ru: Asylum } }
+      - { value: "Mansion", label: { en: Mansion, ru: Mansion } }
+      - { value: "Theatre", label: { en: Theatre, ru: Theatre } }
+      - { value: "Museum", label: { en: Museum, ru: Museum } }
+      - { value: "Ghost Ship", label: { en: Ghost Ship, ru: Ghost Ship } }
+      - { value: "Carnival", label: { en: Carnival, ru: Carnival } }
+      - { value: "School", label: { en: School, ru: School } }
+      - { value: "Graveyard", label: { en: Graveyard, ru: Graveyard } }
+      - { value: "Doll Factory", label: { en: Doll Factory, ru: Doll Factory } }
+      - { value: "Mall", label: { en: Mall, ru: Mall } }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    options:
+      - { value: "4v4 Hunt", label: { en: 'Hunt, 4 against 4', ru: 'Охота, 4 на 4' } }
+      - { value: "6v6 Hunt", label: { en: 'Hunt, 6 against 6', ru: 'Охота, 6 на 6' } }
+      - { value: "Darkness", label: { en: Darkness, ru: Тьма } }
+  - env: REGION
+    group: access
+    label: { en: Region, ru: Регион }
+    hint: { en: 'Where the server is, so that players nearby find it.', ru: 'Где находится сервер, чтобы его нашли игроки поблизости.' }
+    options:
+      - { value: "Eastern Europe", label: { en: Eastern Europe, ru: Восточная Европа } }
+      - { value: "Western Europe", label: { en: Western Europe, ru: Западная Европа } }
+      - { value: "Northern Europe", label: { en: Northern Europe, ru: Северная Европа } }
+      - { value: "North America", label: { en: North America, ru: Северная Америка } }
+      - { value: "South America", label: { en: South America, ru: Южная Америка } }
+      - { value: "Middle East", label: { en: Middle East, ru: Ближний Восток } }
+      - { value: "Asia", label: { en: Asia, ru: Азия } }
+      - { value: "Africa", label: { en: Africa, ru: Африка } }
+      - { value: "Oceania", label: { en: Oceania, ru: Океания } }
+  - env: B_DIFFICULTY
+    group: rules
+    label: { en: Bot difficulty, ru: Сложность ботов }
+    options:
+      - { value: "Auto", label: { en: Automatic, ru: Автоматически } }
+      - { value: "Easy", label: { en: Easy, ru: Лёгкая } }
+      - { value: "Normal", label: { en: Normal, ru: Обычная } }
+      - { value: "Hard", label: { en: Hard, ru: Тяжёлая } }
+  - env: ADDITIONAL_ARGS
+    group: advanced
+    label: { en: Extra launch options, ru: Дополнительные параметры запуска }

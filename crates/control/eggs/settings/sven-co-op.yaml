@@ -1,0 +1,37 @@
+about: { en: 'Go through Half-Life and hundreds of player-made maps together.', ru: 'Проходите вместе Half-Life и сотни карт, сделанных игроками.' }
+memory: 2048
+settings:
+  - env: SC_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SC_MAP
+    group: main
+    label: { en: 'First map', ru: 'Первая карта' }
+    hint: { en: 'The map the server starts on. Type the name of any map from the maps folder.', ru: 'Карта, с которой сервер запускается. Подойдёт имя любой карты из папки maps.' }
+    options:
+      - { value: "svencoop1", label: { en: 'Sven Co-op 1', ru: 'Sven Co-op 1' } }
+  - env: SC_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'From 2 to 32 players.', ru: 'От 2 до 32 игроков.' }
+  - env: SC_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: SC_REGION
+    group: access
+    label: { en: 'Region in the server list', ru: 'Регион в списке серверов' }
+    hint: { en: 'Helps players nearby find the server. Nobody is locked out by it.', ru: 'Помогает найти сервер тем, кто рядом. Войти смогут все, где бы ни жили.' }
+    options:
+      - { value: "-1", label: { en: 'Not in the list', ru: 'Не показывать в списке' } }
+      - { value: "255", label: { en: 'Whole world', ru: 'Весь мир' } }
+      - { value: "3", label: { en: 'Europe', ru: 'Европа' } }
+      - { value: "4", label: { en: 'Asia', ru: 'Азия' } }
+      - { value: "6", label: { en: 'Middle East', ru: 'Ближний Восток' } }
+      - { value: "7", label: { en: 'Africa', ru: 'Африка' } }
+      - { value: "0", label: { en: 'USA, east coast', ru: 'США, восточное побережье' } }
+      - { value: "1", label: { en: 'USA, west coast', ru: 'США, западное побережье' } }
+      - { value: "2", label: { en: 'South America', ru: 'Южная Америка' } }
+      - { value: "5", label: { en: 'Australia', ru: 'Австралия' } }

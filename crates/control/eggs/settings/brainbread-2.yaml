@@ -1,0 +1,22 @@
+about: { en: 'Co-op against zombies with levels, skills and quests.', ru: 'Совместная игра против зомби с уровнями, навыками и заданиями.' }
+memory: 1024
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'bba_barracks', label: { en: Barracks (arena), ru: Barracks (арена) } }
+  - env: STEAM_TOKEN
+    group: access
+    secret: true
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Needed for the public server list. Make one for app 346330 at steamcommunity.com/dev/managegameservers., ru: Нужен для общего списка серверов. Создайте его для приложения 346330 на steamcommunity.com/dev/managegameservers. }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+    hint: { en: Teammates can hurt each other., ru: Игроки могут ранить своих. }

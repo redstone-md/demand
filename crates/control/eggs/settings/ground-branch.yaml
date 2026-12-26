@@ -1,0 +1,30 @@
+about: { en: 'A slow, realistic tactical shooter for a team of friends.', ru: Неспешный реалистичный тактический шутер для команды друзей. }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MOTD
+    group: main
+    label: { en: Greeting, ru: Приветствие }
+    hint: { en: Players read it when they join., ru: Игроки видят его при входе. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }
+  - env: VALIDATE
+    group: updates
+    label: { en: Check files on update, ru: Проверять файлы при обновлении }
+    hint: { en: 'Repairs damaged game files, but takes longer.', ru: 'Чинит повреждённые файлы игры, но запуск дольше.' }
+    on: "1"
+    off: ""

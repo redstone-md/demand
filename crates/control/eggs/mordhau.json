@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": ".\/Mordhau\/Binaries\/Linux\/MordhauServer-Linux-Shipping \/Game\/Mordhau\/Maps\/{{DEFAULT_MAP}} -MaxSlots={{MAX_PLAYERS}} -USEALLAVAILABLECORES -Port={{SERVER_PORT}} -queryport={{QUERY_PORT}} -beaconport={{BEACON_PORT}}",
     "config": {
-        "files": "{\r\n    \"Mordhau\/Saved\/Config\/LinuxServer\/Game.ini\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"AdminPassword=\": \"AdminPassword={{server.build.env.ADMIN_PASSWORD}}\",\r\n            \"ServerName=\": \"ServerName={{server.build.env.SERVER_NAME}}\",\r\n            \"ServerPassword=\": \"ServerPassword={{server.build.env.GAME_PASSWORD}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\n    \"Mordhau\/Saved\/Config\/LinuxServer\/Game.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[\/Script\/Mordhau.MordhauGameSession].AdminPassword\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"[\/Script\/Mordhau.MordhauGameSession].ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"[\/Script\/Mordhau.MordhauGameSession].ServerPassword\": \"{{server.build.env.GAME_PASSWORD}}\"\n        }\n    }\n}",
         "startup": "{\r\n    \"done\": \"Session GameSession successfully created\"\r\n}",
         "logs": "{}",
         "stop": "^C"
@@ -41,7 +41,7 @@
             "default_value": "48",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|between:1,60",
+            "rules": "required|integer|between:1,64",
             "sort": null,
             "field_type": "text"
         },
@@ -63,7 +63,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:20",
+            "rules": "nullable|string|max:32",
             "sort": null,
             "field_type": "text"
         },
@@ -74,7 +74,7 @@
             "default_value": "Mordhau Server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:40",
+            "rules": "required|string|max:64",
             "sort": null,
             "field_type": "text"
         },
@@ -85,7 +85,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:20",
+            "rules": "nullable|string|max:32",
             "sort": null,
             "field_type": "text"
         },
@@ -96,7 +96,7 @@
             "default_value": "Grad\/FL_Grad",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:40",
+            "rules": "required|string|max:80|regex:\/^[\\w\\\/-]+$\/",
             "sort": null,
             "field_type": "text"
         },

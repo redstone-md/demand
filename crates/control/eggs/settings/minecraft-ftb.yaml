@@ -1,0 +1,19 @@
+about: { en: 'Installs a Minecraft modpack of Feed The Beast.', ru: 'Ставит сборку модов Minecraft от Feed The Beast.' }
+memory: 6144
+settings:
+  - env: FTB_SEARCH_TERM
+    group: main
+    label: { en: 'Modpack name', ru: 'Название сборки' }
+    hint: { en: 'At least 4 letters. The first modpack found is installed. Not needed if you give the number.', ru: 'Не меньше 4 букв. Установится первая найденная сборка. Не нужно, если указан номер.' }
+  - env: FTB_MODPACK_ID
+    group: main
+    label: { en: 'Modpack number', ru: 'Номер сборки' }
+    hint: { en: 'The ID of the modpack at FTB. It wins over the name.', ru: 'ID сборки на сайте FTB. Он важнее названия.' }
+  - env: FTB_VERSION_STRING
+    group: updates
+    label: { en: 'Modpack version', ru: 'Версия сборки' }
+    hint: { en: 'As written on the page of the modpack, such as 1.6.0.', ru: 'Как на странице сборки, например 1.6.0.' }
+  - env: FTB_MODPACK_VERSION_ID
+    group: updates
+    label: { en: 'Version number at FTB', ru: 'Номер версии у FTB' }
+    hint: { en: 'The ID of the version. Give it or the version above.', ru: 'ID версии. Укажите его или версию выше.' }

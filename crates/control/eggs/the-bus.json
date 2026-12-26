@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": "TheBus\/Binaries\/Linux\/TheBusServer_Linux -log -newconsole -useperfthreads  -port={{SERVER_PORT}}",
     "config": {
-        "files": "{\n    \"TheBus\/Settings\/ServerSettings.cfg\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"serverName\": \"{{server.environment.SERVER_NAME}}\",\n            \"serverPassword\": \"{{server.environment.SERVER_PASSWORD}}\",\n            \"adminPassword\": \"{{server.environment.ADMIN_PASSWORD}}\",\n            \"listServerAsPublic\": \"{{server.environment.SERVER_LIST}}\",\n            \"maxPlayerCount\": \"{{server.environment.MAX_PLAYERS}}\"\n        }\n    }\n}",
+        "files": "{\n    \"TheBus\/Settings\/ServerSettings.cfg\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"serverName\": \"{{env.SERVER_NAME}}\",\n            \"serverPassword\": \"{{env.SERVER_PASSWORD}}\",\n            \"adminPassword\": \"{{env.ADMIN_PASSWORD}}\",\n            \"listServerAsPublic\": \"{{env.SERVER_LIST}}\",\n            \"maxPlayerCount\": \"{{env.MAX_PLAYERS}}\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"LogLoad: (Engine Initialization)\"\n}",
         "logs": "{}",
         "stop": "^C"
@@ -45,7 +45,7 @@
             "rules": [
                 "required",
                 "string",
-                "min:8"
+                "between:8,64"
             ]
         },
         {
@@ -70,7 +70,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric"
+                "integer",
+                "between:1,64"
             ]
         },
         {
@@ -95,7 +96,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "string"
+                "string",
+                "max:64"
             ]
         },
         {
@@ -108,7 +110,8 @@
             "user_editable": true,
             "rules": [
                 "nullable",
-                "string"
+                "string",
+                "max:64"
             ]
         },
         {

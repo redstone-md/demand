@@ -1,0 +1,20 @@
+about: { en: 'A light and fast Minecraft server written in C++, for game versions 1.8 to 1.12.2.', ru: 'Лёгкий и быстрый сервер Minecraft на C++, для версий игры с 1.8 по 1.12.2.' }
+memory: 1024
+settings:
+  - env: SERV_DESC
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Shown under the name in the list of servers.', ru: 'Показывается под названием в списке серверов.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. More slots need more memory.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: ADMIN_PASS
+    group: access
+    generate: true
+    label: { en: 'Web panel password', ru: 'Пароль веб-панели' }
+    hint: { en: 'For the user admin of the web panel. Without a password nobody can sign in there.', ru: 'Для пользователя admin в веб-панели. Без пароля войти туда нельзя.' }
+  - env: WEB_PORT
+    group: network
+    label: { en: 'Web panel port', ru: 'Порт веб-панели' }
+    hint: { en: 'The page to manage the server opens on this port.', ru: 'На этом порту открывается страница управления сервером.' }

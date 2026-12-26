@@ -1,0 +1,7 @@
+about: { en: 'Blightfall: heal a poisoned planet on a map of its own, with magic and machines.', ru: 'Blightfall: лечите отравленную планету на особой карте с магией и механизмами.' }
+memory: 4096
+settings:
+  - env: MODPACK_VERSION
+    group: updates
+    label: { en: 'Modpack version', ru: 'Версия сборки' }
+    hint: { en: 'Must exist on the site of the modpack. Reinstall the server to change it.', ru: 'Такая версия должна быть на сайте сборки. Чтобы сменить её, переустановите сервер.' }

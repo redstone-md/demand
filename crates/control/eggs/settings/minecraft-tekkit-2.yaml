@@ -1,0 +1,7 @@
+about: { en: 'Tekkit 2: machines, factories and space travel for Minecraft 1.12.2.', ru: 'Tekkit 2: механизмы, заводы и полёты в космос для Minecraft 1.12.2.' }
+memory: 6144
+settings:
+  - env: MODPACK_VERSION
+    group: updates
+    label: { en: 'Modpack version', ru: 'Версия сборки' }
+    hint: { en: 'Must exist on the site of the modpack. Reinstall the server to change it.', ru: 'Такая версия должна быть на сайте сборки. Чтобы сменить её, переустановите сервер.' }

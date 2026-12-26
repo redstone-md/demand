@@ -1,0 +1,20 @@
+about: { en: GTA San Andreas with many players and game modes made by the community., ru: GTA San Andreas со множеством игроков и режимами от сообщества. }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: FPS_LIMIT
+    group: rules
+    label: { en: Frame limit, ru: Предел кадров }
+    hint: { en: Frames per second for every player. Many scripts expect no more than 60., ru: Кадров в секунду для каждого игрока. Многие скрипты рассчитаны не больше чем на 60. }
+  - env: SERVER_WEBPORT
+    group: network
+    label: { en: Downloads and web page port, ru: Порт загрузок и веб-страницы }
+    hint: { en: Players download the resources of the server here., ru: Отсюда игроки скачивают ресурсы сервера. }

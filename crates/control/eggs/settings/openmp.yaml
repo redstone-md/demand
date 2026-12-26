@@ -1,0 +1,34 @@
+about: { en: 'The new server for San Andreas Multiplayer (SA-MP), it runs its old game modes too.', ru: 'Новый сервер для San Andreas Multiplayer (SA-MP), старые режимы тоже работают.' }
+memory: 512
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: WEBSITE
+    group: main
+    label: { en: Your website, ru: Ваш сайт }
+    hint: { en: Players see it in the server list., ru: Игроки видят его в списке серверов. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 1000., ru: До 1000. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: RCON_ENABLED
+    group: access
+    label: { en: Remote console, ru: Удалённая консоль }
+    hint: { en: Lets RCON programs control the server from outside., ru: Позволяет управлять сервером извне через программы RCON. }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: 'For admins in the game too: /rcon login and this password.', ru: 'Нужен и администраторам в игре: /rcon login и этот пароль.' }
+    secret: true
+    generate: true
+  - env: VERSION
+    group: updates
+    label: { en: Server version, ru: Версия сервера }
+    hint: { en: 'latest for the newest one, or a version such as v1.6.7.3218. Reinstall the server after a change.', ru: 'latest для самой новой или версия, например v1.6.7.3218. После смены переустановите сервер.' }

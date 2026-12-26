@@ -137,7 +137,7 @@
             "rules": [
                 "required",
                 "integer",
-                "gt:0"
+                "min:1"
             ],
             "sort": 8
         },

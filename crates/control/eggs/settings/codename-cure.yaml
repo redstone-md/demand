@@ -1,0 +1,18 @@
+about: { en: 'A free co-op shooter against the infected, for five.', ru: 'Бесплатный совместный шутер против заражённых, на пятерых.' }
+memory: 2048
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'cbe_bunker', label: { en: Bunker (bomb), ru: Bunker (бомба) } }
+  - env: STEAM_TOKEN
+    group: access
+    secret: true
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Needed for the public server list. Make one for app 355180 at steamcommunity.com/dev/managegameservers., ru: Нужен для общего списка серверов. Создайте его для приложения 355180 на steamcommunity.com/dev/managegameservers. }
+  - env: ALL_TALK
+    group: rules
+    label: { en: Everyone hears everyone, ru: Общий голосовой чат }
+    hint: { en: Both teams hear each other in voice chat., ru: Обе команды слышат друг друга в голосовом чате. }

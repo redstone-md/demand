@@ -2,16 +2,19 @@ import type { EggVariable } from "@volt/api";
 import { EyeOff, Lock } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { useWords } from "@/components/games/words";
+
 /** An egg's variables: name, environment name, meaning, default and rules, with marks for locked and hidden ones. */
 export function VariableList({ variables }: { variables: EggVariable[] }) {
   const t = useTranslations("games.detail");
+  const words = useWords();
   return (
     <ul className="divide-y">
       {variables.map((variable) => (
         <li key={variable.env} className="grid gap-2 py-3.5 first:pt-0 last:pb-0 @xl:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{variable.name}</span>
+              <span className="font-medium">{words(variable.label)}</span>
               <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{variable.env}</code>
               {!variable.editable && (
                 <span title={t("locked")}>
@@ -26,7 +29,7 @@ export function VariableList({ variables }: { variables: EggVariable[] }) {
                 </span>
               )}
             </div>
-            {variable.description && <p className="text-sm leading-relaxed text-muted-foreground">{variable.description}</p>}
+            {variable.hint && <p className="text-sm leading-relaxed text-muted-foreground">{words(variable.hint)}</p>}
             {variable.rules.length > 0 && (
               <p className="flex flex-wrap gap-1">
                 {variable.rules.map((rule) => (

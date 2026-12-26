@@ -1,0 +1,218 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "World of PADMAN",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "812090ae-a894-4fdf-9dd3-ec8d9b90ea28",
+    "description": "A free cartoon shooter in rooms where the players are the size of toys.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "LD_LIBRARY_PATH=.\/lib .\/wopded.x86_64 +set fs_basepath \/home\/container +set fs_homepath \/home\/container +set dedicated {{PUBLIC}} +set net_port {{SERVER_PORT}} +set sv_hostname \"{{SERVER_NAME}}\" +set sv_maxclients {{MAX_PLAYERS}} +set rconPassword \"{{RCON_PASSWORD}}\" +set g_password \"{{SERVER_PASSWORD}}\" +set g_needpass $( [ -n \"$SERVER_PASSWORD\" ] && echo 1 || echo 0 ) +set g_gametype {{GAME_TYPE}} +set timelimit {{TIME_LIMIT}} +set fraglimit {{FRAG_LIMIT}} +set capturelimit {{CAPTURE_LIMIT}} +set g_friendlyFire {{FRIENDLY_FIRE}} +set bot_enable 1 +set bot_minplayers {{BOTS}} +exec custom.cfg +map {{SERVER_MAP}}",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"------- Game Initialization -------\"\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs World of PADMAN from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nbundle() { # folder, programs...\n    local to=$1; shift; mkdir -p \"$to\"\n    ldd \"$@\" | awk '$2 == \"=>\" && $3 ~ \/^\\\/\/ {print $3}' | sort -u | grep -vE '\/(libc|libm|libdl|libpthread|librt|ld-linux[^\/]*)\\.so' | while read -r lib; do cp -Lf \"$lib\" \"$to\/\"; done\n}\n\napt-get update -q && apt-get install -yq --no-install-recommends unzip curl git ca-certificates || exit 1\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest PadWorld-Entertainment\/worldofpadman '^v[0-9]+\\.[0-9]+(\\.[0-9]+)?$')\nfi\nVERSION=${VERSION#v}\necho \"Downloading World of PADMAN $VERSION, about 1.2 GB\"\ncurl -fSL --retry 3 -o wop.zip \"https:\/\/github.com\/PadWorld-Entertainment\/worldofpadman\/releases\/download\/v$VERSION\/wop-$VERSION-unified.zip\" || { echo \"There is no version $VERSION\"; exit 1; }\nrm -rf .new && unzip -oq wop.zip -d .new || exit 1\nrm -f wop.zip\nSERVER=$(find .new -name 'wopded.x86_64' -not -path '*.app\/*' | head -n 1)\n[ -n \"$SERVER\" ] || { echo \"The archive has no server for Linux\"; exit 1; }\ncp -rf \"$(dirname \"$SERVER\")\"\/{wopded.x86_64,wop} . || exit 1\nrm -rf .new\nchmod +x wopded.x86_64\n[ -f wop\/custom.cfg ] || echo '\/\/ Your own server commands go here. Settings from the panel are already set.' > wop\/custom.cfg\n# The server is linked to SDL, which its container does not have.\napt-get install -yq --no-install-recommends libsdl2-2.0-0 || exit 1\nrm -rf lib && bundle lib wopded.x86_64\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "World of PADMAN server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Game type",
+            "description": "What the players play.",
+            "env_variable": "GAME_TYPE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,3,4,5,6,7,8,10,11"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Map",
+            "description": "The first map.",
+            "env_variable": "SERVER_MAP",
+            "default_value": "wop_padcrash",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[\\w.-]+$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "12",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives control over the server from inside the game.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:2,1"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Time limit",
+            "description": "In minutes. 0 means no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,600"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Frag limit",
+            "description": "In modes where kills count. 0 means no limit.",
+            "env_variable": "FRAG_LIMIT",
+            "default_value": "50",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1000"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Capture limit",
+            "description": "In Capture the Flag and similar modes. 0 means no limit.",
+            "env_variable": "CAPTURE_LIMIT",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1000"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Friendly fire",
+            "description": "Whether shots hurt your own team.",
+            "env_variable": "FRIENDLY_FIRE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Bots",
+            "description": "Computer players fill the server up to this many players.",
+            "env_variable": "BOTS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,16"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 1.7.0, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 13
+        }
+    ]
+}

@@ -83,7 +83,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "between:1,10"
+                "integer",
+                "between:1,20"
             ],
             "sort": 4
         },
@@ -97,7 +98,7 @@
             "rules": [
                 "required",
                 "integer",
-                "digits_between:1,10"
+                "min:0"
             ],
             "sort": 5
         },
@@ -105,7 +106,7 @@
             "name": "Map Name",
             "description": "Map name displayed in serverlist",
             "env_variable": "SERVER_MAPNAME",
-            "default_value": "YourMapName",
+            "default_value": "Astro Colony",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
@@ -124,7 +125,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "numeric"
+                "numeric",
+                "min:0.5"
             ],
             "sort": 7
         },
@@ -137,8 +139,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "string",
-                "max:20"
+                "integer",
+                "min:1"
             ],
             "sort": 8
         },

@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
     },
     "file_denylist": [],
-    "startup": ".\/nova-life.x86_64 -batchmode -nographics -startServer \"{{SERVER_NAME}}\"",
+    "startup": "F=\"Servers\/$SERVER_NAME\/Config\/server.json\"; [ ! -f \"$F\" ] || sed -i -E -e \"s\/(\\\"serverSlot\\\": *)[0-9]+\/\\1$SERVER_SLOTS\/\" -e \"s\/(\\\"serverPort\\\": *)[0-9]+\/\\1$SERVER_PORT\/\" -e \"s\/(\\\"isPublicServer\\\": *)[a-z]+\/\\1$PUBLIC_SERVER\/\" -e \"s|(\\\"serverListName\\\": *)\\\"[^\\\"]*\\\"|\\1\\\"$SERVER_LIST_NAME\\\"|\" \"$F\"; .\/nova-life.x86_64 -batchmode -nographics -startServer \"{{SERVER_NAME}}\"",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"Server launched in \"\r\n}",
@@ -60,7 +60,7 @@
             "name": "Server Name",
             "description": "The name of the server.\r\nMust match the one made in game and uploaded or a reinstallation is needed to auto make a new one.",
             "env_variable": "SERVER_NAME",
-            "default_value": "",
+            "default_value": "amboise",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|alpha_dash|max:64",
@@ -74,7 +74,7 @@
             "default_value": "25",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|between:1,50",
+            "rules": "required|integer|between:1,50",
             "sort": null,
             "field_type": "text"
         },
@@ -85,7 +85,18 @@
             "default_value": "Nova-Life server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:128",
+            "rules": "required|string|max:128|regex:\/^[^\"\\\\|&]+$\/",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Public Server",
+            "description": "Shows the server in the server list.",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
             "sort": null,
             "field_type": "text"
         }

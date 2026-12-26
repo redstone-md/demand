@@ -1,0 +1,81 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Arclight",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "6ece33ca-aa31-48b8-a6c2-5a167dec194e",
+    "description": "Runs mods of NeoForge, Forge or Fabric and Bukkit plugins on one server.",
+    "features": [
+        "eula",
+        "java_version",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Java 21": "ghcr.io\/pelican-eggs\/yolks:java_21",
+        "Java 25": "ghcr.io\/pelican-eggs\/yolks:java_25",
+        "Java 17": "ghcr.io\/pelican-eggs\/yolks:java_17",
+        "Java 8": "ghcr.io\/pelican-eggs\/yolks:java_8"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+    "config": {
+        "files": "{\n    \"server.properties\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server-ip\": \"0.0.0.0\",\n            \"server-port\": \"{{server.build.default.port}}\",\n            \"query.port\": \"{{server.build.default.port}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \")! For help, type \"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/ash\n# Installs Arclight from its makers' file server. Server files: \/mnt\/server\nAPI=https:\/\/files.hypoglycemia.icu\/v1\/files\/arclight\/minecraft\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nget() { curl -fsSL --retry 3 \"$@\"; }\n\nif [ \"$MC_VERSION\" = latest ]; then\n    MC_VERSION=$(get \"$API\" | jq -r '.files[].name' | grep -E '^[0-9.]+$' | sort -V | tail -n 1)\nfi\nLOADERS=$(get \"$API\/$MC_VERSION\/loaders\" | jq -r '.files[].name')\nif ! echo \"$LOADERS\" | grep -qxF \"$LOADER\"; then\n    echo \"Arclight for Minecraft $MC_VERSION has no $LOADER version. It has:\" $LOADERS\n    exit 1\nfi\necho \"Downloading Arclight for Minecraft $MC_VERSION with $LOADER\"\n[ -f \"$SERVER_JARFILE\" ] && mv \"$SERVER_JARFILE\" \"$SERVER_JARFILE.old\"\n# Newer Minecraft versions have only snapshots for a while.\nget -o \"$SERVER_JARFILE\" \"$API\/$MC_VERSION\/loaders\/$LOADER\/latest-stable\" ||\n    get -o \"$SERVER_JARFILE\" \"$API\/$MC_VERSION\/loaders\/$LOADER\/latest-snapshot\" || { echo \"The download failed\"; exit 1; }\necho \"Installation completed. The first start downloads the rest.\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:alpine",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Minecraft Version",
+            "description": "The version of Minecraft to install, or latest.",
+            "env_variable": "MC_VERSION",
+            "default_value": "1.21.1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Mod loader",
+            "description": "Which mods the server runs. Not every Minecraft version has all three.",
+            "env_variable": "LOADER",
+            "default_value": "neoforge",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:neoforge,forge,fabric"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Server Jar File",
+            "description": "The name of the server jarfile to run the server with.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "regex:\/^([\\w\\d._-]+)(\\.jar)$\/"
+            ],
+            "sort": 3
+        }
+    ]
+}

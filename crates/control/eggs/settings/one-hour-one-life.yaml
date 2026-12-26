@@ -1,0 +1,23 @@
+about: { en: 'Live one life of an hour, be born to another player and build a civilisation over generations.', ru: 'Проживите жизнь длиной в час, родитесь у другого игрока и стройте цивилизацию поколениями.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'Letters, digits and hyphens.', ru: 'Латинские буквы, цифры и дефисы.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: REQUIRE_PASSWORD
+    group: access
+    label: { en: 'Ask for a password', ru: 'Спрашивать пароль' }
+    hint: { en: 'Players then need the password below to join.', ru: 'Тогда для входа нужен пароль ниже.' }
+  - env: PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Works only if the server asks for a password.', ru: 'Работает, только если сервер спрашивает пароль.' }
+  - env: SECONDS_PER_YEAR
+    group: rules
+    label: { en: 'Seconds in a year of life', ru: 'Секунд в году жизни' }
+    hint: { en: '60 is normal: a whole life then takes an hour.', ru: '60 значит обычно: вся жизнь длится час.' }
