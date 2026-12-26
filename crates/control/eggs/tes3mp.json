@@ -1,0 +1,133 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "TES3MP",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "8e57596e-a48f-4bac-8af8-90faee9bbafa",
+    "description": "Plays The Elder Scrolls III: Morrowind together. The players need Morrowind and the TES3MP client; the server needs no files of the game.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "LD_LIBRARY_PATH=.\/lib .\/tes3mp-server.x86_64",
+    "config": {
+        "files": "{\n    \"tes3mp-server-default.cfg\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"General.port\": \"{{server.build.default.port}}\",\n            \"General.maximumPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"General.hostname\": \"{{server.build.env.SERVER_NAME}}\",\n            \"General.password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"MasterServer.enabled\": \"{{server.build.env.PUBLIC}}\"\n        }\n    },\n    \"server\/scripts\/config.lua\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"config.difficulty = \": \"config.difficulty = {{server.build.env.DIFFICULTY}}\",\n            \"config.passTimeWhenEmpty = \": \"config.passTimeWhenEmpty = {{server.build.env.PASS_TIME}}\",\n            \"config.allowConsole = \": \"config.allowConsole = {{server.build.env.CONSOLE}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Called \\\"OnServerPostInit\\\"\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the TES3MP server from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\nbundle() { # folder, programs...\n    local to=$1; shift; mkdir -p \"$to\"\n    ldd \"$@\" | awk '$2 == \"=>\" && $3 ~ \/^\\\/\/ {print $3}' | sort -u | grep -vE '\/(libc|libm|libdl|libpthread|librt|ld-linux[^\/]*)\\.so' | while read -r lib; do cp -Lf \"$lib\" \"$to\/\"; done\n}\n\nVERSION=0.8.1\napt-get update -q && apt-get install -yq --no-install-recommends curl ca-certificates libluajit-5.1-2 || exit 1\necho \"Downloading TES3MP $VERSION\"\ncurl -fSL --retry 3 -o \/tmp\/tes3mp.tar.gz \"https:\/\/github.com\/TES3MP\/TES3MP\/releases\/download\/tes3mp-$VERSION\/tes3mp-server-GNU+Linux-x86_64-release-$VERSION-68954091c5-6da3fdea59.tar.gz\" || { echo \"The download failed\"; exit 1; }\nrm -rf \/tmp\/game && mkdir \/tmp\/game && tar -xzf \/tmp\/tes3mp.tar.gz -C \/tmp\/game --strip-components=1 || exit 1\nrm -rf \/tmp\/game\/server\/.git \/tmp\/game\/source.tar.gz\n# A reinstall keeps the characters, the world and changed scripts in server\/ and the settings.\n[ -d server ] && rm -rf \/tmp\/game\/server\n[ -f tes3mp-server-default.cfg ] && rm -f \/tmp\/game\/tes3mp-server-default.cfg\ncp -r \/tmp\/game\/. . || exit 1\nLD_LIBRARY_PATH=lib bundle \/tmp\/libs tes3mp-server.x86_64\ncp -n \/tmp\/libs\/libluajit* lib\/ && chmod +x tes3mp-server.x86_64\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "TES3MP server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\#]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,128"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\#]\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Difficulty",
+            "description": "The difficulty of Morrowind.",
+            "env_variable": "DIFFICULTY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:-100,100"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Time without players",
+            "description": "Whether time in the world goes on when nobody is there.",
+            "env_variable": "PASS_TIME",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Console for players",
+            "description": "Whether players may use the console of the game.",
+            "env_variable": "CONSOLE",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 7
+        }
+    ]
+}

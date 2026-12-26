@@ -1,0 +1,76 @@
+about: { en: A shooter for virtual reality with many modes and maps from players., ru: Шутер для виртуальной реальности со множеством режимов и карт от игроков. }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: API_KEY
+    group: main
+    label: { en: Server key, ru: Ключ сервера }
+    hint: { en: Free at pavlov-ms.vankrupt.com/servers/v1/key. Without it the server is not in the list., ru: Бесплатно на pavlov-ms.vankrupt.com/servers/v1/key. Без него сервера не будет в списке. }
+    secret: true
+  - env: MAP
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: Leave empty for the map list in Game.ini. For a workshop map type UGC and its number., ru: 'Оставьте пустым, чтобы играть по списку из Game.ini. Для карты из мастерской впишите UGC и её номер.' }
+    options:
+      - { value: "datacenter", label: { en: Datacenter, ru: Datacenter } }
+      - { value: "sand", label: { en: Sand, ru: Sand } }
+      - { value: "bridge", label: { en: Bridge, ru: Bridge } }
+      - { value: "containeryard", label: { en: Container Yard, ru: Container Yard } }
+      - { value: "siberia", label: { en: Siberia, ru: Siberia } }
+      - { value: "hospital", label: { en: Hospital, ru: Hospital } }
+      - { value: "killhouse", label: { en: Killhouse, ru: Killhouse } }
+      - { value: "range", label: { en: Range, ru: Range } }
+      - { value: "santorini", label: { en: Santorini, ru: Santorini } }
+      - { value: "station", label: { en: Station, ru: Station } }
+      - { value: "industry", label: { en: Industry, ru: Industry } }
+      - { value: "stalingrad", label: { en: Stalingrad, ru: Stalingrad } }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    hint: { en: Works only with a map chosen above., ru: 'Действует, только если выше выбрана карта.' }
+    options:
+      - { value: "SND", label: { en: Search and destroy, ru: Закладка бомбы } }
+      - { value: "TDM", label: { en: Team deathmatch, ru: Команда на команду } }
+      - { value: "DM", label: { en: Deathmatch, ru: Каждый за себя } }
+      - { value: "KOTH", label: { en: King of the hill, ru: Царь горы } }
+      - { value: "GUN", label: { en: Gun game, ru: Гонка вооружений } }
+      - { value: "OITC", label: { en: One in the chamber, ru: Один патрон } }
+      - { value: "TTT", label: { en: Trouble in Terrorist Town, ru: Предатель среди своих } }
+      - { value: "TTTclassic", label: { en: 'Trouble in Terrorist Town, classic', ru: 'Предатель среди своих, классика' } }
+      - { value: "ZWV", label: { en: Zombies, ru: Зомби } }
+      - { value: "TANKTDM", label: { en: Tank battle, ru: Танковый бой } }
+      - { value: "WW2GUN", label: { en: 'Gun game, World War II', ru: 'Гонка вооружений, Вторая мировая' } }
+      - { value: "HIDE", label: { en: Hidden, ru: Невидимка } }
+      - { value: "INFECTION", label: { en: Infection, ru: Заражение } }
+      - { value: "PUSH", label: { en: Push, ru: Наступление } }
+      - { value: "PH", label: { en: Prop hunt, ru: Прятки в предметах } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: '24 at most is a good choice. The Shack version takes up to 24.', ru: Лучше не больше 24. Версия Shack больше и не примет. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: PIN to join, ru: Код для входа }
+    hint: { en: Four digits. Leave empty to let anyone in., ru: 'Четыре цифры. Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: For RCON programs that control the server from outside., ru: 'Для программ, которые управляют сервером по RCON.' }
+    secret: true
+    generate: true
+  - env: ENABLE_BOTS
+    group: rules
+    label: { en: Bots, ru: Боты }
+    hint: { en: Fill the empty places in modes that support them., ru: 'Занимают свободные места в режимах, где это возможно.' }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: Edition, ru: Издание }
+    hint: { en: Leave empty for PC headsets. Shack is for Quest headsets. Players need the same edition., ru: Оставьте пустым для шлемов с ПК. Shack нужен для шлемов Quest. У игроков должно быть то же издание. }
+    options:
+      - { value: "beta_server", label: { en: 'PC, beta', ru: 'ПК, бета' } }
+      - { value: "shack", label: { en: Shack (Quest), ru: Shack (Quest) } }
+      - { value: "shack_beta", label: { en: 'Shack (Quest), beta', ru: 'Shack (Quest), бета' } }

@@ -17,7 +17,7 @@
     "file_denylist": [],
     "startup": ".\/mta-server64 --port {{SERVER_PORT}} --httpport {{SERVER_WEBPORT}} -n",
     "config": {
-        "files": "{}",
+        "files": "{\n    \"mods\/deathmatch\/mtaserver.conf\": {\n        \"parser\": \"xml\",\n        \"find\": {\n            \"config.servername\": \"{{server.build.env.SERVER_NAME}}\",\n            \"config.maxplayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"config.password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"config.fpslimit\": \"{{server.build.env.FPS_LIMIT}}\"\n        }\n    }\n}",
         "startup": "{\r\n    \"done\": \"Server started and is ready to accept connections\"\r\n}",
         "logs": "{}",
         "stop": "shutdown"
@@ -50,7 +50,64 @@
             "user_editable": false,
             "rules": [
                 "required",
-                "numeric"
+                "integer",
+                "between:1024,65535"
+            ]
+        },
+        {
+            "sort": 3,
+            "name": "Server Name",
+            "description": "Name in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Multi Theft Auto server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ]
+        },
+        {
+            "sort": 4,
+            "name": "Player Slots",
+            "description": "Number of player slots.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "32",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,4096"
+            ]
+        },
+        {
+            "sort": 5,
+            "name": "Server Password",
+            "description": "Password to join, empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32"
+            ]
+        },
+        {
+            "sort": 6,
+            "name": "Frame Limit",
+            "description": "Frames per second the game may show.",
+            "env_variable": "FPS_LIMIT",
+            "default_value": "60",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:25,100"
             ]
         }
     ]

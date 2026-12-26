@@ -14,7 +14,7 @@
         "ghcr.io\/parkervcp\/yolks:debian": "ghcr.io\/parkervcp\/yolks:debian"
     },
     "file_denylist": [],
-    "startup": "cd bin\/linux-x86 && .\/nwserver-linux -port $SERVER_PORT -userdirectory '\/home\/container\/user' -servername \"${SERVER_NAME}\" -module \"${MODULE_NAME}\" -publicserver \"${IS_PUBLIC}\" -maxclients \"${MAX_CLIENTS}\" -minlevel \"${MIN_LEVEL}\" -maxlevel \"${MAX_LEVEL}\" -pauseandplay \"${PAUSE_AND_PLAY}\" -pvp \"${PVP}\" -servervault \"${SERVER_VAULT}\" -elc \"${ELC}\" -ilr \"${ILR}\" -gametype \"${GAME_TYPE}\" -oneparty \"${ONE_PARTY}\" -difficulty \"${DIFFICULTY}\" -autosaveinterval \"${AUTO_SAVE_INTERVAL}\" -playerpassword \"${PLAYER_PASSWORD}\" -dmpassword \"${DM_PASSWORD}\" -reloadwhenempty \"${RELOAD_WHEN_EMPTY}\"",
+    "startup": "if [ -n \"$SAVE_SLOT\" ]; then set -- -load \"$SAVE_SLOT\"; else set -- -module \"$MODULE_NAME\"; fi; cd bin\/linux-x86 && .\/nwserver-linux -port $SERVER_PORT -userdirectory '\/home\/container\/user' -servername \"${SERVER_NAME}\" \"$@\" -publicserver \"${IS_PUBLIC}\" -maxclients \"${MAX_CLIENTS}\" -minlevel \"${MIN_LEVEL}\" -maxlevel \"$(( MAX_LEVEL > 40 ? 40 : MAX_LEVEL ))\" -pauseandplay \"${PAUSE_AND_PLAY}\" -pvp \"${PVP}\" -servervault \"${SERVER_VAULT}\" -elc \"${ELC}\" -ilr \"${ILR}\" -gametype \"${GAME_TYPE}\" -oneparty \"${ONE_PARTY}\" -difficulty \"${DIFFICULTY}\" -autosaveinterval \"${AUTO_SAVE_INTERVAL}\" -playerpassword \"${PLAYER_PASSWORD}\" -dmpassword \"${DM_PASSWORD}\" -reloadwhenempty \"${RELOAD_WHEN_EMPTY}\"",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"Server: Module loaded\"\r\n}",
@@ -42,7 +42,7 @@
         },
         {
             "name": "Module Name",
-            "description": "Name of the module we want to load. Official modules are stored in `~\/data` and custom modules need to be stored in `~\/user`. Must match the file name exactly without the extension.",
+            "description": "File name of the module without .mod. Upload the module to user\/modules; the server comes without any.",
             "env_variable": "MODULE_NAME",
             "default_value": "",
             "user_viewable": true,
@@ -58,7 +58,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|numeric",
+            "rules": "nullable|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -69,7 +69,7 @@
             "default_value": "96",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|min:1",
+            "rules": "required|integer|between:1,255",
             "sort": null,
             "field_type": "text"
         },
@@ -80,7 +80,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1,100",
             "sort": null,
             "field_type": "text"
         },
@@ -88,10 +88,10 @@
             "name": "Maximum Level",
             "description": "Maximum character level required to access the game server.",
             "env_variable": "MAX_LEVEL",
-            "default_value": "100",
+            "default_value": "40",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1,100",
             "sort": null,
             "field_type": "text"
         },
@@ -113,7 +113,7 @@
             "default_value": "2",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|in:0,1,2",
+            "rules": "required|in:0,1,2",
             "sort": null,
             "field_type": "text"
         },
@@ -124,7 +124,7 @@
             "default_value": "1",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|in:0,1",
+            "rules": "required|in:0,1",
             "sort": null,
             "field_type": "text"
         },
@@ -157,7 +157,7 @@
             "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },
@@ -179,7 +179,7 @@
             "default_value": "3",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|in:1,2,3,4",
+            "rules": "required|in:1,2,3,4",
             "sort": null,
             "field_type": "text"
         },
@@ -190,7 +190,7 @@
             "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|min:0",
+            "rules": "required|integer|min:0",
             "sort": null,
             "field_type": "text"
         },

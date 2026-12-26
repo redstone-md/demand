@@ -26,7 +26,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/bash\r\n# Empyrion Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n\r\napt update\r\napt -y install curl unzip\r\ncd \/tmp\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\nmkdir -p \/mnt\/server\/steam\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steam\r\n\r\nexport HOME=\/mnt\/server\r\n\r\nmkdir -p \/mnt\/server\/empyrion\r\nmkdir -p \/mnt\/server\/Logs\r\nmkdir -p \/mnt\/server\/empyrion\/logs\r\ntouch \/mnt\/server\/empyrion\/logs\/current.log\r\n\r\ncd \/mnt\/server\/steam\r\nchown -R root:root \/mnt\r\n\r\nif [ \"${VERSION}\" == \"experimental\" ]; then\r\n    .\/steamcmd.sh +force_install_dir \/mnt\/server\/empyrion +login anonymous +@sSteamCmdForcePlatformType windows +app_update 530870 -beta experimental validate +quit\r\nelse\r\n    .\/steamcmd.sh +force_install_dir \/mnt\/server\/empyrion +login anonymous +@sSteamCmdForcePlatformType windows +app_update 530870 validate +quit\r\nfi\r\n\r\n## setup 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v \/mnt\/server\/steam\/linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\r\n\r\n## setup 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v \/mnt\/server\/steam\/linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\r\n\r\n## add below your custom commands if needed\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!\/bin\/bash\r\n# Empyrion Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n\r\napt update\r\napt -y install curl unzip\r\ncd \/tmp\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\nmkdir -p \/mnt\/server\/steam\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steam\r\n\r\nexport HOME=\/mnt\/server\r\n\r\nmkdir -p \/mnt\/server\/empyrion\r\nmkdir -p \/mnt\/server\/Logs\r\nmkdir -p \/mnt\/server\/empyrion\/logs\r\ntouch \/mnt\/server\/empyrion\/logs\/current.log\r\n\r\ncd \/mnt\/server\/steam\r\nchown -R root:root \/mnt\r\n\r\nif [ \"${VERSION}\" == \"experimental\" ]; then\r\n    # a fresh SteamCMD can fail the first time with \"Missing configuration\"\r\n    for attempt in 1 2 3; do\r\n        .\/steamcmd.sh +force_install_dir \/mnt\/server\/empyrion +login anonymous +@sSteamCmdForcePlatformType windows +app_update 530870 -beta experimental validate +quit || true\r\n        grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/empyrion\/steamapps\/appmanifest_530870.acf && break\r\n    done\r\n    if ! grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/empyrion\/steamapps\/appmanifest_530870.acf; then\r\n        echo \"Steam did not deliver the game. Try to install it again.\"\r\n        exit 1\r\n    fi\r\nelse\r\n    # a fresh SteamCMD can fail the first time with \"Missing configuration\"\r\n    for attempt in 1 2 3; do\r\n        .\/steamcmd.sh +force_install_dir \/mnt\/server\/empyrion +login anonymous +@sSteamCmdForcePlatformType windows +app_update 530870 validate +quit || true\r\n        grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/empyrion\/steamapps\/appmanifest_530870.acf && break\r\n    done\r\n    if ! grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/empyrion\/steamapps\/appmanifest_530870.acf; then\r\n        echo \"Steam did not deliver the game. Try to install it again.\"\r\n        exit 1\r\n    fi\r\nfi\r\n\r\n## setup 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v \/mnt\/server\/steam\/linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\r\n\r\n## setup 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v \/mnt\/server\/steam\/linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\r\n\r\n## add below your custom commands if needed\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "ghcr.io\/parkervcp\/installers:debian",
             "entrypoint": "bash"
         }
@@ -36,10 +36,10 @@
             "name": "Server Name",
             "description": "Name that will be shown in the Server Browser.",
             "env_variable": "SRV_NAME",
-            "default_value": "My Server",
+            "default_value": "Empyrion server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:20",
+            "rules": "required|string|max:64",
             "sort": null,
             "field_type": "text"
         },
@@ -50,7 +50,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:20",
+            "rules": "nullable|string|max:64",
             "sort": null,
             "field_type": "text"
         },
@@ -61,7 +61,7 @@
             "default_value": "20",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1,128",
             "sort": null,
             "field_type": "text"
         },
@@ -70,9 +70,9 @@
             "description": "Telnet access to control the server.",
             "env_variable": "TELNET_ENABLED",
             "default_value": "true",
-            "user_viewable": true,
-            "user_editable": true,
-            "rules": "required|string|regex:\/^(?:true)?(?:false)?\\b\/",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": "required|string|in:true,false",
             "sort": null,
             "field_type": "text"
         },
@@ -83,7 +83,7 @@
             "default_value": "30004",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1024,65535",
             "sort": null,
             "field_type": "text"
         },
@@ -94,7 +94,7 @@
             "default_value": "1011345",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|min:1",
+            "rules": "required|integer|between:1,9999999",
             "sort": null,
             "field_type": "text"
         },
@@ -116,7 +116,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:20",
+            "rules": "nullable|string|in:,experimental",
             "sort": null,
             "field_type": "text"
         },

@@ -1,0 +1,191 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Unvanquished",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "7e8696f7-fd61-4618-8e0d-8ddf4314924b",
+    "description": "A free shooter with building: humans and aliens each defend a base and grow stronger with every kill.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/daemonded -homepath \/home\/container\/home -set server.private $( [ \"{{PUBLIC}}\" = 1 ] && echo 0 || echo 1 ) -set net_port {{SERVER_PORT}} -set sv_hostname \"{{SERVER_NAME}}\" -set sv_maxclients {{MAX_PLAYERS}} -set g_password \"{{SERVER_PASSWORD}}\" -set rcon.server.password \"{{RCON_PASSWORD}}\" -set g_motd \"{{SERVER_MOTD}}\" -set timelimit {{TIME_LIMIT}} -set g_friendlyFire {{FRIENDLY_FIRE}} -set g_bot_defaultFill {{BOTS}} -set g_initialMapRotation rotation1 +map {{SERVER_MAP}}",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"Game Initialization\"\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs Unvanquished from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest Unvanquished\/Unvanquished '^v[0-9]+\\.[0-9]+\\.[0-9]+$')\nfi\nVERSION=${VERSION#v}\necho \"Downloading Unvanquished $VERSION, about 600 MB\"\ncurl -fSL --retry 3 -o unvanquished.zip \"https:\/\/github.com\/Unvanquished\/Unvanquished\/releases\/download\/v$VERSION\/unvanquished_$VERSION.zip\" || { echo \"There is no version $VERSION\"; exit 1; }\nrm -rf .new && unzip -oq unvanquished.zip -d .new || exit 1\nrm -f unvanquished.zip\nARCH=amd64; [ \"$(uname -m)\" = aarch64 ] && ARCH=arm64\nrm -rf pkg && mv .new\/*\/pkg . && unzip -oq .new\/*\/linux-$ARCH.zip || exit 1\nrm -rf .new daemon daemon-tty\nmkdir -p home\/game home\/config home\/pkg\n[ -f home\/game\/maprotation.cfg ] || printf 'rotation1\\n{\\n    plat23\\n    chasm\\n    parpax\\n    forlorn\\n    yocto\\n    spacetracks\\n    station15\\n    thunder\\n    vega\\n    perseus\\n    antares\\n}\\n' > home\/game\/maprotation.cfg\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Unvanquished server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Greeting",
+            "description": "Shown to players when they join.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Map",
+            "description": "The first map.",
+            "env_variable": "SERVER_MAP",
+            "default_value": "plat23",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[\\w.-]+$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives control over the server from inside the game.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\;%+]\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:1,0"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Time limit",
+            "description": "In minutes. 0 means no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "45",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,600"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Friendly fire",
+            "description": "Whether shots hurt your own team.",
+            "env_variable": "FRIENDLY_FIRE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Bots",
+            "description": "How many players each team gets at least, with bots.",
+            "env_variable": "BOTS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,16"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 0.56.2, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 11
+        }
+    ]
+}

@@ -1,0 +1,18 @@
+about: { en: 'Zombie survival with bases, vehicles and raids.', ru: 'Выживание среди зомби с базами, машинами и рейдами.' }
+memory: 8192
+settings:
+  - env: MODE
+    group: main
+    label: { en: Mode, ru: Режим }
+    options:
+      - { value: '0', label: { en: Players fight each other, ru: Игроки воюют друг с другом } }
+      - { value: '1', label: { en: Only against zombies, ru: Только против зомби } }
+      - { value: '2', label: { en: 'Fights, but no raids', ru: Бои без рейдов на базы } }
+  - env: PRIVATE_SERVER
+    group: access
+    label: { en: Hidden and by list, ru: 'Скрытый, вход по списку' }
+    hint: { en: Hides the server and lets in only players allowed in Game.ini., ru: Скрывает сервер и пускает только игроков из списка в Game.ini. }
+  - env: NO_TRAVEL
+    group: rules
+    label: { en: No gear from other servers, ru: Без вещей с других серверов }
+    hint: { en: Players bring nothing in and take nothing out. Cannot be changed for an existing world., ru: Игроки ничего не приносят и не уносят. В уже созданном мире не меняется. }

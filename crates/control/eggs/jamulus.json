@@ -1,0 +1,147 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Jamulus",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "4bd1c91d-0185-4d5e-8508-add5f4a6fb18",
+    "description": "Lets musicians play together over the internet with as little delay as possible.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "LD_LIBRARY_PATH=.\/lib .\/jamulus-headless --server --nogui --port {{SERVER_PORT}} --numchannels {{MAX_PLAYERS}} --welcomemessage \"{{SERVER_MOTD}}\" $( [ \"{{FAST}}\" = 1 ] && echo --fastupdate --multithreading ) $( [ \"{{DIRECTORY}}\" != none ] && echo --directoryaddress {{DIRECTORY}} ) --serverinfo \"{{SERVER_NAME}};{{CITY}};{{COUNTRY}}\"",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"Opus Interactive Audio Codec\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the Jamulus server from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nbundle() { # folder, programs...\n    local to=$1; shift; mkdir -p \"$to\"\n    ldd \"$@\" | awk '$2 == \"=>\" && $3 ~ \/^\\\/\/ {print $3}' | sort -u | grep -vE '\/(libc|libm|libdl|libpthread|librt|ld-linux[^\/]*)\\.so' | while read -r lib; do cp -Lf \"$lib\" \"$to\/\"; done\n}\n\napt-get update -q && apt-get install -yq --no-install-recommends curl git ca-certificates libqt5core5t64 libqt5network5t64 libqt5xml5t64 libqt5concurrent5t64 || exit 1\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest jamulussoftware\/jamulus '^r[0-9]+_[0-9]+_[0-9]+$')\nfi\nVERSION=$(echo \"${VERSION#r}\" | tr _ .)\nARCH=$(dpkg --print-architecture)\necho \"Downloading Jamulus $VERSION\"\ncurl -fSL --retry 3 -o \/tmp\/jamulus.deb \"https:\/\/github.com\/jamulussoftware\/jamulus\/releases\/download\/r$(echo \"$VERSION\" | tr . _)\/jamulus-headless_${VERSION}_ubuntu_$ARCH.deb\" || { echo \"There is no version $VERSION\"; exit 1; }\ndpkg-deb -x \/tmp\/jamulus.deb \/tmp\/jamulus && cp -f \/tmp\/jamulus\/usr\/bin\/jamulus-headless . || exit 1\nrm -rf lib && bundle lib jamulus-headless\necho \"Installation completed\"\n",
+            "container": "debian:trixie-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Jamulus server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20",
+                "regex:\/^[^\"$`\\\\;]*$\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Greeting",
+            "description": "Shown to musicians when they join.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "Welcome",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200",
+                "not_regex:\/[\"\\\\]\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,150"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Directory",
+            "description": "The public list the server is in.",
+            "env_variable": "DIRECTORY",
+            "default_value": "none",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:none,anygenre1.jamulus.io:22124,anygenre2.jamulus.io:22224,anygenre3.jamulus.io:22624,rock.jamulus.io:22424,jazz.jamulus.io:22324,classical.jamulus.io:22524,choral.jamulus.io:22724"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "City",
+            "description": "Shown in the public list.",
+            "env_variable": "CITY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:20",
+                "regex:\/^[^\"$`\\\\;]*$\/"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Country",
+            "description": "Two letters such as DE.",
+            "env_variable": "COUNTRY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "regex:\/^[A-Za-z]{0,2}$\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Small sound packets",
+            "description": "Less delay for more traffic.",
+            "env_variable": "FAST",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 3.12.6, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 8
+        }
+    ]
+}

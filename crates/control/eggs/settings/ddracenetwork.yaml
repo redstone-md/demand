@@ -1,0 +1,44 @@
+about: { en: 'A cooperative platformer: players swing on hooks and help each other through the maps.', ru: 'Кооперативный платформер: игроки цепляются крюками и помогают друг другу пройти карту.' }
+memory: 512
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_MAP
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: The name of a map without the ending .map. Add your own maps to data/maps., ru: Имя карты без окончания .map. Свои карты кладите в папку data/maps. }
+    options:
+      - { value: "Tutorial", label: { en: Tutorial, ru: Обучение } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: 'Opens the console with F2 in the game. If empty, every start makes up a new one and shows it in the console.', ru: 'Открывает консоль в игре по F2. Если пусто, при каждом запуске появится новый пароль, он виден в консоли сервера.' }
+    secret: true
+    generate: true
+  - env: SERVER_REGISTER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+    on: "ipv4"
+    off: "0"
+  - env: CHEATS
+    group: rules
+    label: { en: Test mode with cheats, ru: Тестовый режим с читами }
+    hint: { en: 'For trying out maps: cheat commands work, and the server is marked as a test server.', ru: 'Для проверки карт: работают чит-команды, а сервер помечен как тестовый.' }
+  - env: VERSION
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: 'A number such as 20.3, or pick one. Reinstall the server after a change.', ru: 'Номер, например 20.3, или вариант из списка. После смены переустановите сервер.' }
+    options:
+      - { value: "latest", label: { en: Newest, ru: Самая новая } }
+      - { value: "nightly", label: { en: Nightly test build, ru: Ночная тестовая сборка } }

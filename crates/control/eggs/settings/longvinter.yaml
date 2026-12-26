@@ -1,0 +1,50 @@
+about: { en: 'A cozy island where you fish, hunt, trade and build a camp.', ru: 'Уютный остров, где рыбачат, охотятся, торгуют и ставят лагерь.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list. Leave out the word OFFICIAL., ru: Так сервер виден игрокам в списке. Не пишите слово OFFICIAL. }
+  - env: SERVER_TAG
+    group: main
+    label: { en: Search tag, ru: Метка для поиска }
+    hint: { en: 'One word that helps to find the server, such as PVE. The word none means no tag.', ru: 'Одно слово, по которому сервер легче найти, например PVE. Слово none значит без метки.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: Greeting, ru: Приветствие }
+    hint: { en: Players read it on signs around the island., ru: Игроки читают его на табличках по всему острову. }
+  - env: COMMUNITY_WEBSITE
+    group: main
+    label: { en: Your website or Discord, ru: Ваш сайт или Discord }
+    hint: { en: Players can open it from the game., ru: Игроки могут открыть его прямо из игры. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Only letters and digits. Leave empty to let anyone in., ru: 'Только буквы и цифры. Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_ID
+    group: access
+    label: { en: Admin IDs, ru: ID администраторов }
+    hint: { en: 'The EOS ID from the game settings of each admin, with one space between them.', ru: 'EOS ID из настроек игры каждого администратора, через один пробел.' }
+    long: true
+  - env: ENABLE_PVP
+    group: rules
+    label: { en: Fights between players, ru: Бои между игроками }
+  - env: COOP_PLAY
+    group: rules
+    label: { en: Cooperative play, ru: Совместная игра }
+  - env: MAX_TENTS
+    group: rules
+    label: { en: Tents per player, ru: Палаток на игрока }
+    hint: { en: How many tents one player may place., ru: Сколько палаток может поставить один игрок. }
+  - env: ENABLE_TENTDECAY
+    group: rules
+    label: { en: Abandoned tents decay, ru: Разрушение брошенных палаток }
+  - env: CHEST_RESPAWN_TIME
+    group: rules
+    label: { en: Chest refill time, ru: Пополнение сундуков }
+    hint: { en: At most this many seconds until looted chests fill again., ru: Самое большее через столько секунд сундуки наполнятся снова. }
+  - env: SAVE_BACKUPS
+    group: world
+    label: { en: Daily copies of the world, ru: Ежедневные копии мира }
+    hint: { en: The game copies its saves once a day., ru: Игра раз в день копирует свои сохранения. }

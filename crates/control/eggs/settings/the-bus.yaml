@@ -1,0 +1,13 @@
+about: { en: 'Drive buses through Berlin together and run your own bus company.', ru: 'Водите вместе автобусы по Берлину и управляйте своей автобусной компанией.' }
+memory: 8192
+settings:
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'At least 8 characters. The admin sets the map and the timetable in the game.', ru: 'Не меньше 8 символов. Администратор задаёт карту и расписание прямо в игре.' }
+    secret: true
+    generate: true
+  - env: SERVER_LIST
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+    hint: { en: 'Everyone finds the server in the game. Off: friends join by the address.', ru: 'Сервер найдёт любой в игре. Если выключить, друзья заходят по адресу.' }

@@ -1,0 +1,26 @@
+about: { en: Tactical co-op shooter in the sites of the SCP Foundation., ru: Тактический совместный шутер в комплексах Фонда SCP. }
+memory: 6144
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    options:
+      - { value: 'Area12_PersistentLevel', label: { en: Raid on Area 12, ru: Штурм Зоны 12 } }
+      - { value: 'M_Area12_Part2', label: { en: 'Area 12, part 2', ru: 'Зона 12, часть 2' } }
+      - { value: 'M_Area12_Part3', label: { en: 'Area 12, part 3', ru: 'Зона 12, часть 3' } }
+      - { value: 'M_HuntSweden', label: { en: Hunt in Sweden, ru: Охота в Швеции } }
+      - { value: 'M_WaveSurvival', label: { en: Wave survival, ru: Волны врагов } }
+      - { value: 'M_Antarctica', label: { en: Antarctica, ru: Антарктида } }
+  - env: USE_PASSWORD
+    group: access
+    label: { en: Ask for a password, ru: Спрашивать пароль }
+  - env: ENEMY_RATE
+    group: rules
+    label: { en: Number of enemies, ru: Количество врагов }
+    hint: { en: '1 is normal, 2 is twice as many.', ru: '1 означает обычное, 2 вдвое больше.' }
+  - env: TEAM_DAMAGE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+  - env: RESPAWN_SECONDS
+    group: rules
+    label: { en: Seconds until respawn, ru: Секунд до возрождения }

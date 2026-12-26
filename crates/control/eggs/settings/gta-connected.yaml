@@ -1,0 +1,34 @@
+about: { en: 'Classic Grand Theft Auto with friends through the GTA Connected client.', ru: 'Классические части Grand Theft Auto с друзьями через клиент GTA Connected.' }
+memory: 512
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: GAMETYPE
+    group: main
+    label: { en: 'Game', ru: 'Игра' }
+    hint: { en: 'Players of other parts cannot join.', ru: 'Игроки с другими частями не смогут зайти.' }
+    options:
+      - { value: "gta:iii", label: { en: 'Grand Theft Auto III', ru: 'Grand Theft Auto III' } }
+      - { value: "gta:vc", label: { en: 'Vice City', ru: 'Vice City' } }
+      - { value: "gta:sa", label: { en: 'San Andreas', ru: 'San Andreas' } }
+      - { value: "gta:ug", label: { en: 'Underground', ru: 'Underground' } }
+      - { value: "gta:iv", label: { en: 'Grand Theft Auto IV', ru: 'Grand Theft Auto IV' } }
+      - { value: "gta:eflc", label: { en: 'Episodes from Liberty City', ru: 'Episodes from Liberty City' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 1.7.3, or latest for the newest one.', ru: 'Например 1.7.3, или latest для самой новой.' }

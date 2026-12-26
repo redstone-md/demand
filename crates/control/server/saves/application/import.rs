@@ -109,7 +109,7 @@ impl Shelf {
         self.disk.exchange(moves).await?;
         self.drop_kept(id).await?;
         let (world, variables) = match self.rule.and_then(|rule| rule.name.as_ref()) {
-            Some(rule) => self.world_variables(id, rule).await?,
+            Some(rule) => self.world_variables(id, rule, &save.name).await?,
             None => (None, BTreeMap::new()),
         };
         let level = match self.rule.is_some_and(|rule| rule.is_minecraft()) {
@@ -141,7 +141,16 @@ impl Shelf {
     }
 
     /// The imported world's name and the setting that makes the game load it, or a rename when it always loads the same name.
-    async fn world_variables(&self, id: &str, rule: &NameRule) -> Result<(Option<String>, BTreeMap<String, String>)> {
+    /// `folder` is the world's own folder, for games that keep it in one.
+    async fn world_variables(
+        &self,
+        id: &str,
+        rule: &NameRule,
+        folder: &str,
+    ) -> Result<(Option<String>, BTreeMap<String, String>)> {
+        if let (false, Some(variable)) = (folder.is_empty(), &rule.variable) {
+            return Ok((Some(folder.to_owned()), self.loads(variable, folder)?));
+        }
         let Some(part) = self.layout.parts.first() else { return Ok((None, BTreeMap::new())) };
         let folder = layout::stored(id, &part.id);
         let files = self.disk.list(&folder).await?;

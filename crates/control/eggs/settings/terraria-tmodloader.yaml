@@ -1,0 +1,42 @@
+about: { en: 'Terraria with mods: dig, fight and build in worlds full of new things.', ru: 'Terraria с модами: копайте, сражайтесь и стройте в мирах, полных нового.' }
+memory: 4096
+settings:
+  - env: WORLD_SIZE
+    group: world
+    label: { en: 'World size', ru: 'Размер мира' }
+    hint: { en: 'Used when a new world is created. A large one needs more memory.', ru: 'Действует при создании нового мира. Большому нужно больше памяти.' }
+    options:
+      - { value: "1", label: { en: 'Small', ru: 'Маленький' } }
+      - { value: "2", label: { en: 'Medium', ru: 'Средний' } }
+      - { value: "3", label: { en: 'Large', ru: 'Большой' } }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    hint: { en: 'For a new world. A journey world takes only journey characters.', ru: 'Для нового мира. В мир «Путешествия» пускают только персонажей этого режима.' }
+    options:
+      - { value: "0", label: { en: 'Classic', ru: 'Классика' } }
+      - { value: "1", label: { en: 'Expert', ru: 'Эксперт' } }
+      - { value: "2", label: { en: 'Master', ru: 'Мастер' } }
+      - { value: "3", label: { en: 'Journey', ru: 'Путешествие' } }
+  - env: WORLD_SEED
+    group: world
+    label: { en: 'World seed', ru: 'Ключ генерации мира' }
+    hint: { en: 'The same seed gives the same world. Empty: a random one. Used only for a new world.', ru: 'С одинаковым ключом миры одинаковые. Пусто: случайный мир. Действует только для нового мира.' }
+  - env: MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'What players read when they join.', ru: 'Это сообщение игроки видят при входе.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'tModLoader version', ru: 'Версия tModLoader' }
+    hint: { en: 'latest for the newest one, or a release such as v2026.11.2.1. Players need the same version.', ru: 'latest для самой новой или выпуск, например v2026.11.2.1. У игроков должна быть та же версия.' }
+  - env: LANGUAGE
+    group: advanced
+    label: { en: 'Server language', ru: 'Язык сервера' }
+    hint: { en: 'The language of the console. Demand counts players only with English.', ru: 'Язык консоли. Demand считает игроков только с английским.' }
+    options:
+      - { value: "1", label: { en: 'English', ru: 'Английский' } }
+      - { value: "2", label: { en: 'German', ru: 'Немецкий' } }
+      - { value: "3", label: { en: 'Italian', ru: 'Итальянский' } }
+      - { value: "4", label: { en: 'French', ru: 'Французский' } }
+      - { value: "5", label: { en: 'Spanish', ru: 'Испанский' } }

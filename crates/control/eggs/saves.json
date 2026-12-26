@@ -9,7 +9,7 @@
   {"game": "tshock", "eggs": ["tshock"], "archive": false, "parts": [
     {"id": "world", "path": "{{WORLD_NAME}}.wld"}, {"id": "backup", "path": "{{WORLD_NAME}}.wld.bak"}]},
   {"game": "valheim", "eggs": ["Valheim", "Valheim BepINex", "Valheim Plus Mod"], "variables": ["WORLD"], "parts": [
-    {"id": "worlds", "path": ".config/unity3d/IronGate/Valheim/worlds_local", "holds": "*.fwl"}],
+    {"id": "worlds", "path": ".config/unity3d/IronGate/Valheim/worlds_local", "holds": "*.fwl", "inside": "*.fwl2"}],
     "name": {"files": "*.fwl", "variable": "WORLD"}},
   {"game": "factorio", "eggs": ["Factorio"], "folder": true, "variables": ["SAVE_NAME"], "archive": false, "parts": [
     {"id": "saves", "path": "saves"}], "file": {"extension": "zip", "variable": "SAVE_NAME"}},

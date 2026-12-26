@@ -1,0 +1,36 @@
+about: { en: Allies against Axis fight for the flags of a World War II town., ru: Союзники и страны Оси борются за флаги в городах Второй мировой. }
+memory: 512
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'dod_anzio', label: { en: Anzio, ru: Anzio } }
+      - { value: 'dod_avalanche', label: { en: Avalanche, ru: Avalanche } }
+      - { value: 'dod_caen', label: { en: Caen, ru: Caen } }
+      - { value: 'dod_charlie', label: { en: Charlie, ru: Charlie } }
+      - { value: 'dod_chemille', label: { en: Chemille, ru: Chemille } }
+      - { value: 'dod_donner', label: { en: Donner, ru: Donner } }
+      - { value: 'dod_flash', label: { en: Flash, ru: Flash } }
+      - { value: 'dod_forest', label: { en: Forest, ru: Forest } }
+      - { value: 'dod_glider', label: { en: Glider, ru: Glider } }
+      - { value: 'dod_jagd', label: { en: Jagd, ru: Jagd } }
+      - { value: 'dod_kalt', label: { en: Kalt, ru: Kalt } }
+      - { value: 'dod_merderet', label: { en: Merderet, ru: Merderet } }
+      - { value: 'dod_saints', label: { en: Saints, ru: Saints } }
+      - { value: 'dod_sturm', label: { en: Sturm, ru: Sturm } }
+      - { value: 'dod_vicenza', label: { en: Vicenza, ru: Vicenza } }
+      - { value: 'dod_zalec', label: { en: Zalec, ru: Zalec } }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+    hint: { en: Teammates can hurt each other., ru: Игроки могут ранить своих. }
+  - env: ALL_TALK
+    group: rules
+    label: { en: Everyone hears everyone, ru: Общий голосовой чат }
+    hint: { en: Both teams hear each other in voice chat., ru: Обе команды слышат друг друга в голосовом чате. }

@@ -28,6 +28,9 @@ pub struct PartRule {
     /// A file every such folder has, `*.ext` or a whole name: it finds the part in an imported archive.
     #[serde(default)]
     pub holds: Option<String>,
+    /// For a game that keeps every world of the part in a folder of its own: a file each such folder has.
+    #[serde(default)]
+    pub inside: Option<String>,
     /// The end of its path in an archive; the last folder of `path` when absent.
     #[serde(default)]
     pub tail: Option<String>,
@@ -35,7 +38,7 @@ pub struct PartRule {
 
 impl From<&Part> for PartRule {
     fn from(part: &Part) -> Self {
-        Self { id: part.id.clone(), path: part.path.clone(), holds: None, tail: None }
+        Self { id: part.id.clone(), path: part.path.clone(), holds: None, inside: None, tail: None }
     }
 }
 
@@ -101,6 +104,7 @@ static JAVA: LazyLock<GameRule> = LazyLock::new(|| {
         id: id.into(),
         path: format!("{{{{{LEVEL_NAME}}}}}{suffix}"),
         holds: Some("level.dat".into()),
+        inside: None,
         tail: None,
     };
     GameRule {

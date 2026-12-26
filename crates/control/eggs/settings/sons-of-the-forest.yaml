@@ -1,0 +1,30 @@
+about: { en: 'Survival horror on an island of cannibals, for up to 8 players.', ru: 'Хоррор с выживанием на острове каннибалов, до 8 игроков.' }
+memory: 8192
+settings:
+  - env: GAME_MODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'Only used for a new save.', ru: 'Действует только для нового сохранения.' }
+    options:
+      - { value: "normal", label: { en: 'Normal', ru: 'Обычный' } }
+      - { value: "hard", label: { en: 'Hard', ru: 'Сложный' } }
+      - { value: "hardsurvival", label: { en: 'Hard survival', ru: 'Суровое выживание' } }
+      - { value: "peaceful", label: { en: 'Peaceful, no enemies', ru: 'Мирный, без врагов' } }
+      - { value: "custom", label: { en: 'Custom, from the settings file', ru: 'Свой, из файла настроек' } }
+  - env: SRV_PW
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: SAVE_SLOT
+    group: world
+    label: { en: 'Save number', ru: 'Номер сохранения' }
+    hint: { en: 'A new number starts a new game. For an uploaded save enter the number of its folder.', ru: 'Новый номер начнёт новую игру. Для загруженного сохранения укажите номер его папки.' }
+  - env: BLOBSYNC_PORT
+    group: network
+    label: { en: 'World data port', ru: 'Порт данных мира' }
+    hint: { en: 'The game sends the state of the world through it.', ru: 'Через него игра передаёт состояние мира.' }
+  - env: SKIP_TESTS
+    group: advanced
+    label: { en: 'Skip the network test', ru: 'Не проверять сеть' }
+    hint: { en: 'Switch it on if the server stops because its ports did not answer the test.', ru: 'Включите, если сервер останавливается из-за проверки портов.' }

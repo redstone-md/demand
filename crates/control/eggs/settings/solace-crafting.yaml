@@ -1,0 +1,13 @@
+about: { en: 'Fantasy survival role-playing game in an endless world that gets harder the further you go.', ru: 'Фэнтезийная ролевая игра с выживанием в бесконечном мире: чем дальше, тем сложнее.' }
+memory: 4096
+settings:
+  - env: ALLOW_ADMIN
+    group: access
+    label: { en: 'Admins by password', ru: 'Администраторы по паролю' }
+    hint: { en: 'Players who know the admin password can become admins.', ru: 'Игроки, которые знают пароль администратора, смогут получить его права.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Gives full control in the game. Share it only with people you trust.', ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+    secret: true
+    generate: true

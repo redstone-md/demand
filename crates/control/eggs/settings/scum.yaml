@@ -1,0 +1,31 @@
+about: { en: 'Hard survival on a prison island with bases, cars and events.', ru: 'Суровое выживание на острове-тюрьме с базами, машинами и событиями.' }
+memory: 12288
+settings:
+  - env: WELCOME_MESSAGE
+    group: main
+    label: { en: Welcome message, ru: Приветствие }
+    hint: { en: Players see it when they join., ru: Игроки видят его при входе. }
+  - env: PLAYSTYLE
+    group: main
+    label: { en: Play style, ru: Стиль игры }
+    hint: { en: Only the label in the server list., ru: Это только метка в списке серверов. }
+    options:
+      - { value: 'PVE', label: { en: PvE, ru: Против игры } }
+      - { value: 'PVP', label: { en: PvP, ru: Против игроков } }
+  - env: BATTLEYE
+    group: access
+    label: { en: BattlEye against cheaters, ru: Защита BattlEye от читеров }
+  - env: PLAYER_DAMAGE
+    group: rules
+    label: { en: Damage between players, ru: Урон между игроками }
+    hint: { en: '0 turns it off, 1 is normal.', ru: '0 выключает его, 1 означает обычный.' }
+  - env: ZOMBIE_DAMAGE
+    group: rules
+    label: { en: Damage by puppets, ru: Урон от зомби }
+    hint: { en: 1 is normal., ru: 1 означает обычный. }
+  - env: THIRD_PERSON
+    group: rules
+    label: { en: View from behind, ru: Вид от третьего лица }
+  - env: BASE_BUILDING_OFF
+    group: rules
+    label: { en: No base building, ru: Запретить строить базы }

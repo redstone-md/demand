@@ -1,0 +1,26 @@
+about: { en: 'Free driving with friends and traffic on Assetto Corsa maps, run by AssettoServer.', ru: 'Свободная езда с друзьями и трафиком на картах Assetto Corsa, работает на AssettoServer.' }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAX_CLIENTS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: 'Not more than the cars in cfg/entry_list.ini. Upload the cars and the track first, or the server will not start.', ru: 'Не больше, чем машин в cfg/entry_list.ini. Сначала загрузите машины и трассу, без них сервер не запустится.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Type /admin and this password in the game chat. At least 8 characters., ru: Введите в чате игры /admin и этот пароль. Не короче 8 знаков. }
+    secret: true
+    generate: true
+  - env: HTTP_PORT
+    group: network
+    label: { en: Web port, ru: Веб-порт }
+    hint: { en: Content Manager reads the server details here., ru: Отсюда Content Manager узнаёт данные о сервере. }

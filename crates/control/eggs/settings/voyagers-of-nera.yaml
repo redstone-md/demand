@@ -1,0 +1,20 @@
+about: { en: 'A survival game on a magical ocean: sail, build bases on the islands and dive with friends.', ru: 'Выживание в волшебном океане: ходите под парусом, стройте базы на островах и ныряйте с друзьями.' }
+memory: 8192
+settings:
+  - env: DISPLAY_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list. Up to 30 characters., ru: Так сервер виден игрокам в списке. До 30 символов. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: The game allows up to 10 players., ru: Игра рассчитана не более чем на 10 игроков. }
+  - env: SERVER_PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Letters, digits, dashes and underscores. Leave empty to let anyone in.', ru: 'Буквы, цифры, дефисы и подчёркивания. Оставьте пустым, чтобы входили все.' }
+  - env: AUTO_SAVE_TIMER_SECONDS
+    group: world
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: 'In seconds: 300 is 5 minutes. A crash loses what happened since the last save.', ru: 'В секундах: 300 это 5 минут. При сбое пропадёт всё, что было после последнего сохранения.' }

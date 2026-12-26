@@ -1,0 +1,60 @@
+about: { en: 'A fast free shooter in the spirit of Quake, with many modes and bots.', ru: Быстрый бесплатный шутер в духе Quake с множеством режимов и ботами. }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list. Leave empty to keep the name in server.cfg., ru: 'Так сервер виден игрокам в списке. Если пусто, остаётся название из server.cfg.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: Greeting, ru: Приветствие }
+    hint: { en: What players read when they join. Leave empty to keep what server.cfg has., ru: 'Это сообщение игроки видят при входе. Если пусто, остаётся текст из server.cfg.' }
+  - env: GAME_TYPE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    hint: { en: The maps that suit the mode are picked by the game., ru: Подходящие карты игра выберет сама. }
+    options:
+      - { value: "", label: { en: 'As in server.cfg, Deathmatch at first', ru: 'Как в server.cfg, сначала Deathmatch' } }
+      - { value: "dm", label: { en: 'Deathmatch: everyone alone', ru: 'Deathmatch: каждый за себя' } }
+      - { value: "duel", label: { en: 'Duel: one on one', ru: 'Дуэль: один на один' } }
+      - { value: "tdm", label: { en: Team Deathmatch, ru: Командный бой } }
+      - { value: "ctf", label: { en: Capture the Flag, ru: Захват флага } }
+      - { value: "ca", label: { en: Clan Arena, ru: 'Clan Arena: раунды команд' } }
+      - { value: "ft", label: { en: Freeze Tag, ru: Заморозка } }
+      - { value: "kh", label: { en: Key Hunt, ru: Охота за ключами } }
+      - { value: "as", label: { en: Assault, ru: Штурм } }
+      - { value: "dom", label: { en: Domination, ru: Удержание точек } }
+      - { value: "lms", label: { en: Last Man Standing, ru: Последний выживший } }
+      - { value: "ka", label: { en: 'Keepaway: keep the ball', ru: Удержание мяча } }
+      - { value: "ons", label: { en: 'Onslaught: destroy the generator', ru: 'Onslaught: разрушить генератор' } }
+      - { value: "nb", label: { en: Nexball, ru: 'Nexball: мяч в ворота' } }
+      - { value: "rc", label: { en: Race, ru: Гонка } }
+      - { value: "cts", label: { en: Race against the clock, ru: Гонка на время } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Spectators take a slot too., ru: Зрители тоже занимают места. }
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+    options:
+      - { value: "", label: { en: 'As in server.cfg, shown at first', ru: 'Как в server.cfg, сначала виден' } }
+      - { value: "1", label: { en: 'Yes', ru: Да } }
+      - { value: "0", label: { en: 'No', ru: Нет } }
+  - env: BOT_FILL
+    group: rules
+    label: { en: Fill up with bots, ru: Добавлять ботов }
+    hint: { en: 'Bots join until this many are playing, and leave when people come. 0 means no bots. Empty keeps what server.cfg has.', ru: 'Боты заходят, пока игроков меньше этого числа, и уходят, когда приходят люди. 0: без ботов. Если пусто, как в server.cfg.' }
+  - env: BOT_SKILL
+    group: rules
+    label: { en: Skill of the bots, ru: Сила ботов }
+    hint: { en: 'From 0, the weakest, to 10. Empty keeps what server.cfg has, 8 at first.', ru: 'От 0 (самые слабые) до 10. Если пусто, как в server.cfg, сначала 8.' }
+  - env: RCON_PASSWORD
+    group: network
+    secret: true
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: 'Lets you give the server orders from inside the game. Empty keeps what server.cfg has, off at first.', ru: 'Позволяет управлять сервером прямо из игры. Если пусто, как в server.cfg, сначала выключено.' }
+  - env: VERSION
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: 'Number of a release, such as 0.8.6. Reinstall the server after a change.', ru: 'Номер выпуска, например 0.8.6. После смены переустановите сервер.' }

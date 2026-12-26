@@ -1,0 +1,217 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Survive the Nights",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "b1b594f7-ee81-4d7d-8022-afa51a4ef7e7",
+    "description": "Open-world zombie survival: fortify a house by day, hold it by night.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/Server_Linux_x64 -config Config -batchmode -nographics -port {{SERVER_PORT}} -MaxConnections {{MAX_PLAYERS}} -stdout -logFile -",
+    "config": {
+        "files": "{\n    \"Config\/ServerConfig.txt\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"ServerPort\": \"{{server.build.default.port}}\",\n            \"queryPort\": \"{{server.build.env.QUERY_PORT}}\",\n            \"ServerName\": \"\\\"{{server.build.env.SERVER_NAME}}\\\"\",\n            \"ServerPassword\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"WelcomeMessage\": \"\\\"{{server.build.env.WELCOME_MESSAGE}}\\\"\",\n            \"ServerOwner\": \"{{server.build.env.OWNER_ID}}\",\n            \"ShowInPublicLobby\": \"{{server.build.env.PUBLIC_SERVER}}\",\n            \"PvpDisabled\": \"{{server.build.env.NO_PVP}}\",\n            \"ZombieAmount\": \"{{server.build.env.ZOMBIES}}\",\n            \"HordeDifficulty\": \"{{server.build.env.HORDES}}\",\n            \"DayCycleInMinutes\": \"{{server.build.env.DAY_MINUTES}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"World Save Ready\"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# SteamCMD can break off a download and still report success, so what it left is checked and it gets more tries.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit\n    grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/steamapps\/appmanifest_${SRCDS_APPID}.acf && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\nchmod +x Server_Linux_x64\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Survive the Nights server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Welcome message",
+            "description": "Players see it when they join.",
+            "env_variable": "WELCOME_MESSAGE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "SteamID64 of the owner",
+            "description": "This player gets all rights in the game.",
+            "env_variable": "OWNER_ID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "regex:\/^7656119\\d{10}$\/"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Show in the server list",
+            "description": "",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:true,false"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "No fights between players",
+            "description": "",
+            "env_variable": "NO_PVP",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:true,false"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Number of zombies",
+            "description": "",
+            "env_variable": "ZOMBIES",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:1,2,3"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Difficulty of hordes",
+            "description": "",
+            "env_variable": "HORDES",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:1,2,3"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Length of a day",
+            "description": "In minutes, day and night together.",
+            "env_variable": "DAY_MINUTES",
+            "default_value": "45",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:5,1440"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Query port",
+            "description": "The port Steam and server lists read the player count from.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "7951",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "1502300",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1502300"
+            ],
+            "sort": 13
+        }
+    ]
+}

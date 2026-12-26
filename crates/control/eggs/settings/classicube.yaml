@@ -1,0 +1,23 @@
+about: { en: 'A server for ClassiCube, the free remake of early Minecraft Classic, run by MCGalaxy.', ru: 'Сервер для ClassiCube, свободной версии раннего Minecraft Classic. Работает на MCGalaxy.' }
+memory: 512
+settings:
+  - env: HOSTNAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'What players read while they join, up to 64 characters.', ru: 'Игроки видят это при входе, до 64 символов.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+    hint: { en: 'Everyone finds the server on classicube.net.', ru: 'Сервер найдёт любой на classicube.net.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'MCGalaxy version', ru: 'Версия MCGalaxy' }
+    hint: { en: 'A version such as 1.9.5.3, or latest for the newest one. Reinstall the server to change it.', ru: 'Например 1.9.5.3, или latest для самой новой. Чтобы сменить её, переустановите сервер.' }

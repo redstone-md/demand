@@ -1,0 +1,52 @@
+about: { en: 'The official Minecraft server for phones, consoles and Windows (Bedrock Edition).', ru: 'Официальный сервер Minecraft для телефонов, консолей и Windows (Bedrock Edition).' }
+memory: 2048
+settings:
+  - env: SERVERNAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the list of servers.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: GAMEMODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'For players who join for the first time.', ru: 'Для тех, кто заходит впервые.' }
+    options:
+      - { value: "survival", label: { en: 'Survival', ru: 'Выживание' } }
+      - { value: "creative", label: { en: 'Creative', ru: 'Творчество' } }
+      - { value: "adventure", label: { en: 'Adventure', ru: 'Приключение' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. More slots need more memory.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: PERMISSION_LEVEL
+    group: access
+    label: { en: 'Rights of new players', ru: 'Права новых игроков' }
+    hint: { en: 'What players may do when they join for the first time.', ru: 'Что можно делать тому, кто зашёл впервые.' }
+    options:
+      - { value: "visitor", label: { en: 'Visitor: only look', ru: 'Гость: только смотреть' } }
+      - { value: "member", label: { en: 'Member: play as usual', ru: 'Участник: обычная игра' } }
+      - { value: "operator", label: { en: 'Operator: use commands', ru: 'Оператор: команды сервера' } }
+  - env: WORLDNAME
+    group: world
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'The folder of the world the server loads. A new name starts a new world.', ru: 'Папка мира, который загружает сервер. Новое название создаст новый мир.' }
+  - env: VIEW_DISTANCE
+    group: world
+    label: { en: 'View distance', ru: 'Дальность прорисовки' }
+    hint: { en: 'How far players see, in chunks of 16 blocks. Less is easier for the server.', ru: 'Как далеко видно, в чанках по 16 блоков. Чем меньше, тем легче серверу.' }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    hint: { en: 'How dangerous monsters and hunger are.', ru: 'Насколько опасны монстры и голод.' }
+    options:
+      - { value: "peaceful", label: { en: 'Peaceful', ru: 'Мирная' } }
+      - { value: "easy", label: { en: 'Easy', ru: 'Лёгкая' } }
+      - { value: "normal", label: { en: 'Normal', ru: 'Обычная' } }
+      - { value: "hard", label: { en: 'Hard', ru: 'Сложная' } }
+  - env: CHEATS
+    group: rules
+    label: { en: 'Cheats', ru: 'Читы' }
+    hint: { en: 'Allows commands such as /give and /tp. Achievements turn off in that world.', ru: 'Разрешает команды вроде /give и /tp. Достижения в таком мире отключаются.' }
+  - env: BEDROCK_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'Must match the game of the players. latest takes the newest; or a full number such as 1.26.71.1. Reinstall the server to change it.', ru: 'Должна совпадать с игрой у игроков. latest ставит самую новую, или укажите полный номер, например 1.26.71.1. Чтобы сменить её, переустановите сервер.' }

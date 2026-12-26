@@ -1,0 +1,7 @@
+about: { en: 'An empty, very light Minecraft server where players of a network wait.', ru: 'Пустой и очень лёгкий сервер Minecraft, где ждут игроки сети.' }
+memory: 512
+settings:
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

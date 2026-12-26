@@ -35,7 +35,7 @@
             "default_value": "latest",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:6",
+            "rules": "required|string|max:20",
             "field_type": "text"
         },
         {

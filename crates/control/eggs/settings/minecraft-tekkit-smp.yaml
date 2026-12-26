@@ -1,0 +1,14 @@
+about: { en: 'Tekkit SMP: the mods of Tekkit 2 and more, for Minecraft 1.12.2.', ru: 'Tekkit SMP: моды Tekkit 2 и не только, для Minecraft 1.12.2.' }
+memory: 6144
+settings:
+  - env: BUILD_TYPE
+    group: updates
+    label: { en: 'Release', ru: 'Выпуск' }
+    hint: { en: 'Which release is installed when no version is given below.', ru: 'Какой выпуск ставится, если ниже не указана версия.' }
+    options:
+      - { value: "recommended", label: { en: 'Recommended', ru: 'Рекомендуемый' } }
+      - { value: "latest", label: { en: 'Newest', ru: 'Самый новый' } }
+  - env: MODPACK_VERSION
+    group: updates
+    label: { en: 'Modpack version', ru: 'Версия сборки' }
+    hint: { en: 'For example v1.0.5. Empty follows the release chosen above. Reinstall the server to change it.', ru: 'Например v1.0.5. Если пусто, действует выпуск выше. Чтобы сменить версию, переустановите сервер.' }

@@ -1,0 +1,149 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "VEIN",
+    "author": "josdekurk@gmail.com",
+    "uuid": "ae749239-4bb4-412e-9383-f50f96c7e3a9",
+    "description": "Post-apocalyptic survival with a deeply simulated world, vehicles, farming and zombies.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/Vein\/Binaries\/Linux\/VeinServer-Linux-Test Vein -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -UseGameSaveDir -log -stdout -FullStdOutLogOutput",
+    "config": {
+        "files": "{\n    \"Vein\/Saved\/Config\/LinuxServer\/Game.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"[\/Script\/Vein.VeinGameSession].ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"[\/Script\/Vein.VeinGameSession].ServerDescription\": \"{{server.build.env.SERVER_DESC}}\",\n            \"[\/Script\/Vein.VeinGameSession].bPublic\": \"{{server.build.env.PUBLIC_SERVER}}\",\n            \"[\/Script\/Vein.VeinGameSession].Password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"[\/Script\/Vein.VeinGameSession].BindAddr\": \"0.0.0.0\",\n            \"[\/Script\/Engine.GameSession].MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": [\n        \"Created session GameSession\",\n        \"Game Engine Initialized\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# SteamCMD can break off a download and still report success, so what it left is checked and it gets more tries.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit\n    grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/steamapps\/appmanifest_${SRCDS_APPID}.acf && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\nchmod +x Vein\/Binaries\/Linux\/VeinServer-Linux-Test\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "VEIN server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Description",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_DESC",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,64"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Show in the server list",
+            "description": "",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:True,False"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Query port",
+            "description": "The port Steam and server lists read the player count from.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "27015",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "2131400",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:2131400"
+            ],
+            "sort": 8
+        }
+    ]
+}

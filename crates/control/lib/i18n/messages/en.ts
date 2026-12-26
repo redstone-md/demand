@@ -169,7 +169,7 @@ export const en = {
   errors: errorsEn,
   games: {
     title: "Games",
-    genres: { label: "Genre", all: "All", survival: "Survival", shooter: "Shooters", building: "Building", adventure: "Adventure", driving: "Racing and sport", voice: "Voice", other: "Other" },
+    genres: { label: "Genre", all: "All", survival: "Survival", shooter: "Shooters", building: "Building", adventure: "Adventure", strategy: "Strategy", driving: "Racing and sport", voice: "Voice", other: "Other" },
     lead: "Pick a game to see its settings or create a server.",
     search: "Search name or author",
     searchButton: "Search",
@@ -232,6 +232,7 @@ export const en = {
     offline: "No connection: what you see may be out of date",
   },
   common: {
+    secret: { show: "Show", hide: "Hide" },
     file: { pick: "Choose a file", drop: "or drop it here", change: "Another file", uploading: "{done} of {total}" },
     steps: { label: "Steps", back: "Back", next: "Next" },
     page: "Page {page} of {pages}",

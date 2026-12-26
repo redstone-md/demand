@@ -1,0 +1,14 @@
+about: { en: 'Build vehicles from blocks, mine resources and explore alien planets.', ru: 'Собирайте машины из блоков, добывайте ресурсы и исследуйте чужие планеты.' }
+memory: 6144
+settings:
+  - env: WORLD_MAP
+    group: main
+    label: { en: 'Planet', ru: 'Планета' }
+    hint: { en: 'Where a new world is created.', ru: 'Где создаётся новый мир.' }
+    options:
+      - { value: "Niburu", label: { en: 'Niburu', ru: 'Нибиру' } }
+      - { value: "Phaeton", label: { en: 'Phaeton', ru: 'Фаэтон' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'Up to 6 players.', ru: 'До 6 игроков.' }

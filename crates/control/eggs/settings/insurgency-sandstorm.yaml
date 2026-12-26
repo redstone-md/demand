@@ -1,0 +1,68 @@
+about: { en: 'A tactical shooter with realistic weapons, against bots or other people.', ru: 'Тактический шутер с реалистичным оружием, против ботов или людей.' }
+memory: 4096
+settings:
+  - env: HOSTNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAP_NAME
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The file name of the map. It must belong to the scenario below., ru: Имя файла карты. Она должна подходить к сценарию ниже. }
+    options:
+      - { value: "Canyon", label: { en: Crossing (Canyon), ru: Crossing (Canyon) } }
+      - { value: "Farmhouse", label: { en: Farmhouse, ru: Farmhouse } }
+      - { value: "Town", label: { en: Hideout (Town), ru: Hideout (Town) } }
+      - { value: "Oilfield", label: { en: Refinery (Oilfield), ru: Refinery (Oilfield) } }
+      - { value: "Mountain", label: { en: Summit (Mountain), ru: Summit (Mountain) } }
+      - { value: "Precinct", label: { en: Precinct, ru: Precinct } }
+      - { value: "Compound", label: { en: Outskirts (Compound), ru: Outskirts (Compound) } }
+      - { value: "Sinjar", label: { en: Hillside (Sinjar), ru: Hillside (Sinjar) } }
+      - { value: "Ministry", label: { en: Ministry, ru: Ministry } }
+      - { value: "PowerPlant", label: { en: Power Plant, ru: Power Plant } }
+      - { value: "Tell", label: { en: Tell, ru: Tell } }
+      - { value: "Buhriz", label: { en: Tideway (Buhriz), ru: Tideway (Buhriz) } }
+      - { value: "Bab", label: { en: Bab, ru: Bab } }
+      - { value: "Citadel", label: { en: Citadel, ru: Citadel } }
+      - { value: "Gap", label: { en: Gap, ru: Gap } }
+      - { value: "Prison", label: { en: Prison, ru: Prison } }
+  - env: SCENARIO
+    group: main
+    label: { en: Scenario, ru: Сценарий }
+    hint: { en: Mode and side for the map above. Choose the one with the same map name., ru: Режим и сторона для карты выше. Выберите сценарий с тем же названием карты. }
+    options:
+      - { value: "Scenario_Crossing_Checkpoint_Security", label: { en: 'Crossing, against bots (Security)', ru: 'Crossing, против ботов (силовики)' } }
+      - { value: "Scenario_Crossing_Checkpoint_Insurgents", label: { en: 'Crossing, against bots (Insurgents)', ru: 'Crossing, против ботов (повстанцы)' } }
+      - { value: "Scenario_Crossing_Push_Security", label: { en: 'Crossing, Push (Security attacks)', ru: 'Crossing, наступление силовиков' } }
+      - { value: "Scenario_Farmhouse_Checkpoint_Security", label: { en: 'Farmhouse, against bots (Security)', ru: 'Farmhouse, против ботов (силовики)' } }
+      - { value: "Scenario_Farmhouse_Push_Security", label: { en: 'Farmhouse, Push (Security attacks)', ru: 'Farmhouse, наступление силовиков' } }
+      - { value: "Scenario_Hideout_Checkpoint_Security", label: { en: 'Hideout, against bots (Security)', ru: 'Hideout, против ботов (силовики)' } }
+      - { value: "Scenario_Hideout_Push_Security", label: { en: 'Hideout, Push (Security attacks)', ru: 'Hideout, наступление силовиков' } }
+      - { value: "Scenario_Refinery_Checkpoint_Security", label: { en: 'Refinery, against bots (Security)', ru: 'Refinery, против ботов (силовики)' } }
+      - { value: "Scenario_Refinery_Push_Security", label: { en: 'Refinery, Push (Security attacks)', ru: 'Refinery, наступление силовиков' } }
+      - { value: "Scenario_Summit_Checkpoint_Security", label: { en: 'Summit, against bots (Security)', ru: 'Summit, против ботов (силовики)' } }
+      - { value: "Scenario_Summit_Push_Security", label: { en: 'Summit, Push (Security attacks)', ru: 'Summit, наступление силовиков' } }
+      - { value: "Scenario_Precinct_Checkpoint_Security", label: { en: 'Precinct, against bots (Security)', ru: 'Precinct, против ботов (силовики)' } }
+      - { value: "Scenario_Precinct_Push_Security", label: { en: 'Precinct, Push (Security attacks)', ru: 'Precinct, наступление силовиков' } }
+      - { value: "Scenario_Outskirts_Checkpoint_Security", label: { en: 'Outskirts, against bots (Security)', ru: 'Outskirts, против ботов (силовики)' } }
+      - { value: "Scenario_Outskirts_Push_Security", label: { en: 'Outskirts, Push (Security attacks)', ru: 'Outskirts, наступление силовиков' } }
+      - { value: "Scenario_Hillside_Checkpoint_Security", label: { en: 'Hillside, against bots (Security)', ru: 'Hillside, против ботов (силовики)' } }
+      - { value: "Scenario_Hillside_Push_Security", label: { en: 'Hillside, Push (Security attacks)', ru: 'Hillside, наступление силовиков' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: 'In cooperative modes only people count, not bots.', ru: 'В совместных режимах считаются только люди, без ботов.' }
+  - env: GSLTT
+    group: access
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Needed for player statistics. Make one at steamcommunity.com/dev/managegameservers for app 581320., ru: Нужен для статистики игроков. Создайте его на steamcommunity.com/dev/managegameservers для приложения 581320. }
+    secret: true
+  - env: GST
+    group: access
+    label: { en: Statistics token, ru: Токен статистики }
+    hint: { en: Players earn experience only with it. Get it at gamestats.sandstorm.game. May stay empty., ru: Только с ним игроки получают опыт. Выдают на gamestats.sandstorm.game. Можно оставить пустым. }
+    secret: true
+  - env: ADDSWITCHES
+    group: advanced
+    label: { en: Extra launch options, ru: Дополнительные параметры запуска }
+    hint: { en: Such as -Mutators=Vampirism or -MapCycle=MapCycle., ru: Например -Mutators=Vampirism или -MapCycle=MapCycle. }

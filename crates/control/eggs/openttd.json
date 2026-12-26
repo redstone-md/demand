@@ -14,16 +14,16 @@
         "ghcr.io\/parkervcp\/yolks:debian": "ghcr.io\/parkervcp\/yolks:debian"
     },
     "file_denylist": [],
-    "startup": ".\/openttd -D",
+    "startup": "LD_LIBRARY_PATH=.\/lib .\/openttd -D $( [ \"{{srv_advertise}}\" = true ] || sed -i \"s\/^server_game_type.*\/server_game_type=local\/\" openttd.cfg ) $( SAVE=$(ls -t save\/autosave\/*.sav 2>\/dev\/null | head -n 1); if {{LOAD_AUTOSAVE}} && [ -n \"$SAVE\" ]; then echo \"-g $SAVE\"; elif [ -n \"{{MAP_SEED}}\" ]; then echo \"-G {{MAP_SEED}}\"; fi )",
     "config": {
-        "files": "{\r\n    \"openttd.cfg\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"network.server_port\": \"{{server.allocations.default.port}}\",\r\n            \"network.server_name\": \"{{server.environment.srv_name}}\",\r\n            \"network.lan_internet\": 0,\r\n            \"network.server_advertise\": \"{{server.environment.srv_advertise}}\"\r\n        }\r\n    }\r\n}",
-        "startup": "{\n    \"done\": \"Map generated, starting game\"\n}",
+        "files": "{\r\n    \"openttd.cfg\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"network.server_port\": \"{{server.allocations.default.port}}\",\r\n            \"network.server_name\": \"{{server.environment.srv_name}}\",\r\n            \"network.server_password\": \"{{server.environment.SERVER_PASSWORD}}\",\r\n            \"network.rcon_password\": \"{{server.environment.RCON_PASSWORD}}\",\r\n            \"network.server_game_type\": \"public\",\r\n            \"network.max_clients\": \"{{server.environment.MAX_PLAYERS}}\",\r\n            \"network.max_companies\": \"{{server.environment.MAX_COMPANIES}}\",\r\n            \"network.min_active_clients\": \"{{server.environment.MIN_PLAYERS}}\",\r\n            \"game_creation.landscape\": \"{{server.environment.LANDSCAPE}}\",\r\n            \"game_creation.map_x\": \"{{server.environment.MAP_X}}\",\r\n            \"game_creation.map_y\": \"{{server.environment.MAP_Y}}\",\r\n            \"game_creation.starting_year\": \"{{server.environment.STARTING_YEAR}}\",\r\n            \"difficulty.terrain_type\": \"{{server.environment.TERRAIN}}\",\r\n            \"difficulty.vehicle_breakdowns\": \"{{server.environment.BREAKDOWNS}}\",\r\n            \"difficulty.disasters\": \"{{server.environment.DISASTERS}}\",\r\n            \"gui.autosave_interval\": \"{{server.environment.AUTOSAVE_INTERVAL}}\",\r\n            \"gui.autosave_on_exit\": \"true\"\r\n        }\r\n    },\r\n    \"private.cfg\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"network.server_name\": \"{{server.environment.srv_name}}\"\r\n        }\r\n    },\r\n    \"secrets.cfg\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"network.server_password\": \"{{server.environment.SERVER_PASSWORD}}\",\r\n            \"network.rcon_password\": \"{{server.environment.RCON_PASSWORD}}\"\r\n        }\r\n    }\r\n}",
+        "startup": "{\n    \"done\": \"Network revision name\"\n}",
         "logs": "{}",
         "stop": "exit"
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/ash\r\napk add --no-cache xz curl tar unzip\r\n\r\nmkdir -p \/mnt\/server\r\ncd \/mnt\/server\r\n\r\necho -e \"\\ncurl -SsL -o openttd-linux.tar.xz https:\/\/cdn.openttd.org\/openttd-releases\/${OPENTTD_VERSION}\/openttd-${OPENTTD_VERSION}-linux-generic-amd64.tar.xz\"\r\ncurl -SsL -o openttd-linux.tar.xz https:\/\/cdn.openttd.org\/openttd-releases\/${OPENTTD_VERSION}\/openttd-${OPENTTD_VERSION}-linux-generic-amd64.tar.xz \r\n\r\necho -e \"\\nUnpacking tar\"\r\ntar -xf openttd-linux.tar.xz --strip-components=1\r\nrm openttd-linux.tar.xz\r\nchmod +x openttd\r\n\r\necho -e \"\\nRunning curl -sSL -o opengfx.zip https:\/\/cdn.openttd.org\/opengfx-releases\/${OPENGFX_VERSION}\/opengfx-${OPENGFX_VERSION}-all.zip\"\r\ncurl -sSL -o opengfx.zip https:\/\/cdn.openttd.org\/opengfx-releases\/${OPENGFX_VERSION}\/opengfx-${OPENGFX_VERSION}-all.zip\r\nunzip opengfx.zip \r\n\r\ntar --strip-components=1 -C baseset\/ -xvf opengfx*.tar\r\nrm -fR open*zip open*tar open*gz\r\n\r\n[ -f \/home\/container\/openttd.cfg  ] || curl https:\/\/raw.githubusercontent.com\/parkervcp\/eggs\/master\/game_eggs\/tycoon_games\/openttd\/openttd.cfg > openttd.cfg\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!\/bin\/ash\r\napk add --no-cache xz curl tar unzip\r\n\r\nmkdir -p \/mnt\/server\r\ncd \/mnt\/server\r\n\r\n# The version itself, or for \"latest\" the newest stable one.\r\nversion_of() {\r\n    if [ -z \"$2\" ] || [ \"$2\" == \"latest\" ]; then\r\n        curl -fsSL \"https:\/\/cdn.openttd.org\/$1\/latest.yaml\" | grep -B 1 'name: stable' | sed -n 's\/^- version: *\/\/p' | head -n 1\r\n    else\r\n        echo \"$2\"\r\n    fi\r\n}\r\nfail() { echo \"$1\"; exit 1; }\r\n\r\nOPENTTD_VERSION=$(version_of openttd-releases \"${OPENTTD_VERSION}\")\r\nOPENGFX_VERSION=$(version_of opengfx-releases \"${OPENGFX_VERSION}\")\r\n[ -n \"${OPENTTD_VERSION}\" ] && [ -n \"${OPENGFX_VERSION}\" ] || fail \"The newest version cannot be found out.\"\r\n\r\necho \"Downloading OpenTTD ${OPENTTD_VERSION}\"\r\ncurl -fsSL -o openttd-linux.tar.xz \"https:\/\/cdn.openttd.org\/openttd-releases\/${OPENTTD_VERSION}\/openttd-${OPENTTD_VERSION}-linux-generic-amd64.tar.xz\" || fail \"There is no OpenTTD ${OPENTTD_VERSION}.\"\r\ntar -xf openttd-linux.tar.xz --strip-components=1 || fail \"OpenTTD cannot be unpacked.\"\r\nrm openttd-linux.tar.xz\r\nchmod +x openttd\r\n\r\necho \"Downloading OpenGFX ${OPENGFX_VERSION}\"\r\ncurl -fsSL -o opengfx.zip \"https:\/\/cdn.openttd.org\/opengfx-releases\/${OPENGFX_VERSION}\/opengfx-${OPENGFX_VERSION}-all.zip\" || fail \"There is no OpenGFX ${OPENGFX_VERSION}.\"\r\nunzip -o opengfx.zip\r\ntar --strip-components=1 -C baseset\/ -xvf opengfx*.tar || fail \"OpenGFX cannot be unpacked.\"\r\nrm -fR open*zip open*tar open*gz\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "alpine:latest",
             "entrypoint": "ash"
         }
@@ -39,7 +39,7 @@
             "rules": [
                 "required",
                 "string",
-                "max:20"
+                "max:80"
             ],
             "sort": 1,
             "field_type": "text"
@@ -61,11 +61,11 @@
         },
         {
             "name": "OpenTTD Version",
-            "description": "The version of OpenTTD i.e. 12.2",
+            "description": "The version of OpenTTD i.e. 16.0, or latest for the newest stable one",
             "env_variable": "OPENTTD_VERSION",
-            "default_value": "13.0-RC2",
+            "default_value": "latest",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
                 "required",
                 "string",
@@ -76,9 +76,9 @@
         },
         {
             "name": "OpenGFX Version",
-            "description": "The OpenGFX Version i.e. 7.1",
+            "description": "The OpenGFX Version i.e. 8.0, or latest for the newest stable one",
             "env_variable": "OPENGFX_VERSION",
-            "default_value": "7.1",
+            "default_value": "latest",
             "user_viewable": true,
             "user_editable": false,
             "rules": [
@@ -87,6 +87,231 @@
                 "max:20"
             ],
             "sort": 4,
+            "field_type": "text"
+        },
+        {
+            "name": "Server password",
+            "description": "Players need it to join. Empty lets anyone in.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32"
+            ],
+            "sort": 5,
+            "field_type": "text"
+        },
+        {
+            "name": "Remote console password",
+            "description": "For the rcon command in the console of the game.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32"
+            ],
+            "sort": 6,
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "How many people can be connected at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "25",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:2,255"
+            ],
+            "sort": 7,
+            "field_type": "text"
+        },
+        {
+            "name": "Max Companies",
+            "description": "How many companies can exist at once.",
+            "env_variable": "MAX_COMPANIES",
+            "default_value": "15",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,15"
+            ],
+            "sort": 8,
+            "field_type": "text"
+        },
+        {
+            "name": "Players to run",
+            "description": "The game is paused while fewer players are connected. 0 never pauses.",
+            "env_variable": "MIN_PLAYERS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,255"
+            ],
+            "sort": 9,
+            "field_type": "text"
+        },
+        {
+            "name": "Continue the last game",
+            "description": "Load the newest autosave on start instead of a new map.",
+            "env_variable": "LOAD_AUTOSAVE",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 10,
+            "field_type": "text"
+        },
+        {
+            "name": "Landscape",
+            "description": "Climate of a new map.",
+            "env_variable": "LANDSCAPE",
+            "default_value": "temperate",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:temperate,arctic,tropic,toyland"
+            ],
+            "sort": 11,
+            "field_type": "text"
+        },
+        {
+            "name": "Map width",
+            "description": "Width of a new map, as a power of two.",
+            "env_variable": "MAP_X",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "in:6,7,8,9,10,11,12"
+            ],
+            "sort": 12,
+            "field_type": "text"
+        },
+        {
+            "name": "Map height",
+            "description": "Height of a new map, as a power of two.",
+            "env_variable": "MAP_Y",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "in:6,7,8,9,10,11,12"
+            ],
+            "sort": 13,
+            "field_type": "text"
+        },
+        {
+            "name": "Map seed",
+            "description": "The same seed and settings give the same map. Empty is random.",
+            "env_variable": "MAP_SEED",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "integer",
+                "between:0,4294967294"
+            ],
+            "sort": 14,
+            "field_type": "text"
+        },
+        {
+            "name": "Starting year",
+            "description": "The year a new game starts in.",
+            "env_variable": "STARTING_YEAR",
+            "default_value": "1950",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,5000000"
+            ],
+            "sort": 15,
+            "field_type": "text"
+        },
+        {
+            "name": "Terrain",
+            "description": "How hilly a new map is.",
+            "env_variable": "TERRAIN",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "in:0,1,2,3,4"
+            ],
+            "sort": 16,
+            "field_type": "text"
+        },
+        {
+            "name": "Vehicle breakdowns",
+            "description": "How often vehicles break down in a new game.",
+            "env_variable": "BREAKDOWNS",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "in:0,1,2"
+            ],
+            "sort": 17,
+            "field_type": "text"
+        },
+        {
+            "name": "Disasters",
+            "description": "Disasters in a new game.",
+            "env_variable": "DISASTERS",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 18,
+            "field_type": "text"
+        },
+        {
+            "name": "Autosave interval",
+            "description": "Minutes between autosaves. 0 turns them off.",
+            "env_variable": "AUTOSAVE_INTERVAL",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,1440"
+            ],
+            "sort": 19,
             "field_type": "text"
         }
     ]

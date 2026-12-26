@@ -262,6 +262,8 @@ enum PlayerQuery {
   PLAYER_QUERY_TERRARIA_CONSOLE = 10;
   PLAYER_QUERY_TSHOCK_CONSOLE = 11;
   PLAYER_QUERY_DONT_STARVE_CONSOLE = 12;
+  // `getinfo` of Quake 3's descendants, on the server's port.
+  PLAYER_QUERY_QUAKE = 13;
 }
 
 message Installer {

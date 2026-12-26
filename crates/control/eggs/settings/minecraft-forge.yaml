@@ -1,0 +1,22 @@
+about: { en: 'The classic mod loader for Minecraft, with thousands of big mods.', ru: 'Классический загрузчик модов для Minecraft, для него есть тысячи больших модов.' }
+memory: 4096
+settings:
+  - env: MC_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'A version such as 1.20.1, or latest for the newest one. Reinstall the server to change it.', ru: 'Например 1.20.1, или latest для самой новой. Чтобы сменить её, переустановите сервер.' }
+  - env: BUILD_TYPE
+    group: updates
+    label: { en: 'Forge release', ru: 'Выпуск Forge' }
+    hint: { en: 'Which Forge is installed when no version is given below.', ru: 'Какой Forge ставится, если ниже не указана версия.' }
+    options:
+      - { value: "recommended", label: { en: 'Recommended', ru: 'Рекомендуемый' } }
+      - { value: "latest", label: { en: 'Newest', ru: 'Самый новый' } }
+  - env: FORGE_VERSION
+    group: updates
+    label: { en: 'Forge version', ru: 'Версия Forge' }
+    hint: { en: 'The full number with the game version, such as 1.20.1-47.3.0. Empty follows the two choices above.', ru: 'Полный номер вместе с версией игры, например 1.20.1-47.3.0. Если пусто, действуют две настройки выше.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'Used only for Minecraft 1.16 and older.', ru: 'Нужен только для Minecraft 1.16 и старше.' }

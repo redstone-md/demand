@@ -1,0 +1,11 @@
+about: { en: 'Your own Among Us server, where friends make private rooms.', ru: 'Свой сервер Among Us, на котором друзья создают комнаты.' }
+memory: 512
+settings:
+  - env: PUBLIC_IP
+    group: network
+    label: { en: Public address, ru: Внешний адрес }
+    hint: { en: The IP address players connect to. Without it the game sends them to their own computer and they cannot join., ru: 'IP-адрес, к которому подключаются игроки. Без него игра отправит их на их же компьютер, и войти не получится.' }
+  - env: VERSION
+    group: updates
+    label: { en: Impostor version, ru: Версия Impostor }
+    hint: { en: 'A version such as v1.10.4, or latest for the newest one. It has to suit the version of the game. Applied on reinstall.', ru: 'Например v1.10.4, или latest для самой новой. Должна подходить к версии игры. Меняется при переустановке.' }

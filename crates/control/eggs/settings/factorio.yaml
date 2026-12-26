@@ -1,0 +1,77 @@
+about: { en: 'Build and automate a factory on an alien planet, and defend it from the locals.', ru: Стройте и автоматизируйте завод на чужой планете и защищайте его от местных. }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_DESC
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown in the server list., ru: Показывается в списке серверов. }
+  - env: SAVE_NAME
+    group: world
+    label: { en: Name of the save, ru: Имя сохранения }
+    hint: { en: Another name starts another world., ru: С другим именем начнётся другой мир. }
+  - env: MAX_SLOTS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: 0 means no limit., ru: 0 означает без ограничения. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: VERIFY_USERS
+    group: access
+    label: { en: Check factorio.com accounts, ru: Проверять аккаунты factorio.com }
+    hint: { en: Only players signed in to a bought copy can join., ru: 'Войдут только игроки с купленной игрой, вошедшие в аккаунт.' }
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+    hint: { en: Fill in the factorio.com login and token below first., ru: Сначала заполните логин и токен factorio.com ниже. }
+  - env: SERVER_USERNAME
+    group: access
+    label: { en: Login on factorio.com, ru: Логин на factorio.com }
+    hint: { en: Needed only for the public list., ru: Нужен только для общего списка. }
+  - env: SERVER_TOKEN
+    group: access
+    label: { en: Token of factorio.com, ru: Токен factorio.com }
+    hint: { en: Copy it from your profile on factorio.com., ru: Скопируйте его из профиля на factorio.com. }
+    secret: true
+  - env: SPACE_AGE
+    group: rules
+    label: { en: Space Age expansion, ru: Дополнение Space Age }
+    hint: { en: Every player must own it. Counts only when the server is installed., ru: Оно должно быть у каждого игрока. Учитывается только при установке сервера. }
+  - env: AUTO_PAUSE
+    group: rules
+    label: { en: Pause when empty, ru: Пауза без игроков }
+    hint: { en: The factory stands still while nobody plays., ru: 'Пока никого нет, завод стоит.' }
+  - env: RCON_ENABLED
+    group: advanced
+    label: { en: Remote console, ru: Удалённая консоль }
+    hint: { en: For programs that control the server from outside., ru: 'Для программ, которые управляют сервером снаружи.' }
+  - env: RCON_PASSWORD
+    group: advanced
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: Needed when the remote console is on., ru: 'Нужен, если удалённая консоль включена.' }
+    secret: true
+    generate: true
+  - env: AFK_KICK
+    group: rules
+    label: { en: Kick idle players after, ru: Выгонять бездействующих через }
+    hint: { en: In minutes. 0 means never., ru: В минутах. 0 означает никогда. }
+  - env: SAVE_INTERVAL
+    group: advanced
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: SAVE_SLOTS
+    group: advanced
+    label: { en: Autosaves to keep, ru: Сколько автосохранений хранить }
+  - env: FACTORIO_VERSION
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: 'A number such as 2.0.76, or pick one. Reinstall the server after a change.', ru: 'Номер, например 2.0.76, или вариант из списка. После смены переустановите сервер.' }
+    options:
+      - { value: "latest", label: { en: Newest stable, ru: Последняя стабильная } }
+      - { value: "experimental", label: { en: Experimental, ru: Экспериментальная } }

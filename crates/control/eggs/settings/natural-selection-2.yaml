@@ -1,0 +1,24 @@
+about: { en: 'Marines against aliens, a shooter and a strategy game in one.', ru: 'Десантники против чужих: шутер и стратегия в одной игре.' }
+memory: 4096
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    options:
+      - { value: 'ns2_summit', label: { en: Summit, ru: Summit } }
+      - { value: 'ns2_biodome', label: { en: Biodome, ru: Biodome } }
+      - { value: 'ns2_caged', label: { en: Caged, ru: Caged } }
+      - { value: 'ns2_derelict', label: { en: Derelict, ru: Derelict } }
+      - { value: 'ns2_descent', label: { en: Descent, ru: Descent } }
+      - { value: 'ns2_ayumi', label: { en: Ayumi, ru: Ayumi } }
+      - { value: 'ns2_docking', label: { en: Docking, ru: Docking } }
+      - { value: 'ns2_eclipse', label: { en: Eclipse, ru: Eclipse } }
+      - { value: 'ns2_kodiak', label: { en: Kodiak, ru: Kodiak } }
+      - { value: 'ns2_mineshaft', label: { en: Mineshaft, ru: Mineshaft } }
+      - { value: 'ns2_refinery', label: { en: Refinery, ru: Refinery } }
+      - { value: 'ns2_tram', label: { en: Tram, ru: Tram } }
+      - { value: 'ns2_unearthed', label: { en: Unearthed, ru: Unearthed } }
+      - { value: 'ns2_veil', label: { en: Veil, ru: Veil } }
+  - env: SPECTATORS
+    group: access
+    label: { en: Spectator slots, ru: Мест для зрителей }

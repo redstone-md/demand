@@ -1,0 +1,73 @@
+about: { en: 'Build a civilization together without ruining nature: every action changes the ecosystem.', ru: 'Стройте цивилизацию вместе и не погубите природу: каждое действие меняет экосистему.' }
+memory: 4096
+settings:
+  - env: SRV_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: DEDES
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown when somebody opens the server in the list., ru: 'Показывается, когда сервер открывают в списке.' }
+    long: true
+  - env: SLG_TOKEN
+    group: access
+    label: { en: Eco server token, ru: Токен сервера Eco }
+    hint: { en: 'Sign in at play.eco, open Server Authentication and create a token.', ru: 'Войдите на play.eco, откройте Server Authentication и создайте токен.' }
+    secret: true
+  - env: MAX_CON
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: '-1 means no limit.', ru: '-1 означает без ограничения.' }
+  - env: SRV_PW
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: PUB_SRV
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: SRV_CAT
+    group: access
+    label: { en: Category in the server list, ru: Раздел в списке серверов }
+    options:
+      - { value: "None", label: { en: None, ru: Нет } }
+      - { value: "Beginner", label: { en: Beginner, ru: Для новичков } }
+      - { value: "BeginnerHard", label: { en: 'Beginner, hard', ru: 'Для новичков, сложный' } }
+      - { value: "Established", label: { en: Established, ru: Давно работающий } }
+      - { value: "Strange", label: { en: Strange, ru: Необычный } }
+  - env: LANGUAGE
+    group: rules
+    label: { en: Language of the server, ru: Язык сервера }
+    options:
+      - { value: "English", label: { en: English, ru: Английский } }
+      - { value: "French", label: { en: French, ru: Французский } }
+      - { value: "German", label: { en: German, ru: Немецкий } }
+  - env: PLAYTIME
+    group: advanced
+    label: { en: Playing hours, ru: Часы игры }
+    hint: { en: Set them in the game with Set Playtime and copy them from there., ru: Задайте их в игре через Set Playtime и скопируйте оттуда. }
+  - env: DISCORD_SRV
+    group: advanced
+    label: { en: Discord invite, ru: Приглашение в Discord }
+    hint: { en: Only the part after discord.gg/., ru: Только часть после discord.gg/. }
+  - env: SLG_USER
+    group: advanced
+    label: { en: Login on play.eco, ru: Логин на play.eco }
+    hint: { en: Only for old versions of the game. New ones use the token., ru: Только для старых версий игры. Новым нужен токен. }
+  - env: WEB_PORT
+    group: network
+    label: { en: Web page port, ru: Порт веб-страницы }
+    hint: { en: Opens the page with the map and statistics of the world., ru: Открывает страницу с картой и статистикой мира. }
+  - env: WEBSRVURL
+    group: network
+    label: { en: Address of the web page, ru: Адрес веб-страницы }
+    hint: { en: Only if the page has its own address. Leave empty otherwise., ru: Только если у страницы свой адрес. Иначе оставьте пустым. }
+  - env: RCON_PW
+    group: advanced
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    secret: true
+  - env: UPNP
+    group: advanced
+    label: { en: Open ports with UPnP, ru: Открывать порты через UPnP }
+    hint: { en: Only for a home router. A hosted server does not need it., ru: Только для домашнего роутера. Серверу на хостинге не нужно. }

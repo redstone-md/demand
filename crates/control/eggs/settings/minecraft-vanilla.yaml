@@ -1,0 +1,11 @@
+about: { en: 'The original Minecraft server from Mojang, without plugins or mods.', ru: 'Оригинальный сервер Minecraft от Mojang, без плагинов и модов.' }
+memory: 2048
+settings:
+  - env: VANILLA_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'A version such as 1.21.11, latest for the newest one or snapshot for a test version. Reinstall the server to change it.', ru: 'Например 1.21.11, latest для самой новой или snapshot для тестовой. Чтобы сменить её, переустановите сервер.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

@@ -11,6 +11,7 @@ mod games;
 mod mumble;
 mod palworld;
 mod probe;
+mod quake;
 mod rcon;
 mod satisfactory;
 mod slp;
@@ -90,6 +91,7 @@ impl Supervisor {
             PlayerQuery::ArkAscended => ark::query(self.within(id, port).await?, password()?).await,
             PlayerQuery::Teamspeak => teamspeak::query(self.within(id, port).await?, password()?).await,
             PlayerQuery::Mumble => mumble::query(self.within(id, port).await?).await,
+            PlayerQuery::Quake => quake::query(self.within(id, port).await?).await,
             query @ (PlayerQuery::FactorioConsole
             | PlayerQuery::TerrariaConsole
             | PlayerQuery::TshockConsole

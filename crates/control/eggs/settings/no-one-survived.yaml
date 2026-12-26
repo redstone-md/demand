@@ -1,0 +1,46 @@
+about: { en: 'Survival after a zombie outbreak with building, skills and vehicles.', ru: 'Выживание после нашествия зомби: постройки, навыки и машины.' }
+memory: 12288
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_REGION
+    group: main
+    label: { en: Region, ru: Регион }
+    hint: { en: 'Where the server is, so that players nearby find it.', ru: 'Где находится сервер, чтобы его нашли игроки поблизости.' }
+    options:
+      - { value: "All", label: { en: Everywhere, ru: Любой } }
+      - { value: "EU", label: { en: Europe, ru: Европа } }
+      - { value: "AS", label: { en: Asia, ru: Азия } }
+      - { value: "NA", label: { en: North America, ru: Северная Америка } }
+      - { value: "SA", label: { en: South America, ru: Южная Америка } }
+      - { value: "AF", label: { en: Africa, ru: Африка } }
+      - { value: "OC", label: { en: Oceania, ru: Океания } }
+  - env: SERVER_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: More slots need more memory., ru: 'Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_NEED_PASSWORD
+    group: access
+    label: { en: Ask for a password, ru: Спрашивать пароль }
+    hint: { en: 'When on, only players with the password below can join.', ru: 'Если включить, войдут только те, кто знает пароль ниже.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Works only when the switch above is on., ru: 'Действует, только когда включён переключатель выше.' }
+    secret: true
+  - env: SERVER_ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives admin rights in the game., ru: Даёт права администратора в игре. }
+    secret: true
+    generate: true
+  - env: SERVER_SAVE_NAME
+    group: world
+    label: { en: Save name, ru: Название сохранения }
+    hint: { en: A new name starts a new world., ru: Новое название создаст новый мир. }
+  - env: SERVER_NUM_ZOMBIES
+    group: rules
+    label: { en: Zombies, ru: Зомби }
+    hint: { en: 'How many can be around at once, from 25 to 100. More of them need a stronger processor.', ru: 'Сколько их бывает одновременно, от 25 до 100. Чем больше, тем выше нагрузка на процессор.' }

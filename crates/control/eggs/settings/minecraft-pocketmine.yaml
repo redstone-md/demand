@@ -1,0 +1,54 @@
+about: { en: 'Minecraft for phones, consoles and Windows, made for minigames and building. No monsters without plugins.', ru: 'Minecraft для телефонов, приставок и Windows: мини-игры и стройка. Без плагинов здесь нет монстров.' }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'Players see it in their list of servers.', ru: 'Игроки видят его в своём списке серверов.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. More slots need more memory.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: WHITELIST
+    group: access
+    label: { en: 'Only invited players', ru: 'Только приглашённые' }
+    hint: { en: 'Lets in only the players you added to the list. Add someone in the console: whitelist add Name', ru: 'Пускает только игроков из списка. Добавить игрока можно в консоли: whitelist add Имя' }
+  - env: WORLD_NAME
+    group: world
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'The world the server loads. A new name starts a new world.', ru: 'Мир, который загружает сервер. Новое название создаст новый мир.' }
+  - env: VIEW_DISTANCE
+    group: world
+    label: { en: 'View distance', ru: 'Дальность обзора' }
+    hint: { en: 'In chunks of 16 blocks. Less makes the server faster.', ru: 'В чанках по 16 блоков. Чем меньше, тем быстрее работает сервер.' }
+  - env: GAMEMODE
+    group: rules
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'For players who join for the first time.', ru: 'Для игроков, которые зашли впервые.' }
+    options:
+      - { value: "0", label: { en: 'Survival', ru: 'Выживание' } }
+      - { value: "1", label: { en: 'Creative', ru: 'Творческий' } }
+      - { value: "2", label: { en: 'Adventure', ru: 'Приключение' } }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    options:
+      - { value: "peaceful", label: { en: 'Peaceful', ru: 'Мирная' } }
+      - { value: "easy", label: { en: 'Easy', ru: 'Лёгкая' } }
+      - { value: "normal", label: { en: 'Normal', ru: 'Обычная' } }
+      - { value: "hard", label: { en: 'Hard', ru: 'Сложная' } }
+  - env: PVP
+    group: rules
+    label: { en: 'Players can fight each other', ru: 'Бои между игроками' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 5.44.3, or latest for the newest one.', ru: 'Например 5.44.3, или latest для самой новой.' }
+  - env: PHP_VERSION
+    group: advanced
+    label: { en: 'PHP version', ru: 'Версия PHP' }
+    hint: { en: 'Some plugins need a certain one.', ru: 'Некоторым плагинам нужна определённая.' }
+    options:
+      - { value: "8.3", label: { en: 'PHP 8.3', ru: 'PHP 8.3' } }
+      - { value: "8.4", label: { en: 'PHP 8.4', ru: 'PHP 8.4' } }
+      - { value: "8.5", label: { en: 'PHP 8.5', ru: 'PHP 8.5' } }

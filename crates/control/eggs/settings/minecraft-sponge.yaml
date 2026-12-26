@@ -1,0 +1,15 @@
+about: { en: 'Minecraft with Sponge plugins. Players join with the normal game.', ru: 'Minecraft с плагинами Sponge. Игроки входят с обычной игрой.' }
+memory: 4096
+settings:
+  - env: SPONGE_VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A Minecraft version such as 1.21.10. Players need the same version of the game.', ru: 'Версия Minecraft, например 1.21.10. У игроков должна быть та же версия игры.' }
+    options:
+      - { value: "recommended", label: { en: 'Newest tested', ru: 'Новейшая проверенная' } }
+      - { value: "latest", label: { en: 'Newest, may have bugs', ru: 'Самая новая, возможны ошибки' } }
+      - { value: "1.21.10", label: { en: '1.21.10', ru: '1.21.10' } }
+      - { value: "1.21.8", label: { en: '1.21.8', ru: '1.21.8' } }
+      - { value: "1.21.1", label: { en: '1.21.1', ru: '1.21.1' } }
+      - { value: "1.20.6", label: { en: '1.20.6', ru: '1.20.6' } }
+      - { value: "1.16.5", label: { en: '1.16.5', ru: '1.16.5' } }

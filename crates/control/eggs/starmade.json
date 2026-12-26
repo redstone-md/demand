@@ -1,0 +1,178 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "StarMade",
+    "author": "contact@hunters-tavern.de",
+    "uuid": "4fa5c829-f48a-4d63-9b7b-593bcb731ae5",
+    "description": "A space sandbox of blocks: build ships and stations of any size, mine asteroids, trade and fight.",
+    "features": [],
+    "docker_images": {
+        "Java 21": "ghcr.io\/pelican-eggs\/yolks:java_21",
+        "Java 25": "ghcr.io\/pelican-eggs\/yolks:java_25"
+    },
+    "file_denylist": [],
+    "startup": "java -javaagent:StarMade.jar --add-opens=java.base\/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base\/java.nio=ALL-UNNAMED -Xms256M -XX:MaxRAMPercentage=80.0 -jar StarMade.jar -server -port:{{SERVER_PORT}}",
+    "config": {
+        "files": "{\n    \"server.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"WORLD = \": \"WORLD = {{server.build.env.WORLD_NAME}}\",\n            \"MAX_CLIENTS = \": \"MAX_CLIENTS = {{server.build.env.MAX_PLAYERS}}\",\n            \"ENEMY_SPAWNING = \": \"ENEMY_SPAWNING = {{server.build.env.PIRATES}}\",\n            \"THRUST_SPEED_LIMIT = \": \"THRUST_SPEED_LIMIT = {{server.build.env.SPEED_LIMIT}}\",\n            \"USE_WHITELIST = \": \"USE_WHITELIST = {{server.build.env.WHITELIST}}\",\n            \"ANNOUNCE_SERVER_TO_SERVERLIST = \": \"ANNOUNCE_SERVER_TO_SERVERLIST = {{server.build.env.PUBLIC}}\",\n            \"SERVER_LIST_NAME = \": \"SERVER_LIST_NAME = {{server.build.env.SERVER_NAME}}\",\n            \"SERVER_LIST_DESCRIPTION = \": \"SERVER_LIST_DESCRIPTION = {{server.build.env.SERVER_DESC}}\",\n            \"HOST_NAME_TO_ANNOUNCE_TO_SERVER_LIST = \": \"HOST_NAME_TO_ANNOUNCE_TO_SERVER_LIST = {{server.build.env.SERVER_HOST}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"now waiting for connections\"\n}",
+        "logs": "{}",
+        "stop": "\/shutdown 0"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs StarMade from its download server. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\napt-get update -q && apt-get install -yq --no-install-recommends unzip curl ca-certificates || exit 1\nSITE=https:\/\/files.star-made.org\n# Each line of the index is \"0.305.17#20261116_090823 .\/build\/starmade-build_20261116_090746\".\nif [ \"$VERSION\" = latest ]; then LINE=$(curl -fsSL \"$SITE\/releasebuildindex\" | grep '#' | tail -n 1)\nelse LINE=$(curl -fsSL \"$SITE\/releasebuildindex\" | grep \"^$VERSION#\" | tail -n 1); fi\nBUILD=${LINE##*.\/}\n[ -n \"$BUILD\" ] || { echo \"There is no version $VERSION\"; exit 1; }\necho \"Downloading StarMade ${LINE%%#*}, about 650 MB\"\ncurl -fSL --retry 3 -o starmade.zip \"$SITE\/$BUILD.zip\" || { echo \"The download failed\"; exit 1; }\nunzip -oq starmade.zip && rm -f starmade.zip || exit 1\n# The server adds every setting that is missing here on its first start.\n[ -f server.cfg ] || printf '%s\\n' 'WORLD = world0' 'MAX_CLIENTS = 20' 'ENEMY_SPAWNING = true' 'THRUST_SPEED_LIMIT = 85' 'USE_WHITELIST = false' 'ANNOUNCE_SERVER_TO_SERVERLIST = false' 'SERVER_LIST_NAME = StarMade' 'SERVER_LIST_DESCRIPTION = ' 'HOST_NAME_TO_ANNOUNCE_TO_SERVER_LIST = ' > server.cfg\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "StarMade server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Description",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_DESC",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:120",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "World",
+            "description": "The folder of the world in server-database.",
+            "env_variable": "WORLD_NAME",
+            "default_value": "world0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:40",
+                "regex:\/^\\w+$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,200"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Allow list",
+            "description": "Only players on the list may join.",
+            "env_variable": "WHITELIST",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Public address",
+            "description": "The domain or IP shown to players in the server list.",
+            "env_variable": "SERVER_HOST",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:120",
+                "regex:\/^[A-Za-z0-9.-]*$\/"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Pirates",
+            "description": "Whether enemies appear.",
+            "env_variable": "PIRATES",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Speed limit",
+            "description": "How fast ships fly.",
+            "env_variable": "SPEED_LIMIT",
+            "default_value": "85",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:20,500"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 0.305.17, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 10
+        }
+    ]
+}

@@ -1,0 +1,48 @@
+about: { en: 'A shift on a space station that always goes wrong: a role-playing game in short rounds.', ru: 'Смена на космической станции, где всё идёт не по плану: ролевая игра короткими раундами.' }
+memory: 3072
+settings:
+  - env: GAME_PRESET
+    group: main
+    label: { en: 'Round type', ru: 'Вид раунда' }
+    hint: { en: 'Secret picks a random one, so nobody knows what will go wrong. You can type any preset of your build.', ru: '«Секрет» выбирает случайный, и никто не знает, что пойдёт не так. Можно вписать любой режим вашей сборки.' }
+    options:
+      - { value: "secret", label: { en: 'Secret', ru: 'Секрет' } }
+      - { value: "extended", label: { en: 'Calm shift, no enemies', ru: 'Спокойная смена без врагов' } }
+      - { value: "traitor", label: { en: 'Traitors', ru: 'Предатели' } }
+      - { value: "nukeops", label: { en: 'Nuclear operatives', ru: 'Ядерные оперативники' } }
+      - { value: "revolutionary", label: { en: 'Revolution', ru: 'Революция' } }
+      - { value: "zombie", label: { en: 'Zombies', ru: 'Зомби' } }
+      - { value: "survival", label: { en: 'Survival', ru: 'Выживание' } }
+      - { value: "sandbox", label: { en: 'Sandbox', ru: 'Песочница' } }
+  - env: SERVER_DESC
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Shown in the launcher under the name.', ru: 'Показывается в лаунчере под названием.' }
+  - env: SERVER_MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. Admins can join a full server.', ru: 'Сколько человек могут играть одновременно. Администраторы зайдут и на полный сервер.' }
+  - env: HOST_USER
+    group: access
+    label: { en: 'Main administrator', ru: 'Главный администратор' }
+    hint: { en: 'Your Space Station 14 account name. This player gets all admin rights on joining. Empty: nobody does.', ru: 'Имя вашего аккаунта Space Station 14. Этот игрок получит все права при входе. Пусто: не получит никто.' }
+  - env: SERVER_PUBLIC
+    group: access
+    label: { en: 'Show in the launcher list', ru: 'Показывать в списке лаунчера' }
+    hint: { en: 'Everyone sees the server in the launcher. Off: friends join by the address.', ru: 'Сервер увидят все в лаунчере. Если выключить, друзья заходят по адресу.' }
+  - env: WHITELIST
+    group: access
+    label: { en: 'Whitelist', ru: 'Белый список' }
+    hint: { en: 'Only players you add with the command whitelistadd can join.', ru: 'Войти смогут только игроки, которых вы добавите командой whitelistadd.' }
+  - env: SERVER_AUTH
+    group: access
+    label: { en: 'Account check', ru: 'Проверка аккаунтов' }
+    hint: { en: 'Keep it required, or anyone can come in under another name.', ru: 'Лучше оставить обязательной, иначе любой войдёт под чужим именем.' }
+    options:
+      - { value: "0", label: { en: 'Guests are allowed', ru: 'Гостям можно' } }
+      - { value: "1", label: { en: 'Account required', ru: 'Нужен аккаунт' } }
+      - { value: "2", label: { en: 'No check', ru: 'Без проверки' } }
+  - env: SERVER_TICK
+    group: advanced
+    label: { en: 'Updates per second', ru: 'Обновлений в секунду' }
+    hint: { en: '30 is the usual value of the game. More is smoother, but needs a faster processor.', ru: '30 это обычное значение игры. Больше плавнее, но нужен процессор быстрее.' }

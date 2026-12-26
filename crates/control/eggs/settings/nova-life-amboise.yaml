@@ -1,0 +1,18 @@
+about: { en: 'Roleplay in a French town with jobs, cars and flats.', ru: 'Ролевая игра во французском городке: работа, машины и жильё.' }
+memory: 8192
+settings:
+  - env: SERVER_LIST_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: SERVER_SLOTS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 50., ru: До 50. }
+  - env: SERVER_NAME
+    group: advanced
+    label: { en: Server folder, ru: Папка сервера }
+    hint: { en: The folder in Servers with the settings and the world. Reinstall the server after a change., ru: Папка в Servers с настройками и миром. После смены переустановите сервер. }

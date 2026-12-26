@@ -1,0 +1,95 @@
+about: { en: 'Mod for playing Skyrim together, best for 2 to 8 people.', ru: 'Мод для совместной игры в Skyrim, лучше всего от 2 до 8 человек.' }
+memory: 2048
+settings:
+  - env: CFG_SRV_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: CFG_GAME_DIFFICULTY
+    group: main
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    hint: { en: 'The same for all players.', ru: 'Одна для всех игроков.' }
+    options:
+      - { value: "0", label: { en: 'Novice', ru: 'Новичок' } }
+      - { value: "1", label: { en: 'Apprentice', ru: 'Ученик' } }
+      - { value: "2", label: { en: 'Adept', ru: 'Адепт' } }
+      - { value: "3", label: { en: 'Expert', ru: 'Эксперт' } }
+      - { value: "4", label: { en: 'Master', ru: 'Мастер' } }
+      - { value: "5", label: { en: 'Legendary', ru: 'Легенда' } }
+  - env: CFG_SRV_MAX_PLAYER
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'The developers advise no more than 8.', ru: 'Разработчики советуют не больше 8.' }
+  - env: CFG_SRV_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in. A server with a password is not in the public list.', ru: 'Оставьте пустым, чтобы входили все. Сервер с паролем не виден в общем списке.' }
+    secret: true
+  - env: CFG_SRV_ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Whoever joins with it is an admin. Leave empty to switch this off.', ru: 'Кто войдёт с ним, станет администратором. Оставьте пустым, чтобы выключить.' }
+    secret: true
+  - env: CFG_LIVE_ANNOUNCE_SERVER
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+  - env: CFG_GAME_ENABLE_PVP
+    group: rules
+    label: { en: 'Players can hurt each other', ru: 'Урон между игроками' }
+    hint: { en: 'Also needed for shouts to work on other players.', ru: 'Нужно и для того, чтобы крики действовали на других игроков.' }
+  - env: AUTO_PARTY_JOIN
+    group: rules
+    label: { en: 'Join the party by itself', ru: 'Вступать в отряд автоматически' }
+    hint: { en: 'Works while there is only one party on the server.', ru: 'Работает, пока на сервере один отряд.' }
+  - env: CFG_GAME_XP_SYNC
+    group: rules
+    label: { en: 'Shared combat experience', ru: 'Общий опыт за бой' }
+    hint: { en: 'Everyone in the party gets experience for fights.', ru: 'Опыт за бой получают все в отряде.' }
+  - env: CFG_GAME_DEATH_SYSTEM
+    group: rules
+    label: { en: 'Death without loading a save', ru: 'Смерть без загрузки сохранения' }
+    hint: { en: 'Switch it off only if another mod replaces death.', ru: 'Выключайте, только если смерть меняет другой мод.' }
+  - env: CFG_GAME_GOLD_LOSS_FACTOR
+    group: rules
+    label: { en: 'Gold lost on death', ru: 'Потеря золота при смерти' }
+    hint: { en: 'A share from 0 to 1: 0.05 takes 5% of the gold, 0 takes nothing.', ru: 'Доля от 0 до 1: 0.05 забирает 5% золота, 0 ничего не забирает.' }
+  - env: CFG_GAME_TIME_SCALE
+    group: rules
+    label: { en: 'Speed of time', ru: 'Скорость времени' }
+    hint: { en: 'Game seconds per real second. 20 is usual, other values can make the game unstable.', ru: 'Сколько игровых секунд проходит за одну настоящую. Обычно 20, с другими значениями игра может сбоить.' }
+  - env: CFG_GAME_CALENDAR_SYNC
+    group: rules
+    label: { en: 'Same date for everyone', ru: 'Одна дата у всех' }
+    hint: { en: 'Takes the date of the player who is furthest ahead.', ru: 'Берётся дата игрока, который ушёл дальше всех.' }
+  - env: CFG_GAME_MISC_QUIST_SYNC
+    group: rules
+    label: { en: 'Shared small quests', ru: 'Общие мелкие задания' }
+    hint: { en: 'An experiment. Main and side quests are always shared.', ru: 'Пробная возможность. Основные и побочные задания общие всегда.' }
+  - env: CFG_GAME_ITEM_DROP
+    group: rules
+    label: { en: 'Dropped items are shared', ru: 'Выброшенные вещи видны всем' }
+    hint: { en: 'An experiment that has caused crashes.', ru: 'Пробная возможность, из-за неё бывали вылеты.' }
+  - env: CFG_GAME_SYNC_HOME
+    group: rules
+    label: { en: 'Shared chests in homes', ru: 'Общие сундуки в домах' }
+    hint: { en: 'When off, everyone keeps their own things there safely.', ru: 'Если выключено, каждый спокойно хранит там свои вещи.' }
+  - env: CFG_GAME_ENABLE_GREETINGS
+    group: rules
+    label: { en: 'Characters greet passers-by', ru: 'Персонажи заговаривают первыми' }
+    hint: { en: 'With several players this gets noisy.', ru: 'Когда игроков несколько, становится шумно.' }
+  - env: CFG_MOD_ALLOW_SKSE
+    group: updates
+    label: { en: 'Allow SKSE', ru: 'Разрешить SKSE' }
+    hint: { en: 'Many Skyrim mods need this extension.', ru: 'Это расширение нужно многим модам Skyrim.' }
+  - env: CFG_MOD_ALLOW_MO2
+    group: updates
+    label: { en: 'Allow Mod Organizer 2', ru: 'Разрешить Mod Organizer 2' }
+    hint: { en: 'Players who start the game through this mod manager can join.', ru: 'Смогут войти игроки, которые запускают игру через этот менеджер модов.' }
+  - env: CFG_MOD_ENABLE_MOD_CHECK
+    group: updates
+    label: { en: 'Check mods', ru: 'Проверять моды' }
+    hint: { en: 'Turns away players whose mods differ from Data/loadorder.txt.', ru: 'Не пускает игроков, чьи моды отличаются от Data/loadorder.txt.' }
+  - env: CFG_SRV_PREMIUM_MODE
+    group: advanced
+    label: { en: 'Smoother game', ru: 'Плавная игра' }
+    hint: { en: '60 updates a second instead of 30. Switch it off on a weak machine.', ru: '60 обновлений в секунду вместо 30. На слабой машине лучше выключить.' }

@@ -1,0 +1,39 @@
+about: { en: 'The classic strategy Dune 2000, remade for today.', ru: 'Классическая стратегия Dune 2000, обновлённая для наших дней.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the list of games.', ru: 'Так сервер виден игрокам в списке игр.' }
+  - env: SINGLEPLAYER
+    group: main
+    label: { en: 'Start with one player', ru: 'Можно начать одному' }
+    hint: { en: 'A lone player can start a match against bots.', ru: 'Один игрок может начать бой против ботов.' }
+  - env: PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the list of games', ru: 'Показывать в списке игр' }
+    hint: { en: 'Everyone finds the server in the game. Off: friends join by the address.', ru: 'Сервер найдёт любой в игре. Если выключить, друзья заходят по адресу.' }
+  - env: AUTH
+    group: access
+    label: { en: 'Only players with an account', ru: 'Только игроки с аккаунтом' }
+    hint: { en: 'Lets in only those who signed in with a forum.openra.net account.', ru: 'Пускает только тех, кто вошёл с аккаунтом forum.openra.net.' }
+  - env: RECORD_REPLAYS
+    group: world
+    label: { en: 'Record replays', ru: 'Записывать повторы' }
+    hint: { en: 'Saves every match on the server so you can watch it later.', ru: 'Сохраняет каждый бой на сервере, чтобы посмотреть его позже.' }
+  - env: GEOIP
+    group: advanced
+    label: { en: 'Show countries of players', ru: 'Показывать страны игроков' }
+    hint: { en: 'Players see from which country the others are.', ru: 'Игроки видят, кто из какой страны.' }
+  - env: ANONYMOUS
+    group: advanced
+    label: { en: 'Show shortened IP addresses', ru: 'Показывать сокращённые IP-адреса' }
+    hint: { en: 'Players see a part of the others addresses, never the whole one.', ru: 'Игроки видят часть адреса других, но никогда не весь.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Game version', ru: 'Версия игры' }
+    hint: { en: 'Must match the game of the players. latest takes the newest release; or its name, such as release-20250330.', ru: 'Должна совпадать с игрой у игроков. latest ставит самую новую, или укажите выпуск, например release-20250330.' }

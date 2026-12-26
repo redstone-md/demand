@@ -1,0 +1,75 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Unciv",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "62f98dc8-53d3-4c6e-8898-e3e690181d16",
+    "description": "Keeps the multiplayer games of Unciv, a free remake of Civilization V for phones and computers, so that friends can play at any time.",
+    "features": [],
+    "docker_images": {
+        "Java 21": "ghcr.io\/pelican-eggs\/yolks:java_21",
+        "Java 17": "ghcr.io\/pelican-eggs\/yolks:java_17",
+        "Java 25": "ghcr.io\/pelican-eggs\/yolks:java_25"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms32M -XX:MaxRAMPercentage=85.0 -jar UncivServer.jar -port {{SERVER_PORT}} -folder MultiplayerFiles $( [ \"{{AUTH}}\" = 1 ] && echo -auth || echo -no-auth ) $( [ \"{{CHAT}}\" = 1 ] && echo -chat || echo -no-chat )",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"Server running on\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the Unciv server from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\nif [ \"$VERSION\" = latest ]; then URL=https:\/\/github.com\/yairm210\/Unciv\/releases\/latest\/download\/UncivServer.jar\nelse URL=\"https:\/\/github.com\/yairm210\/Unciv\/releases\/download\/$VERSION\/UncivServer.jar\"; fi\necho \"Downloading the Unciv server $VERSION\"\ncurl -fSL --retry 3 -o UncivServer.jar.new \"$URL\" || { echo \"There is no version $VERSION\"; exit 1; }\nmv UncivServer.jar.new UncivServer.jar && mkdir -p MultiplayerFiles\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Accounts",
+            "description": "Each player protects their games with a password.",
+            "env_variable": "AUTH",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Chat",
+            "description": "Whether players can write to each other.",
+            "env_variable": "CHAT",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 4.19.0, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 3
+        }
+    ]
+}

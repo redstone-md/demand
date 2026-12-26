@@ -87,11 +87,16 @@ defaults show only to admins.
 
 ### Built-in eggs
 
-Demand ships 175 eggs in `crates/control/eggs/`: 28 for Minecraft (servers,
-loaders, modpacks, proxies), 144 for other games and 3 voice servers, copied from
-`pterodactyl/panel` and `pelican-eggs/*`; `eggs/NOTICE.md` lists each file's
-source commit, the MIT notice and the two eggs whose installers needed a fix. They are compiled into the binary and
-upserted on every start, so an update arrives with a Demand release.
+Demand ships 256 eggs in `crates/control/eggs/`: 39 for Minecraft (servers,
+loaders, modpacks, proxies), 213 for other games and 4 voice servers. Most began as
+eggs of `pterodactyl/panel` and `pelican-eggs/*`, the others are Demand's own; `eggs/NOTICE.md` has each
+file's source commit and the MIT notice, `eggs/CHANGES.md` what Demand changed in it and why. They are compiled
+into the binary and upserted on every start, so an update arrives with a Demand release.
+
+A release can add a variable to a built-in egg. A server made before that has no value for it and starts with the
+variable's default in the start command and the installer, but not in its environment or config files, where its
+owner may have set the same by hand. Start commands of built-in eggs therefore test a variable (`[ -z "$PVP" ] ||`)
+before they write it to a file. Saving the server's **Game** tab stores a value for every variable, and from then on config files follow them.
 
 | Origin | Set by | Edit | Remove |
 |---|---|---|---|
@@ -100,16 +105,51 @@ upserted on every start, so an update arrives with a Demand release.
 | `copy` | **Duplicate** on an egg's page | yes | yes |
 
 An egg joins the catalogue when its runtime and installer images exist and its
-download sources answer. Eggs that fail this are left out and can still be imported:
-Folia, Waterfall, Mohist, Bannerlord, Portal Knights, Sponge, Nukkit and PocketMine among them, whose
-download addresses had moved or did not answer in December 2026. Not every
-game was started before it was added; one whose install fails shows the installer's log.
+download sources answer. Eggs that fail this are left out and can still be imported, Portal Knights, Waterfall, Nukkit, Bannerlord, Assetto Corsa Competizione and Chivalry among them. Of the 80 games
+added in December 2026, 71 were installed and started through Demand; ICARUS, Craftopia, SCUM, Renown, Zombie Panic!
+Source, Codename CURE, Day of Infamy, Military Conflict: Vietnam and Tower Unite were not, being too large for the test
+machine. Of the older ones about a third were started again after their settings changed; some need a paid account. SteamCMD can fail on a fresh machine and still report success, so the installers try three times and check the
+game's manifest; an install that fails shows the installer's log.
 
 An admin changes a built-in egg by duplicating it: the copy gets a new UUID,
 the name `<name> (copy)` and no `meta.update_url`, so imports and updates of
 the original never overwrite it. `/games/[id]/edit` edits the copy's source
 (JSON or YAML) in place; the egg's UUID stays pinned to the stored one. An
 import or seed never replaces an egg of another origin with the same UUID.
+
+### What the settings mean
+
+An egg names its variables for an admin, in English, and checks them as text. `eggs/settings/<file>.yaml` explains
+each built-in egg to a player (`server/games/domain/guide.rs`):
+
+```yaml
+about: { en: What the game is, ru: Что это за игра }
+memory: 4096          # MiB a new server for a few friends starts with
+settings:             # in the order the form shows them
+  - env: DIFFICULTY
+    group: rules      # main, access, world, rules, network, updates or advanced
+    label: { en: Difficulty, ru: Сложность }
+    hint: { en: Changes the damage of monsters., ru: Меняет урон чудовищ. }
+    options:
+      - { value: "0", label: { en: Peaceful, ru: Мирная } }
+```
+
+| Key | Effect |
+|---|---|
+| `options` | names for the values of an `in:` rule; without that rule, suggestions beside free text |
+| `on`, `off` | the two values of a switch, where the rules do not tell |
+| `min`, `max` | bounds of a number, where the rules have none |
+| `long`, `secret` | several lines; a value hidden until asked for |
+| `generate` | a new server gets a random value, for administrator passwords; the egg's default is empty |
+
+`common.yaml` explains what many games share; a game's own file wins. The control follows from the egg's rules:
+`boolean` and `in:0,1` are a switch, another `in:` a select, a number with near bounds a slider, and a name with
+`PASS` or `TOKEN` a hidden text. An imported egg has no guide, so its fields keep the egg's words, with the same
+controls. A switch sends the spelling the egg's default has (`1` or `true`).
+
+A new server asks for the first four groups, at most 12 settings, and always for those it cannot start without; the
+rest keep their defaults. The Game tab of a server has every group. A test fails when a built-in
+setting lacks a language, a value lacks a name or a default breaks its own rules.
 
 ## Artwork
 
@@ -250,6 +290,7 @@ With `players: none` the server sleeps only on a schedule or a manual stop.
 | `ark-ascended` | ARK: Survival Ascended | TCP, `ListPlayers` over Source RCON: count and names |
 | `teamspeak` | TeamSpeak 3 | TCP, ServerQuery `serverlist`: clients without the query clients, and the slots |
 | `mumble` | Mumble | UDP, the server list ping: users and limit |
+| `quake` | OpenArena, Urban Terror, World of Padman, Unvanquished, ET: Legacy, Xonotic | UDP, `getinfo` on the server's port: people without bots, and the limit |
 | `factorio-console` | Factorio | the server's console: `/players online count` |
 | `terraria-console`, `tshock-console` | Terraria, tModLoader; TShock | the server's console: `playing`; count and names, TShock also the limit |
 | `dont-starve-console` | Don't Starve Together | the console of the main shard: a line of Lua that prints the count |
@@ -262,12 +303,12 @@ the start command runs:
 
 | Program in the start command | Query port, tried in order |
 |---|---|
-| `srcds_run`, `hlds_run`, Sven Co-op, Counter-Strike 2, Project Zomboid | the server's port |
+| `srcds_run`, `hlds_run`, `srcds.exe`, Sven Co-op, Counter-Strike 2, Project Zomboid | the server's port |
 | Unturned | the server's port, then the next one |
 | 7 Days to Die | the next port, then the server's |
-| Arma 3 | the next port |
+| Arma 3, Natural Selection 2 | the next port |
 | Valheim | the next port; none while `ENABLE_CROSSPLAY` is on, since the game then answers no queries |
-| Rust, ARK: Survival Evolved, Enshrouded, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad | the egg variable `QUERY_PORT` |
+| Rust, ARK: Survival Evolved, Enshrouded, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad, Conan Exiles, Day of Dragons, EXFIL, ICARUS, Survive the Nights, Tower Unite | the egg variable `QUERY_PORT` |
 | V Rising | the egg variable `VR_QUERY_PORT`, or `QUERY_PORT` with BepInEx |
 
 The other protocols belong to the games of the first table, also known by their
@@ -283,6 +324,8 @@ carry the real count, because an empty server is put to sleep.
 | Terraria | server 1.4.6.2, the same way, with none, one and two connected test clients | the texts `CLI.NoPlayers`, `CLI.OnePlayerConnected` and `CLI.PlayersConnected` in the server | `language=` in `serverconfig.txt` other than English |
 | tModLoader | not run; it leaves vanilla's command as it is | [its changes to `Main.cs`](https://github.com/tModLoader/tModLoader/blob/1.4.4/patches/tModLoader/Terraria/Main.cs.patch) | the egg's `LANGUAGE` other than 1 |
 | TShock | server 6.2.1 from its official image, run in the egg's image, with none and two test clients | [`ListConnectedPlayers`](https://github.com/Pryaxis/TShock/blob/general-devel/TShockAPI/Commands.cs) | |
+| OpenArena | the egg's server with two bots and no people: `g_humanplayers` was 0 | the answer itself | |
+| ET: Legacy, Xonotic | the eggs' servers, empty | the answers themselves | |
 | Mumble | server 1.5.915, the egg's image and start command, with none and one test client | [`Server::handlePing`](https://github.com/mumble-voip/mumble/blob/master/src/murmur/Server.cpp) | `allowping=false` |
 | TeamSpeak 3 | server 3.13.9, the egg's image and start command, with query clients only; no voice client was available | the ServerQuery manual in the server's `serverquerydocs` | no `SERVERADMIN_PASSWORD`: a guest may not see who is online (error 2568); `raw` missing in `QUERY_PROTOCOLS_VAR` |
 | Palworld | a fake built from the documentation | [REST API](https://docs.palworldgame.com/category/rest-api) | `REST_API_ENABLED` off, no admin password |

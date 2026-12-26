@@ -1,0 +1,163 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Hypersomnia",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "a4bb87e4-7c12-4344-bbe9-6c9d7a4491cd",
+    "description": "A free competitive shooter seen from above, which also runs in a browser.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "[ -n \"$HYPERSOMNIA_ADMINS\" ] || unset HYPERSOMNIA_ADMINS; [ -n \"$HYPERSOMNIA_PASSWORD\" ] || unset HYPERSOMNIA_PASSWORD; export HYPERSOMNIA_PORT={{SERVER_PORT}} HYPERSOMNIA_DAILY_UPDATE=off; .\/bin\/Hypersomnia --dedicated-server --no-router",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"server listening on \"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the server of Hypersomnia from its download page. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\necho \"Downloading the newest Hypersomnia\"\ncurl -fSL --retry 3 -o \/tmp\/hypersomnia.AppImage https:\/\/hypersomnia.io\/builds\/latest\/Hypersomnia-Headless.AppImage || { echo \"The download failed\"; exit 1; }\nchmod +x \/tmp\/hypersomnia.AppImage && cd \/tmp && .\/hypersomnia.AppImage --appimage-extract > \/dev\/null || exit 1\ncd \/mnt\/server && rm -rf bin lib content detail\ncp -r \/tmp\/squashfs-root\/usr\/bin \/tmp\/squashfs-root\/usr\/lib \/tmp\/squashfs-root\/usr\/share\/hypersomnia\/. . || exit 1\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "HYPERSOMNIA_SERVER_NAME",
+            "default_value": "Hypersomnia server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Arenas",
+            "description": "The arenas in turn.",
+            "env_variable": "HYPERSOMNIA_MAP_CYCLE",
+            "default_value": "de_cyberaqua,de_silo,fy_minilab",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:500",
+                "regex:\/^[\\w,*-]+$\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "HYPERSOMNIA_SLOTS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:2,64"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "HYPERSOMNIA_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Administrators",
+            "description": "Account ids of the administrators.",
+            "env_variable": "HYPERSOMNIA_ADMINS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:500",
+                "regex:\/^[\\w,]*$\/"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Bots",
+            "description": "Computer players fill the arena up to this many players.",
+            "env_variable": "HYPERSOMNIA_BOT_QUOTA",
+            "default_value": "6",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,16"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Friendly fire",
+            "description": "Whether shots hurt your own team.",
+            "env_variable": "HYPERSOMNIA_FRIENDLY_FIRE",
+            "default_value": "off",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:on,off"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Browser players",
+            "description": "Players can join from a web browser.",
+            "env_variable": "HYPERSOMNIA_BROWSER_PLAYERS",
+            "default_value": "on",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:on,off"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Browser port",
+            "description": "UDP port for players from a browser.",
+            "env_variable": "HYPERSOMNIA_WEB_PORT",
+            "default_value": "9000",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 9
+        }
+    ]
+}

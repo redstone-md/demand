@@ -1,6 +1,5 @@
 import {
   updateServer,
-  updateServerVariables,
   type BridgePanel,
   type EggForm,
   type CloudPlan,
@@ -10,15 +9,13 @@ import {
   type PortLimits,
   type ServerView,
 } from "@volt/api";
-import { Gamepad2, IdCard, MemoryStick, Moon, RotateCcw, Server } from "lucide-react";
+import { IdCard, MemoryStick, Moon, RotateCcw, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
 import { useMarketOptions } from "@/components/clouds/market";
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
-import type { Field } from "@/components/forms/use-action-form";
 import { joinField, joinShown } from "@/components/servers/join-start";
-import { LockedVariables } from "@/components/servers/locked-variables";
 
 export interface ServerFormProps {
   egg: EggForm;
@@ -97,7 +94,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
           type: "memory",
           min: memory.min,
           max: memory.max,
-          hint: t("form.memoryHint", { min: memory.min, max: memory.max }),
+          hint: t(egg.properties ? "form.memoryHintMods" : "form.memoryHint", { min: memory.min, max: memory.max }),
           defaultValue: String(server?.memoryMb ?? memory.default),
         },
       ],
@@ -207,34 +204,6 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
   return egg.countsPlayers ? groups : groups.filter((group) => group.id !== "sleep");
 }
 
-/** The variables of the game its owner may change. */
-export function gameFields(egg: EggForm): Field[] {
-  return egg.variables
-    .filter((variable) => variable.editable)
-    .map((variable) => ({
-      name: variable.field,
-      label: variable.name,
-      hint: variable.description || undefined,
-      defaultValue: variable.value,
-      required: variable.required,
-    }));
-}
-
-function gameGroup(t: Translate, egg: EggForm): FieldGroup[] {
-  const fields = gameFields(egg);
-  if (fields.length === 0) return [];
-  return [
-    {
-      id: "game",
-      title: t("sections.game.title"),
-      description: t("sections.game.text"),
-      icon: Gamepad2,
-      columns: 3,
-      fields,
-    },
-  ];
-}
-
 /** The image travels as a hidden field when the egg offers only one. */
 export const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.images[0]?.reference ?? ""));
 
@@ -257,16 +226,6 @@ export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: s
       {props.cloud && props.only === "placement" && !(server.autoPlaced && server.machineId) && (
         <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} />
       )}
-    </ActionForm>
-  );
-}
-
-/** The egg variables of an existing server: editable ones as fields, the rest read-only. */
-export function GameSettingsForm({ egg, server }: { egg: EggForm; server: ServerView }) {
-  const t = useTranslations("servers");
-  return (
-    <ActionForm action={updateServerVariables} groups={gameGroup(t, egg)} only="game" hidden={{ id: server.id }} submit={t("form.save")}>
-      <LockedVariables variables={egg.variables.filter((variable) => !variable.editable)} />
     </ActionForm>
   );
 }

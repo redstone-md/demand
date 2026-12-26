@@ -1,0 +1,38 @@
+about: { en: 'Survival and tribe building in a land of ancient masks.', ru: 'Выживание и развитие племени в краю древних масок.' }
+memory: 16384
+settings:
+  - env: MAP
+    group: main
+    label: { en: 'Map', ru: 'Карта' }
+    hint: { en: 'For Shifting Sands you need the DLC of the same name.', ru: 'Для Shifting Sands нужно одноимённое дополнение.' }
+    options:
+      - { value: "Level01_Main", label: { en: 'Main map', ru: 'Основная карта' } }
+      - { value: "DLC_Level01_Main", label: { en: 'Shifting Sands (DLC)', ru: 'Shifting Sands (дополнение)' } }
+  - env: PVE
+    group: rules
+    label: { en: 'Peaceful server (PvE)', ru: 'Мирный сервер (PvE)' }
+    hint: { en: 'Players cannot hurt each other. When off, they can.', ru: 'Игроки не могут ранить друг друга. Если выключено, могут.' }
+    on: "-pve"
+    off: ""
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type gm key and this password in the game console to open the admin panel.', ru: 'Введите в консоли игры gm key и этот пароль, чтобы открыть панель администратора.' }
+    secret: true
+    generate: true
+  - env: SAVE_TIME
+    group: world
+    label: { en: 'Save the world every, seconds', ru: 'Сохранять мир каждые, секунд' }
+    hint: { en: '600 is 10 minutes.', ru: '600 это 10 минут.' }
+  - env: BACKUP_TIME
+    group: world
+    label: { en: 'Write to disk every, seconds', ru: 'Записывать на диск каждые, секунд' }
+    hint: { en: 'After a crash the world goes back to the last write. 960 is 16 minutes.', ru: 'После сбоя мир вернётся к последней записи. 960 это 16 минут.' }
+  - env: ECHO_PORT
+    group: network
+    label: { en: 'Maintenance port', ru: 'Служебный порт' }
+    hint: { en: 'For commands on the server machine itself. Do not open it to the internet.', ru: 'Для команд на самой машине сервера. Не открывайте его в интернет.' }
+  - env: EXTRA_ARGS
+    group: advanced
+    label: { en: 'Extra start options', ru: 'Дополнительные параметры запуска' }
+    hint: { en: 'Added to the start command.', ru: 'Добавляются к команде запуска.' }

@@ -7,8 +7,9 @@ import { ChoiceCards } from "@/components/forms/choice-cards";
 import { HiddenInputs } from "@/components/forms/hidden-inputs";
 import { useActionForm } from "@/components/forms/use-action-form";
 import { CubeSpinner } from "@/components/motion/cube-loader";
+import { useWords } from "@/components/games/words";
+import { editableSettings, settingField } from "@/components/servers/game/setting-fields";
 import { formatMemory, suggestedMemory } from "@/components/servers/memory";
-import { gameFields } from "@/components/servers/server-form";
 import { Button } from "@/components/ui/button";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
@@ -106,10 +107,11 @@ export function NewServer({ game, name, onName, machines, header, onBack }: NewS
 function ServerFields({ options, game, name, onName, machines }: { options: FirstServerForm } & Pick<NewServerProps, "game" | "name" | "onName" | "machines">) {
   const t = useTranslations("setup.server");
   const { egg, memory, port } = options;
-  const fields = gameFields(egg);
+  const words = useWords();
+  const fields = editableSettings(egg).map((variable) => settingField(variable, words));
   // A value only the player has, such as a licence token of the game.
   const missing = fields.filter((field) => field.required && !field.defaultValue);
-  const wanted = suggestedMemory(egg.name, memory);
+  const wanted = suggestedMemory(egg, memory);
   const largest = Math.max(0, ...machines.map((machine) => machine.facts.memoryBytes / MIB));
   const room = Math.floor((largest * SHARE) / 512) * 512;
   const gets = largest > 0 ? Math.max(memory.min, Math.min(wanted, room)) : wanted;

@@ -1,0 +1,39 @@
+about: { en: 'Large World War II battles between two teams. The game is now called Squad 44.', ru: 'Большие сражения Второй мировой между двумя командами. Теперь игра называется Squad 44.' }
+memory: 8192
+settings:
+  - env: hostname
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list. Up to 32 characters.', ru: 'Так сервер виден игрокам в списке. До 32 символов.' }
+  - env: maxplayers
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. More slots need more memory.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: reservedslots
+    group: access
+    label: { en: 'Reserved slots', ru: 'Резервные места' }
+    hint: { en: 'Slots kept free for people you choose. 0 means none.', ru: 'Места, которые держатся для выбранных вами людей. 0: таких мест нет.' }
+  - env: advertise
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Remote console password', ru: 'Пароль удалённой консоли' }
+    hint: { en: 'Letters and digits only. Leave empty to switch the remote console off.', ru: 'Только буквы и цифры. Оставьте пустым, чтобы выключить удалённую консоль.' }
+    secret: true
+  - env: allowteamchange
+    group: rules
+    label: { en: 'Changing teams', ru: 'Смена команды' }
+    hint: { en: 'Players can move to the other team.', ru: 'Игроки могут перейти в другую команду.' }
+  - env: team_change
+    group: rules
+    label: { en: 'Only into the smaller team', ru: 'Переход только в меньшую команду' }
+    hint: { en: 'Nobody can join a team that already has more players.', ru: 'Нельзя перейти в команду, где уже больше игроков.' }
+  - env: teambalance
+    group: rules
+    label: { en: 'Automatic team balance', ru: 'Выравнивание команд' }
+    hint: { en: 'Evens the teams out when one has too many players, usually from a difference of 3.', ru: 'Уравнивает команды, когда в одной слишком много игроков, обычно от разницы в 3.' }
+  - env: demo_recording
+    group: advanced
+    label: { en: 'Record matches', ru: 'Запись матчей' }
+    hint: { en: 'Recordings take up disk space.', ru: 'Записи занимают место на диске.' }

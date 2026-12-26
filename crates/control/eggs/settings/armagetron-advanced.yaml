@@ -1,0 +1,41 @@
+about: { en: 'A free game of light cycles in 3D: make the others crash into your wall.', ru: 'Бесплатные 3D-гонки на светоциклах: заставьте соперников врезаться в вашу стену.' }
+memory: 256
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+    on: '1'
+    off: '0'
+  - env: BOTS
+    group: rules
+    label: { en: 'Fill with bots up to', ru: 'Дополнять ботами до' }
+    hint: { en: 'Bots leave as people join. 0 means no bots.', ru: 'Боты уходят, когда заходят люди. 0 значит без ботов.' }
+  - env: TEAM_SIZE
+    group: rules
+    label: { en: 'Players in a team', ru: 'Игроков в команде' }
+    hint: { en: '1 means everyone for themselves.', ru: '1 значит каждый сам за себя.' }
+  - env: SPEED
+    group: rules
+    label: { en: 'Speed', ru: 'Скорость' }
+    hint: { en: '0 is normal, 2 is twice as fast.', ru: '0 значит обычная, 2 вдвое быстрее.' }
+  - env: ARENA_SIZE
+    group: world
+    label: { en: 'Size of the arena', ru: 'Размер арены' }
+    hint: { en: '0 is normal, 2 is twice as large.', ru: '0 значит обычный, 2 вдвое больше.' }
+  - env: WALL_LENGTH
+    group: rules
+    label: { en: 'Length of the wall', ru: 'Длина стены' }
+    hint: { en: 'In metres. -1 means that walls never end.', ru: 'В метрах. -1 значит, что стена не кончается.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 0.2.9.3.1, or latest for the newest one.', ru: 'Например 0.2.9.3.1, или latest для самой новой.' }

@@ -1,0 +1,190 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Warzone 2100",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "6974f26e-3cd2-46a5-be01-24338a45067b",
+    "description": "A free real-time strategy game after a nuclear war, with tanks you design yourself. When a match ends, the next one opens.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "trap \"exit 0\" INT TERM; while true; do LD_LIBRARY_PATH=.\/lib .\/warzone2100 --datadir=\/home\/container\/data --configdir=\/home\/container\/config --autohost=server.json --gameport={{SERVER_PORT}} --startplayers={{START_PLAYERS}} --headless --nosound --enablelobbyslashcmd $( [ -n \"$ADMIN_HASH\" ] && echo --addlobbyadminhash=$ADMIN_HASH ); echo \"Opening the next match\"; sleep 3; done",
+    "config": {
+        "files": "{\n    \"config\/autohost\/server.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"challenge.map\": \"{{server.build.env.SERVER_MAP}}\",\n            \"challenge.maxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"challenge.name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"challenge.alliances\": \"{{server.build.env.ALLIANCES}}\",\n            \"challenge.bases\": \"{{server.build.env.BASES}}\",\n            \"challenge.powerLevel\": \"{{server.build.env.POWER}}\",\n            \"challenge.scavengers\": \"{{server.build.env.SCAVENGERS}}\",\n            \"challenge.gamePassword\": \"{{server.build.env.SERVER_PASSWORD}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Opening listening socket\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs Warzone 2100 from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nbundle() { # folder, programs...\n    local to=$1; shift; mkdir -p \"$to\"\n    ldd \"$@\" | awk '$2 == \"=>\" && $3 ~ \/^\\\/\/ {print $3}' | sort -u | grep -vE '\/(libc|libm|libdl|libpthread|librt|ld-linux[^\/]*)\\.so' | while read -r lib; do cp -Lf \"$lib\" \"$to\/\"; done\n}\n\nexport DEBIAN_FRONTEND=noninteractive\napt-get update -q && apt-get install -yq --no-install-recommends curl git ca-certificates || exit 1\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest Warzone2100\/warzone2100 '^[0-9]+\\.[0-9]+\\.[0-9]+$')\nfi\necho \"Downloading Warzone 2100 $VERSION, about 400 MB\"\ncurl -fSL --retry 3 -o \/tmp\/warzone2100.deb \"https:\/\/github.com\/Warzone2100\/warzone2100\/releases\/download\/$VERSION\/warzone2100_ubuntu24.04_amd64.deb\" || { echo \"There is no version $VERSION\"; exit 1; }\napt-get install -yq --no-install-recommends \/tmp\/warzone2100.deb || exit 1\nrm -rf lib data && mkdir data\ncp -f \/usr\/bin\/warzone2100 . && cp -r \/usr\/share\/warzone2100\/{base.wz,mp.wz,terrain_overrides,fonts} data\/ || exit 1\nbundle lib warzone2100\nmkdir -p config\/autohost\n[ -f config\/autohost\/server.json ] || cat > config\/autohost\/server.json <<'EOF'\n{\n    \"locked\": { \"teams\": false, \"position\": false },\n    \"challenge\": {\n        \"map\": \"Sk-Rush\",\n        \"maxPlayers\": 4,\n        \"scavengers\": 0,\n        \"alliances\": 0,\n        \"powerLevel\": 1,\n        \"bases\": 1,\n        \"name\": \"Warzone 2100 server\",\n        \"techLevel\": 1,\n        \"spectatorHost\": true,\n        \"openSpectatorSlots\": 2,\n        \"gamePassword\": \"\"\n    }\n}\nEOF\necho \"Installation completed\"\n",
+            "container": "ubuntu:24.04",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Warzone 2100 server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Map",
+            "description": "The map of the match.",
+            "env_variable": "SERVER_MAP",
+            "default_value": "Sk-Rush",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:2,10"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Players to start",
+            "description": "The match starts when this many players are ready.",
+            "env_variable": "START_PLAYERS",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:2,10"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Administrator",
+            "description": "The player hash of the administrator.",
+            "env_variable": "ADMIN_HASH",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "regex:\/^[0-9a-f]{0,64}$\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Alliances",
+            "description": "Whether players can be allies.",
+            "env_variable": "ALLIANCES",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Bases",
+            "description": "What the players start with.",
+            "env_variable": "BASES",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:1,2,3"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Power",
+            "description": "How fast oil turns into power.",
+            "env_variable": "POWER",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Scavengers",
+            "description": "Whether bandits live on the map.",
+            "env_variable": "SCAVENGERS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 4.7.0, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 11
+        }
+    ]
+}

@@ -1,0 +1,23 @@
+about: { en: 'Build a factory on a dangerous planet and survive its burning star, alone or with friends.', ru: 'Стройте завод на опасной планете и переживайте вспышки её звезды, в одиночку или с друзьями.' }
+memory: 10240
+settings:
+  - env: DSS_SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'Also the name of the folder with the saves, so after a change the server looks for them in another place.', ru: 'Это и название папки с сохранениями, поэтому после смены сервер будет искать их в другом месте.' }
+  - env: DSS_CREATE_NEW_GAME
+    group: world
+    label: { en: 'Start a new world', ru: 'Начать новый мир' }
+    hint: { en: 'On for the first start only. Then turn it off and turn on the next setting, or the world starts over.', ru: 'Включено только для первого запуска. Потом выключите и включите следующую настройку, иначе мир начнётся заново.' }
+  - env: DSS_LOAD_SAVED_GAME
+    group: world
+    label: { en: 'Load the saved world', ru: 'Загружать сохранённый мир' }
+    hint: { en: 'Always the opposite of the setting above. Turn it on after the first start.', ru: 'Всегда наоборот к настройке выше. Включите после первого запуска.' }
+  - env: DSS_SAVE_FILE_NAME
+    group: world
+    label: { en: 'Save file', ru: 'Файл сохранения' }
+    hint: { en: 'Which save the server loads. The name ends with .sav, automatic saves start with AutoSave0.sav.', ru: 'Какое сохранение загружает сервер. Имя кончается на .sav, автосохранения начинаются с AutoSave0.sav.' }
+  - env: DSS_SAVE_INTERVAL
+    group: world
+    label: { en: 'Seconds between saves', ru: 'Секунд между сохранениями' }
+    hint: { en: 'How often the server saves the world. 300 is five minutes.', ru: 'Как часто сервер сохраняет мир. 300 это пять минут.' }

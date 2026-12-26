@@ -1,0 +1,48 @@
+about: { en: 'A free fast arena shooter with parkour, wall runs and kicks.', ru: 'Бесплатный быстрый шутер с паркуром, бегом по стенам и ударами ногой.' }
+memory: 256
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'What players read when they join.', ru: 'Это сообщение игроки видят при входе.' }
+  - env: GAME_TYPE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    options:
+      - { value: "2", label: { en: 'Deathmatch', ru: 'Перестрелка' } }
+      - { value: "3", label: { en: 'Capture the Flag', ru: 'Захват флага' } }
+      - { value: "4", label: { en: 'Defend and Control', ru: 'Захват точек' } }
+      - { value: "5", label: { en: 'Bomber Ball', ru: 'Бомбербол' } }
+      - { value: "6", label: { en: 'Time Trial', ru: 'Гонка на время' } }
+      - { value: "1", label: { en: 'Editing', ru: 'Строительство карт' } }
+  - env: SERVER_MAP
+    group: main
+    label: { en: 'First map', ru: 'Первая карта' }
+    hint: { en: 'Leave empty for a random one.', ru: 'Оставьте пустым, чтобы карта была случайной.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type /setmaster and the password in the game to become the administrator.', ru: 'Введите в игре /setmaster и этот пароль, чтобы стать администратором.' }
+    generate: true
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+    on: '3'
+    off: '1'
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 2.0.0, or latest. Players need the same one.', ru: 'Например 2.0.0, или latest для самой новой. У игроков должна быть та же.' }

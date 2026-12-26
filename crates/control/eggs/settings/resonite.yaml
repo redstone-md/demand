@@ -1,0 +1,34 @@
+about: { en: 'Social VR world to meet, play and build together. The server program needs a Resonite Patreon subscription.', ru: 'Социальный VR-мир для встреч, игр и творчества. Программа сервера доступна по подписке Resonite на Patreon.' }
+memory: 4096
+settings:
+  - env: SESSION_NAME
+    group: main
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'What people see in the session list.', ru: 'Так мир виден в списке сессий.' }
+  - env: MAX_USERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can be in the world at once.', ru: 'Сколько человек могут находиться в мире одновременно.' }
+  - env: ACCESS_LEVEL
+    group: access
+    label: { en: 'Who can join', ru: 'Кто может войти' }
+    options:
+      - { value: "Anyone", label: { en: 'Anyone', ru: 'Все' } }
+      - { value: "RegisteredUsers", label: { en: 'Registered users', ru: 'Только с аккаунтом Resonite' } }
+      - { value: "ContactsPlus", label: { en: 'Contacts and their contacts', ru: 'Контакты и их контакты' } }
+      - { value: "Contacts", label: { en: 'Contacts', ru: 'Только контакты' } }
+      - { value: "LAN", label: { en: 'Local network', ru: 'Локальная сеть' } }
+      - { value: "Private", label: { en: 'By invitation', ru: 'По приглашению' } }
+  - env: ENABLE_MODLOADER
+    group: updates
+    label: { en: 'Mod support', ru: 'Поддержка модов' }
+    hint: { en: 'Installs Resonite Mod Loader. Reinstall the server after switching it on.', ru: 'Ставит Resonite Mod Loader. После включения переустановите сервер.' }
+  - env: STEAM_USER
+    group: updates
+    label: { en: 'Steam login', ru: 'Логин Steam' }
+    hint: { en: 'An account that has Resonite in its library. Better a separate one than your own.', ru: 'Аккаунт, у которого Resonite есть в библиотеке. Лучше отдельный, не ваш основной.' }
+  - env: SRCDS_BETAPASS
+    group: updates
+    label: { en: 'Headless code', ru: 'Код headless' }
+    hint: { en: 'Subscribe on the Resonite Patreon, then send /headlessCode to the Resonite bot in the game.', ru: 'Оформите подписку Resonite на Patreon и отправьте боту Resonite в игре команду /headlessCode.' }
+    secret: true

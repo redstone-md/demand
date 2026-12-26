@@ -1,0 +1,37 @@
+about: { en: 'Build ships, stations and vehicles in space and on planets, together or against each other.', ru: 'Строительство кораблей, станций и техники в космосе и на планетах, вместе или друг против друга.' }
+memory: 8192
+settings:
+  - env: SERVER_MODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'In survival you gather resources. In creative everything is free and unlimited.', ru: 'В выживании ресурсы нужно добывать. В творческом режиме всё бесплатно и без ограничений.' }
+    options:
+      - { value: "Survival", label: { en: 'Survival', ru: 'Выживание' } }
+      - { value: "Creative", label: { en: 'Creative', ru: 'Творческий' } }
+  - env: WORLD_NAME
+    group: world
+    label: { en: 'World folder', ru: 'Папка мира' }
+    hint: { en: 'The world the server loads. It cannot be changed here, the server would not find the save.', ru: 'Мир, который загружает сервер. Здесь его менять нельзя, иначе сервер не найдёт сохранение.' }
+  - env: SAVE_ENABLED
+    group: world
+    label: { en: 'Saving', ru: 'Сохранение мира' }
+    hint: { en: 'Turn off only for tests, or everything built is lost on a restart.', ru: 'Выключайте только для проверок, иначе после перезапуска всё построенное пропадёт.' }
+  - env: SAVE_INTERVAL
+    group: world
+    label: { en: 'Minutes between saves', ru: 'Минут между сохранениями' }
+    hint: { en: 'How often the server saves the world by itself.', ru: 'Как часто сервер сам сохраняет мир.' }
+  - env: EXPERIMENTAL_ENABLED
+    group: rules
+    label: { en: 'Experimental mode', ru: 'Экспериментальный режим' }
+    hint: { en: 'Needed for mods and scripts. It also lifts some of the game limits, so the server may run slower.', ru: 'Нужен для модов и скриптов. Ещё снимает часть ограничений игры, поэтому сервер может работать медленнее.' }
+  - env: INGAMESCRIPTS_ENABLED
+    group: rules
+    label: { en: 'Scripts in programmable blocks', ru: 'Скрипты в программируемых блоках' }
+    hint: { en: 'Lets players run their own programs. Works only with the experimental mode on.', ru: 'Игроки смогут запускать свои программы. Работает только с включённым экспериментальным режимом.' }
+  - env: REMOTEAPI_ENABLE
+    group: advanced
+    label: { en: 'Remote control', ru: 'Удалённое управление' }
+    hint: { en: 'For the VRage Remote program. Most servers do not need it.', ru: 'Для программы VRage Remote. Большинству серверов не нужно.' }
+  - env: REMOTEAPI_PORT
+    group: network
+    label: { en: 'Remote control port', ru: 'Порт удалённого управления' }

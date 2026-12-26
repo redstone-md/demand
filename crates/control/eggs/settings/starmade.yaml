@@ -1,0 +1,42 @@
+about: { en: 'Build ships and stations of blocks in space, mine, trade and fight.', ru: 'Стройте из блоков корабли и станции в космосе, добывайте, торгуйте и сражайтесь.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SERVER_DESC
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Players read it in the server list.', ru: 'Игроки видят его в списке серверов.' }
+  - env: WORLD_NAME
+    group: world
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'A new name starts a new universe.', ru: 'Новое название создаст новую вселенную.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: WHITELIST
+    group: access
+    label: { en: 'Only invited players', ru: 'Только приглашённые' }
+    hint: { en: 'Lets in only names from whitelist.txt. Add one in the console: /whitelist_name Name', ru: 'Пускает только имена из whitelist.txt. Добавить имя можно в консоли: /whitelist_name Имя' }
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'The list also needs the public address below.', ru: 'Для списка нужен и публичный адрес ниже.' }
+  - env: SERVER_HOST
+    group: access
+    label: { en: 'Public address', ru: 'Публичный адрес' }
+    hint: { en: 'A domain or IP for the public list, for example play.example.com', ru: 'Домен или IP для общего списка, например play.example.com' }
+  - env: PIRATES
+    group: rules
+    label: { en: 'Pirates attack', ru: 'Нападения пиратов' }
+  - env: SPEED_LIMIT
+    group: rules
+    label: { en: 'Fastest speed of ships', ru: 'Предел скорости кораблей' }
+    hint: { en: 'In metres per second. High speeds make ships fly through walls.', ru: 'В метрах в секунду. На большой скорости корабли пролетают сквозь стены.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 0.305.17, or latest. Players need the same one.', ru: 'Например 0.305.17, или latest для самой новой. У игроков должна быть та же.' }

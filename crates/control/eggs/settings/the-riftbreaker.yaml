@@ -1,0 +1,39 @@
+about: { en: Build a base on an alien planet and defend it together., ru: Стройте базу на чужой планете и вместе держите оборону. }
+memory: 6144
+settings:
+  - env: MODE
+    group: main
+    label: { en: Mode, ru: Режим }
+    hint: { en: Each mode keeps its own saves; the server goes on from the newest one., ru: 'У каждого режима свои сохранения, сервер продолжит с последнего.' }
+    options:
+      - { value: 'open', label: { en: Open world, ru: Открытый мир } }
+      - { value: 'mp_story', label: { en: Story, ru: Сюжет } }
+      - { value: 'mp_survival', label: { en: Survival, ru: Выживание } }
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: BIOME
+    group: world
+    label: { en: Place of a new game, ru: Место новой игры }
+    hint: { en: The story always begins in the jungle., ru: Сюжет всегда начинается в джунглях. }
+    options:
+      - { value: 'jungle', label: { en: Jungle, ru: Джунгли } }
+      - { value: 'acid', label: { en: Acid plains, ru: Кислотные равнины } }
+      - { value: 'desert', label: { en: Desert, ru: Пустыня } }
+      - { value: 'ice', label: { en: Ice, ru: Лёд } }
+      - { value: 'metallic', label: { en: Metallic valley, ru: Металлическая долина } }
+      - { value: 'caverns', label: { en: Caverns, ru: Пещеры } }
+      - { value: 'swamp', label: { en: Swamp, ru: Болото } }
+  - env: PAUSE_WHEN_EMPTY
+    group: world
+    label: { en: Pause when nobody plays, ru: Пауза без игроков }
+    hint: { en: The world stands still while the server is empty., ru: 'Пока на сервере никого нет, мир стоит на месте.' }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    hint: { en: Counts for a new game., ru: Действует для новой игры. }
+    options:
+      - { value: 'easy', label: { en: Easy, ru: Лёгкая } }
+      - { value: 'normal', label: { en: Normal, ru: Обычная } }
+      - { value: 'hard', label: { en: Hard, ru: Высокая } }
+      - { value: 'brutal', label: { en: Brutal, ru: Жестокая } }

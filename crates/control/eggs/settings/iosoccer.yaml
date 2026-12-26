@@ -1,0 +1,53 @@
+about: { en: 'Football for real people on every position, in third person.', ru: 'Футбол от третьего лица, где за каждого играет живой человек.' }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAP
+    group: main
+    label: { en: First pitch, ru: Первое поле }
+    hint: { en: The numbers are the players in each team., ru: 'Числа показывают, сколько игроков в команде.' }
+    options:
+      - { value: "8v8_vienna", label: { en: 'Vienna, 8 v 8', ru: 'Vienna, 8 v 8' } }
+      - { value: "8v8_london", label: { en: 'London, 8 v 8', ru: 'London, 8 v 8' } }
+      - { value: "8v8_glasgow", label: { en: 'Glasgow, 8 v 8', ru: 'Glasgow, 8 v 8' } }
+      - { value: "8v8_italia", label: { en: 'Italia, 8 v 8', ru: 'Italia, 8 v 8' } }
+      - { value: "8v8_coral", label: { en: 'Coral, 8 v 8', ru: 'Coral, 8 v 8' } }
+      - { value: "8v8_stanley_park", label: { en: 'Stanley Park, 8 v 8', ru: 'Stanley Park, 8 v 8' } }
+      - { value: "8v8_court_hey", label: { en: 'Court Hey, 8 v 8', ru: 'Court Hey, 8 v 8' } }
+      - { value: "8v8_dayfall", label: { en: 'Dayfall, 8 v 8', ru: 'Dayfall, 8 v 8' } }
+      - { value: "8v8_nightfall", label: { en: 'Nightfall, 8 v 8', ru: 'Nightfall, 8 v 8' } }
+      - { value: "11v11_north", label: { en: 'North, 11 v 11', ru: 'North, 11 v 11' } }
+      - { value: "11v11_municipal_field", label: { en: 'Municipal Field, 11 v 11', ru: 'Municipal Field, 11 v 11' } }
+      - { value: "6v6_coral", label: { en: 'Coral, 6 v 6', ru: 'Coral, 6 v 6' } }
+      - { value: "6v6_nightfall", label: { en: 'Nightfall, 6 v 6', ru: 'Nightfall, 6 v 6' } }
+      - { value: "6v6_peacock_park", label: { en: 'Peacock Park, 6 v 6', ru: 'Peacock Park, 6 v 6' } }
+      - { value: "6v6_south", label: { en: 'South, 6 v 6', ru: 'South, 6 v 6' } }
+      - { value: "5v5_mountain", label: { en: 'Mountain, 5 v 5', ru: 'Mountain, 5 v 5' } }
+      - { value: "5v5_night_academy", label: { en: 'Night Academy, 5 v 5', ru: 'Night Academy, 5 v 5' } }
+      - { value: "5v5_north", label: { en: 'North, 5 v 5', ru: 'North, 5 v 5' } }
+      - { value: "5v5_south", label: { en: 'South, 5 v 5', ru: 'South, 5 v 5' } }
+      - { value: "4v4_arena", label: { en: 'Arena, 4 v 4', ru: 'Arena, 4 v 4' } }
+      - { value: "4v4_indoor", label: { en: 'Indoor, 4 v 4', ru: 'Indoor, 4 v 4' } }
+      - { value: "4v4_rooftop", label: { en: 'Rooftop, 4 v 4', ru: 'Rooftop, 4 v 4' } }
+      - { value: "4v4_samba", label: { en: 'Samba, 4 v 4', ru: 'Samba, 4 v 4' } }
+  - env: SLOTS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: 'Both teams together, with substitutes and spectators.', ru: Обе команды вместе с запасными и зрителями. }
+  - env: RCON
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: 'For admins: type rcon_password and this password in the game console.', ru: 'Для администраторов: введите в консоли игры rcon_password и этот пароль.' }
+    secret: true
+    generate: true
+  - env: TICKRATE
+    group: advanced
+    label: { en: Updates per second, ru: Обновлений в секунду }
+    hint: { en: Higher is more precise and needs a stronger processor. 100 is the usual value., ru: 'Больше точность, но и нагрузка на процессор. Обычно 100.' }
+  - env: MAX_FPS
+    group: advanced
+    label: { en: Server speed limit, ru: Предел скорости сервера }
+    hint: { en: Frames per second. Must be higher than the updates per second., ru: 'Кадров в секунду. Должно быть больше, чем обновлений в секунду.' }

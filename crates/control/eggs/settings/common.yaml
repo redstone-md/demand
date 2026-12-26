@@ -1,0 +1,139 @@
+# What the settings many games share mean. A game's own file wins over these.
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SRV_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: HOSTNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVERNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_DESC
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown next to the name in the server list., ru: Показывается рядом с названием в списке серверов. }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: Greeting, ru: Приветствие }
+    hint: { en: What players read when they join., ru: Это сообщение игроки видят при входе. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+    min: 1
+  - env: SERVER_PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: SRV_PW
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    secret: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: ADMIN_PASS
+    group: access
+    secret: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: RCON_PASSWORD
+    group: access
+    secret: true
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: For RCON programs that control the server from outside., ru: 'Для программ, которые управляют сервером по RCON.' }
+  - env: WORLD_NAME
+    group: world
+    label: { en: World name, ru: Название мира }
+    hint: { en: The save the server loads. A new name starts a new world., ru: 'Сохранение, которое загружает сервер. Новое название создаст новый мир.' }
+  - env: SAVE_NAME
+    group: world
+    label: { en: Save name, ru: Название сохранения }
+    hint: { en: The save the server loads. A new name starts a new one., ru: 'Сохранение, которое загружает сервер. Новое название создаст новое.' }
+  - env: SRCDS_MAP
+    group: world
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on., ru: 'Карта, с которой сервер запускается.' }
+  - env: RCON_PORT
+    group: network
+    label: { en: Remote console port, ru: Порт удалённой консоли }
+  - env: QUERY_PORT
+    group: network
+    label: { en: Server list port, ru: Порт для списка серверов }
+    hint: { en: Steam and server lists read the player count here., ru: Отсюда Steam и списки серверов узнают число игроков. }
+  - env: STEAM_PORT
+    group: network
+    label: { en: Steam port, ru: Порт Steam }
+  - env: BEACON_PORT
+    group: network
+    label: { en: Beacon port, ru: Порт маяка }
+    hint: { en: Players' games reach the server here first., ru: 'Сюда игра обращается первым делом, чтобы найти сервер.' }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }
+  - env: MC_VERSION
+    group: updates
+    label: { en: Minecraft version, ru: Версия Minecraft }
+    hint: { en: 'A version such as 1.21.4, or latest for the newest one.', ru: 'Например 1.21.4, или latest для самой новой.' }
+  - env: BUILD_NUMBER
+    group: updates
+    label: { en: Build, ru: Сборка }
+    hint: { en: 'A build number, or latest for the newest one.', ru: 'Номер сборки, или latest для самой новой.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: Server file, ru: Файл сервера }
+    hint: { en: The .jar the server runs., ru: 'Файл .jar, который запускает сервер.' }
+  - env: SRCDS_APPID
+    group: advanced
+    label: { en: Steam app number, ru: Номер приложения Steam }
+    hint: { en: Which program Steam downloads., ru: 'Какую программу скачивает Steam.' }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: Steam beta branch, ru: Бета-ветка Steam }
+    hint: { en: Leave empty for the usual version., ru: 'Оставьте пустым, чтобы была обычная версия.' }
+  - env: SRCDS_BETAPASS
+    group: updates
+    secret: true
+    label: { en: Beta branch password, ru: Пароль бета-ветки }
+    hint: { en: Only closed branches have one., ru: Нужен только для закрытых веток. }
+  - env: SRCDS_GAME
+    group: advanced
+    label: { en: Game folder, ru: Папка игры }
+  - env: VALIDATE
+    group: updates
+    label: { en: Check files on update, ru: Проверять файлы при обновлении }
+    hint: { en: 'Repairs damaged game files, but takes longer.', ru: 'Чинит повреждённые файлы игры, но запуск дольше.' }
+  - env: STEAM_USER
+    group: updates
+    label: { en: Steam login, ru: Логин Steam }
+    hint: { en: An account that owns the game. Better a separate one than your own., ru: 'Аккаунт, на котором куплена игра. Лучше отдельный, не ваш основной.' }
+  - env: STEAM_PASS
+    group: updates
+    secret: true
+    label: { en: Steam password, ru: Пароль Steam }
+  - env: STEAM_AUTH
+    group: updates
+    label: { en: Steam Guard code, ru: Код Steam Guard }
+    hint: { en: The code Steam sends for a new sign-in., ru: 'Код, который Steam присылает при новом входе.' }
+  - env: EXTRA_FLAGS
+    group: advanced
+    label: { en: Extra download options, ru: Дополнительные параметры загрузки }
+    hint: { en: Added to the SteamCMD command., ru: Добавляются к команде SteamCMD. }

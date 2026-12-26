@@ -1,0 +1,163 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Endstone",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "d902c5f9-911c-4a34-8a3e-c352563d32a8",
+    "description": "Mojang's own Minecraft Bedrock server with plugins in Python and C++ on top, so the game stays complete.",
+    "features": [
+        "eula"
+    ],
+    "docker_images": {
+        "Python 3.13": "ghcr.io\/pelican-eggs\/yolks:python_3.13"
+    },
+    "file_denylist": [],
+    "startup": "PYTHONPATH=\/home\/container\/.python TERM=dumb python3 -m endstone --yes --no-interactive --server-folder bedrock_server",
+    "config": {
+        "files": "{\n    \"bedrock_server\/server.properties\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server-port\": \"{{server.build.default.port}}\",\n            \"server-name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"max-players\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"allow-list\": \"{{server.build.env.WHITELIST}}\",\n            \"level-name\": \"{{server.build.env.WORLD_NAME}}\",\n            \"view-distance\": \"{{server.build.env.VIEW_DISTANCE}}\",\n            \"gamemode\": \"{{server.build.env.GAMEMODE}}\",\n            \"difficulty\": \"{{server.build.env.DIFFICULTY}}\",\n            \"allow-cheats\": \"{{server.build.env.CHEATS}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Server started.\"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs Endstone with pip and the Bedrock server it belongs to. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nPACKAGE=endstone\n[ \"$VERSION\" = latest ] || PACKAGE=\"endstone==$VERSION\"\nrm -rf .python.new\npip install --no-cache-dir --root-user-action=ignore --disable-pip-version-check --target .python.new \"$PACKAGE\" || { echo \"There is no version $VERSION\"; exit 1; }\nrm -rf .python && mv .python.new .python\n\n# The same steps the first start would take, so a failed download is seen here.\nPYTHONPATH=\/mnt\/server\/.python python3 - <<'EOF' || exit 1\nfrom endstone.cli import base, linux\nbootstrap = linux.LinuxBootstrap(server_folder=\"bedrock_server\", no_confirm=True, remote=\"https:\/\/raw.githubusercontent.com\/EndstoneMC\/bedrock-server-data\/v2\", interactive=False)\nbootstrap._install()\nEOF\necho \"Installation completed\"\n",
+            "container": "python:3.13-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the list of servers in the game.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Endstone server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[;\u00a7\"\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,500"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Allow list",
+            "description": "Only players on the list may join.",
+            "env_variable": "WHITELIST",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "World name",
+            "description": "The folder of the world in worlds\/.",
+            "env_variable": "WORLD_NAME",
+            "default_value": "Bedrock level",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[\\w .-]+$\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "View distance",
+            "description": "How many chunks players see.",
+            "env_variable": "VIEW_DISTANCE",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:4,96"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Game mode",
+            "description": "The game mode of new players.",
+            "env_variable": "GAMEMODE",
+            "default_value": "survival",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:survival,creative,adventure"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Difficulty",
+            "description": "How dangerous the world is.",
+            "env_variable": "DIFFICULTY",
+            "default_value": "easy",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:peaceful,easy,normal,hard"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Cheats",
+            "description": "Whether operators can use commands such as \/give.",
+            "env_variable": "CHEATS",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Version",
+            "description": "A release of Endstone such as 0.11.18, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 9
+        }
+    ]
+}

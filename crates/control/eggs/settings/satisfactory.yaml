@@ -1,0 +1,46 @@
+about: { en: 'Build a giant factory on an alien planet together. The server name and passwords are set in the game itself.', ru: 'Стройте вместе огромный завод на чужой планете. Название сервера и пароли задаются в самой игре.' }
+memory: 8192
+settings:
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'The game is made for 4. More can play, but the server slows down and needs more memory.', ru: 'Игра рассчитана на 4. Можно и больше, но сервер будет медленнее и потребует больше памяти.' }
+  - env: SERVER_API_TOKEN
+    group: access
+    label: { en: 'Token for the player count', ru: 'Токен для подсчёта игроков' }
+    hint: { en: 'Only needed if the server has a join password. In the game open the Server Manager console, run server.GenerateAPIToken and paste the answer.', ru: 'Нужен, только если на сервере есть пароль для входа. В игре откройте консоль в управлении сервером, введите server.GenerateAPIToken и вставьте ответ.' }
+    secret: true
+  - env: NUM_AUTOSAVES
+    group: world
+    label: { en: 'Autosaves to keep', ru: 'Сколько автосохранений хранить' }
+    hint: { en: 'When there are more, the oldest is deleted.', ru: 'Когда их больше, самое старое удаляется.' }
+  - env: SEASONAL_EVENTS
+    group: rules
+    label: { en: 'Seasonal events', ru: 'Сезонные события' }
+    hint: { en: 'FICSMAS in December with gifts and decorations.', ru: 'FICSMAS в декабре с подарками и украшениями.' }
+  - env: RELIABLE_PORT
+    group: network
+    label: { en: 'Second game port', ru: 'Второй порт игры' }
+    hint: { en: 'Players connect to the main port. This one is used after that.', ru: 'Игроки подключаются к основному порту. Этот игра использует уже после подключения.' }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: 'Game version', ru: 'Версия игры' }
+    hint: { en: 'Players need the same version. Make a backup first: a save from the experimental one may not open in the usual one.', ru: 'У игроков должна быть та же. Сначала сделайте копию: сохранение из экспериментальной может не открыться в обычной.' }
+    options:
+      - { value: "", label: { en: 'Not chosen', ru: 'Не выбрана' } }
+      - { value: "public", label: { en: 'Usual', ru: 'Обычная' } }
+      - { value: "experimental", label: { en: 'Experimental', ru: 'Экспериментальная' } }
+  - env: VALIDATE
+    group: updates
+    label: { en: 'Check files on update', ru: 'Проверять файлы при обновлении' }
+    hint: { en: 'Repairs damaged game files, but the start takes much longer. Works with updates on start.', ru: 'Чинит повреждённые файлы игры, но запуск намного дольше. Работает вместе с обновлением при запуске.' }
+    on: "1"
+    off: ""
+  - env: INIT_CONNECT_TIMEOUT
+    group: advanced
+    label: { en: 'Wait for a joining player, seconds', ru: 'Ждать входа игрока, секунд' }
+    hint: { en: 'Raise it if players with slow computers are dropped while joining.', ru: 'Увеличьте, если игроков со слабыми компьютерами отключает при входе.' }
+  - env: CONNECT_TIMEOUT
+    group: advanced
+    label: { en: 'Wait for a lost player, seconds', ru: 'Ждать пропавшего игрока, секунд' }
+    hint: { en: 'How long the server waits for a player whose connection is gone. Raise it if a large factory drops people.', ru: 'Сколько сервер ждёт игрока, у которого пропала связь. Увеличьте, если с большим заводом игроков отключает.' }

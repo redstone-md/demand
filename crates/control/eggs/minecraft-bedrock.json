@@ -21,7 +21,7 @@
     "file_denylist": [],
     "startup": ".\/bedrock_server",
     "config": {
-        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server-port\": \"{{server.allocations.default.port}}\",\r\n            \"server-name\": \"{{server.environment.SERVERNAME}}\",\r\n            \"gamemode\": \"{{server.environment.GAMEMODE}}\",\r\n            \"difficulty\": \"{{server.environment.DIFFICULTY}}\",\r\n            \"level-name\": \"{{server.environment.WORLDNAME}}\",\r\n            \"allow-cheats\": \"{{server.environment.CHEATS}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server-port\": \"{{server.allocations.default.port}}\",\r\n            \"server-name\": \"{{server.environment.SERVERNAME}}\",\r\n            \"gamemode\": \"{{server.environment.GAMEMODE}}\",\r\n            \"difficulty\": \"{{server.environment.DIFFICULTY}}\",\r\n            \"level-name\": \"{{server.environment.WORLDNAME}}\",\r\n            \"allow-cheats\": \"{{server.environment.CHEATS}}\",\r\n            \"max-players\": \"{{server.environment.MAX_PLAYERS}}\",\r\n            \"default-player-permission-level\": \"{{server.environment.PERMISSION_LEVEL}}\",\r\n            \"view-distance\": \"{{server.environment.VIEW_DISTANCE}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Server started\"\r\n}",
         "logs": "{}",
         "stop": "stop"
@@ -66,13 +66,14 @@
             "name": "Server Name",
             "description": "The name for the server",
             "env_variable": "SERVERNAME",
-            "default_value": "Bedrock Dedicated Server",
+            "default_value": "Minecraft Bedrock server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
                 "string",
-                "max:50"
+                "max:50",
+                "not_regex:\/;\/"
             ],
             "sort": null
         },
@@ -129,6 +130,48 @@
                 "required",
                 "string",
                 "max:100"
+            ],
+            "sort": null
+        },
+        {
+            "name": "Max Players",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,500"
+            ],
+            "sort": null
+        },
+        {
+            "name": "Permission of new players",
+            "description": "What players may do when they join for the first time.",
+            "env_variable": "PERMISSION_LEVEL",
+            "default_value": "member",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:visitor,member,operator"
+            ],
+            "sort": null
+        },
+        {
+            "name": "View distance",
+            "description": "How far players see, in chunks.",
+            "env_variable": "VIEW_DISTANCE",
+            "default_value": "32",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:5,96"
             ],
             "sort": null
         }

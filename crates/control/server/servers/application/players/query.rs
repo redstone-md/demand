@@ -27,6 +27,8 @@ pub enum PlayerSource {
     ArkAscended,
     Teamspeak,
     Mumble,
+    /// Quake 3 and its descendants: a count without bots and a limit.
+    Quake,
     Factorio,
     /// Vanilla and tModLoader.
     Terraria,
@@ -45,6 +47,7 @@ impl PlayerSource {
             Self::ArkAscended => PlayerQuery::ArkAscended,
             Self::Teamspeak => PlayerQuery::Teamspeak,
             Self::Mumble => PlayerQuery::Mumble,
+            Self::Quake => PlayerQuery::Quake,
             Self::Factorio => PlayerQuery::FactorioConsole,
             Self::Terraria => PlayerQuery::TerrariaConsole,
             Self::Tshock => PlayerQuery::TshockConsole,
@@ -83,11 +86,19 @@ pub enum CountGap {
 /// Games by a part of their start command.
 const PROGRAMS: &[(&str, PlayerSource)] = &[
     ("bedrock_server", PlayerSource::Bedrock),
+    ("PocketMine-MP.phar", PlayerSource::Bedrock),
+    ("powernukkitx.jar", PlayerSource::Bedrock),
     ("PalServer-Linux", PlayerSource::Palworld),
     ("-Linux-Shipping FactoryGame", PlayerSource::Satisfactory),
     ("ArkAscendedServer", PlayerSource::ArkAscended),
     ("ts3server", PlayerSource::Teamspeak),
     ("mumble-server", PlayerSource::Mumble),
+    ("oa_ded.x86_64", PlayerSource::Quake),
+    ("Quake3-UrT-Ded", PlayerSource::Quake),
+    ("wopded.x86_64", PlayerSource::Quake),
+    ("daemonded", PlayerSource::Quake),
+    ("etlded", PlayerSource::Quake),
+    ("xonotic-linux64-dedicated", PlayerSource::Quake),
     ("bin/x64/factorio", PlayerSource::Factorio),
     ("TerrariaServer.bin", PlayerSource::Terraria),
     ("tModLoaderServer", PlayerSource::Terraria),

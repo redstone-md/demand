@@ -1,0 +1,11 @@
+about: { en: 'Installs a Minecraft modpack from CurseForge.', ru: 'Ставит сборку модов Minecraft с CurseForge.' }
+memory: 6144
+settings:
+  - env: PROJECT_ID
+    group: main
+    label: { en: 'Modpack number', ru: 'Номер сборки' }
+    hint: { en: 'The Project ID on the page of the modpack. Write zip to install a server.zip you uploaded.', ru: 'Project ID на странице сборки. Напишите zip, чтобы установить загруженный вами server.zip.' }
+  - env: VERSION_ID
+    group: updates
+    label: { en: 'File number', ru: 'Номер файла' }
+    hint: { en: 'The number of one version of the modpack. Leave empty for the newest one.', ru: 'Номер определённой версии сборки. Оставьте пустым для самой новой.' }

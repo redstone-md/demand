@@ -1,0 +1,137 @@
+about: { en: 'A vampire survival game: build a castle, hunt bosses and avoid the sun, together or against each other.', ru: 'Выживание вампиров: стройте замок, охотьтесь на боссов и прячьтесь от солнца, вместе или друг против друга.' }
+memory: 6144
+settings:
+  - env: VR_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: VR_DESCRIPTION
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown in the server list and in the chat when a player joins., ru: Видно в списке серверов и в чате при входе игрока. }
+  - env: VR_PRESET
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    hint: { en: 'PvE: players cannot hurt each other. PvP: they can. A mode replaces your own ServerGameSettings.json.', ru: 'PvE: игроки не могут бить друг друга. PvP: могут. Режим действует вместо вашего файла ServerGameSettings.json.' }
+    options:
+      - { value: "", label: { en: From the settings file; at first PvP without raids, ru: Из файла настроек; сначала PvP без осад } }
+      - { value: "StandardPvE", label: { en: 'PvE, clans of 4', ru: 'PvE, кланы до 4' } }
+      - { value: "StandardPvP", label: { en: 'PvP, clans of 4', ru: 'PvP, кланы до 4' } }
+      - { value: "StandardPvP_NoSiege", label: { en: 'PvP, clans of 4, no castle raids', ru: 'PvP, кланы до 4, без осад' } }
+      - { value: "StandardPvP_DailySiege", label: { en: 'PvP, clans of 4, raids every day', ru: 'PvP, кланы до 4, осады каждый день' } }
+      - { value: "StandardPvP_WeekendSiege", label: { en: 'PvP, clans of 4, raids at weekends', ru: 'PvP, кланы до 4, осады по выходным' } }
+      - { value: "SoloPvP", label: { en: 'PvP, everyone alone', ru: 'PvP, каждый за себя' } }
+      - { value: "DuoPvP", label: { en: 'PvP, clans of 2', ru: 'PvP, кланы до 2' } }
+      - { value: "DuoPvP_NoSiege", label: { en: 'PvP, clans of 2, no castle raids', ru: 'PvP, кланы до 2, без осад' } }
+      - { value: "DuoPvP_DailySiege", label: { en: 'PvP, clans of 2, raids every day', ru: 'PvP, кланы до 2, осады каждый день' } }
+      - { value: "DuoPvP_WeekendSiege", label: { en: 'PvP, clans of 2, raids at weekends', ru: 'PvP, кланы до 2, осады по выходным' } }
+      - { value: "TrioPvP", label: { en: 'PvP, clans of 3', ru: 'PvP, кланы до 3' } }
+      - { value: "TrioPvP_NoSiege", label: { en: 'PvP, clans of 3, no castle raids', ru: 'PvP, кланы до 3, без осад' } }
+      - { value: "TrioPvP_DailySiege", label: { en: 'PvP, clans of 3, raids every day', ru: 'PvP, кланы до 3, осады каждый день' } }
+      - { value: "TrioPvP_WeekendSiege", label: { en: 'PvP, clans of 3, raids at weekends', ru: 'PvP, кланы до 3, осады по выходным' } }
+      - { value: "HardcorePvP", label: { en: 'Hardcore PvP, clans of 4', ru: 'Хардкорное PvP, кланы до 4' } }
+      - { value: "HardcoreDuoPvP", label: { en: 'Hardcore PvP, duo', ru: 'Хардкорное PvP, пары' } }
+      - { value: "HardcoreTrioPvP", label: { en: 'Hardcore PvP, trio', ru: 'Хардкорное PvP, тройки' } }
+      - { value: "Level30PvE", label: { en: 'PvE, start at level 30', ru: 'PvE, старт с уровня 30' } }
+      - { value: "Level40PvE", label: { en: 'PvE, start at level 40', ru: 'PvE, старт с уровня 40' } }
+      - { value: "Level50PvE", label: { en: 'PvE, start at level 50', ru: 'PvE, старт с уровня 50' } }
+      - { value: "Level60PvE", label: { en: 'PvE, start at level 60', ru: 'PvE, старт с уровня 60' } }
+      - { value: "Level70PvE", label: { en: 'PvE, start at level 70', ru: 'PvE, старт с уровня 70' } }
+      - { value: "Level80PvE", label: { en: 'PvE, start at level 80', ru: 'PvE, старт с уровня 80' } }
+      - { value: "Level90PvE", label: { en: 'PvE, start at level 90', ru: 'PvE, старт с уровня 90' } }
+      - { value: "Level30PvP", label: { en: 'PvP, start at level 30', ru: 'PvP, старт с уровня 30' } }
+      - { value: "Level40PvP", label: { en: 'PvP, start at level 40', ru: 'PvP, старт с уровня 40' } }
+      - { value: "Level50PvP", label: { en: 'PvP, start at level 50', ru: 'PvP, старт с уровня 50' } }
+      - { value: "Level60PvP", label: { en: 'PvP, start at level 60', ru: 'PvP, старт с уровня 60' } }
+      - { value: "Level70PvP", label: { en: 'PvP, start at level 70', ru: 'PvP, старт с уровня 70' } }
+      - { value: "Level80PvP", label: { en: 'PvP, start at level 80', ru: 'PvP, старт с уровня 80' } }
+      - { value: "Level90PvP", label: { en: 'PvP, start at level 90', ru: 'PvP, старт с уровня 90' } }
+  - env: VR_DIFFICULTY_PRESET
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    hint: { en: How strong the enemies and bosses are., ru: Насколько сильны враги и боссы. }
+    options:
+      - { value: "", label: { en: From the settings file, ru: Из файла настроек } }
+      - { value: "Difficulty_Easy", label: { en: Relaxed, ru: Лёгкая } }
+      - { value: "Difficulty_Normal", label: { en: Normal, ru: Обычная } }
+      - { value: "Difficulty_Brutal", label: { en: Brutal, ru: Жестокая } }
+  - env: CLAN_SIZE
+    group: rules
+    label: { en: Clan size, ru: Размер клана }
+    hint: { en: How many players fit in one clan. Leave empty to take it from the game mode., ru: 'Сколько игроков может быть в одном клане. Если пусто, размер берётся из режима игры.' }
+  - env: VR_MAX_USERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: VR_PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: ADMIN_IDS
+    group: access
+    long: true
+    label: { en: Admins, ru: Администраторы }
+    hint: { en: 'SteamID64 numbers separated by commas. In the game, an admin opens the console and types adminauth. Empty leaves the list alone.', ru: 'Номера SteamID64 через запятую. В игре администратор открывает консоль и вводит adminauth. Если пусто, список не меняется.' }
+  - env: VR_MAX_ADMINS
+    group: access
+    label: { en: Extra slots for admins, ru: Места для администраторов }
+    hint: { en: This many admins can join even when the server is full., ru: 'Столько администраторов войдут, даже если сервер полон.' }
+  - env: VR_LIST_ON_EOS
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+    hint: { en: The game looks for servers here first., ru: В первую очередь игра ищет серверы здесь. }
+  - env: VR_LIST_ON_STEAM
+    group: access
+    label: { en: Show in the Steam list, ru: Показывать в списке Steam }
+  - env: VR_SECURE
+    group: access
+    label: { en: Cheat protection (VAC), ru: Защита от читеров (VAC) }
+    hint: { en: Keeps out players with a Steam ban for cheating., ru: 'Не пускает игроков, которых Steam заблокировал за читы.' }
+  - env: VR_SAVE_NAME
+    group: world
+    label: { en: World name, ru: Название мира }
+    hint: { en: 'Name of the save. A new name starts a new world, and the old one stays on the disk.', ru: 'Название сохранения. С новым названием начнётся новый мир, а старый останется на диске.' }
+  - env: VR_SAVE_INTERVAL
+    group: world
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: In seconds. A crash loses what happened since the last save., ru: 'В секундах. При сбое пропадёт всё, что было после последнего сохранения.' }
+  - env: VR_SAVE_COUNT
+    group: world
+    label: { en: Saves to keep, ru: Сколько сохранений хранить }
+    hint: { en: Older ones are deleted., ru: Более старые удаляются. }
+  - env: VR_RCON_ENABLED
+    group: network
+    label: { en: Remote console (RCON), ru: Удалённая консоль (RCON) }
+    hint: { en: For admin tools outside the game. Most servers do not need it., ru: Для программ управления вне игры. Большинству серверов она не нужна. }
+  - env: VR_RCON_PASSWORD
+    group: network
+    secret: true
+    generate: true
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: Gives full control of the server. Keep it to yourself., ru: Даёт полную власть над сервером. Никому его не сообщайте. }
+  - env: VR_RCON_PORT
+    group: network
+    label: { en: Remote console port, ru: Порт удалённой консоли }
+  - env: VR_QUERY_PORT
+    group: network
+    label: { en: Server list port, ru: Порт для списка серверов }
+  - env: VALIDATE
+    group: updates
+    label: { en: Check game files at start, ru: Проверять файлы игры при запуске }
+    hint: { en: 'Repairs broken files, but every start takes longer.', ru: 'Чинит повреждённые файлы, но запуск каждый раз дольше.' }
+    options:
+      - { value: "", label: { en: 'No', ru: Нет } }
+      - { value: "true", label: { en: 'Yes', ru: Да } }
+  - env: VR_FPS
+    group: advanced
+    label: { en: Server speed, ru: Частота работы сервера }
+    hint: { en: Updates per second. The normal value is 30. Higher needs a faster processor., ru: 'Обновлений в секунду. Обычное значение: 30. Чем больше, тем мощнее нужен процессор.' }
+  - env: VR_LOWER_FPS_WHEN_EMPTY
+    group: advanced
+    label: { en: Slow down when empty, ru: Замедляться без игроков }
+    hint: { en: Saves processor time while nobody plays., ru: 'Экономит процессор, пока никто не играет.' }
+  - env: VR_LOWER_FPS_WHEN_EMPTY_VALUE
+    group: advanced
+    label: { en: Speed when empty, ru: Частота без игроков }
+    hint: { en: Updates per second while nobody plays., ru: 'Обновлений в секунду, пока никто не играет.' }

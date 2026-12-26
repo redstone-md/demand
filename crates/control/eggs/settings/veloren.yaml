@@ -1,0 +1,34 @@
+about: { en: 'A free open-world adventure with voxel graphics: explore, fight, craft and trade with friends.', ru: 'Бесплатное приключение в открытом мире из вокселей: исследуйте, сражайтесь, мастерите и торгуйте с друзьями.' }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: Players see it when they connect., ru: Игроки видят его при подключении. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: BATTLE_MODE
+    group: rules
+    label: { en: Fights between players, ru: Бои между игроками }
+    options:
+      - { value: "Global(PvP)", label: { en: Allowed for everyone, ru: Разрешены всем } }
+      - { value: "Global(PvE)", label: { en: 'Off', ru: Запрещены } }
+      - { value: "PerPlayer(default: PvP)", label: { en: 'Each player decides, on at first', ru: 'Каждый решает сам, сначала включены' } }
+      - { value: "PerPlayer(default: PvE)", label: { en: 'Each player decides, off at first', ru: 'Каждый решает сам, сначала выключены' } }
+  - env: MAX_GROUP_SIZE
+    group: rules
+    label: { en: Group size, ru: Размер группы }
+    hint: { en: How many players can team up in one group., ru: Сколько игроков может быть в одной группе. }
+  - env: DAY_LENGTH
+    group: rules
+    label: { en: Length of a day, ru: Длина суток }
+    hint: { en: How many real minutes a day in the game takes., ru: Сколько настоящих минут длятся игровые сутки. }
+  - env: VERSION
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: Players need the same version. The Airshipper launcher installs the weekly one. Reinstall the server to update it., ru: 'У игроков должна быть та же версия. Airshipper ставит еженедельную. Чтобы обновить сервер, переустановите его.' }
+    options:
+      - { value: "weekly", label: { en: Weekly, ru: Еженедельная } }
+      - { value: "nightly", label: { en: Nightly, ru: Ночная } }

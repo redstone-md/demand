@@ -23,7 +23,7 @@
     "file_denylist": [],
     "startup": ".\/Cuberite",
     "config": {
-        "files": "{\r\n    \"settings.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"Server.Ports\": \"{{server.build.default.port}}\",\r\n            \"Server.Description\": \"{{server.build.env.SERV_DESC}}\"\r\n        }\r\n    },\r\n    \"webadmin.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"User:admin.Password\": \"{{server.build.env.ADMIN_PASS}}\",\r\n            \"WebAdmin.Ports\": \"{{server.build.env.WEB_PORT}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"settings.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"Server.Ports\": \"{{server.build.default.port}}\",\r\n            \"Server.Description\": \"{{server.build.env.SERV_DESC}}\",\r\n            \"Server.MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\"\r\n        }\r\n    },\r\n    \"webadmin.ini\": {\r\n        \"parser\": \"ini\",\r\n        \"find\": {\r\n            \"User:admin.Password\": \"{{server.build.env.ADMIN_PASS}}\",\r\n            \"WebAdmin.Ports\": \"{{server.build.env.WEB_PORT}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Startup complete\"\r\n}",
         "logs": "{}",
         "stop": "stop"
@@ -40,7 +40,7 @@
             "name": "Server Description",
             "description": "Server Description",
             "env_variable": "SERV_DESC",
-            "default_value": "Cuberite on Pelican!",
+            "default_value": "Cuberite server",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string",
@@ -51,7 +51,7 @@
             "name": "Admin Password",
             "description": "The password for the webadmin panel 'admin' user",
             "env_variable": "ADMIN_PASS",
-            "default_value": "ChangeMe",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string",
@@ -66,6 +66,17 @@
             "user_viewable": true,
             "user_editable": false,
             "rules": "required|integer|between:1,65535",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "100",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,1000",
             "sort": null,
             "field_type": "text"
         }

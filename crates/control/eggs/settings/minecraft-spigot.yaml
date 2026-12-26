@@ -1,0 +1,11 @@
+about: { en: 'The well-known Minecraft server with plugins. It is built on your machine, so installing takes a while.', ru: 'Известный сервер Minecraft с плагинами. Он собирается на вашей машине, поэтому установка идёт долго.' }
+memory: 4096
+settings:
+  - env: DL_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'A version such as 1.21.11, or latest for the newest one. Reinstall the server to change it.', ru: 'Например 1.21.11, или latest для самой новой. Чтобы сменить её, переустановите сервер.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

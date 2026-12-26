@@ -1,0 +1,11 @@
+about: { en: 'Runs a Minecraft modpack from the Technic platform.', ru: 'Запускает сборку модов Minecraft с платформы Technic.' }
+memory: 4096
+settings:
+  - env: SERVER_PACK_URL
+    group: updates
+    label: { en: 'Server files', ru: 'Файлы сервера' }
+    hint: { en: 'HTTPS address of the ZIP the author made for servers. The list of modpacks fills it in.', ru: 'HTTPS-адрес ZIP-архива, который автор сделал для серверов. Его подставляет список сборок.' }
+  - env: MC_VERSION
+    group: advanced
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'Demand picks mods by it. It does not change what is installed.', ru: 'По ней Demand подбирает моды. На установку она не влияет.' }

@@ -24,14 +24,14 @@
         "Default": "cd bin64 && coproc caves ( ./dontstarve_dedicated_server_nullrenderer_x64 -bind_ip 0.0.0.0 -port 11000 -persistent_storage_root /home/container/DoNotStarveTogether -conf_dir config -cluster server -players {{MAX_PLAYERS}} -shard Caves ); ./dontstarve_dedicated_server_nullrenderer_x64 -bind_ip 0.0.0.0 -port {{SERVER_PORT}} -persistent_storage_root /home/container/DoNotStarveTogether -conf_dir config -cluster server -players {{MAX_PLAYERS}} -shard Master && echo 'c_shutdown()' >&\"${caves[1]}\""
     },
     "config": {
-        "files": "{\n    \"DoNotStarveTogether/config/server/cluster.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"GAMEPLAY.game_mode\": \"{{server.environment.GAME_MODE}}\",\n            \"GAMEPLAY.max_players\": \"{{server.environment.MAX_PLAYERS}}\",\n            \"NETWORK.cluster_name\": \"{{server.environment.CLUSTER_NAME}}\",\n            \"NETWORK.cluster_description\": \"{{server.environment.CLUSTER_DESC}}\",\n            \"SHARD.shard_enabled\": \"true\",\n            \"SHARD.bind_ip\": \"127.0.0.1\",\n            \"SHARD.master_ip\": \"127.0.0.1\",\n            \"SHARD.master_port\": \"11001\"\n        }\n    },\n    \"DoNotStarveTogether\\/config\\/server\\/Master\\/server.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"NETWORK.server_port\": \"{{server.allocations.default.port}}\",\n            \"SHARD.is_master\": \"true\"\n        }\n    },\n    \"DoNotStarveTogether\\/config\\/server\\/Caves\\/server.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"NETWORK.server_port\": \"11000\",\n            \"SHARD.is_master\": \"false\",\n            \"SHARD.name\": \"Caves\"\n        }\n    }\n}",
+        "files": "{\n    \"DoNotStarveTogether/config/server/cluster.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"GAMEPLAY.game_mode\": \"{{server.build.env.GAME_MODE}}\",\n            \"GAMEPLAY.max_players\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"NETWORK.cluster_name\": \"{{server.build.env.CLUSTER_NAME}}\",\n            \"NETWORK.cluster_description\": \"{{server.build.env.CLUSTER_DESC}}\",\n            \"SHARD.shard_enabled\": \"true\",\n            \"SHARD.bind_ip\": \"127.0.0.1\",\n            \"SHARD.master_ip\": \"127.0.0.1\",\n            \"SHARD.master_port\": \"11001\",\n            \"GAMEPLAY.pvp\": \"{{server.build.env.PVP}}\",\n            \"GAMEPLAY.pause_when_empty\": \"{{server.build.env.PAUSE_EMPTY}}\",\n            \"NETWORK.cluster_password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"NETWORK.enable_vote_kick\": \"{{server.build.env.VOTE_KICK}}\"\n        }\n    },\n    \"DoNotStarveTogether/config/server/Master/server.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"NETWORK.server_port\": \"{{server.allocations.default.port}}\",\n            \"SHARD.is_master\": \"true\"\n        }\n    },\n    \"DoNotStarveTogether/config/server/Caves/server.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"NETWORK.server_port\": \"11000\",\n            \"SHARD.is_master\": \"false\",\n            \"SHARD.name\": \"Caves\"\n        }\n    },\n    \"DoNotStarveTogether/config/server/cluster_token.txt\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"pds-g\": \"{{server.build.env.SERVER_TOKEN}}\"\n        }\n    }\n}",
         "startup": "{\n    \"done\": \"Setting breakpad minidump AppID\"\n}",
         "logs": "{}",
         "stop": "c_shutdown()"
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: /mnt/server\r\n# Image to install with is 'debian:buster-slim'\r\n#apt -y update\r\n#apt -y --no-install-recommends install curl lib32gcc1 ca-certificates\r\n\r\n## just in case someone removed the defaults.\r\nif [ \"${STEAM_USER}\" == \"\" ]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd /tmp\r\nmkdir -p /mnt/server/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C /mnt/server/steamcmd\r\ncd /mnt/server/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root /mnt\r\nexport HOME=/mnt/server\r\n\r\n## install game using steamcmd\r\n./steamcmd.sh +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} +force_install_dir /mnt/server +app_update ${SRCDS_APPID} ${EXTRA_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6\r\n\r\n## set up 32 bit libraries\r\nmkdir -p /mnt/server/.steam/sdk32\r\ncp -v linux32/steamclient.so ../.steam/sdk32/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p /mnt/server/.steam/sdk64\r\ncp -v linux64/steamclient.so ../.steam/sdk64/steamclient.so\r\n\r\n## DST specific\r\n## cluster token file\r\necho -e \"getting cluster configs\"\r\nmkdir -p /mnt/server/DoNotStarveTogether/config/server/\r\nif [ ! -f /mnt/server/DoNotStarveTogether/config/server/cluster_token.txt ]; then\r\n    echo \"${SERVER_TOKEN}\" >> /mnt/server/DoNotStarveTogether/config/server/cluster_token.txt\r\nfi\r\n\r\n## cluster configs \r\nif [ ! -f /mnt/server/DoNotStarveTogether/config/server/cluster.ini ]; then\r\n    curl -sSL https://raw.githubusercontent.com/pelican-eggs/games-steamcmd/main/dont_starve/server.cluster.ini -o /mnt/server/DoNotStarveTogether/config/server/cluster.ini\r\nfi\r\n\r\n## master configs\r\necho -e \"getting master configs\"\r\nmkdir -p /mnt/server/DoNotStarveTogether/config/server/Master/\r\n## master ini\r\nif [ ! -f /mnt/server/DoNotStarveTogether/config/server/Master/server.ini ]; then\r\n    curl -sSL https://raw.githubusercontent.com/pelican-eggs/games-steamcmd/main/dont_starve/server.master.ini -o /mnt/server/DoNotStarveTogether/config/server/Master/server.ini\r\nfi\r\n\r\n## master worldgen override\r\nif [ ! -z ${MASTER_WORLDGEN}  ] && [ ! -f /mnt/server/DoNotStarveTogether/config/server/Master/worldgenoverride.lua ]; then\r\n    curl -sSL ${MASTER_WORLDGEN} -o /mnt/server/DoNotStarveTogether/config/server/Master/worldgenoverride.lua\r\nfi\r\n\r\n## caves configs\r\necho -e \"getting cave configs\"\r\nmkdir -p /mnt/server/DoNotStarveTogether/config/server/Caves/\r\n## caves ini\r\nif [ ! -f /mnt/server/DoNotStarveTogether/config/server/Caves/server.ini ]; then\r\n    curl -sSL https://raw.githubusercontent.com/pelican-eggs/games-steamcmd/main/dont_starve/server.caves.ini -o /mnt/server/DoNotStarveTogether/config/server/Caves/server.ini\r\nfi\r\n\r\n## caves worldgen override\r\nif [ ! -z ${CAVES_WORLDGEN} ] && [ ! -f /mnt/server/DoNotStarveTogether/config/server/Caves/worldgenoverride.lua ]; then\r\n    curl -sSL ${CAVES_WORLDGEN} -o /mnt/server/DoNotStarveTogether/config/server/Caves/worldgenoverride.lua\r\nfi\r\n\r\necho -e \"install complete\"",
+            "script": "#!/bin/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: /mnt/server\r\n# Image to install with is 'debian:buster-slim'\r\n#apt -y update\r\n#apt -y --no-install-recommends install curl lib32gcc1 ca-certificates\r\n\r\n## just in case someone removed the defaults.\r\nif [ \"${STEAM_USER}\" == \"\" ]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd /tmp\r\nmkdir -p /mnt/server/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C /mnt/server/steamcmd\r\ncd /mnt/server/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root /mnt\r\nexport HOME=/mnt/server\r\n\r\n## install game using steamcmd\r\n# a fresh SteamCMD can fail the first time with \"Missing configuration\"\r\nfor attempt in 1 2 3; do\r\n    ./steamcmd.sh +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} +force_install_dir /mnt/server +app_update ${SRCDS_APPID} ${EXTRA_FLAGS} validate +quit || true\r\n    grep -qs '\"StateFlags\".*\"4\"' /mnt/server/steamapps/appmanifest_${SRCDS_APPID}.acf && break\r\ndone\r\nif ! grep -qs '\"StateFlags\".*\"4\"' /mnt/server/steamapps/appmanifest_${SRCDS_APPID}.acf; then\r\n    echo \"Steam did not deliver the game. Try to install it again.\"\r\n    exit 1\r\nfi\r\n\r\n## set up 32 bit libraries\r\nmkdir -p /mnt/server/.steam/sdk32\r\ncp -v linux32/steamclient.so ../.steam/sdk32/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p /mnt/server/.steam/sdk64\r\ncp -v linux64/steamclient.so ../.steam/sdk64/steamclient.so\r\n\r\n## DST specific\r\n## cluster token file\r\necho -e \"getting cluster configs\"\r\nmkdir -p /mnt/server/DoNotStarveTogether/config/server/\r\nif [ ! -f /mnt/server/DoNotStarveTogether/config/server/cluster_token.txt ]; then\r\n    echo \"${SERVER_TOKEN}\" >> /mnt/server/DoNotStarveTogether/config/server/cluster_token.txt\r\nfi\r\n\r\n## cluster configs \r\nif [ ! -f /mnt/server/DoNotStarveTogether/config/server/cluster.ini ]; then\r\n    curl -sSL https://raw.githubusercontent.com/pelican-eggs/games-steamcmd/main/dont_starve/server.cluster.ini -o /mnt/server/DoNotStarveTogether/config/server/cluster.ini\r\nfi\r\n\r\n## master configs\r\necho -e \"getting master configs\"\r\nmkdir -p /mnt/server/DoNotStarveTogether/config/server/Master/\r\n## master ini\r\nif [ ! -f /mnt/server/DoNotStarveTogether/config/server/Master/server.ini ]; then\r\n    curl -sSL https://raw.githubusercontent.com/pelican-eggs/games-steamcmd/main/dont_starve/server.master.ini -o /mnt/server/DoNotStarveTogether/config/server/Master/server.ini\r\nfi\r\n\r\n## master worldgen override\r\nif [ ! -z ${MASTER_WORLDGEN}  ] && [ ! -f /mnt/server/DoNotStarveTogether/config/server/Master/worldgenoverride.lua ]; then\r\n    curl -sSL ${MASTER_WORLDGEN} -o /mnt/server/DoNotStarveTogether/config/server/Master/worldgenoverride.lua\r\nfi\r\n\r\n## caves configs\r\necho -e \"getting cave configs\"\r\nmkdir -p /mnt/server/DoNotStarveTogether/config/server/Caves/\r\n## caves ini\r\nif [ ! -f /mnt/server/DoNotStarveTogether/config/server/Caves/server.ini ]; then\r\n    curl -sSL https://raw.githubusercontent.com/pelican-eggs/games-steamcmd/main/dont_starve/server.caves.ini -o /mnt/server/DoNotStarveTogether/config/server/Caves/server.ini\r\nfi\r\n\r\n## caves worldgen override\r\nif [ ! -z ${CAVES_WORLDGEN} ] && [ ! -f /mnt/server/DoNotStarveTogether/config/server/Caves/worldgenoverride.lua ]; then\r\n    curl -sSL ${CAVES_WORLDGEN} -o /mnt/server/DoNotStarveTogether/config/server/Caves/worldgenoverride.lua\r\nfi\r\n\r\necho -e \"install complete\"",
             "container": "ghcr.io/pelican-eggs/installers:debian",
             "entrypoint": "bash"
         }
@@ -61,7 +61,7 @@
             "rules": [
                 "required",
                 "string",
-                "max:64"
+                "max:128"
             ],
             "sort": 2
         },
@@ -70,7 +70,7 @@
             "description": "Steam Server App ID",
             "env_variable": "SRCDS_APPID",
             "default_value": "343050",
-            "user_viewable": true,
+            "user_viewable": false,
             "user_editable": false,
             "rules": [
                 "required",
@@ -100,7 +100,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "string"
+                "string",
+                "in:survival,endless,wilderness"
             ],
             "sort": 5
         },
@@ -108,12 +109,13 @@
             "name": "Cluster Name",
             "description": "This is the name that will show up in server browser.",
             "env_variable": "CLUSTER_NAME",
-            "default_value": "A Panel hosted Server",
+            "default_value": "Don't Starve Together server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
-                "string"
+                "string",
+                "max:128"
             ],
             "sort": 6
         },
@@ -121,12 +123,13 @@
             "name": "Cluster Description",
             "description": "This will show up in the server details area on the \u201cBrowse Games\u201d screen.",
             "env_variable": "CLUSTER_DESC",
-            "default_value": "A Panel Hosted Server",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
-                "required",
-                "string"
+                "nullable",
+                "string",
+                "max:254"
             ],
             "sort": 7
         },
@@ -134,7 +137,7 @@
             "name": "Master Worldgen Override",
             "description": "Link to the lua file used to generate the master server map. Only used during the install phase.",
             "env_variable": "MASTER_WORLDGEN",
-            "default_value": "https://github.com/pelican-eggs/games-steamcmd/blob/main/dont_starve/worldgenoverride.master.lua",
+            "default_value": "https://raw.githubusercontent.com/pelican-eggs/games-steamcmd/main/dont_starve/worldgenoverride.master.lua",
             "user_viewable": false,
             "user_editable": false,
             "rules": [
@@ -147,7 +150,7 @@
             "name": "Caves Worldgen Override",
             "description": "Link to the lua file used to generate the caves server map. Only used during the install phase.\r\n\r\nDefault generates a cave map",
             "env_variable": "CAVES_WORLDGEN",
-            "default_value": "https://github.com/pelican-eggs/games-steamcmd/blob/main/dont_starve/worldgenoverride.caves.lua",
+            "default_value": "https://raw.githubusercontent.com/pelican-eggs/games-steamcmd/main/dont_starve/worldgenoverride.caves.lua",
             "user_viewable": false,
             "user_editable": false,
             "rules": [
@@ -155,6 +158,62 @@
                 "string"
             ],
             "sort": 9
+        },
+        {
+            "name": "Server password",
+            "description": "The password to join; empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "PvP",
+            "description": "Players can hurt each other.",
+            "env_variable": "PVP",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Pause when empty",
+            "description": "The world stands still while nobody plays.",
+            "env_variable": "PAUSE_EMPTY",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Vote to kick",
+            "description": "Players can vote to kick somebody.",
+            "env_variable": "VOTE_KICK",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 13
         }
     ]
 }

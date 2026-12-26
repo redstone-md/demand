@@ -1,0 +1,104 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "One Hour One Life",
+    "author": "peter.game.servers@gmail.com",
+    "uuid": "63a119e9-55a5-443e-8c33-dbf80e2d6621",
+    "description": "A survival game where each player lives one life of an hour, is born to another player and builds a civilisation over generations.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/OneLifeServer",
+    "config": {
+        "files": "{\n    \"settings\/port.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"\": \"{{server.build.default.port}}\"\n        }\n    },\n    \"settings\/clientPassword.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"\": \"{{server.build.env.PASSWORD}}\"\n        }\n    },\n    \"settings\/requireClientPassword.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"\": \"{{server.build.env.REQUIRE_PASSWORD}}\"\n        }\n    },\n    \"settings\/serverID.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"\": \"{{server.build.env.SERVER_NAME}}\"\n        }\n    },\n    \"settings\/maxPlayers.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"\": \"{{server.build.env.MAX_PLAYERS}}\"\n        }\n    },\n    \"settings\/secondsPerYear.ini\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"\": \"{{server.build.env.SECONDS_PER_YEAR}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Listening for connection on port\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Builds the server of One Hour One Life from its source. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\nexport DEBIAN_FRONTEND=noninteractive\napt-get update -q && apt-get install -yq --no-install-recommends g++ make git ca-certificates > \/tmp\/apt.log 2>&1 || { tail -n 20 \/tmp\/apt.log; exit 1; }\nrm -rf \/build && mkdir \/build && cd \/build || exit 1\ngit config --global advice.detachedHead false\nfor REPO in minorGems OneLife OneLifeData7; do\n    V=$(git ls-remote --tags --refs \"https:\/\/github.com\/jasonrohrer\/$REPO\" 'OneLife_v*' | sed 's|.*\/OneLife_v||' | sort -n | tail -n 1)\n    echo \"Downloading $REPO $V\"\n    git clone -q --depth 1 --branch \"OneLife_v$V\" \"https:\/\/github.com\/jasonrohrer\/$REPO\" || exit 1\n    [ \"$REPO\" = OneLife ] && CODE=$V\ndone\necho \"Building the server\"\ncd OneLife\/server && .\/configure 1 > \/dev\/null && make > make.log 2>&1 || { tail -n 20 make.log; exit 1; }\ncp -f OneLifeServer *.txt \/mnt\/server\/ && cp -rn settings \/mnt\/server\/ || exit 1\necho \"$CODE\" > \/mnt\/server\/serverCodeVersionNumber.txt\ncd \/mnt\/server && for D in objects transitions categories tutorialMaps contentSettings; do rm -rf \"$D\" && cp -r \"\/build\/OneLifeData7\/$D\" . || exit 1; done\ncp -f \/build\/OneLifeData7\/dataVersionNumber.txt .\necho \"Installation completed\"\n",
+            "container": "debian:trixie-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name of the server.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "my-server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20",
+                "regex:\/^[\\w-]+$\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,200"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Require password",
+            "description": "Whether players need the password.",
+            "env_variable": "REQUIRE_PASSWORD",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Password",
+            "description": "Players type it on the login screen.",
+            "env_variable": "PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:20",
+                "regex:\/^[\\w-]*$\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Seconds per year",
+            "description": "How long a year of life takes.",
+            "env_variable": "SECONDS_PER_YEAR",
+            "default_value": "60",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:10,600"
+            ],
+            "sort": 5
+        }
+    ]
+}

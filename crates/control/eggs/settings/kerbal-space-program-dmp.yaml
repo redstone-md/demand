@@ -1,0 +1,48 @@
+about: { en: 'Dark Multiplayer: build rockets and fly them together in one solar system.', ru: 'Dark Multiplayer: стройте ракеты и летайте вместе в одной солнечной системе.' }
+memory: 1024
+settings:
+  - env: SERVERNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: GAMEMODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    hint: { en: 'Pick it before the first flight: the careers of players depend on it.', ru: 'Выберите до первого полёта: от режима зависит прогресс игроков.' }
+    options:
+      - { value: "SANDBOX", label: { en: Sandbox, ru: Песочница } }
+      - { value: "CAREER", label: { en: Career, ru: Карьера } }
+      - { value: "SCIENCE", label: { en: Science, ru: Наука } }
+  - env: CHEATS
+    group: rules
+    label: { en: Cheat menu, ru: Меню читов }
+    hint: { en: Players may use the cheat menu of the game., ru: Игроки могут открывать меню читов в игре. }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    hint: { en: Custom uses the values from Config/GameplaySettings.txt., ru: Своя сложность берёт значения из Config/GameplaySettings.txt. }
+    options:
+      - { value: "EASY", label: { en: Easy, ru: Лёгкая } }
+      - { value: "NORMAL", label: { en: Normal, ru: Обычная } }
+      - { value: "MODERATE", label: { en: Moderate, ru: Умеренная } }
+      - { value: "HARD", label: { en: Hard, ru: Тяжёлая } }
+      - { value: "CUSTOM", label: { en: Custom, ru: Своя } }
+  - env: WARPMODE
+    group: rules
+    label: { en: Time warp, ru: Ускорение времени }
+    hint: { en: How players speed up time during long flights., ru: Как игроки ускоряют время в долгих полётах. }
+    options:
+      - { value: "SUBSPACE", label: { en: 'Each player alone, catch up later', ru: 'Каждый сам, потом догоняют' } }
+      - { value: "SUBSPACE_SIMPLE", label: { en: 'Each player alone, simple', ru: 'Каждый сам, упрощённо' } }
+      - { value: "MCW_FORCE", label: { en: One player warps everyone, ru: Один ускоряет для всех } }
+      - { value: "MCW_VOTE", label: { en: By vote, ru: По голосованию } }
+      - { value: "MCW_LOWEST", label: { en: Slowest choice of all players, ru: По самому медленному выбору } }
+      - { value: "NONE", label: { en: 'Off', ru: Выключено } }
+  - env: MODPACKMODE
+    group: updates
+    label: { en: Mod pack for players, ru: Сборка модов для игроков }
+    hint: { en: How the server hands out its mods., ru: Как сервер раздаёт свои моды. }
+    options:
+      - { value: "NONE", label: { en: 'Off', ru: Выключено } }
+      - { value: "CKAN", label: { en: List for CKAN, ru: Список для CKAN } }
+      - { value: "GAMEDATA", label: { en: Files from GameData, ru: Файлы из GameData } }

@@ -1,0 +1,162 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Craftopia",
+    "author": "eggs@goover.dev",
+    "uuid": "27587511-4f1c-4efc-a6c2-3b52538050e2",
+    "description": "Open-world survival with farming, automation, dungeons and creatures to catch.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/steamcmd:debian": "ghcr.io\/parkervcp\/steamcmd:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/Craftopia.x86_64 -batchmode -showlogs",
+    "config": {
+        "files": "{\n    \"ServerSetting.ini\": {\n        \"parser\": \"ini\",\n        \"find\": {\n            \"GameWorld.name\": \"{{server.build.env.WORLD_NAME}}\",\n            \"GameWorld.difficulty\": \"{{server.build.env.DIFFICULTY}}\",\n            \"GameWorld.gameMode\": \"{{server.build.env.GAME_MODE}}\",\n            \"Host.port\": \"{{server.build.default.port}}\",\n            \"Host.maxPlayerNumber\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"Host.usePassword\": \"{{server.build.env.USE_PASSWORD}}\",\n            \"Host.serverPassword\": \"{{server.build.env.SERVER_PIN}}\",\n            \"Host.bindAddress\": \"0.0.0.0\",\n            \"Save.autoSaveSec\": \"{{server.build.env.SAVE_SECONDS}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"World is loaded\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# SteamCMD can break off a download and still report success, so what it left is checked and it gets more tries.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit\n    grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/steamapps\/appmanifest_${SRCDS_APPID}.acf && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\nchmod +x Craftopia.x86_64\n[[ -s ServerSetting.ini ]] || { mkdir -p \"$(dirname ServerSetting.ini)\"; cat > ServerSetting.ini <<'EOF'\n[GameWorld]\nname=Craftopia\ndifficulty=1\ngameMode=1\n[Host]\nport=6587\nmaxPlayerNumber=8\nusePassword=0\nserverPassword=00000000\nbindAddress=0.0.0.0\nisUseSteamLobby=0\n[Graphics]\nvSyncCount=0\nmaxFPS=60\ngrassBend=0\nclothSimOption=2\n[Save]\nautoSaveSec=300\nautoSavePerHour=1\nsavePath=DedicatedServerSave\/\n[CreativeModeSetting]\nquickCraft=1\nageLevel=7\nislandLevel=-1\nnoDeath=1\nnoDamage=1\nnoHunger=1\ninfinitStamina=1\nforceDayTime=-1\nbuildingIgnoreDamage=0\nnoBuild=0\n[CreativeModePlStatus]\nLevel=0\nHealth=0\nMana=0\nStamina=0\nMoney=1000\nSkillPoint=0\nEnchantPoint=0\nEOF\n}\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "World name",
+            "description": "The name of the saved world. Another name starts another world.",
+            "env_variable": "WORLD_NAME",
+            "default_value": "Craftopia",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:50"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Mode",
+            "description": "",
+            "env_variable": "GAME_MODE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:1,2,3"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Difficulty",
+            "description": "",
+            "env_variable": "DIFFICULTY",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,127"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Ask for a password",
+            "description": "",
+            "env_variable": "USE_PASSWORD",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Password to join, only digits",
+            "description": "Up to 8 digits. Works when the switch above is on.",
+            "env_variable": "SERVER_PIN",
+            "default_value": "00000000",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "regex:\/^\\d{1,8}$\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Seconds between saves",
+            "description": "",
+            "env_variable": "SAVE_SECONDS",
+            "default_value": "300",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:30,86400"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "1670340",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1670340"
+            ],
+            "sort": 9
+        }
+    ]
+}

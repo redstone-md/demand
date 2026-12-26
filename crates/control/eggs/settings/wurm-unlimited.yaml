@@ -1,0 +1,45 @@
+about: { en: 'A sandbox world where players shape the land, build villages and learn crafts over months.', ru: 'Мир-песочница, где игроки меняют землю, строят деревни и месяцами осваивают ремёсла.' }
+memory: 4096
+settings:
+  - env: SERVERNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_WORLD
+    group: world
+    label: { en: World, ru: Мир }
+    hint: { en: The folder of the world. Each folder is a world of its own., ru: Папка мира. Каждая папка это отдельный мир. }
+    options:
+      - { value: "dist/Adventure", label: { en: 'Adventure: larger, with dangers', ru: 'Приключение: больше, с опасностями' } }
+      - { value: "dist/Creative", label: { en: 'Creative: for building', ru: 'Творчество: для строительства' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. The limit set in the game does not count., ru: 'Сколько человек могут играть одновременно. Число, заданное в самой игре, не действует.' }
+  - env: SERVERPWD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: ADMINPWD
+    group: access
+    secret: true
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: 'Opens the server settings inside the game, such as how fast skills grow. Share it only with people you trust.', ru: 'Открывает настройки сервера в самой игре, например скорость роста навыков. Делитесь только с теми, кому доверяете.' }
+  - env: PVP
+    group: rules
+    label: { en: Fights between players, ru: Бои между игроками }
+  - env: EPIC
+    group: rules
+    label: { en: Epic rules, ru: Правила Epic }
+    hint: { en: 'Skills grow faster, as on the Epic servers of Wurm Online.', ru: 'Навыки растут быстрее, как на серверах Epic в Wurm Online.' }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    options:
+      - { value: "", label: { en: Normal, ru: Обычная } }
+      - { value: "beta", label: { en: Test, ru: Тестовая } }
+  - env: SERVER_CLEAN_LOGS_ON_START
+    group: advanced
+    label: { en: Clear logs at start, ru: Очищать журналы при запуске }

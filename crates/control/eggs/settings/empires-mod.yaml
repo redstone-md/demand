@@ -1,0 +1,40 @@
+about: { en: 'A free shooter with base building, research and tanks.', ru: 'Бесплатный шутер с постройкой баз, исследованиями и танками.' }
+memory: 2048
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'con_district402', label: { en: District402 (con), ru: District402 (con) } }
+      - { value: 'con_eastborough', label: { en: Eastborough (con), ru: Eastborough (con) } }
+      - { value: 'con_glycencity', label: { en: Glycencity (con), ru: Glycencity (con) } }
+      - { value: 'con_urbanchaos', label: { en: Urbanchaos (con), ru: Urbanchaos (con) } }
+      - { value: 'emp_arid', label: { en: Arid (emp), ru: Arid (emp) } }
+      - { value: 'emp_bush', label: { en: Bush (emp), ru: Bush (emp) } }
+      - { value: 'emp_canyon', label: { en: Canyon (emp), ru: Canyon (emp) } }
+      - { value: 'emp_chain', label: { en: Chain (emp), ru: Chain (emp) } }
+      - { value: 'emp_coast', label: { en: Coast (emp), ru: Coast (emp) } }
+      - { value: 'emp_crossroads', label: { en: Crossroads (emp), ru: Crossroads (emp) } }
+      - { value: 'emp_cyclopean', label: { en: Cyclopean (emp), ru: Cyclopean (emp) } }
+      - { value: 'emp_duststorm', label: { en: Duststorm (emp), ru: Duststorm (emp) } }
+      - { value: 'emp_isle', label: { en: Isle (emp), ru: Isle (emp) } }
+      - { value: 'emp_midbridge', label: { en: Midbridge (emp), ru: Midbridge (emp) } }
+      - { value: 'emp_money', label: { en: Money (emp), ru: Money (emp) } }
+      - { value: 'emp_mvalley', label: { en: Mvalley (emp), ru: Mvalley (emp) } }
+      - { value: 'emp_palmbay', label: { en: Palmbay (emp), ru: Palmbay (emp) } }
+      - { value: 'emp_slaughtered', label: { en: Slaughtered (emp), ru: Slaughtered (emp) } }
+      - { value: 'emp_streetsoffire', label: { en: Streetsoffire (emp), ru: Streetsoffire (emp) } }
+  - env: STEAM_TOKEN
+    group: access
+    secret: true
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Needed for the public server list. Make one for app 17740 at steamcommunity.com/dev/managegameservers., ru: Нужен для общего списка серверов. Создайте его для приложения 17740 на steamcommunity.com/dev/managegameservers. }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }
+  - env: ALL_TALK
+    group: rules
+    label: { en: Everyone hears everyone, ru: Общий голосовой чат }
+    hint: { en: Both teams hear each other in voice chat., ru: Обе команды слышат друг друга в голосовом чате. }

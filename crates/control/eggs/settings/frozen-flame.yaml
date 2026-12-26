@@ -1,0 +1,61 @@
+about: { en: 'A fantasy survival world with flames, floating islands and co-op building.', ru: 'Фэнтезийное выживание с пламенем, парящими островами и совместной стройкой.' }
+memory: 6144
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: Whoever knows it controls the server from outside., ru: 'Кто знает пароль, тот управляет сервером снаружи.' }
+    secret: true
+    generate: true
+  - env: DAY_LENGTH
+    group: world
+    label: { en: Length of a day, ru: Длина суток }
+    hint: { en: In real minutes., ru: В настоящих минутах. }
+    options:
+      - { value: "30", label: { en: 30 minutes, ru: 30 минут } }
+      - { value: "40", label: { en: 40 minutes, ru: 40 минут } }
+      - { value: "50", label: { en: 50 minutes, ru: 50 минут } }
+      - { value: "60", label: { en: 60 minutes, ru: 60 минут } }
+      - { value: "70", label: { en: 70 minutes, ru: 70 минут } }
+      - { value: "80", label: { en: 80 minutes, ru: 80 минут } }
+      - { value: "90", label: { en: 90 minutes, ru: 90 минут } }
+      - { value: "100", label: { en: 100 minutes, ru: 100 минут } }
+      - { value: "110", label: { en: 110 minutes, ru: 110 минут } }
+      - { value: "120", label: { en: 120 minutes, ru: 120 минут } }
+  - env: PVP
+    group: rules
+    label: { en: Players can hurt each other, ru: Игроки могут ранить друг друга }
+  - env: PLAYER_DAMAGE
+    group: rules
+    label: { en: Damage by players, ru: Урон игроков }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 как обычно, 2 вдвое больше.' }
+  - env: MONSTER_HEALTH
+    group: rules
+    label: { en: Health of monsters, ru: Здоровье монстров }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 как обычно, 2 вдвое больше.' }
+  - env: MONSTER_DAMAGE
+    group: rules
+    label: { en: Damage by monsters, ru: Урон монстров }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 как обычно, 2 вдвое больше.' }
+  - env: DROP_FOOD
+    group: rules
+    label: { en: Lose food on death, ru: Терять еду при смерти }
+  - env: DROP_GEAR
+    group: rules
+    label: { en: Lose gear on death, ru: Терять снаряжение при смерти }
+  - env: CREATURES_BREAK
+    group: rules
+    label: { en: Creatures break buildings, ru: Существа ломают постройки }

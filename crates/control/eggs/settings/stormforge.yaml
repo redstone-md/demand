@@ -1,0 +1,32 @@
+about: { en: 'Survival with magic and storms, for up to 8 players.', ru: 'Выживание с магией и бурями, до 8 игроков.' }
+memory: 4096
+settings:
+  - env: WORLD_SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: Leave empty for a random world. Counts only when the world is made., ru: Оставьте пустым для случайного мира. Действует только при создании мира. }
+  - env: PAUSE_WHEN_EMPTY
+    group: world
+    label: { en: Pause when nobody plays, ru: Пауза без игроков }
+    hint: { en: The world stands still while the server is empty., ru: 'Пока на сервере никого нет, мир стоит на месте.' }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    hint: { en: How hard enemies hit. Counts only when the world is made., ru: Как сильно бьют враги. Действует только при создании мира. }
+    options:
+      - { value: 'Easy', label: { en: Easy, ru: Лёгкая } }
+      - { value: 'Casual', label: { en: Casual, ru: Спокойная } }
+      - { value: 'Normal', label: { en: Normal, ru: Обычная } }
+      - { value: 'Hard', label: { en: Hard, ru: Высокая } }
+  - env: DEATH_PENALTY
+    group: rules
+    label: { en: After a death, ru: После смерти }
+    hint: { en: Counts only when the world is made., ru: Действует только при создании мира. }
+    options:
+      - { value: 'KeepAll', label: { en: Keep everything, ru: Всё остаётся } }
+      - { value: 'DropRecoverable', label: { en: 'Drop, can be picked up', ru: Вещи можно подобрать } }
+      - { value: 'LoseAll', label: { en: Lose everything, ru: Всё пропадает } }
+  - env: LOOT_RATE
+    group: rules
+    label: { en: Loot multiplier, ru: Множитель добычи }
+    hint: { en: From 0.5 to 3. Counts only when the world is made., ru: От 0.5 до 3. Действует только при создании мира. }

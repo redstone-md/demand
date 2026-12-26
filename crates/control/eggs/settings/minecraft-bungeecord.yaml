@@ -1,0 +1,11 @@
+about: { en: 'BungeeCord joins several Minecraft servers into one network with one address.', ru: 'BungeeCord объединяет несколько серверов Minecraft в одну сеть с общим адресом.' }
+memory: 512
+settings:
+  - env: BUNGEE_VERSION
+    group: updates
+    label: { en: 'Build', ru: 'Сборка' }
+    hint: { en: 'A build number, or latest for the newest stable one. Reinstall the server to change it.', ru: 'Номер сборки, или latest для самой новой стабильной. Чтобы сменить её, переустановите сервер.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

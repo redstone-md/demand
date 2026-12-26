@@ -19,11 +19,11 @@
         "pid_limit"
     ],
     "docker_images": {
+        "Java 21": "ghcr.io/pelican-eggs/yolks:java_21",
         "Java 8": "ghcr.io/pelican-eggs/yolks:java_8",
         "Java 11": "ghcr.io/pelican-eggs/yolks:java_11",
         "Java 16": "ghcr.io/pelican-eggs/yolks:java_16",
         "Java 17": "ghcr.io/pelican-eggs/yolks:java_17",
-        "Java 21": "ghcr.io/pelican-eggs/yolks:java_21",
         "Java 25": "ghcr.io/pelican-eggs/yolks:java_25"
     },
     "file_denylist": [],
@@ -66,6 +66,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
+                "nullable",
                 "string",
                 "max:8"
             ],

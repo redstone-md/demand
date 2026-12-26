@@ -11,6 +11,7 @@ import { FactList } from "@/components/app/fact-list";
 import { BannerHeader } from "@/components/games/banner-header";
 import { OriginBadge } from "@/components/games/origin-badge";
 import { VariableList } from "@/components/games/variable-list";
+import { useWords } from "@/components/games/words";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -20,6 +21,7 @@ export const metadata = { title: "Game" };
 export default function GamePage({ data }: PageProps<"/games/[id]">) {
   const t = useTranslations("games.detail");
   const locale = useLocale();
+  const words = useWords();
   const { egg, canManage } = data;
   const { summary } = egg;
   const updated = new Date(summary.updatedAt * 1000).toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
@@ -62,8 +64,8 @@ export default function GamePage({ data }: PageProps<"/games/[id]">) {
         actions={actions}
       >
         <div className="flex flex-col gap-4 pt-1 pb-5">
-          {summary.description && (
-            <p className="line-clamp-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">{summary.description}</p>
+          {egg.about.en && (
+            <p className="line-clamp-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">{words(egg.about)}</p>
           )}
           <FactList
             facts={[

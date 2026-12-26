@@ -1,0 +1,50 @@
+about: { en: Drive trucks across Europe together in one convoy., ru: 'Ездите на грузовиках по Европе вместе, одной колонной.' }
+memory: 2048
+settings:
+  - env: LOBBY_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: DESCRIPTION
+    group: main
+    label: { en: Description, ru: Описание }
+    hint: { en: Shown in the server list., ru: Показывается в списке серверов. }
+  - env: WELCOME
+    group: main
+    label: { en: Greeting, ru: Приветствие }
+    hint: { en: Players read it when they join., ru: Игроки видят его при входе. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: More than 8 works only if every player changes the files of the game., ru: 'Больше 8 работает, только если каждый игрок поменяет файлы игры.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: SHOW_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: FRIENDS_ONLY
+    group: access
+    label: { en: Friends only, ru: Только для друзей }
+  - env: STEAM_TOKEN
+    group: access
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Without it the server is missing from the public list. Get one for app 227300 at steamcommunity.com/dev/managegameservers., ru: Без него сервера нет в общем списке. Токен для приложения 227300 выдают на steamcommunity.com/dev/managegameservers. }
+    secret: true
+  - env: TRAFFIC
+    group: world
+    label: { en: Traffic on the roads, ru: Машины на дорогах }
+    hint: { en: Cars driven by the computer., ru: 'Машины, которыми управляет компьютер.' }
+  - env: PLAYER_DAMAGE
+    group: rules
+    label: { en: Damage from other players, ru: Урон от других игроков }
+    hint: { en: Crashing into another player damages the truck., ru: Столкновение с другим игроком повреждает грузовик. }
+  - env: SPEED_LIMITER
+    group: rules
+    label: { en: Speed limiter for trucks, ru: Ограничитель скорости грузовиков }
+  - env: MODS_OPTIONAL
+    group: updates
+    label: { en: Join without all mods, ru: Вход без всех модов }
+    hint: { en: Players may join without the mods marked as optional., ru: 'Игроки смогут войти без модов, которые отмечены как необязательные.' }

@@ -1,0 +1,90 @@
+about: { en: 'Tame dinosaurs, build and survive on islands full of danger, the new version of ARK.', ru: 'Приручение динозавров, стройка и выживание на опасных островах, новая версия ARK.' }
+memory: 14336
+settings:
+  - env: SESSION_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_MAP
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: Every map keeps its own world. For a map from a mod type its name and add the mod number below., ru: У каждой карты свой мир. Для карты из мода впишите её имя и добавьте номер мода ниже. }
+    options:
+      - { value: "TheIsland_WP", label: { en: The Island, ru: The Island } }
+      - { value: "TheCenter_WP", label: { en: The Center, ru: The Center } }
+      - { value: "ScorchedEarth_WP", label: { en: Scorched Earth, ru: Scorched Earth } }
+      - { value: "Aberration_WP", label: { en: Aberration, ru: Aberration } }
+      - { value: "Extinction_WP", label: { en: Extinction, ru: Extinction } }
+      - { value: "Ragnarok_WP", label: { en: Ragnarok, ru: Ragnarok } }
+      - { value: "Valguero_WP", label: { en: Valguero, ru: Valguero } }
+      - { value: "Genesis_WP", label: { en: Genesis, ru: Genesis } }
+      - { value: "Astraeos_WP", label: { en: 'Astraeos, paid expansion', ru: 'Astraeos, платное дополнение' } }
+      - { value: "LostColony_WP", label: { en: 'Lost Colony, paid expansion', ru: 'Lost Colony, платное дополнение' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Leave empty to let anyone in. Latin letters, digits, - and _ only.', ru: 'Оставьте пустым, чтобы входили все. Только латинские буквы, цифры, - и _.' }
+    secret: true
+  - env: ARK_ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Turns on cheats in the game. Demand also needs it to count players and stop the server safely., ru: Включает команды администратора в игре. Demand с его помощью считает игроков и бережно останавливает сервер. }
+    secret: true
+    generate: true
+  - env: SERVER_PLATFORM
+    group: access
+    label: { en: Allowed platforms, ru: Разрешённые платформы }
+    hint: { en: 'Who may join. If empty, everyone. Write several with a plus: PC+XSX.', ru: 'Кому можно входить. Если пусто, то всем. Несколько пишите через плюс: PC+XSX.' }
+    options:
+      - { value: "PC", label: { en: PC (Steam), ru: ПК (Steam) } }
+      - { value: "PC+WINGDK", label: { en: 'PC, Steam and Microsoft Store', ru: 'ПК, Steam и Microsoft Store' } }
+      - { value: "PC+XSX+WINGDK", label: { en: PC and Xbox, ru: ПК и Xbox } }
+      - { value: "PS5", label: { en: PlayStation 5, ru: PlayStation 5 } }
+      - { value: "ALL", label: { en: All, ru: Все } }
+  - env: BATTLE_EYE
+    group: access
+    label: { en: BattlEye anti-cheat, ru: Защита от читов BattlEye }
+  - env: SERVER_PVE
+    group: rules
+    label: { en: Peace between players, ru: Мир между игроками }
+    hint: { en: 'When on, players cannot hurt each other or their buildings.', ru: 'Если включено, игроки не могут ранить друг друга и ломать чужие постройки.' }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    hint: { en: 'The strongest wild dinosaurs have this number times 30 as their level: 5 gives 150. If empty, the game decides.', ru: 'Уровень самых сильных диких динозавров равен этому числу, умноженному на 30: 5 даёт 150. Если пусто, решает игра.' }
+  - env: XP_MULTIPLIER
+    group: rules
+    label: { en: Experience, ru: Опыт }
+    hint: { en: '2 means levels come twice as fast. If empty, GameUserSettings.ini decides; the usual value is 1.', ru: '2 значит вдвое быстрее. Если пусто, берётся из GameUserSettings.ini, обычно 1.' }
+  - env: TAMING_MULTIPLIER
+    group: rules
+    label: { en: Taming speed, ru: Скорость приручения }
+    hint: { en: '2 means twice as fast. If empty, GameUserSettings.ini decides; the usual value is 1.', ru: '2 значит вдвое быстрее. Если пусто, берётся из GameUserSettings.ini, обычно 1.' }
+  - env: HARVEST_MULTIPLIER
+    group: rules
+    label: { en: Resources from gathering, ru: Добыча ресурсов }
+    hint: { en: '2 means twice as much. If empty, GameUserSettings.ini decides; the usual value is 1.', ru: '2 значит вдвое больше. Если пусто, берётся из GameUserSettings.ini, обычно 1.' }
+  - env: MOD_IDS
+    group: updates
+    label: { en: Mods, ru: Моды }
+    hint: { en: 'Mod numbers from the CurseForge pages, separated by commas without spaces. The server downloads them itself.', ru: Номера модов со страниц CurseForge через запятую без пробелов. Сервер скачает их сам. }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }
+  - env: RCON_PORT
+    group: network
+    label: { en: Remote console port, ru: Порт удалённой консоли }
+    hint: { en: The console and the player count work through it., ru: Через него работают консоль и подсчёт игроков. }
+  - env: ARGS_PARAMS
+    group: advanced
+    label: { en: Extra map options, ru: Дополнительные настройки карты }
+    hint: { en: 'Options with a question mark, written together: ?AllowThirdPersonPlayer=True?ShowMapPlayerLocation=True', ru: 'Настройки с вопросительным знаком, слитно: ?AllowThirdPersonPlayer=True?ShowMapPlayerLocation=True' }
+  - env: ARGS_FLAGS
+    group: advanced
+    label: { en: Extra launch options, ru: Дополнительные параметры запуска }
+    hint: { en: 'Options with a dash, separated by spaces: -ForceAllowCaveFlyers', ru: 'Параметры с дефисом через пробел: -ForceAllowCaveFlyers' }

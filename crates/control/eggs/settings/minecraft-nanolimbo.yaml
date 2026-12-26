@@ -1,0 +1,35 @@
+about: { en: 'An empty Minecraft waiting room behind a proxy. Nobody can build or fight here.', ru: 'Пустой зал ожидания Minecraft за прокси. Строить и сражаться здесь нельзя.' }
+memory: 256
+settings:
+  - env: SERVER_MOTD
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Shown in the list of servers.', ru: 'Показывается в списке серверов.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can wait here at once. -1 means no limit.', ru: 'Сколько человек могут ждать здесь одновременно. -1 значит без ограничения.' }
+  - env: DIMENSION
+    group: world
+    label: { en: 'Look of the world', ru: 'Вид мира' }
+    options:
+      - { value: "OVERWORLD", label: { en: 'Overworld', ru: 'Обычный мир' } }
+      - { value: "THE_NETHER", label: { en: 'Nether', ru: 'Незер' } }
+      - { value: "THE_END", label: { en: 'End', ru: 'Край' } }
+  - env: FORWARDING
+    group: network
+    label: { en: 'Proxy in front', ru: 'Прокси перед сервером' }
+    hint: { en: 'Must be the same as in the settings of the proxy.', ru: 'Должно совпадать с настройкой прокси.' }
+    options:
+      - { value: "NONE", label: { en: 'None', ru: 'Нет' } }
+      - { value: "LEGACY", label: { en: 'BungeeCord', ru: 'BungeeCord' } }
+      - { value: "MODERN", label: { en: 'Velocity', ru: 'Velocity' } }
+  - env: FORWARDING_SECRET
+    group: network
+    label: { en: 'Velocity secret', ru: 'Секрет Velocity' }
+    hint: { en: 'Copy it from the file forwarding.secret of your Velocity.', ru: 'Скопируйте его из файла forwarding.secret вашего Velocity.' }
+    secret: true
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 1.14.0, or latest for the newest one.', ru: 'Например 1.14.0, или latest для самой новой.' }

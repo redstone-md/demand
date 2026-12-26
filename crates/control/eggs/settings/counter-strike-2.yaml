@@ -1,0 +1,77 @@
+about: { en: 'The famous team shooter: competitive matches, casual play or your own maps.', ru: 'Знаменитый командный шутер: соревновательные матчи, обычная игра или свои карты.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on., ru: 'Карта, с которой сервер запускается.' }
+    options:
+      - { value: "de_dust2", label: { en: Dust II, ru: Dust II } }
+      - { value: "de_mirage", label: { en: Mirage, ru: Mirage } }
+      - { value: "de_inferno", label: { en: Inferno, ru: Inferno } }
+      - { value: "de_nuke", label: { en: Nuke, ru: Nuke } }
+      - { value: "de_overpass", label: { en: Overpass, ru: Overpass } }
+      - { value: "de_ancient", label: { en: Ancient, ru: Ancient } }
+      - { value: "de_anubis", label: { en: Anubis, ru: Anubis } }
+      - { value: "de_vertigo", label: { en: Vertigo, ru: Vertigo } }
+      - { value: "de_train", label: { en: Train, ru: Train } }
+      - { value: "cs_office", label: { en: Office, ru: Office } }
+      - { value: "cs_italy", label: { en: Italy, ru: Italy } }
+      - { value: "ar_shoots", label: { en: Shoots, ru: Shoots } }
+      - { value: "ar_baggage", label: { en: Baggage, ru: Baggage } }
+  - env: GAME_TYPE
+    group: main
+    label: { en: Kind of game, ru: Вид игры }
+    hint: { en: Together with the mode below it sets the rules., ru: Вместе с режимом ниже задаёт правила. }
+    options:
+      - { value: "0", label: { en: Classic, ru: Классика } }
+      - { value: "1", label: { en: Arms race and deathmatch, ru: Гонка вооружений и бой насмерть } }
+      - { value: "3", label: { en: Custom, ru: Свои правила } }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    hint: { en: For your own rules choose the first one., ru: Для своих правил выберите первый. }
+    options:
+      - { value: "0", label: { en: 'Casual, or arms race', ru: 'Обычный, или гонка вооружений' } }
+      - { value: "1", label: { en: Competitive, ru: Соревновательный } }
+      - { value: "2", label: { en: 'Wingman, or deathmatch', ru: 'Напарники, или бой насмерть' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Leave empty to let anyone in. Latin letters, digits, - and _ only.', ru: 'Оставьте пустым, чтобы входили все. Только латинские буквы, цифры, - и _.' }
+    secret: true
+  - env: STEAM_GSLT
+    group: access
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Without it only a home network can join. Get one for app 730 at steamcommunity.com/dev/managegameservers., ru: Без него войти можно только из домашней сети. Токен для приложения 730 выдают на steamcommunity.com/dev/managegameservers. }
+    secret: true
+  - env: VAC_ENABLED
+    group: access
+    label: { en: VAC anti-cheat, ru: Защита от читов VAC }
+    hint: { en: Turn it off only for a server with your own plugins and friends., ru: Выключайте только на сервере со своими плагинами и для друзей. }
+  - env: RCON_ENABLED
+    group: access
+    label: { en: Remote console, ru: Удалённая консоль }
+    hint: { en: For RCON programs that control the server from outside., ru: 'Для программ, которые управляют сервером по RCON.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: Whoever knows it controls the server., ru: 'Кто знает пароль, тот управляет сервером.' }
+    secret: true
+    generate: true
+  - env: TV_PORT
+    group: network
+    label: { en: Broadcast port, ru: Порт трансляции }
+    hint: { en: For watching matches through SourceTV., ru: Для просмотра матчей через SourceTV. }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }

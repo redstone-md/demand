@@ -1,0 +1,111 @@
+about: { en: 'Build railways, roads, ships and airlines and compete with other companies.', ru: 'Стройте железные дороги, шоссе, порты и авиалинии и соревнуйтесь с другими компаниями.' }
+memory: 1024
+settings:
+  - env: srv_name
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: LOAD_AUTOSAVE
+    group: main
+    label: { en: 'Continue the last game', ru: 'Продолжать последнюю игру' }
+    hint: { en: 'Loads the newest autosave on start. Turn off once to start a new map with the settings below.', ru: 'При запуске загружает последнее автосохранение. Выключите на один запуск, чтобы начать новую карту с настройками ниже.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can be connected at once, spectators too.', ru: 'Сколько человек могут быть на сервере одновременно, вместе со зрителями.' }
+  - env: MAX_COMPANIES
+    group: access
+    label: { en: 'Companies', ru: 'Компаний' }
+    hint: { en: 'How many companies can exist at once. Several players can run one together.', ru: 'Сколько компаний может быть одновременно. Одной компанией могут управлять несколько игроков.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: RCON_PASSWORD
+    group: access
+    generate: true
+    label: { en: 'Remote console password', ru: 'Пароль удалённой консоли' }
+    hint: { en: 'Lets you control the server from the game: open the console there and type rcon, the password and a command.', ru: 'Позволяет управлять сервером из игры: откройте там консоль и введите rcon, пароль и команду.' }
+  - env: srv_advertise
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+    hint: { en: 'Everyone finds the server in the game. Off: friends join by the address.', ru: 'Сервер найдёт любой в игре. Если выключить, друзья заходят по адресу.' }
+  - env: MAP_X
+    group: world
+    label: { en: 'Map width', ru: 'Ширина карты' }
+    hint: { en: 'For a new map. Big maps need more memory.', ru: 'Для новой карты. Большим картам нужно больше памяти.' }
+    options:
+      - { value: "6", label: { en: '64 tiles', ru: '64 клетки' } }
+      - { value: "7", label: { en: '128 tiles', ru: '128 клеток' } }
+      - { value: "8", label: { en: '256 tiles', ru: '256 клеток' } }
+      - { value: "9", label: { en: '512 tiles', ru: '512 клетки' } }
+      - { value: "10", label: { en: '1024 tiles', ru: '1024 клетки' } }
+      - { value: "11", label: { en: '2048 tiles', ru: '2048 клеток' } }
+      - { value: "12", label: { en: '4096 tiles', ru: '4096 клеток' } }
+  - env: MAP_Y
+    group: world
+    label: { en: 'Map height', ru: 'Высота карты' }
+    hint: { en: 'For a new map.', ru: 'Для новой карты.' }
+    options:
+      - { value: "6", label: { en: '64 tiles', ru: '64 клетки' } }
+      - { value: "7", label: { en: '128 tiles', ru: '128 клеток' } }
+      - { value: "8", label: { en: '256 tiles', ru: '256 клеток' } }
+      - { value: "9", label: { en: '512 tiles', ru: '512 клетки' } }
+      - { value: "10", label: { en: '1024 tiles', ru: '1024 клетки' } }
+      - { value: "11", label: { en: '2048 tiles', ru: '2048 клеток' } }
+      - { value: "12", label: { en: '4096 tiles', ru: '4096 клеток' } }
+  - env: LANDSCAPE
+    group: world
+    label: { en: 'Climate', ru: 'Климат' }
+    hint: { en: 'Decides which industries and vehicles there are on a new map.', ru: 'От него зависят предприятия и транспорт на новой карте.' }
+    options:
+      - { value: "temperate", label: { en: 'Temperate', ru: 'Умеренный' } }
+      - { value: "arctic", label: { en: 'Arctic', ru: 'Арктический' } }
+      - { value: "tropic", label: { en: 'Tropical', ru: 'Тропический' } }
+      - { value: "toyland", label: { en: 'Toyland', ru: 'Страна игрушек' } }
+  - env: TERRAIN
+    group: world
+    label: { en: 'Hills', ru: 'Рельеф' }
+    hint: { en: 'How hilly a new map is.', ru: 'Насколько холмистой будет новая карта.' }
+    options:
+      - { value: "0", label: { en: 'Very flat', ru: 'Очень ровный' } }
+      - { value: "1", label: { en: 'Flat', ru: 'Ровный' } }
+      - { value: "2", label: { en: 'Hilly', ru: 'Холмистый' } }
+      - { value: "3", label: { en: 'Mountainous', ru: 'Гористый' } }
+      - { value: "4", label: { en: 'Alpinist', ru: 'Альпийский' } }
+  - env: MAP_SEED
+    group: world
+    label: { en: 'Map seed', ru: 'Ключ генерации карты' }
+    hint: { en: 'A number: the same one gives the same new map. Empty means a random map.', ru: 'Число: с одним и тем же получится та же новая карта. Если пусто, карта случайная.' }
+  - env: AUTOSAVE_INTERVAL
+    group: world
+    label: { en: 'Minutes between autosaves', ru: 'Минут между автосохранениями' }
+    hint: { en: 'The game is also saved when the server stops. 0 leaves only that save.', ru: 'Игра сохраняется и при остановке сервера. 0 оставляет только это сохранение.' }
+  - env: STARTING_YEAR
+    group: rules
+    label: { en: 'Starting year', ru: 'Начальный год' }
+    hint: { en: 'Decides which vehicles exist at the start of a new game.', ru: 'От него зависит, какой транспорт есть в начале новой игры.' }
+  - env: BREAKDOWNS
+    group: rules
+    label: { en: 'Vehicle breakdowns', ru: 'Поломки транспорта' }
+    hint: { en: 'How often vehicles break down in a new game.', ru: 'Как часто ломается транспорт в новой игре.' }
+    options:
+      - { value: "0", label: { en: 'None', ru: 'Нет' } }
+      - { value: "1", label: { en: 'Reduced', ru: 'Редкие' } }
+      - { value: "2", label: { en: 'Normal', ru: 'Обычные' } }
+  - env: DISASTERS
+    group: rules
+    label: { en: 'Disasters', ru: 'Катастрофы' }
+    hint: { en: 'Crashes of UFOs and other trouble in a new game.', ru: 'Падения НЛО и другие беды в новой игре.' }
+  - env: MIN_PLAYERS
+    group: rules
+    label: { en: 'Players needed to run', ru: 'Игроков, чтобы игра шла' }
+    hint: { en: 'With fewer players the game is paused. 1 pauses an empty server, 0 never pauses.', ru: 'Если игроков меньше, игра стоит на паузе. 1 ставит на паузу пустой сервер, 0 никогда.' }
+  - env: OPENTTD_VERSION
+    group: updates
+    label: { en: 'Game version', ru: 'Версия игры' }
+    hint: { en: 'Must match the game of the players. latest takes the newest stable one; or a number such as 15.3. Reinstall the server to change it.', ru: 'Должна совпадать с игрой у игроков. latest ставит самую новую стабильную, или укажите номер, например 15.3. Чтобы сменить её, переустановите сервер.' }
+  - env: OPENGFX_VERSION
+    group: advanced
+    label: { en: 'Graphics version', ru: 'Версия графики' }
+    hint: { en: 'The free graphics set the server needs to start.', ru: 'Свободный набор графики, без которого сервер не запустится.' }

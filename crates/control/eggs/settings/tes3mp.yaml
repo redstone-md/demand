@@ -1,0 +1,30 @@
+about: { en: 'Morrowind with friends. Every player needs the game and the TES3MP client.', ru: 'Morrowind с друзьями. Каждому игроку нужна игра и клиент TES3MP.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    hint: { en: 'From -100, the easiest, to 100, the hardest. 0 is normal.', ru: 'От -100, самой лёгкой, до 100, самой сложной. 0 значит обычная.' }
+  - env: PASS_TIME
+    group: world
+    label: { en: 'Time goes on without players', ru: 'Время идёт без игроков' }
+  - env: CONSOLE
+    group: rules
+    label: { en: 'Console for everyone', ru: 'Консоль для всех' }
+    hint: { en: 'Lets every player use the console of the game, and so cheat.', ru: 'Разрешает каждому игроку консоль игры, а значит и читы.' }

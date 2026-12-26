@@ -1,0 +1,28 @@
+about: { en: 'Explore and reshape colourful planets, up to eight players at once.', ru: 'Исследование и переделка ярких планет, до восьми игроков сразу.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_PWD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Leave empty to let anyone in. Latin letters, digits, - and _ only.', ru: 'Оставьте пустым, чтобы входили все. Только латинские буквы, цифры, - и _.' }
+    secret: true
+  - env: OWNER_NAME
+    group: access
+    label: { en: Steam name of the owner, ru: Имя владельца в Steam }
+    hint: { en: Exactly as in Steam. This player gets the owner rights on the first visit., ru: Точно как в Steam. Этот игрок получит права владельца при первом входе. }
+  - env: OWNER_GUID
+    group: access
+    label: { en: Steam number of the owner, ru: Номер владельца в Steam }
+    hint: { en: 'Leave 0: the server recognises the owner by the name and fills it in.', ru: 'Оставьте 0: сервер узнает владельца по имени и заполнит номер сам.' }
+  - env: PUBLIC_IP
+    group: network
+    label: { en: Public address, ru: Внешний адрес }
+    hint: { en: The IP address players connect to. The server does not start without it., ru: 'IP-адрес, к которому подключаются игроки. Без него сервер не запустится.' }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }

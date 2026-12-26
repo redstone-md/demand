@@ -1,0 +1,7 @@
+about: { en: 'Run a ship together: fishing, cargo and rescue at sea.', ru: 'Управляйте кораблём вместе: рыбалка, грузы и спасение на море.' }
+memory: 6144
+settings:
+  - env: WELCOME_MESSAGE
+    group: main
+    label: { en: Welcome message, ru: Приветствие }
+    hint: { en: Players see it when they join., ru: Игроки видят его при входе. }

@@ -1,0 +1,36 @@
+about: { en: 'A TeamSpeak 3 voice server for talking while you play. Free for up to 32 people.', ru: 'Голосовой сервер TeamSpeak 3 для общения во время игры. Бесплатно до 32 человек.' }
+memory: 512
+settings:
+  - env: SERVERADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: 'Query admin password', ru: 'Пароль администратора ServerQuery' }
+    hint: { en: 'For the user serveradmin in programs that manage the server. Demand uses it to count the people online.', ru: 'Для пользователя serveradmin в программах управления. По нему Demand узнаёт, сколько людей на сервере.' }
+  - env: FILE_TRANSFER
+    group: network
+    label: { en: 'File port', ru: 'Порт для файлов' }
+    hint: { en: 'Icons, avatars and files of channels go through it.', ru: 'Через него идут значки, аватары и файлы каналов.' }
+  - env: QUERY_PORT
+    group: network
+    label: { en: 'Query port', ru: 'Порт ServerQuery' }
+    hint: { en: 'Programs that manage the server connect here.', ru: 'Сюда подключаются программы управления сервером.' }
+  - env: QUERY_SSH
+    group: network
+    label: { en: 'Query port over SSH', ru: 'Порт ServerQuery по SSH' }
+    hint: { en: 'The same, but encrypted.', ru: 'То же самое, но с шифрованием.' }
+  - env: QUERY_HTTP
+    group: network
+    label: { en: 'Query port over HTTP', ru: 'Порт ServerQuery по HTTP' }
+    hint: { en: 'For web programs with an API key.', ru: 'Для веб-программ с ключом API.' }
+  - env: QUERY_PROTOCOLS_VAR
+    group: advanced
+    label: { en: 'Query protocols', ru: 'Протоколы ServerQuery' }
+    hint: { en: 'Keep raw in the list: Demand counts the people online through it.', ru: 'Оставьте в списке raw: через него Demand узнаёт, сколько людей на сервере.' }
+    options:
+      - { value: "raw,http,ssh", label: { en: 'All', ru: 'Все' } }
+      - { value: "raw,ssh", label: { en: 'Raw and SSH', ru: 'Raw и SSH' } }
+      - { value: "raw", label: { en: 'Only raw', ru: 'Только raw' } }
+  - env: TS_VERSION
+    group: updates
+    label: { en: 'Server version', ru: 'Версия сервера' }
+    hint: { en: 'A version such as 3.13.9, or latest for the newest one. Reinstall the server to change it.', ru: 'Например 3.13.9, или latest для самой новой. Чтобы сменить её, переустановите сервер.' }

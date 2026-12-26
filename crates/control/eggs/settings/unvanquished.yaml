@@ -1,0 +1,61 @@
+about: { en: 'Humans and aliens defend their bases in a free shooter with building.', ru: 'Люди и чужие защищают свои базы в бесплатном шутере со строительством.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'What players read when they join.', ru: 'Это сообщение игроки видят при входе.' }
+  - env: SERVER_MAP
+    group: main
+    label: { en: 'First map', ru: 'Первая карта' }
+    hint: { en: 'The match begins here. Later maps come from home/game/maprotation.cfg.', ru: 'Здесь начинается матч. Следующие карты берутся из home/game/maprotation.cfg.' }
+    options:
+      - { value: "plat23", label: { en: 'plat23', ru: 'plat23' } }
+      - { value: "chasm", label: { en: 'chasm', ru: 'chasm' } }
+      - { value: "parpax", label: { en: 'parpax', ru: 'parpax' } }
+      - { value: "forlorn", label: { en: 'forlorn', ru: 'forlorn' } }
+      - { value: "yocto", label: { en: 'yocto', ru: 'yocto' } }
+      - { value: "spacetracks", label: { en: 'spacetracks', ru: 'spacetracks' } }
+      - { value: "station15", label: { en: 'station15', ru: 'station15' } }
+      - { value: "thunder", label: { en: 'thunder', ru: 'thunder' } }
+      - { value: "vega", label: { en: 'vega', ru: 'vega' } }
+      - { value: "perseus", label: { en: 'perseus', ru: 'perseus' } }
+      - { value: "antares", label: { en: 'antares', ru: 'antares' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type it in the game to run the server from there. Share it only with people you trust.', ru: 'Введите его в игре, чтобы управлять сервером оттуда. Делитесь только с теми, кому доверяете.' }
+    generate: true
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+    on: '1'
+    off: '0'
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: 'Match length', ru: 'Длина матча' }
+    hint: { en: 'In minutes. 0 means no limit.', ru: 'В минутах. 0 значит без ограничения.' }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: 'Damage to teammates', ru: 'Урон по своим' }
+  - env: BOTS
+    group: rules
+    label: { en: 'Fill each team up to', ru: 'Дополнять команды до' }
+    hint: { en: 'Bots fill both teams up to this many players. 0 means no bots.', ru: 'Боты дополняют обе команды до этого числа. 0 значит без ботов.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 0.56.2, or latest. Players need the same one.', ru: 'Например 0.56.2, или latest для самой новой. У игроков должна быть та же.' }

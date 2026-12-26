@@ -15,7 +15,7 @@
         "ghcr.io\/parkervcp\/games:valheim": "ghcr.io\/parkervcp\/games:valheim"
     },
     "file_denylist": [],
-    "startup": "export DOORSTOP_ENABLED=1; export DOORSTOP_TARGET_ASSEMBLY=.\/BepInEx\/core\/BepInEx.Preloader.dll; export LD_LIBRARY_PATH=\".\/doorstop_libs:.\/linux64:$LD_LIBRARY_PATH\"; export LD_PRELOAD=\"libdoorstop_x64.so:$LD_PRELOAD\"; export LD_LIBRARY_PATH=\".\/linux64:$LD_LIBRARY_PATH\"; export SteamAppId=892970; .\/valheim_server.x86_64 -nographics -batchmode -name \"{{SERVER_NAME}}\" -port {{SERVER_PORT}} -world \"{{WORLD}}\" -password \"{{PASSWORD}}\" -public {{PUBLIC_SERVER}} -saveinterval {{BACKUP_INTERVAL}} -backups {{BACKUP_COUNT}} -backupshort {{BACKUP_SHORTTIME}} -backuplong {{BACKUP_LONGTIME}} $( [[ {{ENABLE_CROSSPLAY}} -eq 1 ]] && echo \" -crossplay \") > >(sed -uE \"{{CONSOLE_FILTER}}\")",
+    "startup": "l(){ f=\".config\/unity3d\/IronGate\/Valheim\/$1.txt\"; if [ -n \"$2\" ]; then mkdir -p \"$(dirname \"$f\")\"; { echo \"\/\/ Written by the server settings\"; for i in ${2\/\/,\/ }; do echo \"$i\"; done; } > \"$f\"; elif grep -qs \"Written by the server settings\" \"$f\"; then : > \"$f\"; fi; }; l adminlist \"$ADMIN_IDS\"; l permittedlist \"$PERMITTED_IDS\"; export DOORSTOP_ENABLED=1; export DOORSTOP_TARGET_ASSEMBLY=.\/BepInEx\/core\/BepInEx.Preloader.dll; export LD_LIBRARY_PATH=\".\/doorstop_libs:.\/linux64:$LD_LIBRARY_PATH\"; export LD_PRELOAD=\"libdoorstop_x64.so:$LD_PRELOAD\"; export LD_LIBRARY_PATH=\".\/linux64:$LD_LIBRARY_PATH\"; export SteamAppId=892970; .\/valheim_server.x86_64 -nographics -batchmode -name \"{{SERVER_NAME}}\" -port {{SERVER_PORT}} -world \"{{WORLD}}\" -password \"{{PASSWORD}}\" -public {{PUBLIC_SERVER}} -saveinterval {{BACKUP_INTERVAL}} -backups {{BACKUP_COUNT}} -backupshort {{BACKUP_SHORTTIME}} -backuplong {{BACKUP_LONGTIME}} $( [[ {{ENABLE_CROSSPLAY}} -eq 1 ]] && echo \" -crossplay \") $( [ -z \"$WORLD_PRESET\" ] || echo \"-preset $WORLD_PRESET\" ) $( [ -z \"$MODIFIER_COMBAT\" ] || echo \"-modifier combat $MODIFIER_COMBAT\" ) $( [ -z \"$MODIFIER_DEATH\" ] || echo \"-modifier deathpenalty $MODIFIER_DEATH\" ) $( [ -z \"$MODIFIER_RESOURCES\" ] || echo \"-modifier resources $MODIFIER_RESOURCES\" ) $( [ -z \"$MODIFIER_RAIDS\" ] || echo \"-modifier raids $MODIFIER_RAIDS\" ) $( [ -z \"$MODIFIER_PORTALS\" ] || echo \"-modifier portals $MODIFIER_PORTALS\" ) $( [ \"$KEY_NO_MAP\" != 1 ] || echo \"-setkey nomap\" ) $( [ \"$KEY_PLAYER_EVENTS\" != 1 ] || echo \"-setkey playerevents\" ) $( [ \"$KEY_PASSIVE_MOBS\" != 1 ] || echo \"-setkey passivemobs\" ) $( [ \"$KEY_NO_BUILD_COST\" != 1 ] || echo \"-setkey nobuildcost\" ) > >(sed -uE \"{{CONSOLE_FILTER}}\")",
     "config": {
         "files": "{}",
         "startup": "{\n    \"done\": \"Game server connected\"\n}",
@@ -24,7 +24,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/bash\r\n# Valheim Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n# Image to install with is 'debian:buster-slim'\r\napt -y update\r\napt -y --no-install-recommends --no-install-suggests install wget\r\n\r\n## just in case someone removed the defaults.\r\nif [ \"${STEAM_USER}\" == \"\" ]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    # ------------------------------\r\n    # Steam user defaults\r\n    # ------------------------------\r\n    : \"${STEAM_USER:=anonymous}\"\r\n    : \"${STEAM_PASS:=}\"\r\n    : \"${STEAM_AUTH:=}\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd \/tmp\r\nmkdir -p \/mnt\/server\/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steamcmd\r\ncd \/mnt\/server\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\nexport HOME=\/mnt\/server\r\n\r\n## install game using steamcmd\r\n.\/steamcmd.sh +force_install_dir \/mnt\/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} +app_update ${SRCDS_APPID} ${EXTRA_FLAGS} +quit\r\n\r\n## set up 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v linux32\/steamclient.so ..\/.steam\/sdk32\/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v linux64\/steamclient.so ..\/.steam\/sdk64\/steamclient.so\r\n\r\necho \"-------------------------------------------------------\"\r\necho \"installing BepInEx and Selected ModPacks...\"\r\necho \"-------------------------------------------------------\"\r\nif ! api_response=$(curl -sfSL -H \"accept: application\/json\" \"$BEPINEX_URL\"); then\r\n        fatal \"Error: could not retrieve BepInEx release info from Thunderstore.io API\"\r\nfi\r\n\r\ndownload_url=$(jq -r  \".latest.download_url\" <<< \"$api_response\" )\r\nversion_number=$(jq -r  \".latest.version_number\" <<< \"$api_response\" )\r\n\r\nif [ ! -z \"$V_MODPACK\" ]\r\nthen\r\n#Modpack Name dashes to slashes for URL\r\nV_MODPACK=$(echo \"$V_MODPACK\" | sed 's\/-\/\\\/\/g')\r\n\r\n#Extract dependencies from ModPack JSON data\r\nV_MODPACK_DEPENDENCIES=$(curl -sfSL -H \"accept: application\/json\" \"https:\/\/thunderstore.io\/api\/experimental\/package\/${V_MODPACK}\" | jq -r '.dependencies[]')\r\nfi\r\n\r\ncd \/mnt\/server\r\n#echo $download_url\r\nwget --content-disposition $download_url\r\nunzip -o denikson-BepInExPack_Valheim-${version_number}.zip\r\ncp -r \/mnt\/server\/BepInExPack_Valheim\/* \/mnt\/server\r\n\r\nif [ ! -z \"$V_MODPACK\" ]\r\nthen\r\n#Delete Old Mods\r\nrm -rf \/mnt\/server\/BepInEx\/plugins\/*\r\n\r\n#Download and extract the modpack dlls files\r\nfor V_MODPACK_DEPENDENCY in $V_MODPACK_DEPENDENCIES; do\r\n  #ignore bepinex\r\n  if [[ \"$V_MODPACK_DEPENDENCY\" == *\"denikson-BepInExPack_Valheim\"* ]]; then\r\n    continue  # Skip this dependency\r\n  fi\r\n  \r\n  #replace dashes with slashes for url\r\n  V_MODPACK_DEPENDENCY_WITH_SLASH=$(echo \"$V_MODPACK_DEPENDENCY\" | sed 's\/-\/\\\/\/g')\r\n  \r\n  #download dependencies\r\n  wget -O \"$V_MODPACK_DEPENDENCY.zip\" \"https:\/\/thunderstore.io\/package\/download\/$V_MODPACK_DEPENDENCY_WITH_SLASH\"\r\n\r\n  #Set the destination directory and ensure it exists\r\n  destination_directory=\"\/mnt\/server\/BepInEx\/plugins\"\r\n  if [ ! -d \"$destination_directory\" ]; then\r\n    mkdir -p \"$destination_directory\"\r\n  fi\r\n\r\n  #Extract DLL files from the ZIP and delete the zip file\r\n  unzip -j \"$V_MODPACK_DEPENDENCY.zip\" \"*.dll\" -d \"$destination_directory\"\r\n  \r\n  #Cleanup\r\n  rm $V_MODPACK_DEPENDENCY.zip\r\ndone\r\nfi\r\n\r\n##cleanup\r\necho \"-------------------------------------------------------\"\r\necho \"cleanup files...\"\r\necho \"-------------------------------------------------------\"\r\nrm -fR BepInExPack_Valheim\r\nrm -fR icon.png\r\nrm -fR denikson-BepInExPack_Valheim-*\r\nrm -fR manifest.json\r\nrm -fR README.m\r\n\r\n#rm -fR start_*\r\n\r\necho \"-------------------------------------------------------\"\r\necho \"Installation completed\"\r\necho \"-------------------------------------------------------\"",
+            "script": "#!\/bin\/bash\r\n# Valheim Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n# Image to install with is 'debian:buster-slim'\r\napt -y update\r\napt -y --no-install-recommends --no-install-suggests install wget\r\n\r\n## just in case someone removed the defaults.\r\nif [ \"${STEAM_USER}\" == \"\" ]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    # ------------------------------\r\n    # Steam user defaults\r\n    # ------------------------------\r\n    : \"${STEAM_USER:=anonymous}\"\r\n    : \"${STEAM_PASS:=}\"\r\n    : \"${STEAM_AUTH:=}\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd \/tmp\r\nmkdir -p \/mnt\/server\/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steamcmd\r\ncd \/mnt\/server\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\nexport HOME=\/mnt\/server\r\n\r\n## install game using steamcmd\r\n# a fresh SteamCMD can fail the first time with \"Missing configuration\"\r\nfor i in 1 2 3; do\r\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit\r\n    [ -f \"\/mnt\/server\/valheim_server.x86_64\" ] && break\r\ndone\r\nif [ ! -f \"\/mnt\/server\/valheim_server.x86_64\" ]; then\r\n    echo \"Steam did not deliver the game. Try to install it again.\"\r\n    exit 1\r\nfi\r\n\r\n## set up 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v linux32\/steamclient.so ..\/.steam\/sdk32\/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v linux64\/steamclient.so ..\/.steam\/sdk64\/steamclient.so\r\n\r\necho \"-------------------------------------------------------\"\r\necho \"installing BepInEx and Selected ModPacks...\"\r\necho \"-------------------------------------------------------\"\r\nif ! api_response=$(curl -sfSL -H \"accept: application\/json\" \"$BEPINEX_URL\"); then\r\n        echo \"Error: could not retrieve BepInEx release info from Thunderstore.io API\"\r\n        exit 1\r\nfi\r\n\r\ndownload_url=$(jq -r  \".latest.download_url\" <<< \"$api_response\" )\r\nversion_number=$(jq -r  \".latest.version_number\" <<< \"$api_response\" )\r\n\r\nif [ ! -z \"$V_MODPACK\" ]\r\nthen\r\n#Modpack Name dashes to slashes for URL\r\nV_MODPACK=$(echo \"$V_MODPACK\" | sed 's\/-\/\\\/\/g')\r\n\r\n#Extract dependencies from ModPack JSON data\r\nV_MODPACK_DEPENDENCIES=$(curl -sfSL -H \"accept: application\/json\" \"https:\/\/thunderstore.io\/api\/experimental\/package\/${V_MODPACK}\" | jq -r '.dependencies[]')\r\nfi\r\n\r\ncd \/mnt\/server\r\n#echo $download_url\r\nwget --content-disposition $download_url\r\nunzip -o denikson-BepInExPack_Valheim-${version_number}.zip || exit 1\r\ncp -r \/mnt\/server\/BepInExPack_Valheim\/* \/mnt\/server\r\n\r\nif [ ! -z \"$V_MODPACK\" ]\r\nthen\r\n#Delete Old Mods\r\nrm -rf \/mnt\/server\/BepInEx\/plugins\/*\r\n\r\n#Download and extract the modpack dlls files\r\nfor V_MODPACK_DEPENDENCY in $V_MODPACK_DEPENDENCIES; do\r\n  #ignore bepinex\r\n  if [[ \"$V_MODPACK_DEPENDENCY\" == *\"denikson-BepInExPack_Valheim\"* ]]; then\r\n    continue  # Skip this dependency\r\n  fi\r\n  \r\n  #replace dashes with slashes for url\r\n  V_MODPACK_DEPENDENCY_WITH_SLASH=$(echo \"$V_MODPACK_DEPENDENCY\" | sed 's\/-\/\\\/\/g')\r\n  \r\n  #download dependencies\r\n  wget -O \"$V_MODPACK_DEPENDENCY.zip\" \"https:\/\/thunderstore.io\/package\/download\/$V_MODPACK_DEPENDENCY_WITH_SLASH\"\r\n\r\n  #Set the destination directory and ensure it exists\r\n  destination_directory=\"\/mnt\/server\/BepInEx\/plugins\"\r\n  if [ ! -d \"$destination_directory\" ]; then\r\n    mkdir -p \"$destination_directory\"\r\n  fi\r\n\r\n  #Extract DLL files from the ZIP and delete the zip file\r\n  unzip -j \"$V_MODPACK_DEPENDENCY.zip\" \"*.dll\" -d \"$destination_directory\"\r\n  \r\n  #Cleanup\r\n  rm $V_MODPACK_DEPENDENCY.zip\r\ndone\r\nfi\r\n\r\n##cleanup\r\necho \"-------------------------------------------------------\"\r\necho \"cleanup files...\"\r\necho \"-------------------------------------------------------\"\r\nrm -fR BepInExPack_Valheim\r\nrm -fR icon.png\r\nrm -fR denikson-BepInExPack_Valheim-*\r\nrm -fR manifest.json\r\nrm -fR README.md\r\n\r\n#rm -fR start_*\r\n\r\necho \"-------------------------------------------------------\"\r\necho \"Installation completed\"\r\necho \"-------------------------------------------------------\"",
             "container": "ghcr.io\/parkervcp\/installers:debian",
             "entrypoint": "bash"
         }
@@ -47,7 +47,7 @@
             "default_value": "4",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|min:0",
+            "rules": "required|integer|between:0,100",
             "field_type": "text"
         },
         {
@@ -57,7 +57,7 @@
             "default_value": "1800",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|min:0",
+            "rules": "required|integer|between:60,86400",
             "field_type": "text"
         },
         {
@@ -67,7 +67,7 @@
             "default_value": "43200",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|min:0",
+            "rules": "required|integer|between:60,2592000",
             "field_type": "text"
         },
         {
@@ -77,7 +77,7 @@
             "default_value": "7200",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|min:0",
+            "rules": "required|integer|between:60,2592000",
             "field_type": "text"
         },
         {
@@ -124,7 +124,7 @@
             "name": "Server Password",
             "description": "Server password.",
             "env_variable": "PASSWORD",
-            "default_value": "secret",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|min:5|max:20",
@@ -144,7 +144,7 @@
             "name": "Server Name",
             "description": "Name that appears in server browser.",
             "env_variable": "SERVER_NAME",
-            "default_value": "My Server",
+            "default_value": "Valheim server",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:60",
@@ -167,7 +167,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "max:30",
+            "rules": "nullable|string|max:30",
             "field_type": "text"
         },
         {
@@ -177,7 +177,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "max:30",
+            "rules": "nullable|string|max:30",
             "field_type": "text"
         },
         {
@@ -187,7 +187,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "string|nullable",
+            "rules": "nullable|string|max:200|regex:\/^[A-Za-z0-9_]+-[A-Za-z0-9_]+-[0-9.]+$\/",
             "field_type": "text"
         },
         {
@@ -198,6 +198,126 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "World Preset",
+            "description": "Sets all world modifiers at once (-preset). Empty keeps what the world has.",
+            "env_variable": "WORLD_PRESET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:,normal,casual,easy,hard,hardcore,immersive,hammer",
+            "field_type": "text"
+        },
+        {
+            "name": "Combat Modifier",
+            "description": "World modifier for combat. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_COMBAT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:,veryeasy,easy,hard,veryhard",
+            "field_type": "text"
+        },
+        {
+            "name": "Death Penalty Modifier",
+            "description": "World modifier for the death penalty. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_DEATH",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:,casual,veryeasy,easy,hard,hardcore",
+            "field_type": "text"
+        },
+        {
+            "name": "Resources Modifier",
+            "description": "World modifier for the resource rate. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_RESOURCES",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:,muchless,less,more,muchmore,most",
+            "field_type": "text"
+        },
+        {
+            "name": "Raids Modifier",
+            "description": "World modifier for the raid rate. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_RAIDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:,none,muchless,less,more,muchmore",
+            "field_type": "text"
+        },
+        {
+            "name": "Portals Modifier",
+            "description": "World modifier for portals. Empty keeps what the world has.",
+            "env_variable": "MODIFIER_PORTALS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:,casual,hard,veryhard",
+            "field_type": "text"
+        },
+        {
+            "name": "No Map",
+            "description": "World key nomap.",
+            "env_variable": "KEY_NO_MAP",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Player Based Raids",
+            "description": "World key playerevents.",
+            "env_variable": "KEY_PLAYER_EVENTS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Passive Enemies",
+            "description": "World key passivemobs.",
+            "env_variable": "KEY_PASSIVE_MOBS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "No Build Cost",
+            "description": "World key nobuildcost.",
+            "env_variable": "KEY_NO_BUILD_COST",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Admins",
+            "description": "Player IDs written to adminlist.txt. Empty leaves the file alone.",
+            "env_variable": "ADMIN_IDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:4000|regex:\/^[A-Za-z0-9_, ]*$\/",
+            "field_type": "text"
+        },
+        {
+            "name": "Allowed Players",
+            "description": "Player IDs written to permittedlist.txt. Empty leaves the file alone.",
+            "env_variable": "PERMITTED_IDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:4000|regex:\/^[A-Za-z0-9_, ]*$\/",
             "field_type": "text"
         }
     ]

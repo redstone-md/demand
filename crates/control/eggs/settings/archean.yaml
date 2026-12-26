@@ -1,0 +1,74 @@
+about: { en: Build ships and machines and explore planets together., ru: Постройка кораблей и машин и исследование планет вместе с друзьями. }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: GAME_MODE
+    group: main
+    label: { en: Game mode, ru: Режим игры }
+    options:
+      - { value: "0", label: { en: Creative, ru: Творческий } }
+      - { value: "1", label: { en: Adventure, ru: Приключение } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ONLINE_MODE
+    group: access
+    label: { en: Show in the public list, ru: Показывать в общем списке }
+    hint: { en: 'When off, players join by address.', ru: 'Если выключено, игроки входят по адресу.' }
+  - env: ADMINS
+    group: access
+    label: { en: Administrators, ru: Администраторы }
+    hint: { en: 'Steam numbers of the admins, one per line. Find a number at steamid.io.', ru: 'Номера Steam администраторов, по одному в строке. Узнать номер можно на steamid.io.' }
+    long: true
+  - env: BLACKLIST
+    group: access
+    label: { en: Blocked players, ru: Заблокированные игроки }
+    hint: { en: 'Steam numbers of people who may not join, one per line.', ru: 'Номера Steam тех, кого не пускать, по одному в строке.' }
+    long: true
+  - env: WORLD_NAME
+    group: world
+    label: { en: World folder, ru: Папка мира }
+    hint: { en: Which saved world to load. Leave empty for the usual one., ru: Какой сохранённый мир загрузить. Оставьте пустым для обычного. }
+  - env: SPAWN_PLANET
+    group: world
+    label: { en: First planet, ru: Стартовая планета }
+    hint: { en: Where new players appear., ru: Где появляются новые игроки. }
+    options:
+      - { value: "earth", label: { en: Earth, ru: Земля } }
+      - { value: "moon", label: { en: Moon, ru: Луна } }
+  - env: AUTOSAVE_INTERVAL
+    group: world
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: In seconds., ru: В секундах. }
+  - env: UPDATES_PER_SECOND
+    group: advanced
+    label: { en: Updates per second, ru: Обновлений в секунду }
+    hint: { en: More is smoother but loads the processor. Usually 25., ru: 'Чем больше, тем плавнее игра и тем выше нагрузка на процессор. Обычно 25.' }
+  - env: PHYSICS_UPDATES_PER_UPDATE
+    group: advanced
+    label: { en: Physics steps per update, ru: Шагов физики за обновление }
+    hint: { en: More is more precise but loads the processor. Usually 8., ru: 'Чем больше, тем точнее физика и тем выше нагрузка на процессор. Обычно 8.' }
+  - env: SCREEN_COMPRESSION_LEVEL
+    group: advanced
+    label: { en: Compression of in-game screens, ru: Сжатие игровых экранов }
+    hint: { en: More saves traffic but loads the processor. Usually 2., ru: 'Чем больше, тем меньше трафика и выше нагрузка на процессор. Обычно 2.' }
+  - env: LOOP_THREAD_AFFINITY
+    group: advanced
+    label: { en: Processor core for the game, ru: Ядро процессора для игры }
+    hint: { en: '-1 lets the system choose.', ru: '-1 оставляет выбор системе.' }
+  - env: GIT_ADDRESS
+    group: advanced
+    label: { en: Download address, ru: Адрес загрузки }
+    hint: { en: Where the server files come from., ru: Откуда берутся файлы сервера. }
+  - env: BRANCH
+    group: advanced
+    label: { en: Download branch, ru: Ветка загрузки }

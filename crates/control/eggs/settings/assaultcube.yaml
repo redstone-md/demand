@@ -1,0 +1,42 @@
+about: { en: A small and fast free shooter that runs on almost any computer., ru: 'Небольшой быстрый бесплатный шутер, который идёт почти на любом компьютере.' }
+memory: 512
+settings:
+  - env: ASSAULT_SERVER_DESCRIPTION
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: ASSAULT_SERVER_MOTD
+    group: main
+    label: { en: Greeting, ru: Приветствие }
+    hint: { en: What players read when they join., ru: Это сообщение игроки видят при входе. }
+  - env: ASSAULT_SERVER_MAXPLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 16., ru: До 16. }
+  - env: ASSAULT_SERVER_PLAYERPASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ASSAULT_SERVER_ADMINPASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Type /setadmin 1 and this password in the game. At least 5 characters., ru: Введите в игре /setadmin 1 и этот пароль. Не короче 5 знаков. }
+    secret: true
+    generate: true
+  - env: ASSAULT_SERVER_MASTERSERVER
+    group: access
+    label: { en: Server list, ru: Список серверов }
+    hint: { en: Where the server announces itself., ru: Где сервер объявляет о себе. }
+    options:
+      - { value: "ms.cubers.net", label: { en: Public list, ru: Общий список } }
+      - { value: "localhost", label: { en: 'Hidden, join by address', ru: 'Скрыт, вход по адресу' } }
+  - env: ASSAULT_SERVER_KEY
+    group: access
+    label: { en: Key for the public list, ru: Ключ для общего списка }
+    hint: { en: Without it the server is missing from the list. Type authkey new in the console of the game to make one., ru: 'Без него сервера нет в списке. Чтобы получить ключ, введите в консоли игры authkey new.' }
+    secret: true
+  - env: VERSION
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: 'A version such as v1.3.0.2, or latest for the newest one. Applied on reinstall.', ru: 'Например v1.3.0.2, или latest для самой новой. Меняется при переустановке.' }

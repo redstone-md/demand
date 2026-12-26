@@ -1,0 +1,234 @@
+about: { en: 'Survive a zombie apocalypse: loot, build a base and drive across a ruined island.', ru: 'Выживайте среди зомби: ищите припасы, стройте базу и ездите по разрушенному острову.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASS
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: For signing in as an admin in the game., ru: Для входа администратором в игре. }
+    secret: true
+    generate: true
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once., ru: Сколько человек могут играть одновременно. }
+  - env: ONLY_ALLOWED_PLAYERS
+    group: access
+    label: { en: Allowed players only, ru: Только разрешённые игроки }
+  - env: SAVE_NAME
+    group: world
+    label: { en: Name of the save, ru: Имя сохранения }
+    hint: { en: Another name starts another world., ru: С другим именем начнётся другой мир. }
+  - env: DAY_DUR
+    group: world
+    label: { en: Length of a day, ru: Длина дня }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: NIGHT_DUR
+    group: world
+    label: { en: Length of a night, ru: Длина ночи }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: STARTING_SEASON
+    group: world
+    label: { en: First season, ru: Первое время года }
+    options:
+      - { value: "0", label: { en: Summer, ru: Лето } }
+      - { value: "1", label: { en: Autumn, ru: Осень } }
+      - { value: "2", label: { en: Winter, ru: Зима } }
+      - { value: "3", label: { en: Spring, ru: Весна } }
+  - env: DAYS_PER_SEASON
+    group: world
+    label: { en: Days in a season, ru: Дней в сезоне }
+  - env: PVP
+    group: rules
+    label: { en: Players can hurt each other, ru: Игроки могут ранить друг друга }
+  - env: ON_DEATH
+    group: rules
+    label: { en: What is lost on death, ru: Что теряется при смерти }
+    options:
+      - { value: "0", label: { en: Backpack and weapon in hand, ru: Рюкзак и оружие в руках } }
+      - { value: "1", label: { en: Also the pockets, ru: Ещё и карманы } }
+      - { value: "2", label: { en: Also the worn gear, ru: Ещё и надетое снаряжение } }
+  - env: PERMA_DEATH
+    group: rules
+    label: { en: Death for good, ru: Смерть навсегда }
+    options:
+      - { value: "0", label: { en: 'Off', ru: Выключена } }
+      - { value: "1", label: { en: For the one who died, ru: Для погибшего } }
+      - { value: "2", label: { en: For everybody at once, ru: Сразу для всех } }
+  - env: CLEAR_INFECTION
+    group: rules
+    label: { en: Death cures the infection, ru: Смерть лечит заражение }
+  - env: VITAL_DRAIN
+    group: rules
+    label: { en: Hunger and thirst, ru: Голод и жажда }
+    options:
+      - { value: "0", label: { en: Slow, ru: Медленно } }
+      - { value: "1", label: { en: Normal, ru: Обычно } }
+      - { value: "2", label: { en: Fast, ru: Быстро } }
+  - env: EAGLE_EYE
+    group: rules
+    label: { en: Eagle Eye skill, ru: Навык «Орлиный глаз» }
+    hint: { en: Players can buy it., ru: Игроки могут его купить. }
+  - env: WEAPON_BREAK
+    group: rules
+    label: { en: Weapons break, ru: Оружие ломается }
+    hint: { en: 'Off: only improvised weapons break.', ru: 'Если выключить, ломается только самодельное.' }
+  - env: MULTIPLAYER_SLEEP
+    group: rules
+    label: { en: Sleep through the time, ru: Сон ускоряет время }
+    hint: { en: Time passes when everyone sleeps at once., ru: 'Время идёт вперёд, когда спят все сразу.' }
+  - env: ZOMBIE_AMOUNT_MULTI
+    group: rules
+    label: { en: Number of zombies, ru: Число зомби }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 как обычно, 2 вдвое больше.' }
+  - env: ZOMBIE_DIFF_HEALTH
+    group: rules
+    label: { en: Health of zombies, ru: Здоровье зомби }
+    options:
+      - { value: "0", label: { en: Very easy, ru: Очень легко } }
+      - { value: "1", label: { en: Easy, ru: Легко } }
+      - { value: "2", label: { en: Normal, ru: Обычно } }
+      - { value: "3", label: { en: Hard, ru: Сложно } }
+      - { value: "4", label: { en: Very hard, ru: Очень сложно } }
+      - { value: "5", label: { en: Nightmare, ru: Кошмар } }
+  - env: ZOMBIE_DIFF_SPEED
+    group: rules
+    label: { en: Speed of zombies, ru: Скорость зомби }
+    options:
+      - { value: "0", label: { en: Very easy, ru: Очень легко } }
+      - { value: "1", label: { en: Easy, ru: Легко } }
+      - { value: "2", label: { en: Normal, ru: Обычно } }
+      - { value: "3", label: { en: Hard, ru: Сложно } }
+      - { value: "4", label: { en: Very hard, ru: Очень сложно } }
+      - { value: "5", label: { en: Nightmare, ru: Кошмар } }
+  - env: ZOMBIE_DIFF_DAMAGE
+    group: rules
+    label: { en: Damage by zombies, ru: Урон зомби }
+    options:
+      - { value: "0", label: { en: Very easy, ru: Очень легко } }
+      - { value: "1", label: { en: Easy, ru: Легко } }
+      - { value: "2", label: { en: Normal, ru: Обычно } }
+      - { value: "3", label: { en: Hard, ru: Сложно } }
+      - { value: "4", label: { en: Very hard, ru: Очень сложно } }
+      - { value: "5", label: { en: Nightmare, ru: Кошмар } }
+  - env: ZOMBIE_RESPAWN_TIMER
+    group: rules
+    label: { en: Zombies come back after, ru: Зомби возвращаются через }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: ZOMBIE_DOG_MULTI
+    group: rules
+    label: { en: Number of zombie dogs, ru: Число собак-зомби }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 как обычно, 2 вдвое больше.' }
+  - env: HUMAN_AMOUNT_MULTI
+    group: rules
+    label: { en: Number of hostile people, ru: Число враждебных людей }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 как обычно, 2 вдвое больше.' }
+  - env: HUMAN_DIFFICULTY
+    group: rules
+    label: { en: Strength of hostile people, ru: Сила враждебных людей }
+    options:
+      - { value: "0", label: { en: Very easy, ru: Очень легко } }
+      - { value: "1", label: { en: Easy, ru: Легко } }
+      - { value: "2", label: { en: Normal, ru: Обычно } }
+      - { value: "3", label: { en: Hard, ru: Сложно } }
+      - { value: "4", label: { en: Very hard, ru: Очень сложно } }
+      - { value: "5", label: { en: Nightmare, ru: Кошмар } }
+  - env: HUMAN_RESPAWN_TIMER
+    group: rules
+    label: { en: Hostile people come back after, ru: Враждебные люди возвращаются через }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: ANIMAL_RESPAWN_TIMER
+    group: rules
+    label: { en: Animals come back after, ru: Животные возвращаются через }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: LOOT_RARITY
+    group: world
+    label: { en: Amount of loot, ru: Количество добычи }
+    options:
+      - { value: "0", label: { en: Scarce, ru: Очень мало } }
+      - { value: "1", label: { en: Low, ru: Мало } }
+      - { value: "2", label: { en: Normal, ru: Обычно } }
+      - { value: "3", label: { en: Plentiful, ru: Много } }
+      - { value: "4", label: { en: Abundant, ru: Очень много } }
+  - env: LOOT_RESPAWN
+    group: world
+    label: { en: Loot comes back, ru: Добыча появляется снова }
+  - env: LOOT_RESPAWN_TIMER
+    group: world
+    label: { en: Loot comes back after, ru: Добыча возвращается через }
+    hint: { en: In minutes., ru: В минутах. }
+  - env: PICKUP_RESPAWN_TIMER
+    group: world
+    label: { en: Items on the ground come back after, ru: Предметы на земле возвращаются через }
+    hint: { en: In minutes. 0 means never., ru: В минутах. 0 означает никогда. }
+  - env: AIR_DROP
+    group: world
+    label: { en: Air drops, ru: Посылки с воздуха }
+  - env: AIR_DROP_INTERVAL
+    group: world
+    label: { en: Days between air drops, ru: Дней между посылками }
+  - env: BUILDING_HEALTH
+    group: rules
+    label: { en: Strength of buildings, ru: Прочность построек }
+    hint: { en: '1 is normal, 2 is twice as much.', ru: '1 как обычно, 2 вдвое больше.' }
+  - env: ALLOW_DISMANTLE
+    group: rules
+    label: { en: Players can take down their buildings, ru: Можно разбирать свои постройки }
+  - env: ALLOW_HOUSE_DISMANTLE
+    group: rules
+    label: { en: Players can take apart things in houses, ru: Можно разбирать вещи в домах }
+  - env: TERRITORY
+    group: rules
+    label: { en: Protected territory, ru: Защита территории }
+    hint: { en: Nobody can build next to the spawn point of others., ru: Рядом с чужой точкой возрождения строить нельзя. }
+  - env: DECAY
+    group: advanced
+    label: { en: Wear of a spawn point, ru: Износ точки возрождения }
+    hint: { en: In seconds. With 3600 it loses 1 point of strength every hour., ru: В секундах. При 3600 она теряет 1 единицу прочности в час. }
+  - env: DOG_ENABLED
+    group: rules
+    label: { en: Dog companions, ru: Собаки-компаньоны }
+    hint: { en: Players can find them in the world., ru: Их можно встретить в мире. }
+  - env: RECRUIT_DOG
+    group: rules
+    label: { en: Players can take in dogs, ru: Собак можно брать с собой }
+  - env: DOG_NUM
+    group: rules
+    label: { en: Number of dogs, ru: Число собак }
+  - env: COMPANION_HEALTH
+    group: rules
+    label: { en: Health of companions, ru: Здоровье компаньонов }
+    options:
+      - { value: "0", label: { en: Low, ru: Низкое } }
+      - { value: "1", label: { en: Normal, ru: Обычное } }
+      - { value: "2", label: { en: High, ru: Высокое } }
+  - env: COMPANION_DMG
+    group: rules
+    label: { en: Damage by companions, ru: Урон компаньонов }
+    options:
+      - { value: "0", label: { en: Low, ru: Низкий } }
+      - { value: "1", label: { en: Normal, ru: Обычный } }
+      - { value: "2", label: { en: High, ru: Высокий } }
+  - env: NO_DEATH_FEEDBACK
+    group: rules
+    label: { en: Hide deaths in the chat, ru: Не писать о смертях в чат }
+  - env: SAVE_INTERVAL_SEC
+    group: advanced
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: In seconds., ru: В секундах. }
+  - env: PICKUP_CLEANUP
+    group: advanced
+    label: { en: Dropped items vanish after, ru: Брошенные вещи исчезают через }
+    hint: { en: In minutes. 0 means never., ru: В минутах. 0 означает никогда. }
+  - env: FAKE_BUILDING_CLEANUP
+    group: advanced
+    label: { en: Unfinished blueprints vanish after, ru: Неоконченные чертежи исчезают через }
+    hint: { en: In minutes. 0 means never., ru: В минутах. 0 означает никогда. }

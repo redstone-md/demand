@@ -1,0 +1,29 @@
+about: { en: Tactical space battles between fleets of your own design., ru: Тактические космические сражения флотов вашей постройки. }
+memory: 4096
+settings:
+  - env: SCENARIO
+    group: main
+    label: { en: Scenario, ru: Сценарий }
+    options:
+      - { value: 'Control', label: { en: Control, ru: Удержание точек } }
+      - { value: 'Deathmatch', label: { en: Deathmatch, ru: Уничтожение флота } }
+      - { value: 'Two Flags', label: { en: Two flags, ru: Два флага } }
+      - { value: 'Center Flag', label: { en: Flag in the middle, ru: Флаг в центре } }
+      - { value: 'Station Capture', label: { en: Station capture, ru: Захват станции } }
+      - { value: 'Tug Of War', label: { en: Tug of war, ru: Перетягивание } }
+  - env: ROTATION
+    group: main
+    label: { en: Order of the maps, ru: Порядок карт }
+    options:
+      - { value: 'Sequential', label: { en: One after another, ru: По очереди } }
+      - { value: 'Random', label: { en: Random, ru: Случайный } }
+  - env: WELCOME_MESSAGE
+    group: main
+    label: { en: Welcome message, ru: Приветствие }
+    hint: { en: Players see it when they join., ru: Игроки видят его при входе. }
+  - env: TEAM_SIZE
+    group: rules
+    label: { en: Players per team to start, ru: Игроков в команде для начала }
+  - env: MAP_VOTING
+    group: rules
+    label: { en: Players vote on maps, ru: Голосование за карты }

@@ -1,0 +1,39 @@
+about: { en: 'Open world of voxels to explore, build in and survive.', ru: 'Открытый мир из вокселей: исследуйте, стройте и выживайте.' }
+memory: 4096
+settings:
+  - env: GAME_MODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'Only used when a new world is created.', ru: 'Действует только при создании нового мира.' }
+    options:
+      - { value: "Survival", label: { en: 'Survival', ru: 'Выживание' } }
+      - { value: "Creative", label: { en: 'Creative', ru: 'Творчество' } }
+  - env: VISIBLE
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+  - env: ADMINS
+    group: access
+    label: { en: 'Administrators', ru: 'Администраторы' }
+    hint: { en: 'Player UIDs (Steam numbers), separated by semicolons.', ru: 'UID игроков (номера Steam) через точку с запятой.' }
+  - env: WHITELIST
+    group: access
+    label: { en: 'Whitelist', ru: 'Белый список' }
+    hint: { en: 'Only players from the file "whitelist" can join.', ru: 'Войти смогут только игроки из файла whitelist.' }
+  - env: WORLD_SEED
+    group: world
+    label: { en: 'World seed', ru: 'Сид мира' }
+    hint: { en: 'The text a new world grows from. Leave empty for a random one.', ru: 'Текст, из которого создаётся новый мир. Оставьте пустым для случайного.' }
+  - env: PEACEFUL
+    group: rules
+    label: { en: 'Peaceful mode', ru: 'Мирный режим' }
+    hint: { en: 'Enemies do not attack unless someone provokes them.', ru: 'Враги не нападают, пока их не тронут.' }
+  - env: RCON
+    group: advanced
+    label: { en: 'Remote console', ru: 'Удалённая консоль' }
+    hint: { en: 'For RCON programs that control the server from outside.', ru: 'Для программ, которые управляют сервером по RCON.' }
+  - env: RCON_PASS
+    group: advanced
+    label: { en: 'Remote console password', ru: 'Пароль удалённой консоли' }
+    hint: { en: 'At least 6 characters.', ru: 'Не короче 6 символов.' }
+    secret: true
+    generate: true

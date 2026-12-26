@@ -1,0 +1,160 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Armagetron Advanced",
+    "author": "demand@users.noreply.github.com",
+    "uuid": "d3320606-652f-4396-88a2-6d5a2f726c99",
+    "description": "A free game of light cycles in 3D: make the others crash into your wall.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "LD_LIBRARY_PATH=.\/lib .\/armagetronad-dedicated --datadir share --configdir defaults --userdatadir . --userconfigdir config --vardir var",
+    "config": {
+        "files": "{\n    \"config\/server_info.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"SERVER_PORT\": \"SERVER_PORT {{server.build.default.port}}\",\n            \"SERVER_NAME\": \"SERVER_NAME {{server.build.env.SERVER_NAME}}\",\n            \"SERVER_OPTIONS\": \"SERVER_OPTIONS {{server.build.env.SERVER_NAME}}\",\n            \"TALK_TO_MASTER\": \"TALK_TO_MASTER {{server.build.env.PUBLIC}}\",\n            \"MAX_CLIENTS\": \"MAX_CLIENTS {{server.build.env.MAX_PLAYERS}}\",\n            \"MIN_PLAYERS\": \"MIN_PLAYERS {{server.build.env.BOTS}}\",\n            \"TEAM_MAX_PLAYERS\": \"TEAM_MAX_PLAYERS {{server.build.env.TEAM_SIZE}}\",\n            \"SPEED_FACTOR\": \"SPEED_FACTOR {{server.build.env.SPEED}}\",\n            \"SIZE_FACTOR\": \"SIZE_FACTOR {{server.build.env.ARENA_SIZE}}\",\n            \"WALLS_LENGTH\": \"WALLS_LENGTH {{server.build.env.WALL_LENGTH}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Bound socket to \"\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the server of Armagetron Advanced from its project page. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\napt-get update -q && apt-get install -yq --no-install-recommends bzip2 curl ca-certificates || exit 1\n\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(curl -fsSL \"https:\/\/sourceforge.net\/projects\/armagetronad\/rss?path=\/stable\" | grep -oP 'armagetronad-server_64-\\K[0-9.]+(?=\\.tbz)' | sort -uV | tail -n 1)\nfi\necho \"Downloading Armagetron Advanced $VERSION\"\ncurl -fSL --retry 3 -o \/tmp\/server.tbz \"https:\/\/sourceforge.net\/projects\/armagetronad\/files\/stable\/$VERSION\/armagetronad-server_64-$VERSION.tbz\/download\" || { echo \"There is no version $VERSION\"; exit 1; }\nrm -rf \/tmp\/game && mkdir \/tmp\/game && tar -xjf \/tmp\/server.tbz -C \/tmp\/game 2>\/dev\/null\n[ -f \/tmp\/game\/usr\/bin\/armagetronad-dedicated ] || { echo \"The archive has no server\"; exit 1; }\nrm -rf lib defaults share\ncp \/tmp\/game\/usr\/bin\/armagetronad-dedicated . && cp -r \/tmp\/game\/usr\/lib lib && cp -r \/tmp\/game\/usr\/etc\/games\/armagetronad-dedicated defaults && cp -r \/tmp\/game\/usr\/share\/games\/armagetronad-dedicated share || exit 1\nmkdir -p config var\n[ -f config\/server_info.cfg ] || cat > config\/server_info.cfg <<'EOF'\nSERVER_PORT 4534\nSERVER_NAME Armagetron\nSERVER_OPTIONS Armagetron\nTALK_TO_MASTER 1\nMAX_CLIENTS 16\nMIN_PLAYERS 2\nTEAM_MAX_PLAYERS 1\nSPEED_FACTOR 0\nSIZE_FACTOR 0\nWALLS_LENGTH -1\nAI_IQ 50\nEOF\n[ -f config\/settings_custom.cfg ] || echo '# Your own settings go here. Those of the panel are in server_info.cfg.' > config\/settings_custom.cfg\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Armagetron server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\#]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:2,64"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:1,0"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Bots",
+            "description": "Computer players fill the round up to this many players.",
+            "env_variable": "BOTS",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,16"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Team size",
+            "description": "How many players a team may have.",
+            "env_variable": "TEAM_SIZE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,16"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Speed",
+            "description": "How fast the cycles are.",
+            "env_variable": "SPEED",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:-4,8"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Arena size",
+            "description": "How large the arena is.",
+            "env_variable": "ARENA_SIZE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:-6,8"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Wall length",
+            "description": "How long the wall behind a cycle is.",
+            "env_variable": "WALL_LENGTH",
+            "default_value": "-1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:-1,100000"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 0.2.9.3.1, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 9
+        }
+    ]
+}

@@ -1,0 +1,32 @@
+about: { en: 'The new TeamSpeak 6 voice server, still in beta. Up to 32 people with the free licence.', ru: 'Новый голосовой сервер TeamSpeak 6, пока в бета-версии. До 32 человек с бесплатной лицензией.' }
+memory: 512
+settings:
+  - env: TSSERVER_LICENSE_ACCEPTED
+    group: main
+    label: { en: 'TeamSpeak licence', ru: 'Лицензия TeamSpeak' }
+    hint: { en: 'The server starts only after you accept it. Choose to show it, start the server and read it in the console first.', ru: 'Сервер запустится, только если её принять. Сначала можно выбрать показ и прочитать её в консоли.' }
+    options:
+      - { value: "deny", label: { en: 'Not accepted', ru: 'Не принята' } }
+      - { value: "view", label: { en: 'Show it in the console', ru: 'Показать в консоли' } }
+      - { value: "accept", label: { en: 'I have read and accept it', ru: 'Прочитана и принята' } }
+  - env: TSSERVER_QUERY_ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: 'Query admin password', ru: 'Пароль администратора ServerQuery' }
+    hint: { en: 'For the user serveradmin in programs that manage the server.', ru: 'Для пользователя serveradmin в программах управления сервером.' }
+  - env: TSSERVER_FILE_TRANSFER_PORT
+    group: network
+    label: { en: 'File port', ru: 'Порт для файлов' }
+    hint: { en: 'Icons, avatars and files of channels go through it.', ru: 'Через него идут значки, аватары и файлы каналов.' }
+  - env: TSSERVER_QUERY_SSH_PORT
+    group: network
+    label: { en: 'Query port over SSH', ru: 'Порт ServerQuery по SSH' }
+    hint: { en: 'For programs that manage the server.', ru: 'Для программ управления сервером.' }
+  - env: TSSERVER_QUERY_HTTP_PORT
+    group: network
+    label: { en: 'Query port over HTTP', ru: 'Порт ServerQuery по HTTP' }
+    hint: { en: 'For web programs with an API key.', ru: 'Для веб-программ с ключом API.' }
+  - env: TS_VERSION
+    group: updates
+    label: { en: 'Server version', ru: 'Версия сервера' }
+    hint: { en: 'A version such as 6.0.0-beta13, or latest for the newest one. Reinstall the server to change it.', ru: 'Например 6.0.0-beta13, или latest для самой новой. Чтобы сменить её, переустановите сервер.' }

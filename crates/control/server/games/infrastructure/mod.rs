@@ -10,7 +10,7 @@ use crate::app::Services;
 use crate::db::Database;
 use crate::games::domain::EggRepository;
 
-pub use builtin::BUILTIN_EGGS;
+pub use builtin::{BUILTIN_EGGS, COMMON_GUIDE, guide};
 #[cfg(feature = "sql")]
 pub use sql::migrations;
 

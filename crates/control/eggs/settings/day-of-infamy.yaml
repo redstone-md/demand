@@ -1,0 +1,23 @@
+about: { en: 'Tactical World War II battles, against people or together against bots.', ru: 'Тактические бои Второй мировой, против людей или вместе против ботов.' }
+memory: 3072
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map and mode, ru: Первая карта и режим }
+    hint: { en: 'The map, a space and the mode. stronghold, raid and entrenchment are against bots.', ru: 'Карта, пробел и режим. stronghold, raid и entrenchment: против ботов.' }
+    options:
+      - { value: 'bastogne stronghold', label: { en: 'Bastogne, co-op', ru: 'Bastogne, вместе против ботов' } }
+      - { value: 'bastogne offensive', label: { en: 'Bastogne, offensive', ru: 'Bastogne, наступление' } }
+  - env: STEAM_TOKEN
+    group: access
+    secret: true
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Needed for the public server list. Make one for app 447820 at steamcommunity.com/dev/managegameservers., ru: Нужен для общего списка серверов. Создайте его для приложения 447820 на steamcommunity.com/dev/managegameservers. }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+    hint: { en: Teammates can hurt each other., ru: Игроки могут ранить своих. }
+  - env: ALL_TALK
+    group: rules
+    label: { en: Everyone hears everyone, ru: Общий голосовой чат }
+    hint: { en: Both teams hear each other in voice chat., ru: Обе команды слышат друг друга в голосовом чате. }

@@ -16,14 +16,14 @@
     "file_denylist": [],
     "startup": ".\/veloren-server-cli",
     "config": {
-        "files": "{\r\n    \"userdata\/server\/server_config\/settings.ron\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"    metrics_address\": \"    metrics_address: \\\"0.0.0.0:{{server.environment.METRICS_PORT}}\\\",\",\r\n            \"    server_name\": \"    server_name: \\\"{{server.environment.SERVER_NAME}}\\\",\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"userdata\/server\/server_config\/settings.ron\": {\r\n        \"parser\": \"file\",\r\n        \"find\": {\r\n            \"            address: \\\"[::]:\": \"            address: \\\"[::]:{{server.build.default.port}}\\\",\",\r\n            \"            address: \\\"0.0.0.0:\": \"            address: \\\"0.0.0.0:{{server.build.default.port}}\\\",\",\r\n            \"    server_name\": \"    server_name: \\\"{{server.build.env.SERVER_NAME}}\\\",\",\r\n            \"    max_players\": \"    max_players: {{server.build.env.MAX_PLAYERS}},\",\r\n            \"    max_player_group_size\": \"    max_player_group_size: {{server.build.env.MAX_GROUP_SIZE}},\",\r\n            \"    day_length\": \"    day_length: {{server.build.env.DAY_LENGTH}},\",\r\n            \"        battle_mode\": \"        battle_mode: {{server.build.env.BATTLE_MODE}},\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Server is ready to accept connections\"\r\n}",
         "logs": "{}",
         "stop": "shutdown graceful 10"
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/bash\r\n\r\n\r\nmkdir -p \/mnt\/server\r\ncd \/mnt\/server\r\n\r\nARCH=$([[ \"$(uname -m)\" == \"x86_64\" ]] && echo \"x86_64\" || echo \"aarch64\")\r\n\r\nif [ -z \"${VERSION}\" ] || [ \"${VERSION}\" == \"weekly\" ]; then\r\n    echo -e \"weekly\"\r\n    DOWNLOAD_URL=https:\/\/download.veloren.net\/latest\/linux\/${ARCH}\/weekly\r\nelif [ \"${VERSION}\" == \"nightly\" ]; then\r\n    echo -e \"nightly\"\r\n    DOWNLOAD_URL=https:\/\/download.veloren.net\/latest\/linux\/${ARCH}\/nightly\r\nelse\r\n    echo -e  \"something went wrong\"\r\nfi\r\n\r\necho -e \"download url: ${DOWNLOAD_URL}\"\r\nwget ${DOWNLOAD_URL} -O files.zip\r\n\r\nunzip -o files.zip\r\nrm files.zip\r\n\r\nchmod +x veloren-server-cli\r\n\r\n## generate config because there is no better way to get it.\r\nmkdir -p \/mnt\/server\/userdata\/server\/server_config\/\r\nif [ ! -f \/mnt\/server\/userdata\/server\/server_config\/settings.ron ]; then\r\n    wget https:\/\/raw.githubusercontent.com\/pelican-eggs\/games-standalone\/refs\/heads\/main\/veloren\/settings.ron -O \/tmp\/settings.ron\r\n    sed \"s\/14004\/${SERVER_PORT}\/g\" \/tmp\/settings.ron > \/mnt\/server\/userdata\/server\/server_config\/settings.ron\r\n    rm \/tmp\/settings.ron\r\n    echo \"config file pulled\"\r\nfi\r\n\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!\/bin\/bash\r\n\r\n\r\nmkdir -p \/mnt\/server\r\ncd \/mnt\/server\r\n\r\nARCH=$([[ \"$(uname -m)\" == \"x86_64\" ]] && echo \"x86_64\" || echo \"aarch64\")\r\n\r\nif [ -z \"${VERSION}\" ] || [ \"${VERSION}\" == \"weekly\" ]; then\r\n    echo -e \"weekly\"\r\n    DOWNLOAD_URL=https:\/\/download.veloren.net\/latest\/linux\/${ARCH}\/weekly\r\nelif [ \"${VERSION}\" == \"nightly\" ]; then\r\n    echo -e \"nightly\"\r\n    DOWNLOAD_URL=https:\/\/download.veloren.net\/latest\/linux\/${ARCH}\/nightly\r\nelse\r\n    echo -e  \"something went wrong\"\r\nfi\r\n\r\necho -e \"download url: ${DOWNLOAD_URL}\"\r\nwget ${DOWNLOAD_URL} -O files.zip\r\n\r\nunzip -o files.zip\r\nrm files.zip\r\nrm -f veloren-voxygen # the game itself, which a server does not need\r\n\r\nchmod +x veloren-server-cli\r\n\r\n## a config with the settings the panel fills in; the game takes its defaults for the rest\r\nmkdir -p \/mnt\/server\/userdata\/server\/server_config\/\r\nif [ ! -f \/mnt\/server\/userdata\/server\/server_config\/settings.ron ]; then\r\n    cat > \/mnt\/server\/userdata\/server\/server_config\/settings.ron <<EOF\r\n(\r\n    gameserver_protocols: [\r\n        Tcp(\r\n            address: \"0.0.0.0:${SERVER_PORT}\",\r\n        ),\r\n    ],\r\n    auth_server_address: Some(\"https:\/\/auth.veloren.net\"),\r\n    query_address: None,\r\n    max_players: 100,\r\n    server_name: \"Veloren server\",\r\n    day_length: 30.0,\r\n    max_view_distance: Some(65),\r\n    max_player_group_size: 6,\r\n    gameplay: (\r\n        battle_mode: Global(PvP),\r\n        explosion_burn_marks: true,\r\n    ),\r\n)\r\nEOF\r\n    echo \"config file written\"\r\nfi\r\n\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "ghcr.io\/pelican-eggs\/installers:debian",
             "entrypoint": "bash"
         }
@@ -47,28 +47,72 @@
             "name": "Server name",
             "description": "The name your server will be displaying",
             "env_variable": "SERVER_NAME",
-            "default_value": "My Veloren server",
+            "default_value": "Veloren server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
                 "string",
-                "max:64"
+                "max:64",
+                "not_regex:\/[\"\\\\]\/"
             ],
             "sort": 2
         },
         {
-            "name": "Metrics port",
-            "description": "Game port +1",
-            "env_variable": "METRICS_PORT",
-            "default_value": "14005",
+            "name": "Max players",
+            "description": "How many players can be on the server.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "100",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
                 "required",
-                "integer"
+                "integer",
+                "between:1,1000"
             ],
             "sort": 3
+        },
+        {
+            "name": "Battle mode",
+            "description": "Whether players can fight each other.",
+            "env_variable": "BATTLE_MODE",
+            "default_value": "Global(PvP)",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:Global(PvP),Global(PvE),PerPlayer(default: PvP),PerPlayer(default: PvE)"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Max group size",
+            "description": "How many players fit in one group.",
+            "env_variable": "MAX_GROUP_SIZE",
+            "default_value": "6",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,100"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Day length",
+            "description": "Length of a game day in minutes.",
+            "env_variable": "DAY_LENGTH",
+            "default_value": "30",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,1440"
+            ],
+            "sort": 6
         }
     ]
 }

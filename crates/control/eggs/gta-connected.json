@@ -1,0 +1,119 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "Grand Theft Auto Connected",
+    "author": "admin@softwarenoob.com",
+    "uuid": "2c147371-d76b-48f3-b2eb-1697b6afe180",
+    "description": "Plays Grand Theft Auto III, Vice City, San Andreas or IV together with scripts, also on their old versions.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/Server",
+    "config": {
+        "files": "{\n    \"server.xml\": {\n        \"parser\": \"xml\",\n        \"find\": {\n            \"server.servername\": \"{{server.build.env.SERVER_NAME}}\",\n            \"server.port\": \"{{server.build.default.port}}\",\n            \"server.httpport\": \"{{server.build.default.port}}\",\n            \"server.game\": \"{{server.build.env.GAMETYPE}}\",\n            \"server.serverbrowser\": \"{{server.build.env.PUBLIC}}\",\n            \"server.maxplayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"server.password\": \"{{server.build.env.SERVER_PASSWORD}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Resources loaded, \"\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the GTA Connected server from its download page. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\nif [ \"$VERSION\" = latest ]; then URL=https:\/\/gtaconnected.com\/downloads\/server\/latest\/linux\nelse URL=\"https:\/\/gtaconnected.com\/downloads\/GTAC-Server-Linux-$VERSION.tar.gz\"; fi\necho \"Downloading GTA Connected $VERSION\"\ncurl -fSL --retry 3 -o \/tmp\/server.tar.gz \"$URL\" || { echo \"There is no version $VERSION\"; exit 1; }\nrm -rf \/tmp\/game && mkdir \/tmp\/game && tar -xzf \/tmp\/server.tar.gz -C \/tmp\/game || exit 1\n[ -f server.xml ] && rm -f \/tmp\/game\/server.xml\ncp -r \/tmp\/game\/. . && chmod +x Server || exit 1\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "GTA Connected server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\<>&]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Game",
+            "description": "The game the players have.",
+            "env_variable": "GAMETYPE",
+            "default_value": "gta:sa",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:gta:iii,gta:vc,gta:sa,gta:ug,gta:iv,gta:eflc"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "32",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,500"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\<>&]\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the public server list.",
+            "env_variable": "PUBLIC",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 1.7.3, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 6
+        }
+    ]
+}

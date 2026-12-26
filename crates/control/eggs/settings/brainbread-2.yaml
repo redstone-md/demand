@@ -1,0 +1,41 @@
+about: { en: 'Co-op against zombies with levels, skills and quests.', ru: 'Совместная игра против зомби с уровнями, навыками и заданиями.' }
+memory: 1024
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'bba_barracks', label: { en: Barracks (bba), ru: Barracks (bba) } }
+      - { value: 'bba_backyard', label: { en: Backyard (bba), ru: Backyard (bba) } }
+      - { value: 'bba_cargo', label: { en: Cargo (bba), ru: Cargo (bba) } }
+      - { value: 'bba_colosseum', label: { en: Colosseum (bba), ru: Colosseum (bba) } }
+      - { value: 'bba_devilscrypt', label: { en: Devilscrypt (bba), ru: Devilscrypt (bba) } }
+      - { value: 'bba_island', label: { en: Island (bba), ru: Island (bba) } }
+      - { value: 'bba_rooftop', label: { en: Rooftop (bba), ru: Rooftop (bba) } }
+      - { value: 'bba_swamptrouble', label: { en: Swamptrouble (bba), ru: Swamptrouble (bba) } }
+      - { value: 'bbc_compound', label: { en: Compound (bbc), ru: Compound (bbc) } }
+      - { value: 'bbc_daycity', label: { en: Daycity (bbc), ru: Daycity (bbc) } }
+      - { value: 'bbc_farm', label: { en: Farm (bbc), ru: Farm (bbc) } }
+      - { value: 'bbc_fever', label: { en: Fever (bbc), ru: Fever (bbc) } }
+      - { value: 'bbc_hospital', label: { en: Hospital (bbc), ru: Hospital (bbc) } }
+      - { value: 'bbc_laststand', label: { en: Laststand (bbc), ru: Laststand (bbc) } }
+      - { value: 'bbc_nightclub', label: { en: Nightclub (bbc), ru: Nightclub (bbc) } }
+      - { value: 'bbe_fever', label: { en: Fever (bbe), ru: Fever (bbe) } }
+      - { value: 'bbe_surgery', label: { en: Surgery (bbe), ru: Surgery (bbe) } }
+      - { value: 'bbd_district', label: { en: District (bbd), ru: District (bbd) } }
+      - { value: 'bbd_rooftop', label: { en: Rooftop (bbd), ru: Rooftop (bbd) } }
+      - { value: 'bbs_forgotten_mansion', label: { en: Forgotten Mansion (bbs), ru: Forgotten Mansion (bbs) } }
+  - env: STEAM_TOKEN
+    group: access
+    secret: true
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: Needed for the public server list. Make one for app 346330 at steamcommunity.com/dev/managegameservers., ru: Нужен для общего списка серверов. Создайте его для приложения 346330 на steamcommunity.com/dev/managegameservers. }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+    hint: { en: Teammates can hurt each other., ru: Игроки могут ранить своих. }

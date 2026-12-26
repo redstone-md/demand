@@ -1,0 +1,11 @@
+about: { en: 'Minecraft with NeoForge mods and Paper plugins at once. Players need the same mods.', ru: 'Minecraft сразу с модами NeoForge и плагинами Paper. Игрокам нужны те же моды.' }
+memory: 6144
+settings:
+  - env: MC_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'Players need the same version of the game. latest takes the newest one that has a build.', ru: 'У игроков должна быть та же версия игры. latest возьмёт самую новую, для которой есть сборка.' }
+    options:
+      - { value: "26.3", label: { en: '26.3', ru: '26.3' } }
+      - { value: "26.2", label: { en: '26.2', ru: '26.2' } }
+      - { value: "1.21.1", label: { en: '1.21.1', ru: '1.21.1' } }

@@ -1,0 +1,53 @@
+about: { en: 'Huge battles of the Napoleonic era with muskets, cannons and ships.', ru: 'Огромные сражения наполеоновской эпохи с мушкетами, пушками и кораблями.' }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MOTD
+    group: main
+    label: { en: Greeting, ru: Приветствие }
+    hint: { en: Players read it when they join., ru: Игроки видят его при входе. }
+  - env: PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 250. Competitive servers take 64., ru: До 250. Для соревнований хватает 64. }
+  - env: REGION
+    group: access
+    label: { en: Region, ru: Регион }
+    hint: { en: Where players find the server in the list., ru: По нему игроки находят сервер в списке. }
+    options:
+      - { value: "europe", label: { en: Europe, ru: Европа } }
+      - { value: "usa", label: { en: USA, ru: США } }
+      - { value: "australia", label: { en: Australia, ru: Австралия } }
+      - { value: "brazil", label: { en: Brazil, ru: Бразилия } }
+      - { value: "china", label: { en: China, ru: Китай } }
+      - { value: "japan", label: { en: Japan, ru: Япония } }
+      - { value: "russia", label: { en: Russia, ru: Россия } }
+      - { value: "southkorea", label: { en: South Korea, ru: Южная Корея } }
+  - env: SERVER_PASS
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASS
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: For signing in as an admin in the game with F1., ru: Для входа администратором в игре по F1. }
+    secret: true
+    generate: true
+  - env: FPSMAX
+    group: advanced
+    label: { en: Server frames per second, ru: Кадров в секунду на сервере }
+    hint: { en: More is smoother but loads the machine., ru: 'Чем больше, тем плавнее игра и выше нагрузка.' }
+  - env: SERVER_CONFIG_PATH
+    group: advanced
+    label: { en: Config file, ru: Файл настроек }
+    hint: { en: A .txt file in the folder holdfastnaw-dedicated/configs. Maps and modes are set there., ru: Файл .txt в папке holdfastnaw-dedicated/configs. В нём задают карты и режимы. }
+  - env: SERVER_COMM_PORT
+    group: network
+    label: { en: Steam port, ru: Порт Steam }
+  - env: SERVER_QUERY_PORT
+    group: network
+    label: { en: Server list port, ru: Порт для списка серверов }

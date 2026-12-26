@@ -1,0 +1,28 @@
+about: { en: 'Survival, farming, automation and creatures to catch.', ru: 'Выживание, ферма, автоматизация и ловля существ.' }
+memory: 8192
+settings:
+  - env: GAME_MODE
+    group: main
+    label: { en: Mode, ru: Режим }
+    options:
+      - { value: '1', label: { en: Survival, ru: Выживание } }
+      - { value: '2', label: { en: 'Creative, building', ru: 'Творческий, строительство' } }
+      - { value: '3', label: { en: 'Creative, playing', ru: 'Творческий, игра' } }
+  - env: USE_PASSWORD
+    group: access
+    label: { en: Ask for a password, ru: Спрашивать пароль }
+  - env: SERVER_PIN
+    group: access
+    label: { en: 'Password to join, only digits', ru: 'Пароль для входа, только цифры' }
+    hint: { en: Up to 8 digits. Works when the switch above is on., ru: 'До 8 цифр. Действует, если включён запрос пароля.' }
+  - env: SAVE_SECONDS
+    group: world
+    label: { en: Seconds between saves, ru: Секунд между сохранениями }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    options:
+      - { value: '0', label: { en: Easy, ru: Лёгкая } }
+      - { value: '1', label: { en: Normal, ru: Обычная } }
+      - { value: '2', label: { en: Hard, ru: Высокая } }
+      - { value: '3', label: { en: Very hard, ru: Очень высокая } }

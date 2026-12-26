@@ -1,0 +1,45 @@
+about: { en: Fast deathmatch of the first Half-Life., ru: Быстрые перестрелки каждый за себя из первой Half-Life. }
+memory: 512
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'crossfire', label: { en: Crossfire, ru: Crossfire } }
+      - { value: 'boot_camp', label: { en: Boot Camp, ru: Boot Camp } }
+      - { value: 'bounce', label: { en: Bounce, ru: Bounce } }
+      - { value: 'datacore', label: { en: Datacore, ru: Datacore } }
+      - { value: 'frenzy', label: { en: Frenzy, ru: Frenzy } }
+      - { value: 'lambda_bunker', label: { en: Lambda Bunker, ru: Lambda Bunker } }
+      - { value: 'rapidcore', label: { en: Rapidcore, ru: Rapidcore } }
+      - { value: 'snark_pit', label: { en: Snark Pit, ru: Snark Pit } }
+      - { value: 'stalkyard', label: { en: Stalkyard, ru: Stalkyard } }
+      - { value: 'subtransit', label: { en: Subtransit, ru: Subtransit } }
+      - { value: 'undertow', label: { en: Undertow, ru: Undertow } }
+  - env: FRAG_LIMIT
+    group: rules
+    label: { en: Kills to win, ru: Убийств для победы }
+    hint: { en: The map changes when a player gets there. 0 means no limit., ru: 'Карта сменится, когда игрок наберёт столько. 0 означает без ограничения.' }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }
+  - env: TEAMPLAY
+    group: rules
+    label: { en: Team play, ru: Игра командами }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+    hint: { en: Teammates can hurt each other., ru: Игроки могут ранить своих. }
+  - env: WEAPON_STAY
+    group: rules
+    label: { en: Weapons stay after pickup, ru: Оружие не исчезает }
+    hint: { en: Everyone can take the same weapon from its place., ru: Одно и то же оружие может взять каждый. }
+  - env: FALL_DAMAGE
+    group: rules
+    label: { en: Realistic fall damage, ru: Настоящий урон от падения }
+    hint: { en: 'Off: every fall costs 10 health.', ru: 'Если выключить, любое падение отнимает 10 здоровья.' }
+  - env: FLASHLIGHT
+    group: rules
+    label: { en: Flashlight, ru: Фонарик }

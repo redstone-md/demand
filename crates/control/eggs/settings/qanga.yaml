@@ -1,0 +1,11 @@
+about: { en: 'Sci-fi survival and exploration of planets in an open universe.', ru: 'Научная фантастика: выживание и исследование планет в открытой вселенной.' }
+memory: 8192
+settings:
+  - env: SESSION_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list. From 5 to 25 characters.', ru: 'Так сервер виден игрокам в списке. От 5 до 25 символов.' }
+  - env: MAP
+    group: advanced
+    label: { en: 'Map', ru: 'Карта' }
+    hint: { en: 'The usual one is L_Persistent_Universe.', ru: 'Обычная карта: L_Persistent_Universe.' }

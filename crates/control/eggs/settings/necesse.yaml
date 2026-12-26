@@ -1,0 +1,20 @@
+about: { en: 'A pixel world to explore, fight bosses and build a village.', ru: 'Пиксельный мир: исследуйте острова, побеждайте боссов и стройте деревню.' }
+memory: 2048
+settings:
+  - env: SAVE_NAME
+    group: world
+    label: { en: World name, ru: Название мира }
+    hint: { en: A new name starts a new world., ru: Новое название создаст новый мир. }
+  - env: SERVER_SLOTS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 250., ru: До 250. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in. No commas or spaces., ru: 'Оставьте пустым, чтобы входили все. Без запятых и пробелов.' }
+    secret: true
+  - env: OWNER
+    group: access
+    label: { en: Owner, ru: Владелец }
+    hint: { en: 'The name in the game of the player who gets all rights. Set a password too: anyone can take this name.', ru: 'Имя в игре того, кто получит все права. Задайте и пароль: так назваться может любой.' }

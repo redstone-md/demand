@@ -1,0 +1,71 @@
+about: { en: 'A battlefield of the Cold War with large maps, vehicles and mods.', ru: 'Сражения времён холодной войны на больших картах, с техникой и модами.' }
+memory: 8192
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SCENARIO_ID
+    group: main
+    label: { en: Scenario, ru: Сценарий }
+    hint: { en: Map and game mode. The console lists all of them at the start; for one from a mod paste its name., ru: Карта и режим игры. Полный список есть в консоли при запуске. Для сценария из мода вставьте его имя. }
+    options:
+      - { value: "{ECC61978EDCC2B5A}Missions/23_Campaign.conf", label: { en: 'Conflict, Everon', ru: 'Конфликт, Эверон' } }
+      - { value: "{C700DB41F0C546E1}Missions/23_Campaign_NorthCentral.conf", label: { en: 'Conflict, northern Everon', ru: 'Конфликт, север Эверона' } }
+      - { value: "{28802845ADA64D52}Missions/23_Campaign_SWCoast.conf", label: { en: 'Conflict, southern Everon', ru: 'Конфликт, юг Эверона' } }
+      - { value: "{C41618FD18E9D714}Missions/23_Campaign_Arland.conf", label: { en: 'Conflict, Arland', ru: 'Конфликт, Арланд' } }
+      - { value: "{0220741028718E7F}Missions/23_Campaign_HQC_Everon.conf", label: { en: 'Conflict with a commander, Everon', ru: 'Конфликт с командиром, Эверон' } }
+      - { value: "{DFAC5FABD11F2390}Missions/26_CombatOpsEveron.conf", label: { en: 'Combat Ops, Everon', ru: 'Боевые операции, Эверон' } }
+      - { value: "{DAA03C6E6099D50F}Missions/24_CombatOps.conf", label: { en: 'Combat Ops, Arland', ru: 'Боевые операции, Арланд' } }
+      - { value: "{2B4183DF23E88249}Missions/CAH_Morton.conf", label: { en: 'Capture and Hold, Morton', ru: 'Захват и удержание, Мортон' } }
+      - { value: "{59AD59368755F41A}Missions/21_GM_Eden.conf", label: { en: 'Game Master, Everon', ru: 'Гейм-мастер, Эверон' } }
+      - { value: "{2BBBE828037C6F4B}Missions/22_GM_Arland.conf", label: { en: 'Game Master, Arland', ru: 'Гейм-мастер, Арланд' } }
+      - { value: "{F45C6C15D31252E6}Missions/27_GM_Cain.conf", label: { en: 'Game Master, Kolguyev', ru: 'Гейм-мастер, Колгуев' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 128. More slots need more memory., ru: 'До 128. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASS
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASS
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: 'Type #login and this password in the game chat. No spaces.', ru: 'Введите в чате игры #login и этот пароль. Без пробелов.' }
+    secret: true
+    generate: true
+  - env: VISIBLE
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: CROSSPLAY
+    group: access
+    label: { en: Players from consoles, ru: Игроки с консолей }
+    hint: { en: Lets Xbox and PlayStation players join too., ru: Пускает игроков с Xbox и PlayStation. }
+  - env: BATTLEYE
+    group: access
+    label: { en: BattlEye anti-cheat, ru: Защита от читов BattlEye }
+  - env: DISABLE_THIRD
+    group: rules
+    label: { en: First person only, ru: Только вид от первого лица }
+    hint: { en: Turns off the camera behind the back., ru: Отключает камеру из-за спины. }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update on start, ru: Обновлять при запуске }
+    hint: { en: Installs the newest version of the game each time the server starts., ru: При каждом запуске ставит свежую версию игры. }
+  - env: MAX_FPS
+    group: advanced
+    label: { en: Server speed limit, ru: Предел скорости сервера }
+    hint: { en: Updates per second. Leave empty for no limit., ru: 'Обновлений в секунду. Оставьте пустым, чтобы не ограничивать.' }
+  - env: LOG_TIME
+    group: advanced
+    label: { en: Time in the log, ru: Время в журнале }
+    options:
+      - { value: "datetime", label: { en: Date and time, ru: Дата и время } }
+      - { value: "time", label: { en: Time only, ru: Только время } }
+      - { value: "none", label: { en: None, ru: Без времени } }
+  - env: LOG_INTERVAL
+    group: advanced
+    label: { en: Speed report in the log, ru: Отчёт о скорости в журнале }
+    hint: { en: 'How often to write it, in seconds. 0 turns it off.', ru: 'Как часто его писать, в секундах. 0 выключает.' }

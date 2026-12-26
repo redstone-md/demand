@@ -8,41 +8,27 @@
     "name": "Nazi Zombies: Portable",
     "author": "jordanadamsbusiness@outlook.com",
     "uuid": "8569960f-865d-40ad-bdb0-aff8368f1e5a",
-    "description": "NZ:P (Nazi Zombies: Portable) is based off of the FTEQW (Fore Thought Engine Quake World). This egg is specifically made for use with NZ:P (just downloads assets and QuakeC from NZ:P repositories) but there is nothing stopping you from using it as a general FTEQW egg given the NZ:P fork of FTEQW only added fog to the client (and added SDL which caused issues with arguments being eaten preventing dedicated flag from being read) which is why upstream FTEQW is used.",
+    "description": "A free zombie survival shooter for PC, consoles and the browser. The server runs on the own engine of the game.",
     "features": null,
     "docker_images": {
-        "ghcr.io\/parkervcp\/yolks:ubuntu": "ghcr.io\/parkervcp\/yolks:ubuntu"
+        "ghcr.io\/parkervcp\/yolks:debian": "ghcr.io\/parkervcp\/yolks:debian"
     },
     "file_denylist": [],
-    "startup": ".\/fteqw-sv64 -dedicated +sv_port {{SERVER_PORT}} +sv_port_tcp {{SERVER_PORT}} +com_protocolname {{PROTOCOL}} +sv_mintic {{TICKRATE}} +map {{MAP}} {{GAME_ARGS}}",
+    "startup": "LD_LIBRARY_PATH=lib stdbuf -oL .\/nzportable64 -dedicated {{MAX_PLAYERS}} -port {{SERVER_PORT}} +hostname \"{{SERVER_NAME}}\" +sys_ticrate {{TICKRATE}} +map {{MAP}} {{GAME_ARGS}}",
     "config": {
         "files": "{}",
-        "startup": "{\r\n    \"done\": \"======== Nazi Zombies Portable Initialized ========\"\r\n}",
+        "startup": "{\r\n    \"done\": \"Nazi Zombies Portable Initialized\"\r\n}",
         "logs": "{}",
-        "stop": "quit"
+        "stop": "^C"
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/ash\r\n# Nazi Zombies: Portable (NZ:P) Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n\r\n# FTEQW (Engine)\r\nwget https:\/\/www.fteqw.org\/dl\/fteqw_linux64.zip\r\nunzip -o fteqw_linux64.zip -d \/mnt\/server\r\n\r\n# Assets\r\nASSETS_LATEST_VERSION=$(curl -L -s -H 'Accept: application\/json' https:\/\/github.com\/nzp-team\/assets\/releases\/latest | jq -r '.tag_name')\r\nwget \"https:\/\/github.com\/nzp-team\/assets\/releases\/download\/$ASSETS_LATEST_VERSION\/pc-nzp-assets.zip\"\r\nunzip -o pc-nzp-assets.zip -d \/mnt\/server\r\n\r\n# QuakeC\r\nQUAKEC_LATEST_VERSION=$(curl -L -s -H 'Accept: application\/json' https:\/\/github.com\/nzp-team\/quakec\/releases\/latest | jq -r '.tag_name')\r\nwget \"https:\/\/github.com\/nzp-team\/quakec\/releases\/download\/$QUAKEC_LATEST_VERSION\/fte-nzp-qc.zip\"\r\nwget \"https:\/\/github.com\/nzp-team\/quakec\/releases\/download\/$QUAKEC_LATEST_VERSION\/standard-nzp-qc.zip\"\r\nunzip -o fte-nzp-qc.zip -d \/mnt\/server\/nzp\r\nunzip -o standard-nzp-qc.zip -d \/mnt\/server\/nzp",
-            "container": "ghcr.io\/parkervcp\/installers:alpine",
-            "entrypoint": "ash"
+            "script": "#!\/bin\/bash\r\n# Nazi Zombies Portable Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n# The game left the FTE engine: its own engine for Linux is the server now.\r\nmkdir -p \/mnt\/server\/lib\r\ncd \/mnt\/server\r\n\r\ncurl -sSL -o nzportable.zip https:\/\/github.com\/nzp-team\/nzportable\/releases\/download\/nightly\/nzportable-linux64.zip\r\nunzip -o nzportable.zip\r\nrm nzportable.zip\r\nchmod +x nzportable64\r\n\r\n# The engine is linked to SDL and OpenGL even without a screen: keep the libraries next to it.\r\napt-get update\r\napt-get install -y --no-install-recommends libsdl2-2.0-0 libsdl2-mixer-2.0-0 libgl1\r\nldd nzportable64 | awk '\/=> \\\/\/ {print $3}' | grep -vE '\/(ld-linux[^\/]*|libc|libm|libdl|libpthread|librt|libgcc_s|libstdc\\+\\+)\\.so' | xargs -I{} cp -vL {} lib\/\r\n\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"\r\n",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
         }
     },
     "variables": [
-        {
-            "name": "Protocol",
-            "description": "NZ:P Native Clients - `NZP-REBOOT`.\r\nNZ:P Web Clients - `NZP-REBOOT-WEB`.\r\n\r\nHit your \"`\/~\" key on your keyboard, this will open console, then you will type `connect ip:port` for native clients, for web clients you would type `connect ws:\/\/ip:port`. In addition, you MUST be on the HTTP version of the website you are playing the web client on, otherwise the browser will block the request",
-            "env_variable": "PROTOCOL",
-            "default_value": "NZP-REBOOT",
-            "user_viewable": true,
-            "user_editable": true,
-            "rules": [
-                "required",
-                "string",
-                "max:50"
-            ],
-            "sort": null
-        },
         {
             "name": "Tickrate",
             "description": "Think of this like fps, the default value is 1 frame per 45 ms (0.045 seconds) which is ~22 fps, 30 fps is ~33.3 ms, 60 fps is ~16.6ms, the reason the tickrate is low is due to zombies being bandwidth heavy (especially in the higher rounds), take caution when changing this, but if you up the tickrate, it may fix physics bugs like zombies getting stuck on terrain.",
@@ -53,7 +39,7 @@
             "rules": [
                 "required",
                 "numeric",
-                "max:20"
+                "between:0.005,0.2"
             ],
             "sort": null
         },
@@ -64,11 +50,7 @@
             "default_value": "ndu",
             "user_viewable": true,
             "user_editable": true,
-            "rules": [
-                "required",
-                "string",
-                "max:20"
-            ],
+            "rules": "required|string|max:40|regex:\/^[\\w-]+$\/",
             "sort": null
         },
         {
@@ -79,7 +61,33 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": [
+                "nullable",
+                "string",
                 "max:200"
+            ],
+            "sort": null
+        },
+        {
+            "name": "Server Name",
+            "description": "Name of the server.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Nazi Zombies Portable server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64|regex:\/^[^\"]+$\/",
+            "sort": null
+        },
+        {
+            "name": "Player Slots",
+            "description": "Number of player slots.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,4"
             ],
             "sort": null
         }

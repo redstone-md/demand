@@ -1,0 +1,26 @@
+about: { en: 'Co-op survival in the world of RuneScape, for up to 6 players: gather, craft and slay dragons.', ru: 'Кооперативное выживание в мире RuneScape, до 6 игроков: добывайте, мастерите и побеждайте драконов.' }
+memory: 8192
+settings:
+  - env: OWNER_ID
+    group: main
+    label: { en: 'Your player ID', ru: 'Ваш ID игрока' }
+    hint: { en: 'The server does not start without it. In the game it is at the bottom of the settings menu, with a copy button.', ru: 'Без него сервер не запустится. В игре он внизу меню настроек, рядом есть кнопка копирования.' }
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'Shown in the list as the creator of the world. Up to 16 characters.', ru: 'В списке показывается как создатель мира. До 16 символов.' }
+  - env: DEFAULT_WORLD_NAME
+    group: world
+    label: { en: 'World name', ru: 'Название мира' }
+    hint: { en: 'Players find your server by this name, letter for letter. Used when the first world is created.', ru: 'По нему игроки находят сервер, буква в букву. Нужно при создании первого мира.' }
+  - env: WORLD_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Opens the server page in the settings of the game. Whoever enters it stays an admin until you change it.', ru: 'Открывает страницу сервера в настройках игры. Кто его ввёл, остаётся администратором, пока вы не смените пароль.' }
+    secret: true
+    generate: true

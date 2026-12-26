@@ -1,0 +1,17 @@
+about: { en: 'Survival on airships you build yourselves, between floating islands.', ru: 'Выживание на воздушных кораблях, которые вы строите сами.' }
+memory: 6144
+settings:
+  - env: ALL_ADMINS
+    group: access
+    label: { en: Everyone is an admin, ru: Все игроки администраторы }
+    hint: { en: Only for a server among friends., ru: Только для сервера среди друзей. }
+  - env: WORLD_SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: Leave empty for a random world. Counts only when the world is made., ru: Оставьте пустым для случайного мира. Действует только при создании мира. }
+  - env: SAVE_MINUTES
+    group: world
+    label: { en: Minutes between saves, ru: Минут между сохранениями }
+  - env: SAVES_KEPT
+    group: world
+    label: { en: Saves to keep, ru: Хранить сохранений }

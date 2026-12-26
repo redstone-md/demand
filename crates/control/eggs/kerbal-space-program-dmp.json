@@ -16,7 +16,7 @@
     "file_denylist": [],
     "startup": "mono DMPServer.exe",
     "config": {
-        "files": "{\r\n    \"Config\/Settings.txt\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"port\": \"{{server.build.default.port}}\",\r\n            \"modpackMode\": \"{{server.build.env.MODPACKMODE}}\",\r\n            \"warpMode\": \"{{server.build.env.WARPMODE}}\",\r\n            \"gameMode\": \"{{server.build.env.GAMEMODE}}\",\r\n            \"gameDifficulty\": \"{{server.build.env.DIFFICULTY}}\",\r\n            \"whitelisted\": \"{{server.build.env.WHITELIST}}\",\r\n            \"serverName\": \"{{server.build.env.SERVERNAME}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\n    \"Config\/Settings.txt\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"port\": \"{{server.build.default.port}}\",\n            \"modpackMode\": \"{{server.build.env.MODPACKMODE}}\",\n            \"warpMode\": \"{{server.build.env.WARPMODE}}\",\n            \"gameMode\": \"{{server.build.env.GAMEMODE}}\",\n            \"gameDifficulty\": \"{{server.build.env.DIFFICULTY}}\",\n            \"whitelisted\": \"{{server.build.env.WHITELIST}}\",\n            \"serverName\": \"{{server.build.env.SERVERNAME}}\",\n            \"maxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"cheats\": \"{{server.build.env.CHEATS}}\"\n        }\n    }\n}",
         "startup": "{\r\n    \"done\": \"Ready!\"\r\n}",
         "logs": "{}",
         "stop": "\/exit"
@@ -88,10 +88,32 @@
             "name": "Server Name",
             "description": "Name of the server.",
             "env_variable": "SERVERNAME",
-            "default_value": "DMP Server",
+            "default_value": "Kerbal Space Program server",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:48",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Player Slots",
+            "description": "Number of player slots.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,100",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Cheats",
+            "description": "Lets players use the cheat menu of the game.",
+            "env_variable": "CHEATS",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
             "sort": null,
             "field_type": "text"
         }

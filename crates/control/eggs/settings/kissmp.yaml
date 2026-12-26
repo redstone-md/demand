@@ -1,0 +1,46 @@
+about: { en: 'BeamNG.drive with friends through the KissMP mod. Every player needs the mod.', ru: 'BeamNG.drive с друзьями через мод KissMP. Мод нужен каждому игроку.' }
+memory: 512
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SERVER_DESC
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Players read it in the server list.', ru: 'Игроки видят его в списке серверов.' }
+  - env: SERVER_MAP
+    group: main
+    label: { en: 'Map', ru: 'Карта' }
+    hint: { en: 'For a map from a mod, put the mod into the folder mods.', ru: 'Для карты из мода положите мод в папку mods.' }
+    options:
+      - { value: "/levels/smallgrid/info.json", label: { en: 'Small grid', ru: 'Маленькая сетка' } }
+      - { value: "/levels/gridmap_v2/info.json", label: { en: 'Grid map', ru: 'Полигон с сеткой' } }
+      - { value: "/levels/west_coast_usa/info.json", label: { en: 'West Coast, USA', ru: 'Западное побережье США' } }
+      - { value: "/levels/east_coast_usa/info.json", label: { en: 'East Coast, USA', ru: 'Восточное побережье США' } }
+      - { value: "/levels/italy/info.json", label: { en: 'Italy', ru: 'Италия' } }
+      - { value: "/levels/utah/info.json", label: { en: 'Utah, USA', ru: 'Юта, США' } }
+      - { value: "/levels/johnson_valley/info.json", label: { en: 'Johnson Valley', ru: 'Джонсон-Вэлли' } }
+      - { value: "/levels/jungle_rock_island/info.json", label: { en: 'Jungle Rock Island', ru: 'Остров в джунглях' } }
+      - { value: "/levels/industrial/info.json", label: { en: 'Industrial Site', ru: 'Промзона' } }
+      - { value: "/levels/small_island/info.json", label: { en: 'Small Island', ru: 'Маленький остров' } }
+      - { value: "/levels/hirochi_raceway/info.json", label: { en: 'Hirochi Raceway', ru: 'Автодром Хирочи' } }
+      - { value: "/levels/derby/info.json", label: { en: 'Derby arenas', ru: 'Арены для дерби' } }
+      - { value: "/levels/driver_training/info.json", label: { en: 'Driver training', ru: 'Автодром для обучения' } }
+      - { value: "/levels/automation_test_track/info.json", label: { en: 'Automation test track', ru: 'Испытательный трек Automation' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: MAX_VEHICLES
+    group: rules
+    label: { en: 'Cars per player', ru: 'Машин на игрока' }
+    hint: { en: 'Every car makes the game slower for all.', ru: 'Каждая машина замедляет игру у всех.' }
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Version', ru: 'Версия' }
+    hint: { en: 'A release such as 0.8.0, or latest. Players need the same one.', ru: 'Например 0.8.0, или latest для самой новой. У игроков должна быть та же.' }

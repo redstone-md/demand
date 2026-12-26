@@ -7,6 +7,19 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Every setting of the built-in games is explained in English and Russian and has a control that
+  fits: switches, lists with named values, sliders, hidden passwords. They are sorted into
+  sections such as World, Rules and Version. See
+  [games.md](docs/domains/games.md#what-the-settings-mean).
+- 80 more games in the catalogue, 256 in all: Conan Exiles Enhanced, SCUM, ICARUS, Craftopia, VEIN, Counter-Strike 1.6
+  and Half-Life mods, Natural Selection 2, Desynced, The Riftbreaker, Sapiens, Wreckfest, OpenArena, Teeworlds,
+  Warzone 2100, Freeciv, Unciv, SuperTuxKart, Jamulus and others; for Minecraft also Folia, Mohist, Arclight, Youer,
+  Sponge, PocketMine, PowerNukkitX, Endstone, WaterdogPE and NanoLimbo. Strategy games have a shelf of their own. See
+  [games.md](docs/domains/games.md#built-in-eggs).
+- Players are counted, without bots, on OpenArena, Urban Terror, World of Padman, Unvanquished, ET: Legacy and Xonotic,
+  so these servers can sleep. Needs agents of this version.
+- A new server starts with the memory its game needs and with an administrator password of its
+  own instead of the well-known one of its egg.
 - TeamSpeak 3 servers have a Voice tab instead of Players, Mods and Saves: channels with the
   people in them, moving, messages, kicks and bans, groups, keys, pictures and icons of
   channels, and a ready set of channels. The overview names the people. Needs agents of this
@@ -56,6 +69,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Installers of older games: all 176 were checked and 167 corrected, among them ones that no longer installed or
+  started (Minetest, Longvinter, Puck, Clone Hero, Valheim Plus, V Rising with BepInEx, Stationeers with BepInEx) and
+  settings that never reached the game. [CHANGES.md](crates/control/eggs/CHANGES.md) lists them. Existing Longvinter and
+  Nazi Zombies Portable servers need a reinstall.
+- A failed Steam download no longer counts as an installed game: it is tried again, then reported.
+- Saves of Valheim 1.0 can be imported.
 - Modpacks: mods a server needs, such as Supplementaries, were left out as if they ran only in the
   player's game. An `.mrpack` that marks files as unsupported on one side is now followed.
   Needs agents of this version.

@@ -1,0 +1,14 @@
+about: { en: 'Co-op action: fight through waves of monsters and get stronger every run.', ru: 'Кооперативный боевик: пробивайтесь сквозь волны монстров и становитесь сильнее.' }
+memory: 2048
+settings:
+  - env: PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'The game is made for up to 4 players.', ru: 'Игра рассчитана на 4 игроков.' }
+  - env: ADVERTISE
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+  - env: QUERY
+    group: network
+    label: { en: 'Server list port', ru: 'Порт для списка серверов' }
+    hint: { en: 'Steam reads the player count here.', ru: 'Отсюда Steam узнаёт число игроков.' }

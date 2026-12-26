@@ -1,0 +1,27 @@
+about: { en: 'Build an automated potion factory and sell in your shop, together.', ru: Стройте автоматическую фабрику зелий и торгуйте в своей лавке вместе. }
+memory: 4096
+settings:
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: AUTOSAVE
+    group: world
+    label: { en: Autosave, ru: Автосохранение }
+    options:
+      - { value: '0', label: { en: When players sleep, ru: Когда игроки спят } }
+      - { value: '1', label: { en: Every 5 minutes, ru: Каждые 5 минут } }
+      - { value: '2', label: { en: Every 10 minutes, ru: Каждые 10 минут } }
+      - { value: '3', label: { en: Never, ru: Никогда } }
+  - env: PAUSE_WHEN_EMPTY
+    group: world
+    label: { en: Pause when nobody plays, ru: Пауза без игроков }
+    hint: { en: The world stands still while the server is empty., ru: 'Пока на сервере никого нет, мир стоит на месте.' }
+  - env: STEAM_RELAY
+    group: network
+    label: { en: Connect through Steam, ru: Соединять через Steam }
+    hint: { en: Players join over the relays of Steam. Turn it off for a direct connection to the port., ru: Игроки заходят через серверы Steam. Выключите для прямого соединения по порту. }

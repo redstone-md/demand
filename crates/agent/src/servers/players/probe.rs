@@ -6,7 +6,7 @@ use demand_protocol::v1::{PlayerQuery, ServerSpec};
 const MAX_PORTS: usize = 4;
 
 /// The queries this agent runs, with their names in the container's label.
-const NAMES: [(PlayerQuery, &str); 12] = [
+const NAMES: [(PlayerQuery, &str); 13] = [
     (PlayerQuery::MinecraftSlp, "minecraft-slp"),
     (PlayerQuery::BedrockPing, "bedrock-ping"),
     (PlayerQuery::A2s, "a2s"),
@@ -19,6 +19,7 @@ const NAMES: [(PlayerQuery, &str); 12] = [
     (PlayerQuery::TerrariaConsole, "terraria-console"),
     (PlayerQuery::TshockConsole, "tshock-console"),
     (PlayerQuery::DontStarveConsole, "dont-starve-console"),
+    (PlayerQuery::Quake, "quake"),
 ];
 
 /// What the control plane may ask this agent for.
@@ -95,6 +96,6 @@ mod tests {
         }
         assert_eq!(Probe::of(&spec(PlayerQuery::A2s, vec![0])), None);
         assert_eq!(Probe::of(&spec(PlayerQuery::Unspecified, vec![])), None);
-        assert_eq!(Probe::parse("quake:27015"), None);
+        assert_eq!(Probe::parse("chess:27015"), None);
     }
 }

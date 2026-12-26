@@ -7,7 +7,8 @@ use crate::app::Notice;
 use crate::auth::domain::{Role, User};
 use crate::auth::presentation::guards::{admin, current_user, signed_in};
 use crate::games::Games;
-use crate::games::domain::{EggOrigin, EggSummary};
+use crate::games::domain::{EggOrigin, EggSummary, Words};
+use crate::games::{COMMON_GUIDE, guide};
 
 #[model]
 pub struct EggImage {
@@ -24,9 +25,9 @@ pub struct EggCommand {
 /// A variable as the egg defines it; hidden ones are listed only for admins.
 #[model]
 pub struct EggVariable {
-    pub name: String,
+    pub label: Words,
     pub env: String,
-    pub description: String,
+    pub hint: Option<Words>,
     pub default: String,
     pub rules: Vec<String>,
     pub viewable: bool,
@@ -36,6 +37,7 @@ pub struct EggVariable {
 #[model]
 pub struct EggDetail {
     pub summary: EggSummary,
+    pub about: Words,
     pub images: Vec<EggImage>,
     pub startup: Vec<EggCommand>,
     pub variables: Vec<EggVariable>,
@@ -70,7 +72,9 @@ pub struct EditEgg {
 
 impl EggDetail {
     fn new(summary: EggSummary, egg: &Egg, admin: bool) -> Self {
+        let guide = guide(&egg.id.to_string());
         Self {
+            about: guide.about.clone().unwrap_or_else(|| Words::same(&summary.description)),
             summary,
             images: egg
                 .images
@@ -86,10 +90,11 @@ impl EggDetail {
                 .variables
                 .iter()
                 .filter(|variable| admin || variable.viewable)
-                .map(|variable| EggVariable {
-                    name: variable.name.clone(),
+                .map(|variable| (guide.setting(&COMMON_GUIDE, variable), variable))
+                .map(|(setting, variable)| EggVariable {
+                    label: setting.label,
                     env: variable.env.clone(),
-                    description: variable.description.clone(),
+                    hint: setting.hint,
                     // Hidden defaults can be credentials; only admins see them.
                     default: if admin || variable.viewable { variable.default.clone() } else { String::new() },
                     rules: variable.rules.clone(),

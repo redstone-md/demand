@@ -17,7 +17,7 @@
     "file_denylist": [
         "PalServer.sh"
     ],
-    "startup": ".\/PalworldServerConfigParser; (while read cmd; do rcon -s -a \"localhost:$RCON_PORT\" -p \"$ADMIN_PASSWORD\" \"$cmd\";done) < \/dev\/stdin & \/home\/container\/Pal\/Binaries\/Linux\/PalServer-Linux-Shipping Pal -publiclobby -useperfthreads -NoAsyncLoadingThread -UseMultithreadForDS -port={{SERVER_PORT}} -publicport={{SERVER_PORT}} -servername=\"{{SERVER_NAME}}\" -players={{MAX_PLAYERS}} $(if [ -n \"$SERVER_PASSWORD\" ]; then echo \"-serverpassword=\\\"${SERVER_PASSWORD}\\\"\"; fi) -adminpassword=\"{{ADMIN_PASSWORD}}\" -rcon",
+    "startup": "for v in EXP_RATE PAL_CAPTURE_RATE PAL_SPAWN_NUM_RATE COLLECTION_DROP_RATE ENEMY_DROP_ITEM_RATE DAY_TIME_SPEED_RATE NIGHT_TIME_SPEED_RATE PLAYER_DAMAGE_RATE_ATTACK PLAYER_DAMAGE_RATE_DEFENSE PAL_DAMAGE_RATE_ATTACK PAL_DAMAGE_RATE_DEFENSE PLAYER_STOMACH_DECREACE_RATE ITEM_WEIGHT_RATE BUILD_OBJECT_DETERIORATION_DAMAGE_RATE PAL_EGG_DEFAULT_HATCHING_TIME; do [ -z \"${!v}\" ] || export $v=$(printf %.2f \"${!v}\"); done; [ -z \"$IS_PVP\" ] || export ENABLE_PLAYER_TO_PLAYER_DAMAGE=$IS_PVP ENABLE_DEFENSE_OTHER_GUILD_PLAYER=$IS_PVP; .\/PalworldServerConfigParser; sed -i -e 's\/PublicIP=\"0.0.0.0\"\/PublicIP=\"\"\/' -e \"s\/CrossplayPlatforms=([^)]*)\/CrossplayPlatforms=(${CROSSPLAY_PLATFORMS:-Steam,Xbox,PS5,Mac,Epic})\/\" -e \"s\/bAllowClientMod=[A-Za-z]*\/bAllowClientMod=${ALLOW_CLIENT_MOD:-True}\/\" Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings.ini; (while read cmd; do rcon -s -a \"localhost:$RCON_PORT\" -p \"$ADMIN_PASSWORD\" \"$cmd\";done) < \/dev\/stdin & \/home\/container\/Pal\/Binaries\/Linux\/PalServer-Linux-Shipping Pal $( [ \"$PUBLIC_LOBBY\" == \"0\" ] || echo -publiclobby ) -port={{SERVER_PORT}} -publicport={{SERVER_PORT}} -servername=\"{{SERVER_NAME}}\" -players={{MAX_PLAYERS}} $(if [ -n \"$SERVER_PASSWORD\" ]; then echo \"-serverpassword=\\\"${SERVER_PASSWORD}\\\"\"; fi) -adminpassword=\"{{ADMIN_PASSWORD}}\" -rcon",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"Setting breakpad minidump AppID = 2394010\"\r\n}",
@@ -26,7 +26,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n# Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\n\r\n# Install packages. Default packages below are not required if using our existing install image thus speeding up the install process.\r\n#apt -y update\r\n#apt -y --no-install-recommends install curl lib32gcc-s1 ca-certificates\r\n\r\n## just in case someone removed the defaults.\r\nif [[ \"${STEAM_USER}\" == \"\" ]] || [[ \"${STEAM_PASS}\" == \"\" ]]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd \/tmp\r\nmkdir -p \/mnt\/server\/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steamcmd\r\nmkdir -p \/mnt\/server\/steamapps # Fix steamcmd disk write error when this folder is missing\r\ncd \/mnt\/server\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\nexport HOME=\/mnt\/server\r\n\r\n## install game using steamcmd\r\n.\/steamcmd.sh +force_install_dir \/mnt\/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) ${INSTALL_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6\r\n\r\n## set up 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v linux32\/steamclient.so ..\/.steam\/sdk32\/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v linux64\/steamclient.so ..\/.steam\/sdk64\/steamclient.so\r\n## add below your custom commands if needed\r\n\r\n## copy template config file\r\necho \"Copy template config file into config folder!\"\r\nif [ -f \"\/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings.ini\" ]; then\r\n    echo \"Config file already exitis, backing up and overwriting with a new one\"\r\n    mv \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings.ini \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings_$(date +\"%Y%m%d%H%M%S\").ini\r\n    cp \/mnt\/server\/DefaultPalWorldSettings.ini \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings.ini\r\nelse\r\n    echo \"Creating new config file\"\r\n    mkdir -p \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\r\n    cp \/mnt\/server\/DefaultPalWorldSettings.ini \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings.ini\r\nfi\r\n\r\ncd \/mnt\/server\r\n# Download self made replace tool\r\necho \"Downloading config parser application\"\r\ncurl -sSL -o PalworldServerConfigParser https:\/\/github.com\/pelican-eggs\/Palworld-Config-Parser-Tool\/releases\/latest\/download\/PalworldServerConfigParser-linux-amd64\r\nchmod +x PalworldServerConfigParser\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
+            "script": "#!\/bin\/bash\r\n# steamcmd Base Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\n# Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\n\r\n# Install packages. Default packages below are not required if using our existing install image thus speeding up the install process.\r\n#apt -y update\r\n#apt -y --no-install-recommends install curl lib32gcc-s1 ca-certificates\r\n\r\n## just in case someone removed the defaults.\r\nif [[ \"${STEAM_USER}\" == \"\" ]] || [[ \"${STEAM_PASS}\" == \"\" ]]; then\r\n    echo -e \"steam user is not set.\\n\"\r\n    echo -e \"Using anonymous user.\\n\"\r\n    STEAM_USER=anonymous\r\n    STEAM_PASS=\"\"\r\n    STEAM_AUTH=\"\"\r\nelse\r\n    echo -e \"user set to ${STEAM_USER}\"\r\nfi\r\n\r\n## download and install steamcmd\r\ncd \/tmp\r\nmkdir -p \/mnt\/server\/steamcmd\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C \/mnt\/server\/steamcmd\r\nmkdir -p \/mnt\/server\/steamapps # Fix steamcmd disk write error when this folder is missing\r\ncd \/mnt\/server\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\nexport HOME=\/mnt\/server\r\n\r\n## install game using steamcmd\r\n# a fresh SteamCMD can fail the first time with \"Missing configuration\"\r\nfor attempt in 1 2 3; do\r\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) ${INSTALL_FLAGS} validate +quit || true\r\n    grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/steamapps\/appmanifest_${SRCDS_APPID}.acf && break\r\ndone\r\nif ! grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/steamapps\/appmanifest_${SRCDS_APPID}.acf; then\r\n    echo \"Steam did not deliver the game. Try to install it again.\"\r\n    exit 1\r\nfi\r\n\r\n## set up 32 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk32\r\ncp -v linux32\/steamclient.so ..\/.steam\/sdk32\/steamclient.so\r\n\r\n## set up 64 bit libraries\r\nmkdir -p \/mnt\/server\/.steam\/sdk64\r\ncp -v linux64\/steamclient.so ..\/.steam\/sdk64\/steamclient.so\r\n## add below your custom commands if needed\r\n\r\n## copy template config file\r\necho \"Copy template config file into config folder!\"\r\nif [ -f \"\/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings.ini\" ]; then\r\n    echo \"Config file already exitis, backing up and overwriting with a new one\"\r\n    mv \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings.ini \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings_$(date +\"%Y%m%d%H%M%S\").ini\r\n    cp \/mnt\/server\/DefaultPalWorldSettings.ini \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings.ini\r\nelse\r\n    echo \"Creating new config file\"\r\n    mkdir -p \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\r\n    cp \/mnt\/server\/DefaultPalWorldSettings.ini \/mnt\/server\/Pal\/Saved\/Config\/LinuxServer\/PalWorldSettings.ini\r\nfi\r\n\r\ncd \/mnt\/server\r\n# Download self made replace tool\r\necho \"Downloading config parser application\"\r\ncurl -sSL -o PalworldServerConfigParser https:\/\/github.com\/pelican-eggs\/Palworld-Config-Parser-Tool\/releases\/latest\/download\/PalworldServerConfigParser-linux-amd64\r\nchmod +x PalworldServerConfigParser\r\n\r\n## install end\r\necho \"-----------------------------------------\"\r\necho \"Installation completed...\"\r\necho \"-----------------------------------------\"",
             "container": "ghcr.io\/parkervcp\/installers:debian",
             "entrypoint": "bash"
         }
@@ -59,7 +59,7 @@
             "default_value": "32",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|numeric|between:1,32",
+            "rules": "required|integer|between:1,32",
             "field_type": "text"
         },
         {
@@ -86,10 +86,10 @@
             "name": "Server Name",
             "description": "",
             "env_variable": "SERVER_NAME",
-            "default_value": "A Pterodactyl hosted Palworld Server",
+            "default_value": "Palworld server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:64",
+            "rules": "required|string|max:64|regex:\/^[^,()\"\\\\]+$\/",
             "field_type": "text"
         },
         {
@@ -109,7 +109,7 @@
             "default_value": "25575",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1024,65535",
             "field_type": "text"
         },
         {
@@ -129,17 +129,17 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:128",
+            "rules": "nullable|string|max:128|regex:\/^[^,()\"\\\\]*$\/",
             "field_type": "text"
         },
         {
             "name": "Crossplay Platforms",
-            "description": "Comma-separated list of platforms allowed to connect. Valid values: Steam, Xbox, PS5, Mac. Example: Steam,Xbox,PS5,Mac",
+            "description": "Comma-separated list of platforms allowed to connect: Steam, Xbox, PS5, Mac, Epic.",
             "env_variable": "CROSSPLAY_PLATFORMS",
-            "default_value": "Steam,Xbox,PS5,Mac",
+            "default_value": "Steam,Xbox,PS5,Mac,Epic",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string",
+            "rules": "required|string|regex:\/^(Steam|Xbox|PS5|Mac|Epic)(,(Steam|Xbox|PS5|Mac|Epic))*$\/",
             "field_type": "text"
         },
         {
@@ -159,7 +159,277 @@
             "default_value": "8212",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|numeric",
+            "rules": "required|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Community server",
+            "description": "Lists the server among the community servers in the game.",
+            "env_variable": "PUBLIC_LOBBY",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Experience rate",
+            "description": "ExpRate in PalWorldSettings.ini",
+            "env_variable": "EXP_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,100",
+            "field_type": "text"
+        },
+        {
+            "name": "Pal capture rate",
+            "description": "PalCaptureRate in PalWorldSettings.ini",
+            "env_variable": "PAL_CAPTURE_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,20",
+            "field_type": "text"
+        },
+        {
+            "name": "Pal spawn rate",
+            "description": "PalSpawnNumRate in PalWorldSettings.ini",
+            "env_variable": "PAL_SPAWN_NUM_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,5",
+            "field_type": "text"
+        },
+        {
+            "name": "Gathering rate",
+            "description": "CollectionDropRate in PalWorldSettings.ini",
+            "env_variable": "COLLECTION_DROP_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,100",
+            "field_type": "text"
+        },
+        {
+            "name": "Enemy drop rate",
+            "description": "EnemyDropItemRate in PalWorldSettings.ini",
+            "env_variable": "ENEMY_DROP_ITEM_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,100",
+            "field_type": "text"
+        },
+        {
+            "name": "Day speed",
+            "description": "DayTimeSpeedRate in PalWorldSettings.ini",
+            "env_variable": "DAY_TIME_SPEED_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,20",
+            "field_type": "text"
+        },
+        {
+            "name": "Night speed",
+            "description": "NightTimeSpeedRate in PalWorldSettings.ini",
+            "env_variable": "NIGHT_TIME_SPEED_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,20",
+            "field_type": "text"
+        },
+        {
+            "name": "Damage from players",
+            "description": "PlayerDamageRateAttack in PalWorldSettings.ini",
+            "env_variable": "PLAYER_DAMAGE_RATE_ATTACK",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,20",
+            "field_type": "text"
+        },
+        {
+            "name": "Damage to players",
+            "description": "PlayerDamageRateDefense in PalWorldSettings.ini",
+            "env_variable": "PLAYER_DAMAGE_RATE_DEFENSE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,20",
+            "field_type": "text"
+        },
+        {
+            "name": "Damage from Pals",
+            "description": "PalDamageRateAttack in PalWorldSettings.ini",
+            "env_variable": "PAL_DAMAGE_RATE_ATTACK",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,20",
+            "field_type": "text"
+        },
+        {
+            "name": "Damage to Pals",
+            "description": "PalDamageRateDefense in PalWorldSettings.ini",
+            "env_variable": "PAL_DAMAGE_RATE_DEFENSE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,20",
+            "field_type": "text"
+        },
+        {
+            "name": "Player hunger rate",
+            "description": "PlayerStomachDecreaceRate in PalWorldSettings.ini",
+            "env_variable": "PLAYER_STOMACH_DECREACE_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0.1,20",
+            "field_type": "text"
+        },
+        {
+            "name": "Item weight",
+            "description": "ItemWeightRate in PalWorldSettings.ini",
+            "env_variable": "ITEM_WEIGHT_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0,10",
+            "field_type": "text"
+        },
+        {
+            "name": "Building decay",
+            "description": "BuildObjectDeteriorationDamageRate in PalWorldSettings.ini",
+            "env_variable": "BUILD_OBJECT_DETERIORATION_DAMAGE_RATE",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0,10",
+            "field_type": "text"
+        },
+        {
+            "name": "Egg hatching time",
+            "description": "PalEggDefaultHatchingTime in PalWorldSettings.ini",
+            "env_variable": "PAL_EGG_DEFAULT_HATCHING_TIME",
+            "default_value": "1.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0,240",
+            "field_type": "text"
+        },
+        {
+            "name": "Death penalty",
+            "description": "What players drop when they die: None, Item, ItemAndEquipment or All.",
+            "env_variable": "DEATH_PENALTY",
+            "default_value": "Item",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:None,Item,ItemAndEquipment,All",
+            "field_type": "text"
+        },
+        {
+            "name": "PvP",
+            "description": "Players and guilds can fight each other.",
+            "env_variable": "IS_PVP",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "field_type": "text"
+        },
+        {
+            "name": "Hardcore",
+            "description": "No respawn after death.",
+            "env_variable": "HARDCORE",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "field_type": "text"
+        },
+        {
+            "name": "Lose Pals on death",
+            "description": "Pals are lost for good when the player dies.",
+            "env_variable": "PAL_LOST",
+            "default_value": "False",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "field_type": "text"
+        },
+        {
+            "name": "Raids",
+            "description": "Enemies attack the bases of players.",
+            "env_variable": "ENABLE_ENEMY",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "field_type": "text"
+        },
+        {
+            "name": "Fast travel",
+            "description": "Players can travel between statues.",
+            "env_variable": "ENABLE_FAST_TRAVEL",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "field_type": "text"
+        },
+        {
+            "name": "Players with mods",
+            "description": "Players who use mods may join.",
+            "env_variable": "ALLOW_CLIENT_MOD",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:True,False",
+            "field_type": "text"
+        },
+        {
+            "name": "Guild size",
+            "description": "GuildPlayerMaxNum in PalWorldSettings.ini",
+            "env_variable": "GUILD_PLAYER_MAX_NUM",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,100",
+            "field_type": "text"
+        },
+        {
+            "name": "Bases per guild",
+            "description": "BaseCampMaxNumInGuild in PalWorldSettings.ini",
+            "env_variable": "BASE_CAMP_MAX_NUM_IN_GUILD",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,10",
+            "field_type": "text"
+        },
+        {
+            "name": "Pals per base",
+            "description": "BaseCampWorkerMaxNum in PalWorldSettings.ini",
+            "env_variable": "BASE_CAMP_WORKER_MAX_NUM",
+            "default_value": "15",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,50",
+            "field_type": "text"
+        },
+        {
+            "name": "Shuffle wild Pals",
+            "description": "Where wild Pals spawn: None, Region or All.",
+            "env_variable": "RANDOMIZER_TYPE",
+            "default_value": "None",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:None,Region,All",
             "field_type": "text"
         }
     ]

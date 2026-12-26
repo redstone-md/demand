@@ -1,0 +1,25 @@
+about: { en: 'Live as a dragon: hatch, grow, hunt and fight in an open world.', ru: 'Живите драконом: вылупитесь, растите, охотьтесь и сражайтесь.' }
+memory: 8192
+settings:
+  - env: WELCOME_MESSAGE
+    group: main
+    label: { en: Welcome message, ru: Приветствие }
+    hint: { en: Players see it when they join., ru: Игроки видят его при входе. }
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: PVE_ONLY
+    group: rules
+    label: { en: No fights between players, ru: Без боёв между игроками }
+  - env: NO_CREATURES
+    group: rules
+    label: { en: No computer creatures, ru: Без существ под управлением игры }
+  - env: ROLEPLAY
+    group: rules
+    label: { en: Role play, ru: Ролевая игра }
+    hint: { en: Adds the RP tag to the server list and turns on role play features., ru: Добавляет метку RP в список серверов и включает возможности для ролевой игры. }
+  - env: GROUP_DAMAGE
+    group: rules
+    label: { en: Damage inside a group, ru: Урон внутри группы }

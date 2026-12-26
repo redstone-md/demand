@@ -1,0 +1,11 @@
+about: { en: 'Multiplayer mod for RimWorld: one planet, a colony for everyone, trade, visits and raids.', ru: 'Мод для совместной игры в RimWorld: одна планета, у каждого своя колония, торговля, визиты и набеги.' }
+memory: 1024
+settings:
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the server list', ru: 'Показывать в списке серверов' }
+    hint: { en: 'The list opens in the menu of the mod.', ru: 'Список открывается в меню мода.' }
+  - env: VERSION
+    group: updates
+    label: { en: 'Mod version', ru: 'Версия мода' }
+    hint: { en: 'Players need the same one. A release name such as 26.12.24.1, or latest. Takes effect after a reinstall.', ru: 'У игроков должна быть та же. Номер выпуска, например 26.12.24.1, или latest для самой новой. Применяется после переустановки.' }

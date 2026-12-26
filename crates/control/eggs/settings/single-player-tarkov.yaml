@@ -1,0 +1,14 @@
+about: { en: 'SPT, a fan-made server for playing Escape from Tarkov without the official one.', ru: 'SPT, любительский сервер для игры в Escape from Tarkov без официального.' }
+memory: 2048
+settings:
+  - env: SPT_VERSION
+    group: updates
+    label: { en: 'Server version', ru: 'Версия сервера' }
+    hint: { en: 'latest, or a build such as 20260109. Your game must match it. Takes effect after a reinstall.', ru: 'latest для самой новой или сборка, например 20260109. Игра должна ей подходить. Применяется после переустановки.' }
+  - env: IS_WINE
+    group: advanced
+    label: { en: 'Which program to run', ru: 'Какую программу запускать' }
+    hint: { en: 'Windows is only for mods that need it. Choose the wine image as well and reinstall the server.', ru: 'Windows нужна только для модов, которые без неё не работают. Выберите ещё образ wine и переустановите сервер.' }
+    options:
+      - { value: "", label: { en: 'For Linux', ru: 'Для Linux' } }
+      - { value: "wine", label: { en: 'For Windows', ru: 'Для Windows' } }

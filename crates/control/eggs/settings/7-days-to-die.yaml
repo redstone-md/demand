@@ -1,0 +1,100 @@
+about: { en: Survive in a voxel world where a horde of zombies attacks every seventh night., ru: 'Выживание в мире из блоков, где каждую седьмую ночь нападает орда зомби.' }
+memory: 8192
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: GAME_WORLD
+    group: world
+    label: { en: World, ru: Мир }
+    hint: { en: 'Navezgane is the hand-made map. A random world is made on the first start, which takes a while. If empty, serverconfig.xml decides.', ru: 'Navezgane сделана вручную. Случайный мир создаётся при первом запуске, это долго. Если пусто, мир берётся из файла serverconfig.xml.' }
+    options:
+      - { value: "Navezgane", label: { en: Navezgane, ru: Navezgane } }
+      - { value: "RWG", label: { en: Random world, ru: Случайный мир } }
+      - { value: "Pregen06k01", label: { en: 'Ready world 6 km, first', ru: 'Готовый мир 6 км, первый' } }
+      - { value: "Pregen06k02", label: { en: 'Ready world 6 km, second', ru: 'Готовый мир 6 км, второй' } }
+      - { value: "Pregen08k01", label: { en: 'Ready world 8 km, first', ru: 'Готовый мир 8 км, первый' } }
+      - { value: "Pregen08k02", label: { en: 'Ready world 8 km, second', ru: 'Готовый мир 8 км, второй' } }
+  - env: WORLD_SEED
+    group: world
+    label: { en: Seed of the random world, ru: Зерно случайного мира }
+    hint: { en: Any word. The same seed and size give the same world. Only for a random world., ru: Любое слово. Одинаковые зерно и размер дают одинаковый мир. Только для случайного мира. }
+  - env: WORLD_SIZE
+    group: world
+    label: { en: Size of the random world, ru: Размер случайного мира }
+    hint: { en: A bigger world takes longer to create and needs more memory., ru: Большой мир дольше создаётся и требует больше памяти. }
+    options:
+      - { value: "", label: { en: As in serverconfig.xml, ru: Как в serverconfig.xml } }
+      - { value: "6144", label: { en: 'Small, 6 km', ru: 'Маленький, 6 км' } }
+      - { value: "8192", label: { en: 'Medium, 8 km', ru: 'Средний, 8 км' } }
+      - { value: "10240", label: { en: 'Large, 10 km', ru: 'Большой, 10 км' } }
+  - env: GAME_NAME
+    group: world
+    label: { en: Save name, ru: Название сохранения }
+    hint: { en: 'A new name starts a new game in the same world. If empty, serverconfig.xml decides.', ru: 'Новое название начнёт новую игру в том же мире. Если пусто, берётся из файла serverconfig.xml.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'If empty, the password from serverconfig.xml is used; a new server has none.', ru: 'Если пусто, берётся пароль из файла serverconfig.xml, у нового сервера его нет.' }
+    secret: true
+  - env: SERVER_VISIBILITY
+    group: access
+    label: { en: Who sees the server, ru: Кому виден сервер }
+    options:
+      - { value: "2", label: { en: Everyone, ru: Всем } }
+      - { value: "1", label: { en: Friends of the players, ru: Друзьям игроков } }
+      - { value: "0", label: { en: 'Nobody, join by address', ru: 'Никому, вход по адресу' } }
+  - env: GAME_DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    hint: { en: How hard zombies hit and how much they take. Works in versions before 3.0; newer ones keep it in the sandbox code., ru: 'Насколько сильно бьют и сколько выдерживают зомби. Работает до версии 3.0, в новых сложность хранится в коде правил.' }
+    options:
+      - { value: "0", label: { en: 'Scavenger, easiest', ru: 'Мусорщик, самая лёгкая' } }
+      - { value: "1", label: { en: Adventurer, ru: Искатель приключений } }
+      - { value: "2", label: { en: Nomad, ru: Кочевник } }
+      - { value: "3", label: { en: Warrior, ru: Воин } }
+      - { value: "4", label: { en: Survivalist, ru: Выживальщик } }
+      - { value: "5", label: { en: 'Insane, hardest', ru: 'Безумие, самая тяжёлая' } }
+  - env: SANDBOX_CODE
+    group: rules
+    label: { en: Sandbox code, ru: Код правил игры }
+    hint: { en: 'For version 3.0 and newer: choose the rules in the sandbox options of the game and paste the code here. If empty, serverconfig.xml decides.', ru: 'Для версии 3.0 и новее: выберите правила в настройках песочницы в игре и вставьте код сюда. Если пусто, берётся из serverconfig.xml.' }
+  - env: PLAYER_KILLING
+    group: rules
+    label: { en: Fights between players, ru: Бои между игроками }
+    hint: { en: Whom players can kill., ru: Кого игроки могут убивать. }
+    options:
+      - { value: "", label: { en: As in serverconfig.xml, ru: Как в serverconfig.xml } }
+      - { value: "0", label: { en: Nobody, ru: Никого } }
+      - { value: "1", label: { en: Allies only, ru: Только союзников } }
+      - { value: "2", label: { en: Strangers only, ru: Только чужих } }
+      - { value: "3", label: { en: Everyone, ru: Всех } }
+  - env: SERVER_DISABLED_NETWORK_PROTOCOLS
+    group: network
+    label: { en: Disabled connection types, ru: Выключенные способы связи }
+    hint: { en: Leave empty for both. Turn off SteamNetworking if the port is open and players connect directly. Separate several with a comma., ru: 'Оставьте пустым, чтобы работали оба. SteamNetworking можно выключить, если порт открыт. Несколько пишите через запятую.' }
+    options:
+      - { value: "SteamNetworking", label: { en: SteamNetworking, ru: SteamNetworking } }
+      - { value: "LiteNetLib", label: { en: LiteNetLib, ru: LiteNetLib } }
+  - env: TELNET_PORT
+    group: network
+    label: { en: Console port, ru: Порт консоли }
+    hint: { en: The console of this page works through it. It is not open to the outside., ru: Через него работает консоль на этой странице. Снаружи он закрыт. }
+  - env: SRCDS_BETAID
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: Leave empty for the newest stable version. Changing it may break an old save., ru: Оставьте пустым для свежей стабильной версии. Смена версии может испортить старое сохранение. }
+    options:
+      - { value: "latest_experimental", label: { en: Newest experimental, ru: Свежая экспериментальная } }
+      - { value: "v2.6", label: { en: Version 2.6, ru: Версия 2.6 } }
+      - { value: "v1.4", label: { en: Version 1.4, ru: Версия 1.4 } }
+  - env: PASSWORD
+    group: advanced
+    label: { en: Console password, ru: Пароль консоли }
+    hint: { en: 'Protects the telnet console. You can leave it empty, because the console is not open to the outside.', ru: 'Защищает консоль telnet. Можно оставить пустым, потому что снаружи она закрыта.' }
+    secret: true

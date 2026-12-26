@@ -1,0 +1,41 @@
+about: { en: Build a Viking village with friends and villagers of your own., ru: Стройте деревню викингов с друзьями и собственными жителями. }
+memory: 6144
+settings:
+  - env: STEAM_TOKEN
+    group: access
+    secret: true
+    label: { en: Steam server token, ru: Токен сервера Steam }
+    hint: { en: The game does not start without it. Make one for app 1898300 at steamcommunity.com/dev/managegameservers., ru: Без него сервер не заработает. Создайте его для приложения 1898300 на steamcommunity.com/dev/managegameservers. }
+  - env: WORLD_SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: Leave empty for a random world. Counts only when the world is made., ru: Оставьте пустым для случайного мира. Действует только при создании мира. }
+  - env: SAVE_ID
+    group: world
+    label: { en: Save to load, ru: Какое сохранение загрузить }
+    hint: { en: 'The part after savegame_ in the name of its folder. Empty: a new world.', ru: 'Часть имени папки после savegame_. Если пусто, создаётся новый мир.' }
+  - env: RUN_EMPTY
+    group: world
+    label: { en: Go on without players, ru: Работать без игроков }
+    hint: { en: The village lives on while nobody is there., ru: 'Деревня живёт дальше, пока никого нет.' }
+  - env: AUTOSAVE
+    group: world
+    label: { en: Autosave, ru: Автосохранение }
+    options:
+      - { value: 'every morning', label: { en: Every morning in the game, ru: Каждое утро в игре } }
+      - { value: 'every 5 minutes', label: { en: Every 5 minutes, ru: Каждые 5 минут } }
+      - { value: 'every 10 minutes', label: { en: Every 10 minutes, ru: Каждые 10 минут } }
+      - { value: 'every 20 minutes', label: { en: Every 20 minutes, ru: Каждые 20 минут } }
+      - { value: 'disabled', label: { en: 'Off', ru: Выключено } }
+  - env: REGION
+    group: network
+    label: { en: Region, ru: Регион }
+    options:
+      - { value: 'default', label: { en: Nearest, ru: Ближайший } }
+      - { value: 'europe', label: { en: Europe, ru: Европа } }
+      - { value: 'asia', label: { en: Asia, ru: Азия } }
+      - { value: 'usa east', label: { en: 'USA, east', ru: 'США, восток' } }
+      - { value: 'usa west', label: { en: 'USA, west', ru: 'США, запад' } }
+      - { value: 'south america', label: { en: South America, ru: Южная Америка } }
+      - { value: 'australia', label: { en: Australia, ru: Австралия } }
+      - { value: 'turkey', label: { en: Turkey, ru: Турция } }

@@ -1,0 +1,133 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "NanoLimbo",
+    "author": "mail@wuffy.eu",
+    "uuid": "7a831420-d38a-400f-a82a-6522c7c3332a",
+    "description": "A tiny empty Minecraft world where a proxy such as Velocity keeps players who wait or have not signed in yet.",
+    "features": [],
+    "docker_images": {
+        "Java 21": "ghcr.io\/pelican-eggs\/yolks:java_21",
+        "Java 17": "ghcr.io\/pelican-eggs\/yolks:java_17",
+        "Java 25": "ghcr.io\/pelican-eggs\/yolks:java_25"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms32M -XX:MaxRAMPercentage=85.0 -jar {{SERVER_JARFILE}}",
+    "config": {
+        "files": "{\n    \"settings.yml\": {\n        \"parser\": \"yaml\",\n        \"find\": {\n            \"bind.ip\": \"0.0.0.0\",\n            \"bind.port\": \"{{server.build.default.port}}\",\n            \"maxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"ping.description\": \"{{server.build.env.SERVER_MOTD}}\",\n            \"dimension\": \"{{server.build.env.DIMENSION}}\",\n            \"infoForwarding.type\": \"{{server.build.env.FORWARDING}}\",\n            \"infoForwarding.secret\": \"{{server.build.env.FORWARDING_SECRET}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Server started on\"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs NanoLimbo from its releases. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nnewest() { git ls-remote --tags --refs \"https:\/\/github.com\/$1\" | sed 's|.*refs\/tags\/||' | grep -E \"$2\" | sort -V | tail -n 1; }\n\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(newest Nan1t\/NanoLimbo '^v[0-9]+\\.[0-9]+\\.[0-9]+$')\nfi\nVERSION=v${VERSION#v}\necho \"Downloading NanoLimbo $VERSION\"\ncurl -fSL --retry 3 -o \"$SERVER_JARFILE.new\" \"https:\/\/github.com\/Nan1t\/NanoLimbo\/releases\/download\/$VERSION\/NanoLimbo.jar\" || { echo \"There is no version $VERSION\"; exit 1; }\nmv \"$SERVER_JARFILE.new\" \"$SERVER_JARFILE\"\nif [ ! -f settings.yml ]; then\n    curl -fsSL --retry 3 -o settings.yml \"https:\/\/raw.githubusercontent.com\/Nan1t\/NanoLimbo\/$VERSION\/src\/main\/resources\/settings.yml\" || exit 1\nfi\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Description",
+            "description": "Shown in the list of servers.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "NanoLimbo",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:100",
+                "not_regex:\/[\"\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can wait here at once, -1 for no limit.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "100",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:-1,100000"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "World",
+            "description": "What the empty world looks like.",
+            "env_variable": "DIMENSION",
+            "default_value": "THE_END",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:OVERWORLD,THE_NETHER,THE_END"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Forwarding",
+            "description": "How the proxy tells who the player is.",
+            "env_variable": "FORWARDING",
+            "default_value": "NONE",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:NONE,LEGACY,MODERN"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Velocity secret",
+            "description": "The text in Velocity's forwarding.secret file.",
+            "env_variable": "FORWARDING_SECRET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:128"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Version",
+            "description": "A release such as 1.14.0, or latest.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Server Jar File",
+            "description": "The name of the server jarfile to run the server with.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "regex:\/^([\\w\\d._-]+)(\\.jar)$\/"
+            ],
+            "sort": 7
+        }
+    ]
+}

@@ -34,12 +34,13 @@
             "name": "Server Name",
             "description": "The servers name that is, among others, displayed on the public server page.",
             "env_variable": "SERVER_NAME",
-            "default_value": "",
+            "default_value": "Archean server",
             "user_viewable": true,
             "user_editable": true,
             "rules": [
                 "required",
-                "string"
+                "string",
+                "max:100"
             ]
         },
         {
@@ -77,7 +78,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "integer"
+                "integer",
+                "min:1"
             ]
         },
         {
@@ -116,7 +118,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "integer"
+                "integer",
+                "min:1"
             ]
         },
         {
@@ -129,7 +132,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "integer"
+                "integer",
+                "min:1"
             ]
         },
         {
@@ -142,7 +146,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "integer"
+                "integer",
+                "min:1"
             ]
         },
         {
@@ -207,7 +212,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "integer"
+                "integer",
+                "min:0"
             ]
         },
         {
@@ -220,7 +226,8 @@
             "user_editable": true,
             "rules": [
                 "required",
-                "integer"
+                "integer",
+                "min:-1"
             ]
         },
         {

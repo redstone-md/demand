@@ -14,6 +14,7 @@
     ],
     "features": null,
     "docker_images": {
+        "ghcr.io\/pelican-eggs\/yolks:java_21": "ghcr.io\/pelican-eggs\/yolks:java_21",
         "ghcr.io\/pelican-eggs\/yolks:java_17": "ghcr.io\/pelican-eggs\/yolks:java_17"
     },
     "file_denylist": [],

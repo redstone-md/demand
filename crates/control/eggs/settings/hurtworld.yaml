@@ -1,0 +1,31 @@
+about: { en: 'Survival in a harsh world with shooting, building and vehicles.', ru: 'Выживание в суровом мире: перестрелки, постройки и машины.' }
+memory: 6144
+settings:
+  - env: HOSTNAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list. No quotes or semicolons., ru: Так сервер виден игрокам в списке. Без кавычек и точек с запятой. }
+  - env: CREATIVE_MODE
+    group: main
+    label: { en: Creative mode, ru: Творческий режим }
+    hint: { en: Building without the survival part., ru: 'Можно строить, не думая о выживании.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 60., ru: До 60. }
+  - env: ADMINS
+    group: access
+    label: { en: Admin SteamID, ru: SteamID администратора }
+    hint: { en: The 17-digit SteamID64 of one player. Add more with the addadmin command in the console., ru: '17-значный SteamID64 одного игрока. Остальных добавьте командой addadmin в консоли.' }
+  - env: PLAYER_LOOT_MODE
+    group: rules
+    label: { en: Loss on death, ru: Потери при смерти }
+    hint: { en: What drops from a player who dies., ru: Что выпадает из погибшего игрока. }
+    options:
+      - { value: "0", label: { en: Everything, ru: Всё } }
+      - { value: "1", label: { en: Backpack only, ru: Только рюкзак } }
+      - { value: "2", label: { en: Backpack and 1 random item, ru: Рюкзак и 1 случайный предмет } }
+      - { value: "3", label: { en: Backpack and 2 random items, ru: Рюкзак и 2 случайных предмета } }
+      - { value: "4", label: { en: Backpack and 3 random items, ru: Рюкзак и 3 случайных предмета } }
+      - { value: "5", label: { en: Nothing, ru: Ничего } }
+      - { value: "6", label: { en: Everything is destroyed, ru: Всё уничтожается } }

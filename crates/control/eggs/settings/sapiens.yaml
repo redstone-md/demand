@@ -1,0 +1,14 @@
+about: { en: A colony builder where every player leads a tribe of the stone age., ru: Каждый игрок ведёт своё племя из каменного века к цивилизации. }
+memory: 3072
+settings:
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+  - env: WORLD_SEED
+    group: world
+    label: { en: World seed, ru: Зерно мира }
+    hint: { en: Leave empty for a random world. Counts only when the world is made., ru: Оставьте пустым для случайного мира. Действует только при создании мира. }
+  - env: HTTP_PORT
+    group: network
+    label: { en: World download port, ru: Порт загрузки мира }
+    hint: { en: 'New players download the world through it, over TCP.', ru: 'Через него новые игроки скачивают мир, по TCP.' }

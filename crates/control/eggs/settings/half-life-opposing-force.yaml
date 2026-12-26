@@ -1,0 +1,53 @@
+about: { en: Deathmatch and capture the flag with the weapons of the Half-Life expansion., ru: Перестрелки и захват флага с оружием из дополнения к Half-Life. }
+memory: 512
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: The map the server starts on. Your own maps work too., ru: 'Карта, с которой сервер запускается. Подойдут и свои карты.' }
+    options:
+      - { value: 'op4_bootcamp', label: { en: Bootcamp, ru: Bootcamp } }
+      - { value: 'op4_datacore', label: { en: Datacore, ru: Datacore } }
+      - { value: 'op4_demise', label: { en: Demise, ru: Demise } }
+      - { value: 'op4_disposal', label: { en: Disposal, ru: Disposal } }
+      - { value: 'op4_gasworks', label: { en: Gasworks, ru: Gasworks } }
+      - { value: 'op4_kbase', label: { en: Kbase, ru: Kbase } }
+      - { value: 'op4_kndyone', label: { en: Kndyone, ru: Kndyone } }
+      - { value: 'op4_meanie', label: { en: Meanie, ru: Meanie } }
+      - { value: 'op4_outpost', label: { en: Outpost, ru: Outpost } }
+      - { value: 'op4_rubble', label: { en: Rubble, ru: Rubble } }
+      - { value: 'op4_xendance', label: { en: Xendance, ru: Xendance } }
+      - { value: 'op4ctf_biodomes', label: { en: CTF Biodomes, ru: CTF Biodomes } }
+      - { value: 'op4ctf_chasm', label: { en: CTF Chasm, ru: CTF Chasm } }
+      - { value: 'op4ctf_crash', label: { en: CTF Crash, ru: CTF Crash } }
+      - { value: 'op4ctf_dam', label: { en: CTF Dam, ru: CTF Dam } }
+      - { value: 'op4ctf_gunyard', label: { en: CTF Gunyard, ru: CTF Gunyard } }
+      - { value: 'op4ctf_mortar', label: { en: CTF Mortar, ru: CTF Mortar } }
+      - { value: 'op4ctf_power', label: { en: CTF Power, ru: CTF Power } }
+      - { value: 'op4ctf_wonderland', label: { en: CTF Wonderland, ru: CTF Wonderland } }
+  - env: FRAG_LIMIT
+    group: rules
+    label: { en: Kills to win, ru: Убийств для победы }
+    hint: { en: The map changes when a player gets there. 0 means no limit., ru: 'Карта сменится, когда игрок наберёт столько. 0 означает без ограничения.' }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: Minutes per map, ru: Минут на карту }
+    hint: { en: The next map comes after this time. 0 means no limit., ru: Через это время сменится карта. 0 означает без ограничения. }
+  - env: TEAMPLAY
+    group: rules
+    label: { en: Team play, ru: Игра командами }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: Friendly fire, ru: Огонь по своим }
+    hint: { en: Teammates can hurt each other., ru: Игроки могут ранить своих. }
+  - env: WEAPON_STAY
+    group: rules
+    label: { en: Weapons stay after pickup, ru: Оружие не исчезает }
+    hint: { en: Everyone can take the same weapon from its place., ru: Одно и то же оружие может взять каждый. }
+  - env: FALL_DAMAGE
+    group: rules
+    label: { en: Realistic fall damage, ru: Настоящий урон от падения }
+    hint: { en: 'Off: every fall costs 10 health.', ru: 'Если выключить, любое падение отнимает 10 здоровья.' }
+  - env: FLASHLIGHT
+    group: rules
+    label: { en: Flashlight, ru: Фонарик }

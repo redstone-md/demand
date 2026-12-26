@@ -1,0 +1,59 @@
+about: { en: 'Grow up as a dinosaur on an island where everyone is food for someone.', ru: 'Вырастите динозавром на острове, где каждый для кого-то еда.' }
+memory: 12288
+settings:
+  - env: PLAYER_COUNT
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD_ENABLED
+    group: access
+    label: { en: 'Ask for a password', ru: 'Спрашивать пароль' }
+    hint: { en: 'Turn on together with the password below.', ru: 'Включайте вместе с паролем ниже.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Works only when the setting above is on.', ru: 'Действует, только если включена настройка выше.' }
+    secret: true
+  - env: ADMINSTEAMID
+    group: access
+    label: { en: 'Administrator', ru: 'Администратор' }
+    hint: { en: 'Your SteamID64, 17 digits. Add more admins as own lines in Game.ini.', ru: 'Ваш SteamID64, 17 цифр. Других администраторов добавьте отдельными строками в Game.ini.' }
+  - env: ENABLE_QUEUE
+    group: access
+    label: { en: 'Queue', ru: 'Очередь' }
+    hint: { en: 'When the server is full, players wait in line.', ru: 'Если мест нет, игроки ждут в очереди.' }
+  - env: RCON
+    group: access
+    label: { en: 'Remote console', ru: 'Удалённая консоль' }
+    hint: { en: 'For RCON programs made for The Isle.', ru: 'Для программ RCON, сделанных для The Isle.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Remote console password', ru: 'Пароль удалённой консоли' }
+    secret: true
+    generate: true
+  - env: DISCORD
+    group: access
+    label: { en: 'Discord invitation', ru: 'Приглашение в Discord' }
+    hint: { en: 'A link players see in the game. Leave empty if there is none.', ru: 'Ссылка, которую игроки видят в игре. Если её нет, оставьте пустым.' }
+  - env: GROWTH_MULTIPLIER
+    group: rules
+    label: { en: 'Growth speed', ru: 'Скорость роста' }
+    hint: { en: '1 is the usual speed, 2 is twice as fast.', ru: '1 это обычная скорость, 2 вдвое быстрее.' }
+  - env: SPAWN_AI
+    group: rules
+    label: { en: 'Animals without players', ru: 'Животные без игроков' }
+    hint: { en: 'Small animals run around the island, so there is something to hunt.', ru: 'По острову бегают мелкие животные, и есть на кого охотиться.' }
+  - env: DYNAMIC_WEATHER
+    group: rules
+    label: { en: 'Changing weather', ru: 'Смена погоды' }
+  - env: HUMANS
+    group: rules
+    label: { en: 'Humans', ru: 'Люди' }
+    hint: { en: 'Lets players be humans.', ru: 'Разрешает играть за людей.' }
+  - env: QUEUE_PORT
+    group: network
+    label: { en: 'Queue port', ru: 'Порт очереди' }
+  - env: ALLOW_REPLAY
+    group: advanced
+    label: { en: 'Match recordings', ru: 'Записи игры' }
+    hint: { en: 'Recordings take up disk space.', ru: 'Записи занимают место на диске.' }

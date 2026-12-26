@@ -1,0 +1,189 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "CS2D",
+    "author": "josdekurk@gmail.com",
+    "uuid": "d1312e95-9df3-4cba-b52f-af1f50b760f9",
+    "description": "A free top-down shooter with the rules of Counter-Strike, bots, zombies and maps players make themselves.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/cs2d_dedicated",
+    "config": {
+        "files": "{\n    \"sys\/server.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"sv_hostport \": \"sv_hostport {{server.build.default.port}}\",\n            \"sv_name \": \"sv_name {{server.build.env.SERVER_NAME}}\",\n            \"sv_password \": \"sv_password {{server.build.env.SERVER_PASSWORD}}\",\n            \"sv_rcon \": \"sv_rcon {{server.build.env.RCON_PASSWORD}}\",\n            \"sv_maxplayers \": \"sv_maxplayers {{server.build.env.MAX_PLAYERS}}\",\n            \"sv_map \": \"sv_map {{server.build.env.SERVER_MAP}}\",\n            \"sv_gamemode \": \"sv_gamemode {{server.build.env.GAME_TYPE}}\",\n            \"sv_friendlyfire \": \"sv_friendlyfire {{server.build.env.FRIENDLY_FIRE}}\",\n            \"mp_timelimit \": \"mp_timelimit {{server.build.env.TIME_LIMIT}}\",\n            \"mp_startmoney \": \"mp_startmoney {{server.build.env.START_MONEY}}\",\n            \"bot_count \": \"bot_count {{server.build.env.BOTS}}\",\n            \"bot_autofill \": \"bot_autofill {{server.build.env.BOTS_ON}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"UDP socket initialized\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs CS2D and its dedicated server from unrealsoftware.de. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\nSITE=https:\/\/www.unrealsoftware.de\nFILE=$(curl -fsSL https:\/\/www.cs2d.com\/download.php | grep -oE 'cs2d_[0-9]+_linux\\.zip' | sort -V | tail -n 1)\n[ -n \"$FILE\" ] || { echo \"The download page has no version for Linux\"; exit 1; }\nLINK=$(curl -fsSL \"$SITE\/get.php?get=$FILE\" | grep -oE 'get\\.php\\?get=[^\"]*cid=[0-9]+' | head -n 1 | sed 's\/&amp;\/\\&\/g')\necho \"Downloading $FILE\"\ncurl -fSL --retry 3 -o \/tmp\/cs2d.zip \"$SITE\/$LINK\" && curl -fSL --retry 3 -o \/tmp\/server.zip \"$SITE\/files_pub\/cs2d_dedicated_linux.zip\" || { echo \"The download failed\"; exit 1; }\nrm -rf \/tmp\/game && mkdir \/tmp\/game && unzip -oq \/tmp\/cs2d.zip -d \/tmp\/game && unzip -oq \/tmp\/server.zip -d \/tmp\/game || exit 1\n[ -f sys\/server.cfg ] && rm -f \/tmp\/game\/sys\/{server,mapcycle,serverinfo}.cfg\ncp -r \/tmp\/game\/. . && chmod +x cs2d_dedicated || exit 1\nrm -f CS2D\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "CS2D server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Game type",
+            "description": "What the players play.",
+            "env_variable": "GAME_TYPE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3,4"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Map",
+            "description": "The first map.",
+            "env_variable": "SERVER_MAP",
+            "default_value": "de_dust2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64",
+                "regex:\/^[\\w.-]+$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "12",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,32"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives control over the server from inside the game.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Time limit",
+            "description": "In minutes, then the next map comes. 0 means no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,600"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Start money",
+            "description": "What a player has at the start.",
+            "env_variable": "START_MONEY",
+            "default_value": "800",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,16000"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Friendly fire",
+            "description": "Whether shots hurt your own team.",
+            "env_variable": "FRIENDLY_FIRE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Bots",
+            "description": "Whether bots fill the server.",
+            "env_variable": "BOTS_ON",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Number of bots",
+            "description": "Players the bots fill the server up to.",
+            "env_variable": "BOTS",
+            "default_value": "6",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,32"
+            ],
+            "sort": 11
+        }
+    ]
+}

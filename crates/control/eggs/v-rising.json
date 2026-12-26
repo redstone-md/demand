@@ -20,7 +20,7 @@
         "Wine (Staging)": "ghcr.io\/parkervcp\/yolks:wine_staging"
     },
     "file_denylist": [],
-    "startup": "wine .\/VRisingServer.exe -address 0.0.0.0 -gamePort {{SERVER_PORT}} -persistentDataPath save-data",
+    "startup": "A=save-data\/Settings\/adminlist.txt; mkdir -p save-data\/Settings; if [ -n \"$ADMIN_IDS\" ]; then for i in ${ADMIN_IDS\/\/,\/ }; do echo $i; done > $A; echo set > $A.set; elif [ -s $A.set ]; then : > $A; : > $A.set; fi; if [ -n \"$CLAN_SIZE\" ]; then G=save-data\/Settings\/ServerGameSettings.json; [ ! -s $G ] || [ -e $G.old ] || cp $G $G.old; [ -z \"$VR_PRESET\" ] || cp \"VRisingServer_Data\/StreamingAssets\/GameSettingPresets\/$VR_PRESET.json\" $G; [ -s $G ] || echo \"{ }\" > $G; sed -i -E -e 's\/\"ClanSize\": *[0-9]+,?\/\/' -e '0,\/[{]\/s\/\/{ \"ClanSize\": '$CLAN_SIZE',\/' $G; export VR_PRESET=; fi; wine .\/VRisingServer.exe -address 0.0.0.0 -gamePort {{SERVER_PORT}} -persistentDataPath save-data",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"[Server] Startup Completed\"\r\n}",
@@ -29,7 +29,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/bash\r\n\r\n## File: V Rising Egg - egg-v-rising.json\r\n## Authors: David Wolfe (Red-Thirten), Kapatheus\r\n## Date: 2024\/08\/02\r\n## License: MIT License\r\n## Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\n# Download and install SteamCMD\r\nexport HOME=\/mnt\/server\r\ncd \/tmp\r\nmkdir -p $HOME\/steamcmd $HOME\/steamapps\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C $HOME\/steamcmd\r\ncd $HOME\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\n\r\n# Install\/Verify game server using SteamCMD\r\n.\/steamcmd.sh +force_install_dir $HOME +login anonymous $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} validate +quit\r\n\r\n# Set up 32 and 64 bit libraries\r\nmkdir -p $HOME\/.steam\/sdk{32,64}\r\ncp -v linux32\/steamclient.so $HOME\/.steam\/sdk32\/steamclient.so\r\ncp -v linux64\/steamclient.so $HOME\/.steam\/sdk64\/steamclient.so\r\n\r\n## V Rising Setup\r\nmkdir -p $HOME\/save-data\/Settings\r\n# Check for successful installation.\r\ncd $HOME\/VRisingServer_Data\/StreamingAssets\/Settings\r\nif [[ -f ServerHostSettings.json ]]; then\r\n    echo -e \"\\nV Rising Dedicated Server successfully installed!\\n\"\r\nelse\r\n    echo -e \"\\n\\nSteamCMD failed to install the V Rising Dedicated Server!\"\r\n    echo -e \"\\tTry reinstalling the server again.\\n\"\r\n    exit 1\r\nfi",
+            "script": "#!\/bin\/bash\r\n\r\n## File: V Rising Egg - egg-v-rising.json\r\n## Authors: David Wolfe (Red-Thirten), Kapatheus\r\n## Date: 2024\/08\/02\r\n## License: MIT License\r\n## Image to install with is 'ghcr.io\/parkervcp\/installers:debian'\r\n\r\n# Download and install SteamCMD\r\nexport HOME=\/mnt\/server\r\ncd \/tmp\r\nmkdir -p $HOME\/steamcmd $HOME\/steamapps\r\ncurl -sSL -o steamcmd.tar.gz https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz\r\ntar -xzvf steamcmd.tar.gz -C $HOME\/steamcmd\r\ncd $HOME\/steamcmd\r\n\r\n# SteamCMD fails otherwise for some reason, even running as root.\r\n# This is changed at the end of the install process anyways.\r\nchown -R root:root \/mnt\r\n\r\n# Install\/Verify game server using SteamCMD\r\n# a fresh SteamCMD can fail the first time with \"Missing configuration\"\r\nfor i in 1 2 3; do\r\n    .\/steamcmd.sh +force_install_dir $HOME +login anonymous $( [[ \"${WINDOWS_INSTALL}\" == \"1\" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} validate +quit\r\n    [ -f \"\/mnt\/server\/VRisingServer.exe\" ] && break\r\ndone\r\nif [ ! -f \"\/mnt\/server\/VRisingServer.exe\" ]; then\r\n    echo \"Steam did not deliver the game. Try to install it again.\"\r\n    exit 1\r\nfi\r\n\r\n# Set up 32 and 64 bit libraries\r\nmkdir -p $HOME\/.steam\/sdk{32,64}\r\ncp -v linux32\/steamclient.so $HOME\/.steam\/sdk32\/steamclient.so\r\ncp -v linux64\/steamclient.so $HOME\/.steam\/sdk64\/steamclient.so\r\n\r\n## V Rising Setup\r\nmkdir -p $HOME\/save-data\/Settings\r\n# Check for successful installation.\r\ncd $HOME\/VRisingServer_Data\/StreamingAssets\/Settings\r\nif [[ -f ServerHostSettings.json ]]; then\r\n    echo -e \"\\nV Rising Dedicated Server successfully installed!\\n\"\r\nelse\r\n    echo -e \"\\n\\nSteamCMD failed to install the V Rising Dedicated Server!\"\r\n    echo -e \"\\tTry reinstalling the server again.\\n\"\r\n    exit 1\r\nfi",
             "container": "ghcr.io\/parkervcp\/installers:debian",
             "entrypoint": "\/bin\/bash"
         }
@@ -91,10 +91,21 @@
             "field_type": "text"
         },
         {
+            "name": "Clan Size",
+            "description": "ClanSize in ServerGameSettings.json. Empty keeps what the preset or the file says.",
+            "env_variable": "CLAN_SIZE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1,50",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
             "name": "Server Name",
             "description": "Name of the server. The name that shows up in server list.",
             "env_variable": "VR_NAME",
-            "default_value": "V Rising Dedicated Server",
+            "default_value": "V Rising server",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string",
@@ -119,7 +130,7 @@
             "default_value": "40",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|integer|min:1|max:128",
+            "rules": "required|integer|between:1,128",
             "sort": null,
             "field_type": "text"
         },
@@ -131,6 +142,17 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|integer|min:0",
+            "sort": null,
+            "field_type": "text"
+        },
+        {
+            "name": "Admins",
+            "description": "SteamID64 numbers written to adminlist.txt. Empty leaves the file alone.",
+            "env_variable": "ADMIN_IDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:4000|regex:\/^[0-9, ]*$\/",
             "sort": null,
             "field_type": "text"
         },
@@ -259,7 +281,7 @@
             "name": "[RCON] RCON Password",
             "description": "Password required to connect to RCON if it is enabled.",
             "env_variable": "VR_RCON_PASSWORD",
-            "default_value": "somepassword",
+            "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string",

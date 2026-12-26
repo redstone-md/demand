@@ -1,0 +1,15 @@
+about: { en: 'Paper with many extra settings for the game, such as rideable mobs.', ru: 'Paper с множеством дополнительных настроек игры, например можно ездить верхом на мобах.' }
+memory: 4096
+settings:
+  - env: MINECRAFT_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'A version such as 1.21.11, or latest for the newest one. Experimental ones are taken only by their number. Reinstall the server to change it.', ru: 'Например 1.21.11, или latest для самой новой. Экспериментальные ставятся, только если указать их версию. Чтобы сменить её, переустановите сервер.' }
+  - env: BUILD_NUMBER
+    group: updates
+    label: { en: 'Build', ru: 'Сборка' }
+    hint: { en: 'A build number of this version, or latest for the newest one.', ru: 'Номер сборки этой версии, или latest для самой новой.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

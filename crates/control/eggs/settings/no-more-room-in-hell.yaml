@@ -1,0 +1,43 @@
+about: { en: 'Slow and merciless zombies, little ammo, up to eight players.', ru: 'Беспощадные зомби, мало патронов и до восьми игроков.' }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map, ru: Первая карта }
+    hint: { en: 'Names with nms are survival maps, with nmo maps with objectives. Your own maps work too.', ru: 'Названия с nms это карты на выживание, с nmo карты с заданиями. Подойдут и свои карты.' }
+    options:
+      - { value: "nms_northway", label: { en: 'Northway, survival', ru: 'Northway, выживание' } }
+      - { value: "nms_midwest", label: { en: 'Midwest, survival', ru: 'Midwest, выживание' } }
+      - { value: "nms_isolated", label: { en: 'Isolated, survival', ru: 'Isolated, выживание' } }
+      - { value: "nms_flooded", label: { en: 'Flooded, survival', ru: 'Flooded, выживание' } }
+      - { value: "nms_silence", label: { en: 'Silence, survival', ru: 'Silence, выживание' } }
+      - { value: "nmo_broadway", label: { en: 'Broadway, objectives', ru: 'Broadway, задания' } }
+      - { value: "nmo_brooklyn", label: { en: 'Brooklyn, objectives', ru: 'Brooklyn, задания' } }
+      - { value: "nmo_cabin", label: { en: 'Cabin, objectives', ru: 'Cabin, задания' } }
+      - { value: "nmo_chinatown", label: { en: 'Chinatown, objectives', ru: 'Chinatown, задания' } }
+      - { value: "nmo_cleopas", label: { en: 'Cleopas, objectives', ru: 'Cleopas, задания' } }
+      - { value: "nmo_fema", label: { en: 'Fema, objectives', ru: 'Fema, задания' } }
+      - { value: "nmo_junction", label: { en: 'Junction, objectives', ru: 'Junction, задания' } }
+      - { value: "nmo_lakeside", label: { en: 'Lakeside, objectives', ru: 'Lakeside, задания' } }
+      - { value: "nmo_quarantine", label: { en: 'Quarantine, objectives', ru: 'Quarantine, задания' } }
+      - { value: "nmo_rockpit", label: { en: 'Rockpit, objectives', ru: 'Rockpit, задания' } }
+      - { value: "nmo_shelter", label: { en: 'Shelter, objectives', ru: 'Shelter, задания' } }
+      - { value: "nmo_shoreline", label: { en: 'Shoreline, objectives', ru: 'Shoreline, задания' } }
+      - { value: "nmo_toxteth", label: { en: 'Toxteth, objectives', ru: 'Toxteth, задания' } }
+      - { value: "nmo_underground", label: { en: 'Underground, objectives', ru: 'Underground, задания' } }
+      - { value: "nmo_zephyr", label: { en: 'Zephyr, objectives', ru: 'Zephyr, задания' } }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    options:
+      - { value: "casual", label: { en: Casual, ru: Лёгкая } }
+      - { value: "classic", label: { en: Classic, ru: Классическая } }
+      - { value: "nightmare", label: { en: Nightmare, ru: Кошмар } }
+  - env: REALISM
+    group: rules
+    label: { en: Realism, ru: Реализм }
+    hint: { en: 'Stricter rules, among them damage to teammates.', ru: 'Более строгие правила, в том числе урон по своим.' }

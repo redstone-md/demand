@@ -16,7 +16,7 @@ pub struct Item {
 /// One save of an archive.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Found {
-    /// The world's folder name; empty when it is the archive's root.
+    /// The world's folder name; empty when it is the archive's root or the world has no folder.
     pub name: String,
     /// Part id and its path in the archive; an empty path is the root itself.
     pub parts: Vec<(String, String)>,
@@ -65,7 +65,12 @@ impl Tree {
         let mut found = Found::default();
         for part in parts {
             let path = match &part.holds {
-                Some(file) => self.holder(file).map(str::to_owned),
+                Some(file) => self.holder(file).map(str::to_owned).or_else(|| {
+                    let world =
+                        part.inside.as_ref().and_then(|file| self.holder(file)).filter(|world| !world.is_empty())?;
+                    name(world).clone_into(&mut found.name);
+                    Some(parent(world).to_owned())
+                }),
                 None => self.ending(part.tail.as_deref().unwrap_or_else(|| name(&part.path))),
             };
             found.parts.extend(path.map(|path| (part.id.clone(), path)));
@@ -152,7 +157,8 @@ mod tests {
     }
 
     fn part(id: &str, holds: Option<&str>, tail: Option<&str>) -> PartRule {
-        PartRule { id: id.into(), path: format!("data/{id}"), holds: holds.map(Into::into), tail: tail.map(Into::into) }
+        let (holds, tail) = (holds.map(Into::into), tail.map(Into::into));
+        PartRule { id: id.into(), path: format!("data/{id}"), holds, inside: None, tail }
     }
 
     fn found(name: &str, parts: &[(&str, &str)]) -> Found {
@@ -176,6 +182,10 @@ mod tests {
         let valheim = [part("worlds", Some("*.fwl"), None)];
         assert_eq!(tree(&["x/y/W.fwl", "x/y/W.db"]).save(&valheim), Some(found("", &[("worlds", "x/y")])));
         assert_eq!(tree(&["x/readme"]).save(&valheim), None);
+        let valheim = [PartRule { inside: Some("*.fwl2".into()), ..valheim[0].clone() }];
+        assert_eq!(tree(&["x/W/_main.1.fwl2"]).save(&valheim), Some(found("W", &[("worlds", "x")])));
+        assert_eq!(tree(&["W/_main.1.fwl2"]).save(&valheim), Some(found("W", &[("worlds", "")])));
+        assert_eq!(tree(&["_main.1.fwl2"]).save(&valheim), None);
         let dst = [part("master", None, Some("Master/save")), part("caves", None, Some("Caves/save"))];
         let cluster = tree(&["Cluster_1/Master/save/a", "Cluster_1/Caves/save/b", "Cluster_1/cluster.ini"]);
         let expected = found("", &[("master", "Cluster_1/Master/save"), ("caves", "Cluster_1/Caves/save")]);

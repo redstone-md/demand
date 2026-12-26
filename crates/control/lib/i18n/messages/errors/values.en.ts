@@ -1,0 +1,22 @@
+/** Messages about the values of a game's settings, by the rules of `errors/en.ts`. */
+export const valueErrorsEn = {
+  valueRequired: "This value is required",
+  valueWhole: "This value must be a whole number",
+  valueNumber: "This value must be a number",
+  valueBoolean: "This value must be true or false",
+  valueOneOf: "This value must be one of: {options}",
+  valueForbidden: "This value is not allowed",
+  valueLetters: "This value must contain only letters",
+  valueLettersDigits: "This value must contain only letters and digits",
+  valueDashes: "This value must contain only letters, digits, dashes and underscores",
+  valueUrl: "This value must be a URL",
+  valueFormat: "This value has an invalid format",
+  valueMinLength: "This value must be at least {min} characters",
+  valueMaxLength: "This value must be at most {max} characters",
+  valueLength: "This value must be exactly {size} characters",
+  valueBetweenLength: "This value must be between {min} and {max} characters",
+  valueMin: "This value must be at least {min}",
+  valueMax: "This value must be at most {max}",
+  valueSize: "This value must be exactly {size}",
+  valueBetween: "This value must be between {min} and {max}",
+};

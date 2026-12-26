@@ -1,0 +1,37 @@
+about: { en: 'Survival, building and war in the lands of Conan, on the new engine.', ru: 'Выживание, строительство и войны в землях Конана, на новом движке.' }
+memory: 10240
+settings:
+  - env: SRV_PW
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы мог зайти любой.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: BATTLEYE
+    group: access
+    label: { en: BattlEye against cheaters, ru: Защита BattlEye от читеров }
+  - env: SERVER_REGION
+    group: access
+    label: { en: Region in the server list, ru: Регион в списке серверов }
+    options:
+      - { value: '0', label: { en: Europe, ru: Европа } }
+      - { value: '1', label: { en: North America, ru: Северная Америка } }
+      - { value: '2', label: { en: Asia, ru: Азия } }
+      - { value: '3', label: { en: Australia, ru: Австралия } }
+      - { value: '4', label: { en: South America, ru: Южная Америка } }
+      - { value: '5', label: { en: Japan, ru: Япония } }
+  - env: PVP
+    group: rules
+    label: { en: Players can hurt each other, ru: Урон между игроками }
+  - env: HARVEST_RATE
+    group: rules
+    label: { en: Gathering multiplier, ru: Множитель добычи }
+    hint: { en: '1 is normal, 2 gives twice as much.', ru: '1 означает обычную, 2 даёт вдвое больше.' }
+  - env: XP_RATE
+    group: rules
+    label: { en: Experience multiplier, ru: Множитель опыта }
+    hint: { en: '1 is normal, 2 gives twice as much.', ru: '1 означает обычный, 2 даёт вдвое больше.' }

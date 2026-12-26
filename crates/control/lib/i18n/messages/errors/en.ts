@@ -2,6 +2,7 @@ import { actionErrorsEn } from "./actions.en";
 import { checkErrorsEn } from "./checks.en";
 import { launcherErrorsEn } from "./launcher.en";
 import { savesErrorsEn } from "./saves.en";
+import { valueErrorsEn } from "./values.en";
 import { voiceErrorsEn } from "./voice.en";
 import { notificationErrorsEn } from "./notifications.en";
 import { packErrorsEn } from "./packs.en";
@@ -162,6 +163,7 @@ export const errorsEn = {
     ...actionErrorsEn,
     ...savesErrorsEn,
     ...voiceErrorsEn,
+    ...valueErrorsEn,
     ...launcherErrorsEn,
     ...checkErrorsEn,
     ...packErrorsEn,

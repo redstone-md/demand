@@ -1,6 +1,7 @@
 //! The game catalogue: eggs imported into this instance, kept as their source text plus a summary for lists.
 
 mod family;
+mod guide;
 
 use async_trait::async_trait;
 use voltrs::prelude::*;
@@ -8,6 +9,7 @@ use voltrs::prelude::*;
 use crate::art::domain::ArtView;
 
 pub use family::{Edition, EditionKind, Family, GameEntry};
+pub use guide::{GameGuide, SettingControl, SettingGroup, Words};
 
 /// Where an egg came from, which decides who may change it.
 #[model]

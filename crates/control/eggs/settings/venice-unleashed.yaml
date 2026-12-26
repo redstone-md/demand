@@ -1,0 +1,62 @@
+about: { en: Battlefield 3 on community servers with mods. You need your own copy of the game and a server key., ru: Battlefield 3 на серверах сообщества и с модами. Нужны своя копия игры и ключ сервера. }
+memory: 4096
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: EA_TOKEN
+    group: access
+    secret: true
+    label: { en: EA token, ru: Токен EA }
+    hint: { en: 'Proves that you own Battlefield 3. On a PC with the game, run vu.exe -activate -lsx and copy the token. It expires after a while.', ru: 'Подтверждает, что Battlefield 3 у вас есть. На ПК с игрой запустите vu.exe -activate -lsx и скопируйте токен. Со временем он устаревает.' }
+  - env: SERVER_PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Up to 16 characters. Leave empty to let anyone in., ru: 'До 16 символов. Оставьте пустым, чтобы входили все.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Players and spectators together. 24 places are for spectators unless you change that in the game., ru: 'Игроки и зрители вместе. 24 места заняты зрителями, если не изменить это в самой игре.' }
+  - env: UNLISTED
+    group: access
+    label: { en: Hide from the server list, ru: Скрыть из списка серверов }
+    hint: { en: Players then join by a link., ru: Тогда игроки входят по ссылке. }
+  - env: RCON_PASSWORD
+    group: network
+    secret: true
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: Up to 16 characters. For admin tools such as Procon. Works only if the remote console port is set., ru: 'До 16 символов. Для программ управления, например Procon. Работает, только если задан порт удалённой консоли.' }
+  - env: HARMONY_PORT
+    group: network
+    label: { en: MonitoredHarmony port, ru: Порт MonitoredHarmony }
+    hint: { en: The game needs a second port of its own., ru: Игре нужен ещё один свой порт. }
+  - env: JOIN_HOST
+    group: network
+    label: { en: Address for players, ru: Адрес для игроков }
+    hint: { en: 'A domain name without http, if the server has one. Usually empty.', ru: 'Доменное имя без http, если оно есть у сервера. Обычно пусто.' }
+  - env: SERVER_FREQUENCY
+    group: rules
+    label: { en: Server speed, ru: Частота сервера }
+    hint: { en: A higher speed makes shooting more exact but needs a faster processor., ru: 'Чем выше частота, тем точнее стрельба, но тем мощнее нужен процессор.' }
+    options:
+      - { value: "30", label: { en: '30 times a second, as in the game', ru: '30 раз в секунду, как в игре' } }
+      - { value: "high60", label: { en: 60 times a second, ru: 60 раз в секунду } }
+      - { value: "high120", label: { en: 120 times a second, ru: 120 раз в секунду } }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: Update at start, ru: Обновлять при запуске }
+    hint: { en: 'If the server crashes at start after an update, turn this off.', ru: 'Если после обновления сервер падает при запуске, выключите.' }
+  - env: HIGH_RES_TERRAIN
+    group: advanced
+    label: { en: Detailed terrain, ru: Подробный рельеф }
+    hint: { en: For mods that make maps larger than usual., ru: 'Для модов, которые расширяют карты.' }
+  - env: DISABLE_TERRAIN_INTERP
+    group: advanced
+    label: { en: Simple terrain transitions, ru: Упрощённые переходы рельефа }
+    hint: { en: Turns off smoothing between near and far terrain. Leave it off unless a mod asks for it., ru: 'Убирает сглаживание между ближним и дальним рельефом. Включайте, только если этого требует мод.' }
+  - env: SKIP_CHECKSUM
+    group: advanced
+    label: { en: Do not check map files, ru: Не проверять файлы карт }
+    hint: { en: Lets players in even if their map files differ from those of the server. Some map mods need it., ru: 'Пускает игроков, даже если их файлы карт отличаются от серверных. Нужно некоторым модам с картами.' }

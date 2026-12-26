@@ -1,0 +1,15 @@
+about: { en: 'A mod loader for Minecraft that also runs most Fabric mods.', ru: 'Загрузчик модов для Minecraft, который запускает и большинство модов Fabric.' }
+memory: 4096
+settings:
+  - env: MC_VERSION
+    group: updates
+    label: { en: 'Minecraft version', ru: 'Версия Minecraft' }
+    hint: { en: 'The exact number, such as 1.21.11. The word latest does not work here. Reinstall the server to change it.', ru: 'Точный номер, например 1.21.11. Слово latest здесь не работает. Чтобы сменить её, переустановите сервер.' }
+  - env: LOADER_VERSION
+    group: updates
+    label: { en: 'Quilt loader version', ru: 'Версия загрузчика Quilt' }
+    hint: { en: 'A version number, or latest for the newest one.', ru: 'Номер версии, или latest для самой новой.' }
+  - env: SERVER_JARFILE
+    group: advanced
+    label: { en: 'Server file', ru: 'Файл сервера' }
+    hint: { en: 'The .jar the server runs. Reinstall the server after a change.', ru: 'Файл .jar, который запускает сервер. После изменения переустановите сервер.' }

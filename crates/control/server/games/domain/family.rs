@@ -1,6 +1,8 @@
 //! Games that run on several server programs: Minecraft is one game whether an egg is Paper, Forge or Velocity.
 //! Eggs carry no such field, so the game and the program are read from the egg's name.
 
+mod minecraft;
+
 use voltrs::prelude::*;
 
 use super::{EggOrigin, EggSummary};
@@ -49,47 +51,7 @@ pub struct Family {
 
 use EditionKind::{Mods, Other, Packs, Plugins, Vanilla};
 
-/// Minecraft programs beside those `Software` knows.
-const MINECRAFT: Family = Family {
-    id: "minecraft",
-    name: "Minecraft",
-    implied: true,
-    programs: &[
-        ("bedrock", Other),
-        ("nukkit", Other),
-        ("powernukkitx", Other),
-        ("pocketmine", Other),
-        ("velocity", Other),
-        ("bungeecord", Other),
-        ("waterfall", Other),
-        ("travertine", Other),
-        ("viaproxy", Other),
-        ("limbo", Other),
-        ("geyser", Plugins),
-        ("cuberite", Plugins),
-        ("ketting", Mods),
-        ("mohist", Mods),
-        ("magma", Mods),
-        ("arclight", Mods),
-        ("curseforge", Packs),
-        ("modrinth", Packs),
-        ("ftb", Packs),
-        ("tekkit 2", Packs),
-        ("tekkit classic", Packs),
-        ("tekkit legends", Packs),
-        ("tekkit smp", Packs),
-        ("tekkit", Packs),
-        ("b team", Packs),
-        ("blightfall", Packs),
-        ("1 12 2 pack", Packs),
-        ("1 7 10 pack", Packs),
-        ("technic", Packs),
-        ("spongeforge", Mods),
-        ("spongevanilla", Plugins),
-        ("sponge", Plugins),
-        ("pufferfish", Plugins),
-    ],
-};
+const MINECRAFT: Family = Family { id: "minecraft", name: "Minecraft", implied: true, programs: minecraft::PROGRAMS };
 
 /// A game whose servers are the plain one and a few with extras.
 const fn modded(id: &'static str, name: &'static str, programs: &'static [(&'static str, EditionKind)]) -> Family {

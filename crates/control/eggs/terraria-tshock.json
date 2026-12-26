@@ -13,12 +13,12 @@
     "tags": [],
     "features": [],
     "docker_images": {
-        "Dotnet 6": "ghcr.io/parkervcp/yolks:dotnet_6",
-        "Dotnet 9": "ghcr.io/parkervcp/yolks:dotnet_9"
+        "Dotnet 9": "ghcr.io/parkervcp/yolks:dotnet_9",
+        "Dotnet 6": "ghcr.io/parkervcp/yolks:dotnet_6"
     },
     "file_denylist": [],
     "startup_commands": {
-        "Default": "./TShock.Server -ip 0.0.0.0 -port {{SERVER_PORT}} -maxplayers {{MAX_PLAYERS}} -world {{WORLD_NAME}}.wld -autocreate {{WORLD_SIZE}}"
+        "Default": "./TShock.Server -ip 0.0.0.0 -port {{SERVER_PORT}} -maxplayers {{MAX_PLAYERS}} -world \"{{WORLD_NAME}}\".wld -worldname \"{{WORLD_NAME}}\" -autocreate {{WORLD_SIZE}}${WORLD_SEED:+ -seed \"$WORLD_SEED\"}${SERVER_PASSWORD:+ -password \"$SERVER_PASSWORD\"}"
     },
     "config": {
         "files": "{}",
@@ -40,11 +40,11 @@
             "env_variable": "MAX_PLAYERS",
             "default_value": "8",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
                 "required",
-                "numeric",
-                "digits_between:1,3"
+                "integer",
+                "between:1,255"
             ],
             "sort": 1
         },
@@ -54,7 +54,7 @@
             "env_variable": "TSHOCK_VERSION",
             "default_value": "latest",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
                 "required",
                 "string",
@@ -72,7 +72,7 @@
             "rules": [
                 "required",
                 "string",
-                "max:20"
+                "max:60"
             ],
             "sort": 2
         },
@@ -82,14 +82,41 @@
             "env_variable": "WORLD_SIZE",
             "default_value": "1",
             "user_viewable": true,
-            "user_editable": false,
+            "user_editable": true,
             "rules": [
                 "required",
                 "string",
-                "alpha_dash",
-                "max:20"
+                "in:1,2,3"
             ],
             "sort": 3
+        },
+        {
+            "name": "Server Password",
+            "description": "Leave empty for an open server.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "World Seed",
+            "description": "Used when a new world is created. Empty for a random one.",
+            "env_variable": "WORLD_SEED",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 6
         }
     ]
 }

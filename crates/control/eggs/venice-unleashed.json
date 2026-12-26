@@ -36,7 +36,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "required|integer|between:1024,65536",
+            "rules": "required|integer|between:1024,65535",
             "field_type": "text"
         },
         {
@@ -73,10 +73,10 @@
             "name": "Server Name",
             "description": "Name of the server, as it will appear in the master server list.",
             "env_variable": "SERVER_NAME",
-            "default_value": "My incredible VU server",
+            "default_value": "Venice Unleashed server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:63",
+            "rules": "required|string|max:63|not_regex:\/[\"\\\\]\/",
             "field_type": "text"
         },
         {
@@ -86,7 +86,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:16",
+            "rules": "nullable|string|max:16|not_regex:\/[\"\\\\]\/",
             "field_type": "text"
         },
         {
@@ -116,7 +116,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": false,
-            "rules": "nullable|integer|between:1024,65536",
+            "rules": "nullable|integer|between:1024,65535",
             "field_type": "text"
         },
         {
@@ -126,7 +126,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:16",
+            "rules": "nullable|string|max:16|not_regex:\/[\"\\\\]\/",
             "field_type": "text"
         },
         {

@@ -1,0 +1,26 @@
+about: { en: Survival and crafting in magical realms joined by portals., ru: 'Выживание и ремесло в волшебных мирах, соединённых порталами.' }
+memory: 16384
+settings:
+  - env: DIFFICULTY
+    group: main
+    label: { en: Starting difficulty, ru: Начальная сложность }
+    options:
+      - { value: "easy", label: { en: Easy, ru: Лёгкая } }
+      - { value: "medium", label: { en: Medium, ru: Средняя } }
+      - { value: "hard", label: { en: Hard, ru: Тяжёлая } }
+      - { value: "extreme", label: { en: Extreme, ru: Экстремальная } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: Up to 8. The developers promise a stable game only up to 6., ru: До 8. Разработчики обещают стабильную игру только до 6. }
+  - env: CONNECTION_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives admin rights in the game., ru: Даёт права администратора в игре. }
+    secret: true
+    generate: true

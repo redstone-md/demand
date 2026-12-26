@@ -1,0 +1,26 @@
+about: { en: Play songs together on guitar controllers or a keyboard., ru: Совместная игра песен на гитарном контроллере или клавиатуре. }
+memory: 512
+settings:
+  - env: SERVER_DISPLAY_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Leave empty to let anyone in. Latin letters, digits and _ only.', ru: 'Оставьте пустым, чтобы входили все. Только латинские буквы, цифры и _.' }
+    secret: true
+  - env: VERSION
+    group: updates
+    label: { en: Game version, ru: Версия игры }
+    hint: { en: 'latest is the newest one, or the exact name of a release on GitHub. Players need the same version. Applied on reinstall.', ru: 'latest ставит самую новую, или впишите точное имя выпуска с GitHub. У игроков должна быть такая же. Меняется при переустановке.' }
+  - env: LOG_LEVEL
+    group: advanced
+    label: { en: Detail of the log, ru: Подробность журнала }
+    hint: { en: A higher number writes more., ru: 'Чем больше число, тем больше сообщений.' }
+    options:
+      - { value: "0", label: { en: 'Level 0, least', ru: 'Уровень 0, меньше всего' } }
+      - { value: "1", label: { en: Level 1, ru: Уровень 1 } }
+      - { value: "2", label: { en: Level 2, ru: Уровень 2 } }
+      - { value: "3", label: { en: Level 3, ru: Уровень 3 } }
+      - { value: "4", label: { en: 'Level 4, most', ru: 'Уровень 4, больше всего' } }

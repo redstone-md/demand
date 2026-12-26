@@ -1,0 +1,32 @@
+about: { en: 'Fast team battles of nine classes with hats, rockets and a lot of humour.', ru: 'Быстрые командные бои девяти классов с шляпами, ракетами и юмором.' }
+memory: 4096
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: 'First map', ru: 'Первая карта' }
+    hint: { en: 'The map the server starts on. Type the name of any map you have added.', ru: 'Карта, с которой сервер запускается. Можно вписать имя добавленной вами карты.' }
+    options:
+      - { value: "cp_dustbowl", label: { en: 'Dustbowl', ru: 'Dustbowl' } }
+      - { value: "ctf_2fort", label: { en: '2Fort', ru: '2Fort' } }
+      - { value: "cp_badlands", label: { en: 'Badlands', ru: 'Badlands' } }
+      - { value: "pl_badwater", label: { en: 'Badwater Basin', ru: 'Badwater Basin' } }
+      - { value: "pl_goldrush", label: { en: 'Gold Rush', ru: 'Gold Rush' } }
+      - { value: "pl_upward", label: { en: 'Upward', ru: 'Upward' } }
+      - { value: "koth_harvest_final", label: { en: 'Harvest', ru: 'Harvest' } }
+      - { value: "koth_viaduct", label: { en: 'Viaduct', ru: 'Viaduct' } }
+      - { value: "cp_granary", label: { en: 'Granary', ru: 'Granary' } }
+      - { value: "plr_hightower", label: { en: 'Hightower', ru: 'Hightower' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'The usual game is 24, up to 32.', ru: 'Обычная игра на 24 игрока, можно до 32.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Remote console password', ru: 'Пароль удалённой консоли' }
+    hint: { en: 'For control from the game console or RCON programs. Empty turns it off.', ru: 'Для управления из консоли игры или программ RCON. Пусто: выключено.' }
+    secret: true
+  - env: STEAM_ACC
+    group: access
+    label: { en: 'Steam server token', ru: 'Токен сервера Steam' }
+    hint: { en: 'Needed to show the server in the list. Get one at steamcommunity.com/dev/managegameservers for app 440.', ru: 'Нужен, чтобы сервер был в списке. Получите на steamcommunity.com/dev/managegameservers для приложения 440.' }
+    secret: true

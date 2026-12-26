@@ -1,0 +1,67 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T00:00:00+00:00",
+    "name": "SpongeVanilla",
+    "author": "panel@example.com",
+    "uuid": "c885248b-d27c-48c5-ab2a-a60f90d59d8a",
+    "description": "A Minecraft server with its own plugin system, Sponge. Players join with the unchanged game.",
+    "features": [
+        "eula",
+        "java_version",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Java 25": "ghcr.io\/pelican-eggs\/yolks:java_25",
+        "Java 21": "ghcr.io\/pelican-eggs\/yolks:java_21",
+        "Java 17": "ghcr.io\/pelican-eggs\/yolks:java_17",
+        "Java 8": "ghcr.io\/pelican-eggs\/yolks:java_8"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+    "config": {
+        "files": "{\n    \"server.properties\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server-ip\": \"0.0.0.0\",\n            \"server-port\": \"{{server.build.default.port}}\",\n            \"query.port\": \"{{server.build.default.port}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \")! For help, type \"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/ash\n# Installs SpongeVanilla from the Sponge project's download service. Server files: \/mnt\/server\nAPI=https:\/\/dl-api.spongepowered.org\/v2\/groups\/org.spongepowered\/artifacts\/spongevanilla\/versions\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nget() { curl -fsSL --retry 3 \"$@\"; }\nfirst() { jq -r '.artifacts | keys_unsorted[0] \/\/ empty'; }\n\ncase \"$SPONGE_VERSION\" in\n    recommended) VERSION=$(get \"$API?recommended=true&limit=1\" | first) ;;\n    latest) VERSION=$(get \"$API?limit=1\" | first) ;;\n    *-*) VERSION=$SPONGE_VERSION ;;\n    *)\n        # A Minecraft version: its recommended build, or its newest one.\n        VERSION=$(get \"$API?tags=minecraft:$SPONGE_VERSION&recommended=true&limit=1\" | first)\n        [ -n \"$VERSION\" ] || VERSION=$(get \"$API?tags=minecraft:$SPONGE_VERSION&limit=1\" | first)\n        ;;\nesac\n[ -n \"$VERSION\" ] || { echo \"SpongeVanilla has no version $SPONGE_VERSION\"; exit 1; }\nURL=$(get \"$API\/$VERSION\" | jq -r '[.assets[] | select(.extension == \"jar\" and (.classifier == \"universal\" or .classifier == \"\" or .classifier == null))] | sort_by(.classifier) | last | .downloadUrl \/\/ empty')\n[ -n \"$URL\" ] || { echo \"SpongeVanilla $VERSION has no server file\"; exit 1; }\necho \"Downloading SpongeVanilla $VERSION\"\n[ -f \"$SERVER_JARFILE\" ] && mv \"$SERVER_JARFILE\" \"$SERVER_JARFILE.old\"\nget -o \"$SERVER_JARFILE\" \"$URL\" || { echo \"The download failed\"; exit 1; }\necho \"Installation completed. The first start downloads Minecraft.\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:alpine",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Version",
+            "description": "recommended, latest, a Minecraft version such as 1.21.10, or a full version such as 1.21.10-17.0.0.",
+            "env_variable": "SPONGE_VERSION",
+            "default_value": "recommended",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:64"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Server Jar File",
+            "description": "The name of the server jarfile to run the server with.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "regex:\/^([\\w\\d._-]+)(\\.jar)$\/"
+            ],
+            "sort": 2
+        }
+    ]
+}

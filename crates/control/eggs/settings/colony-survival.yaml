@@ -1,0 +1,24 @@
+about: { en: 'Build a colony, give jobs to its people and defend it from monsters at night.', ru: 'Постройте колонию, раздайте жителям работу и защищайте её от монстров по ночам.' }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: What players see in the server list., ru: Так сервер виден игрокам в списке. }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: How many people can play at once. More slots need more memory., ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы входили все.' }
+    secret: true
+  - env: WORLD_NAME
+    group: world
+    label: { en: World name, ru: Название мира }
+    hint: { en: The save the server loads. A new name starts a new world., ru: 'Сохранение, которое загружает сервер. Новое название создаст новый мир.' }
+  - env: SERVER_STEAMPORT
+    group: network
+    label: { en: Steam port, ru: Порт Steam }
+    hint: { en: Steam finds the server through it., ru: Через него Steam находит сервер. }
