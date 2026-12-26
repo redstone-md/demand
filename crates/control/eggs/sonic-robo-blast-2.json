@@ -1,0 +1,231 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T00:00:00+00:00",
+    "name": "Sonic Robo Blast 2",
+    "author": "ptero@redbananaofficial.com",
+    "uuid": "951cbf29-de2f-41df-861a-2790d3af5c91",
+    "description": "A free 3D Sonic fan game with co-op, races and battles for up to 32 players.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/lsrb2d -dedicated -home \/home\/container -port {{SERVER_PORT}} $( [ \"$ROOM\" = 0 ] || echo -room $ROOM ) -gametype {{GAME_TYPE}} -warp ${START_MAP:-$(case $GAME_TYPE in 3|4|5|6) echo M0;; 7) echo F0;; *) echo 01;; esac)} $( [ -z \"$ADDONS\" ] || echo -file $ADDONS ) $( [ -z \"$ADMIN_PASSWORD\" ] || echo +password $ADMIN_PASSWORD ) +servername \"{{SERVER_NAME}}\" +maxplayers {{MAX_PLAYERS}} +timelimit {{TIME_LIMIT}} +pointlimit {{POINT_LIMIT}} +cooplives {{COOP_LIVES}} +coopstarposts {{COOP_STARPOSTS}} +friendlyfire {{FRIENDLY_FIRE}} +advancemap {{ADVANCE_MAP}}",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"No players at round start, idling...\"\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Builds the dedicated server of Sonic Robo Blast 2 from its own source and takes the game files from the same release.\n# Server files: \/mnt\/server\ncd \/mnt\/server || exit 1\nREPO=https:\/\/github.com\/STJr\/SRB2\nVERSION=${SRB2_VERSION:-latest}\nif [ \"$VERSION\" = latest ]; then\n    VERSION=$(curl -fsSLI --retry 3 -o \/dev\/null -w '%{url_effective}' $REPO\/releases\/latest | sed -n 's|.*\/tag\/SRB2_release_||p')\n    [ -n \"$VERSION\" ] || { VERSION=2.2.15; echo \"Could not ask for the newest version, taking $VERSION\"; }\nfi\necho \"Sonic Robo Blast 2 $VERSION\"\n\napt-get update -q && apt-get install -yq --no-install-recommends ca-certificates curl unzip make gcc libc6-dev pkg-config libcurl4-openssl-dev libpng-dev zlib1g-dev || exit 1\n\nrm -rf \/tmp\/srb2 && mkdir -p \/tmp\/srb2\/src && cd \/tmp\/srb2 || exit 1\necho \"Downloading the game, about 180 MB\"\ncurl -fsSL --retry 3 -o game.zip \"$REPO\/releases\/download\/SRB2_release_${VERSION}\/SRB2-v${VERSION\/\/.\/}-Full.zip\" || { echo \"The download of version $VERSION failed\"; exit 1; }\ncurl -fsSL --retry 3 -o src.tar.gz \"$REPO\/archive\/refs\/tags\/SRB2_release_${VERSION}.tar.gz\" || { echo \"The download of the source failed\"; exit 1; }\ntar -xzf src.tar.gz -C src --strip-components=1 || exit 1\n\necho \"Building the server, this takes a few minutes\"\nmake -s -C src\/src -j\"$(nproc)\" LINUX64=1 DEDICATED=1 EXENAME=lsrb2d NOECHOFILENAMES=1 > build.log 2>&1 || { tail -n 30 build.log; echo \"The build failed\"; exit 1; }\nBIN=$(find src\/bin -type f -name lsrb2d | head -n 1)\n[ -n \"$BIN\" ] || { tail -n 30 build.log; echo \"The build made no server\"; exit 1; }\n\nunzip -oq game.zip '*.pk3' LICENSE.txt README.txt -d \/mnt\/server || exit 1\ncp -f \"$BIN\" \/mnt\/server\/lsrb2d && chmod +x \/mnt\/server\/lsrb2d\nmkdir -p \/mnt\/server\/.srb2\/addons\n[ -f \/mnt\/server\/.srb2\/adedserv.cfg ] || echo '\/\/ Your own server commands go here. Settings from the panel are set after them.' > \/mnt\/server\/.srb2\/adedserv.cfg\ncd \/mnt\/server && rm -rf \/tmp\/srb2\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Sonic Robo Blast 2 server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:31",
+                "regex:\/^[^\\s\"$`\\\\;%+-][^\"$`\\\\;%]*$\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Game type",
+            "description": "What the players play.",
+            "env_variable": "GAME_TYPE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3,4,5,6,7"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "First map",
+            "description": "Number of the map, such as 01 or M0. Empty takes one that fits the game type.",
+            "env_variable": "START_MAP",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "regex:\/^(MAP)?[0-9A-Za-z]{2}$\/"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:2,32"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Admin password",
+            "description": "Gives control over the server from inside the game: login password.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:32",
+                "alpha_num"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Room",
+            "description": "Room of the public server list. 0 keeps the server out of it.",
+            "env_variable": "ROOM",
+            "default_value": "28",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:28,33,38,0"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Time limit",
+            "description": "In minutes, in modes where players compete. 0 means no limit.",
+            "env_variable": "TIME_LIMIT",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,30"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Point limit",
+            "description": "In modes with a score. 0 means no limit.",
+            "env_variable": "POINT_LIMIT",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:0,999999990"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Co-op lives",
+            "description": "How lives work in co-op.",
+            "env_variable": "COOP_LIVES",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Co-op star posts",
+            "description": "How star posts work in co-op.",
+            "env_variable": "COOP_STARPOSTS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Friendly fire",
+            "description": "Whether shots hurt your own team.",
+            "env_variable": "FRIENDLY_FIRE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Next map",
+            "description": "Which map comes after one is finished.",
+            "env_variable": "ADVANCE_MAP",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Add-ons",
+            "description": "File names in .srb2\/addons, separated by spaces.",
+            "env_variable": "ADDONS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:1000",
+                "regex:\/^[\\w.][\\w. \\\/-]*$\/"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "Version",
+            "description": "A version such as 2.2.15, or latest.",
+            "env_variable": "SRB2_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "regex:\/^(latest|\\d+(\\.\\d+)+)$\/"
+            ],
+            "sort": 14
+        }
+    ]
+}

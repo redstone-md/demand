@@ -1,0 +1,77 @@
+about: { en: 'Luna Multiplayer: build rockets and fly them together in one solar system.', ru: 'Luna Multiplayer: стройте ракеты и летайте вместе в одной солнечной системе.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list, up to 30 characters.', ru: 'Так сервер виден игрокам в списке, до 30 символов.' }
+  - env: SERVER_DESC
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Shown next to the name in the server list.', ru: 'Показывается рядом с названием в списке серверов.' }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'Players read it when they join. %Name% becomes the player, %ServerName% the server and %PlayerCount% the number of people.', ru: 'Игроки видят его при входе. %Name% заменится именем игрока, %ServerName% названием сервера, %PlayerCount% числом игроков.' }
+  - env: GAME_MODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'Pick it before the first flight: the progress of players depends on it.', ru: 'Выберите до первого полёта: от режима зависит прогресс игроков.' }
+    options:
+      - { value: "Sandbox", label: { en: Sandbox, ru: Песочница } }
+      - { value: "Career", label: { en: Career, ru: Карьера } }
+      - { value: "Science", label: { en: Science, ru: Наука } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once.', ru: 'Сколько человек могут играть одновременно.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Opens the admin window in the game: kick, ban and clean up. Share it only with people you trust.', ru: 'Открывает в игре окно администратора: выгнать, забанить, убрать мусор. Делитесь только с теми, кому доверяете.' }
+    generate: true
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+  - env: WARP_MODE
+    group: rules
+    label: { en: 'Time warp', ru: 'Ускорение времени' }
+    hint: { en: 'How players speed up time during long flights. Those who are behind can catch up with the others.', ru: 'Как игроки ускоряют время в долгих полётах. Отставшие могут догнать остальных.' }
+    options:
+      - { value: "Subspace", label: { en: 'Each player alone, catch up later', ru: 'Каждый сам, потом догоняют' } }
+      - { value: "None", label: { en: 'Off', ru: 'Выключено' } }
+  - env: GAME_DIFFICULTY
+    group: rules
+    label: { en: 'Difficulty', ru: 'Сложность' }
+    hint: { en: 'Custom keeps your own values from Config/GameplaySettings.xml. Any other choice replaces that file.', ru: 'Своя сложность берёт ваши значения из Config/GameplaySettings.xml. Любой другой выбор заменит этот файл.' }
+    options:
+      - { value: "Easy", label: { en: Easy, ru: Лёгкая } }
+      - { value: "Normal", label: { en: Normal, ru: Обычная } }
+      - { value: "Moderate", label: { en: Moderate, ru: Умеренная } }
+      - { value: "Hard", label: { en: Hard, ru: Тяжёлая } }
+      - { value: "Custom", label: { en: Custom, ru: Своя } }
+  - env: CHEATS
+    group: rules
+    label: { en: 'Cheat menu', ru: 'Меню читов' }
+    hint: { en: 'Players may use the cheat menu of the game.', ru: 'Игроки могут открывать меню читов в игре.' }
+  - env: SACK_KERBALS
+    group: rules
+    label: { en: 'Dismissing kerbals', ru: 'Увольнение кербонавтов' }
+    hint: { en: 'Players may dismiss members of the shared crew.', ru: 'Игроки могут увольнять членов общего экипажа.' }
+  - env: MAX_VESSEL_PARTS
+    group: rules
+    label: { en: 'Parts per vessel', ru: 'Деталей в корабле' }
+    hint: { en: 'Larger vessels cannot be launched. Fewer parts keep the game smooth for everyone.', ru: 'Корабль крупнее запустить нельзя. Чем меньше деталей, тем плавнее игра у всех.' }
+  - env: MOD_CONTROL
+    group: updates
+    label: { en: 'Only allowed mods', ru: 'Только разрешённые моды' }
+    hint: { en: 'Checks the mods and parts of players against the list in Config/LMPModControl.xml. Turn it off only among friends with the same mods.', ru: 'Сверяет моды и детали игроков со списком в Config/LMPModControl.xml. Выключайте только среди друзей с одинаковыми модами.' }
+  - env: LMP_VERSION
+    group: updates
+    label: { en: 'Version of the mod', ru: 'Версия мода' }
+    hint: { en: 'latest for the newest one, or a number from 0.29.1 on. Players need the same version. Reinstall to apply.', ru: 'latest для самой новой или номер от 0.29.1. У игроков должна быть та же версия. Сменится после переустановки.' }

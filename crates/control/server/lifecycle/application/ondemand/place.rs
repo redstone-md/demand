@@ -224,12 +224,16 @@ impl Live {
         let offered = self.machines().offered(&server.owner_id).await?;
         let Some(first) = offered.first().map(|state| &state.machine) else { return Ok(None) };
         let name = &first.name;
+        let mut fits = false;
+        for state in &offered {
+            fits = fits || self.servers().fits(server, &state.machine.facts).await?;
+        }
         Ok(if offered.iter().all(|state| !state.machine.facts.hosts()) {
             Some(format!(
                 "Servers cannot run on {name}: it has no Docker. Install Docker there and restart the agent, \
                  or add a machine."
             ))
-        } else if offered.iter().all(|state| !state.machine.facts.runs(&server.image)) {
+        } else if !fits {
             Some(format!("This game does not run on the ARM processor of {name}. Add a machine with an x86 one."))
         } else {
             None

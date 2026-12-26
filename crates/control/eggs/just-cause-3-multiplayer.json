@@ -1,0 +1,164 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T00:00:00+00:00",
+    "name": "Just Cause 3 Multiplayer",
+    "author": "brainshead@gmail.com",
+    "uuid": "1f1eaa27-1d38-4552-ba91-7829bdcf9038",
+    "description": "Dedicated server for the free JC3:MP mod of Just Cause 3.",
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "SteamAppId=619910 .\/Server",
+    "config": {
+        "files": "{\n    \"config.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"host\": \"0.0.0.0\",\n            \"port\": \"{{server.build.default.port}}\",\n            \"queryPort\": \"{{server.build.env.QUERY_PORT}}\",\n            \"httpPort\": \"{{server.build.env.HTTP_PORT}}\",\n            \"name\": \"{{server.build.env.SERVER_NAME}}\",\n            \"description\": \"{{server.build.env.SERVER_DESC}}\",\n            \"password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"maxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"maxTickRate\": \"{{server.build.env.TICK_RATE}}\",\n            \"announce\": \"{{server.build.env.PUBLIC}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Server successfully started up\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the server of Just Cause 3: Multiplayer with SteamCMD. It is free, so no Steam account is needed.\n# Server files: \/mnt\/server\nexport HOME=\/mnt\/server\nmkdir -p $HOME\/steamcmd $HOME\/steamapps && cd $HOME\/steamcmd || exit 1\ncurl -fsSL --retry 3 https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz || exit 1\n\n# SteamCMD fails otherwise for some reason, even running as root. The owner is set again after the install.\nchown -R root:root \/mnt\n\n# a fresh SteamCMD can fail the first time with \"Missing configuration\"\nMANIFEST=$HOME\/steamapps\/appmanifest_${SRCDS_APPID}.acf\nfor i in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir $HOME +login anonymous +app_update ${SRCDS_APPID} validate +quit\n    grep -qs '\"StateFlags\".*\"4\"' \"$MANIFEST\" && break\ndone\nif ! grep -qs '\"StateFlags\".*\"4\"' \"$MANIFEST\" || [ ! -f $HOME\/Server ]; then\n    echo \"Steam did not deliver the game. Try to install it again.\"\n    exit 1\nfi\n\n# The server cannot open its network without the 64-bit Steam library.\nmkdir -p $HOME\/.steam\/sdk32 $HOME\/.steam\/sdk64\ncp -f linux32\/steamclient.so $HOME\/.steam\/sdk32\/\ncp -f linux64\/steamclient.so $HOME\/.steam\/sdk64\/\n\ncd $HOME && chmod +x Server\n[ -s config.json ] || echo '{ \"requiredDLC\": [], \"logo\": \"\", \"logLevel\": 2 }' > config.json\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Just Cause 3 server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:100"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Description",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_DESC",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:500"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,1000"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:64"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the server list of the mod.",
+            "env_variable": "PUBLIC",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Tick rate",
+            "description": "How many times a second the server updates the world.",
+            "env_variable": "TICK_RATE",
+            "default_value": "60",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:10,120"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Query port",
+            "description": "Steam and server lists ask about the server here.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "4201",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "HTTP port",
+            "description": "Players download the server's packages here.",
+            "env_variable": "HTTP_PORT",
+            "default_value": "4203",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Steam app",
+            "description": "The free dedicated server of Just Cause 3: Multiplayer.",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "619960",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:619960"
+            ],
+            "sort": 9
+        }
+    ],
+    "tags": [
+        "steamcmd"
+    ]
+}

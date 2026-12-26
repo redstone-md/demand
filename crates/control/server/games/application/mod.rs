@@ -5,6 +5,7 @@ mod fetch;
 
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use demand_eggs::{Egg, Format, with_identity};
 use voltrs::{Error, Result};
 
@@ -15,6 +16,7 @@ use crate::art::application::ArtService;
 use crate::art::domain::{ArtScope, ArtView, Subject};
 use crate::auth::domain::User;
 use crate::games::domain::{EggOrigin, EggRecord, EggRepository, EggSummary, Family, GameEntry, GameList};
+use crate::servers::domain::GameDirectory;
 
 /// The `imported_by` of built-in eggs.
 const BUILTIN_AUTHOR: &str = "demand";
@@ -176,6 +178,13 @@ fn writable(summary: &EggSummary) -> Result<()> {
             Err(Error::bad_request(format!("{} is built into Demand. Duplicate it to change it.", summary.name)))
         }
         _ => Ok(()),
+    }
+}
+
+#[async_trait]
+impl GameDirectory for CatalogService {
+    async fn runs_on_arm(&self, egg_id: &str) -> Result<bool> {
+        Ok(self.egg(egg_id).await?.is_some_and(|egg| egg.arm_image.is_some()))
     }
 }
 

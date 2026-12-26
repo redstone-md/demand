@@ -1,0 +1,302 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T00:00:00+00:00",
+    "name": "Sunkenland",
+    "author": "brainshead@gmail.com",
+    "uuid": "9e8e269a-90ff-4f66-8e53-89fcec87d3bf",
+    "description": "Survive in a flooded world: dive into sunken cities, build a base on the water and defend it from pirates.",
+    "tags": [
+        "steamcmd"
+    ],
+    "features": [
+        "steam_disk_space"
+    ],
+    "docker_images": {
+        "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
+    },
+    "file_denylist": [],
+    "startup": "source world.sh && wine .\/Sunkenland-DedicatedServer.exe -nographics -batchmode -logFile - -worldGuid $GUID -region {{REGION}} -port {{SERVER_PORT}} $( [[ -z \"$SERVER_PASSWORD\" ]] || echo \"-password $SERVER_PASSWORD\" ) $( [[ \"$PUBLIC_SERVER\" == \"0\" ]] && echo \"-makeSessionInvisible\" ) $( [[ -z \"$ADMIN_IDS\" ]] || echo \"-adminSteamIDs ${ADMIN_IDS\/\/,\/ }\" ) -maxPlayerCapacity {{MAX_PLAYERS}} -autoSaveIntervalInSeconds {{SAVE_INTERVAL}} < \/dev\/null",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": [\n        \"Ready for Clients to Join\",\n        \"ReadyforClientstoJoin\"\n    ]\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Server files: \/mnt\/server\n\nmkdir -p \/mnt\/server\/steamcmd \/mnt\/server\/steamapps\ncd \/mnt\/server\/steamcmd\ncurl -sSL https:\/\/steamcdn-a.akamaihd.net\/client\/installer\/steamcmd_linux.tar.gz | tar -xz\n# SteamCMD fails otherwise, even as root. The owner is set right at the end of the installation.\nchown -R root:root \/mnt\nexport HOME=\/mnt\/server\n\n# SteamCMD can break off a download and still report success, so what it left is checked and it gets more tries.\nfor try in 1 2 3; do\n    .\/steamcmd.sh +force_install_dir \/mnt\/server +@sSteamCmdForcePlatformType windows +login anonymous +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s \"-beta ${SRCDS_BETAID}\" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s \"-betapassword ${SRCDS_BETAPASS}\" ) validate +quit\n    grep -qs '\"StateFlags\".*\"4\"' \/mnt\/server\/steamapps\/appmanifest_${SRCDS_APPID}.acf && done=1 && break\n    echo \"Steam did not finish (try ${try}).\"\n    sleep 5\ndone\nif [[ -z ${done} ]]; then\n    echo \"Steam could not install the server.\"\n    exit 1\nfi\n\nmkdir -p \/mnt\/server\/.steam\/sdk32 \/mnt\/server\/.steam\/sdk64\ncp linux32\/steamclient.so \/mnt\/server\/.steam\/sdk32\/steamclient.so\ncp linux64\/steamclient.so \/mnt\/server\/.steam\/sdk64\/steamclient.so\ncd \/mnt\/server\n\ncat > world.sh << 'END'\n#!\/bin\/bash\n# Runs before every start: finds the world or makes one, and puts the settings of the panel into it.\ncd \/home\/container\nexport SteamAppId=2667530\n[ -e .wine\/system.reg ] || wineboot -i > \/dev\/null 2>&1\n\n# The game looks for worlds deep inside Wine. They live in the folder Worlds, where they are easy to find.\ngame=\".wine\/drive_c\/users\/container\/AppData\/LocalLow\/Vector3 Studio\/Sunkenland\"\nmkdir -p Worlds \"$game\"\nif [ ! -L \"$game\/Worlds\" ]; then\n    if [ -d \"$game\/Worlds\" ]; then\n        cp -an \"$game\/Worlds\/.\" Worlds\/\n        mv \"$game\/Worlds\" \"$game\/Worlds.old\"\n    fi\n    ln -sr Worlds \"$game\/Worlds\"\nfi\n\n# A world is a folder \"name~GUID\". Without a chosen GUID the last used one is loaded.\nworld=$(ls -t Worlds | grep -E '~[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$' | grep -iE \"~${WORLD_GUID:-.*}\\$\" | head -n 1)\nif [ -z \"$world\" ] && [ -n \"$WORLD_GUID\" ]; then\n    echo \"There is no world with the ID $WORLD_GUID in the folder Worlds. Upload it or clear the setting.\"\n    exit 1\nfi\nGUID=${world##*~}\nif [ -z \"$world\" ]; then\n    # The server cannot make a world itself. These two files are what the game writes for a new one.\n    GUID=$(cat \/proc\/sys\/kernel\/random\/uuid)\n    version=$(grep -aoE '\\b[0-9]{1,2}\\.[0-9]{1,2}\\.[0-9]{1,3}\\b' Sunkenland-DedicatedServer_Data\/globalgamemanagers | head -n 1)\n    world=\"World~$GUID\"\n    mkdir \"Worlds\/$world\"\n    echo '{ \"ApplicationVersion\" : { \"__type\" : \"string\", \"value\" : \"'\"$version\"'\" } }' > \"Worlds\/$world\/World~0.json\"\n    cat > \"Worlds\/$world\/WorldSetting.json\" << JSON\n{\n\t\"ApplicationVersion\" : { \"__type\" : \"string\", \"value\" : \"$version\" },\n\t\"WorldSettingProfile\" : {\n\t\t\"__type\" : \"WorldSettingProfile,Assembly-CSharp\",\n\t\t\"value\" : {\n\t\t\t\"worldDescription\" : \"\",\n\t\t\t\"enemyDifficulty\" : 0,\n\t\t\t\"enemyGarrisonDifficulty\" : 1,\n\t\t\t\"enemyRaidDifficulty\" : 1,\n\t\t\t\"survivalDifficulty\" : 0,\n\t\t\t\"isDeathPenaltiesEnabled\" : true,\n\t\t\t\"isFriendlyFireEnabled\" : false,\n\t\t\t\"isResearchShared\" : true,\n\t\t\t\"isMapShared\" : true,\n\t\t\t\"isFlagShared\" : true,\n\t\t\t\"isSpawnPointShared\" : true,\n\t\t\t\"isUsingRandomSpawnPoints\" : false,\n\t\t\t\"respawnTime\" : 10,\n\t\t\t\"lootRespawnIntervalInDays\" : 4\n\t\t}\n\t}\n}\nJSON\n    echo \"Made a new world with the ID $GUID.\"\nfi\n\n# Players see the first part of the folder's name as the name of the server.\nname=\"${SERVER_NAME:-Sunkenland server}~$GUID\"\n[ \"$world\" = \"$name\" ] || mv -T \"Worlds\/$world\" \"Worlds\/$name\" || name=$world\n\nset_world() { [ -z \"$2\" ] || sed -i -E \"s\/(\\\"$1\\\" *: *)[a-z0-9]+\/\\1$2\/\" \"Worlds\/$name\/WorldSetting.json\"; }\nset_world enemyDifficulty \"$ENEMY_DIFFICULTY\"\nset_world enemyRaidDifficulty \"$ENEMY_RAIDS\"\nset_world enemyGarrisonDifficulty \"$ENEMY_GARRISONS\"\nset_world survivalDifficulty \"$SURVIVAL_DIFFICULTY\"\nset_world isFriendlyFireEnabled \"$PVP\"\nset_world isDeathPenaltiesEnabled \"$DEATH_PENALTY\"\nset_world lootRespawnIntervalInDays \"$LOOT_DAYS\"\necho \"Loading $name\"\nEND\n\necho \"Installation completed.\"",
+            "container": "ghcr.io\/parkervcp\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "The name players see in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Sunkenland server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:40",
+                "regex:\/^[^~\\\/\\\\:*?\"<>|$`]*[^~\\\/\\\\:*?\"<>|$`. ]$\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Region",
+            "description": "Players only find the server while the same region is chosen in the game.",
+            "env_variable": "REGION",
+            "default_value": "eu",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:eu,us,usw,sa,asia,cn,jp,kr"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Player slots",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:3,15"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Password to join",
+            "description": "Leave empty to let anyone in. The game takes up to 8 characters.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:8",
+                "regex:\/^[A-Za-z0-9_.]*$\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Show in the server list",
+            "description": "Otherwise players join only by the server ID from the console.",
+            "env_variable": "PUBLIC_SERVER",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Admins",
+            "description": "SteamID64 numbers separated by commas.",
+            "env_variable": "ADMIN_IDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:500",
+                "regex:\/^[0-9]{17}(,[0-9]{17})*$\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "World to load",
+            "description": "The GUID after the ~ in the name of a folder in Worlds. Empty: the last used world, or a new one.",
+            "env_variable": "WORLD_GUID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "regex:\/^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$\/"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Time between saves",
+            "description": "In seconds.",
+            "env_variable": "SAVE_INTERVAL",
+            "default_value": "300",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:60,7200"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Strength of enemies",
+            "description": "",
+            "env_variable": "ENEMY_DIFFICULTY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Raids on your base",
+            "description": "",
+            "env_variable": "ENEMY_RAIDS",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3,4"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Guards at enemy bases",
+            "description": "",
+            "env_variable": "ENEMY_GARRISONS",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2,3"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Survival",
+            "description": "",
+            "env_variable": "SURVIVAL_DIFFICULTY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:0,1,2"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Players can hurt each other",
+            "description": "",
+            "env_variable": "PVP",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:true,false"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "Penalty for death",
+            "description": "",
+            "env_variable": "DEATH_PENALTY",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "in:true,false"
+            ],
+            "sort": 14
+        },
+        {
+            "name": "Days until loot returns",
+            "description": "Days in the game.",
+            "env_variable": "LOOT_DAYS",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,30"
+            ],
+            "sort": 15
+        },
+        {
+            "name": "Update on start",
+            "description": "Installs the newest version of the game each time the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 16
+        },
+        {
+            "name": "App ID",
+            "description": "",
+            "env_variable": "SRCDS_APPID",
+            "default_value": "2667530",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:2667530"
+            ],
+            "sort": 17
+        },
+        {
+            "name": "Windows files",
+            "description": "",
+            "env_variable": "WINDOWS_INSTALL",
+            "default_value": "1",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string",
+                "in:1"
+            ],
+            "sort": 18
+        },
+        {
+            "name": "Wine log",
+            "description": "",
+            "env_variable": "WINEDEBUG",
+            "default_value": "-all",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": [
+                "required",
+                "string"
+            ],
+            "sort": 19
+        }
+    ]
+}

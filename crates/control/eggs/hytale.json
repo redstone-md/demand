@@ -1,0 +1,293 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T00:00:00+00:00",
+    "name": "Hytale",
+    "author": "hello@pterodactyl.io",
+    "uuid": "4ee84fbf-f42e-4b68-a6aa-875cdf58c440",
+    "description": "An adventure in a world of blocks, with dungeons, creatures and building. The server is downloaded with the Hytale account of its owner.",
+    "features": [],
+    "docker_images": {
+        "Hytale": "ghcr.io\/pelican-eggs\/games:hytale"
+    },
+    "file_denylist": [
+        ".hytale-auth.json"
+    ],
+    "startup": "java -Xms128M -XX:MaxRAMPercentage=95.0 -jar HytaleServer.jar --bind 0.0.0.0:{{SERVER_PORT}} --assets ..\/Assets.zip",
+    "config": {
+        "files": "{\n    \"Server\/config.json\": {\n        \"parser\": \"json\",\n        \"find\": {\n            \"ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"MOTD\": \"{{server.build.env.SERVER_MOTD}}\",\n            \"Password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"MaxViewRadius\": \"{{server.build.env.VIEW_DISTANCE}}\",\n            \"Defaults.GameMode\": \"{{server.build.env.GAMEMODE}}\",\n            \"RequireJoinPermission\": \"{{server.build.env.WHITELIST}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Hytale Server Booted!\"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/ash\n# Prepares a Hytale server. The game itself is downloaded at the first start, after its owner has signed in.\n# Server files: \/mnt\/server\nmkdir -p \/mnt\/server\/Server\/mods && cd \/mnt\/server\/Server || exit 1\nif [ ! -s config.json ]; then\n    cat > config.json <<'EOF'\n{\n  \"Version\": 4,\n  \"ServerName\": \"Hytale server\",\n  \"MOTD\": \"\",\n  \"Password\": \"\",\n  \"MaxPlayers\": 20,\n  \"MaxViewRadius\": 12,\n  \"Defaults\": {\n    \"World\": \"default\",\n    \"GameMode\": \"Adventure\"\n  },\n  \"RequireJoinPermission\": false\n}\nEOF\nfi\n\n# Hytale answers no server queries by itself; this plugin does, on QUERY_PORT, and players are counted with it.\nif curl -fsSL --retry 3 -o \/tmp\/sourcequery.jar https:\/\/github.com\/physgun-com\/hytale-sourcequery\/releases\/latest\/download\/sourcequery.jar; then\n    mv \/tmp\/sourcequery.jar mods\/sourcequery.jar\nelse\n    echo \"The Source Query plugin could not be downloaded: players will not be counted\"\nfi\necho \"Installation completed. Start the server and open the link in the console to sign in to Hytale.\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:alpine",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Name of the server.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Hytale server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:100"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Greeting",
+            "description": "MOTD in config.json.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:300"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Game mode",
+            "description": "Mode of players who join for the first time.",
+            "env_variable": "GAMEMODE",
+            "default_value": "Adventure",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:Adventure,Creative"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Player slots",
+            "description": "MaxPlayers in config.json.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,1000"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Password",
+            "description": "Password to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:100"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Whitelist",
+            "description": "Only players added with \/whitelist add may join (RequireJoinPermission in config.json).",
+            "env_variable": "WHITELIST",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "View distance",
+            "description": "MaxViewRadius in config.json, in chunks of 32 blocks.",
+            "env_variable": "VIEW_DISTANCE",
+            "default_value": "12",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,32"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Query port",
+            "description": "UDP port on which the Source Query plugin answers.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "5521",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1024,65535"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Patchline",
+            "description": "Release or pre-release of the game.",
+            "env_variable": "PATCHLINE",
+            "default_value": "release",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:release,pre-release"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Auto update",
+            "description": "Installs a new version of the game when the server starts.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Keep the previous version",
+            "description": "Keeps the last version of the game under .server-backups before an update.",
+            "env_variable": "ENABLE_SERVER_BACKUP",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "World backups",
+            "description": "The game saves copies of the world to Backups by itself.",
+            "env_variable": "ENABLE_WORLD_BACKUP",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Backup interval",
+            "description": "Minutes between two copies of the world.",
+            "env_variable": "BACKUP_FREQUENCY",
+            "default_value": "30",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,10080"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "Backups to keep",
+            "description": "How many copies of the world stay.",
+            "env_variable": "BACKUP_MAX_COUNT",
+            "default_value": "5",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,100"
+            ],
+            "sort": 14
+        },
+        {
+            "name": "Self-made operators",
+            "description": "Players may give themselves operator rights with \/op self.",
+            "env_variable": "ALLOW_OP",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 15
+        },
+        {
+            "name": "Ignore broken mods",
+            "description": "Starts even if a mod fails to load.",
+            "env_variable": "IGNORE_BROKEN_MODS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 16
+        },
+        {
+            "name": "Early plugins",
+            "description": "Loads plugins that change the server itself. Hytale does not support them.",
+            "env_variable": "ACCEPT_EARLY_PLUGINS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 17
+        },
+        {
+            "name": "No crash reports",
+            "description": "Sends no crash reports to Hytale.",
+            "env_variable": "DISABLE_SENTRY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 18
+        },
+        {
+            "name": "AOT cache",
+            "description": "Java keeps a cache that makes later starts faster. It is written when the server stops.",
+            "env_variable": "USE_AOT_CACHE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "boolean"
+            ],
+            "sort": 19
+        }
+    ]
+}

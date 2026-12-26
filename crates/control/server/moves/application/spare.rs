@@ -149,7 +149,11 @@ impl MoveService {
             let id = state.machine.id;
             let mine = || copies.iter().filter(|copy| copy.machine_id == id);
             let taken = mine().any(|copy| copy.kind != CopyKind::Spare);
-            if id == home || taken || !self.machines()?.copies(&id) || !state.machine.facts.runs(&server.image) {
+            if id == home
+                || taken
+                || !self.machines()?.copies(&id)
+                || !self.servers()?.fits(server, &state.machine.facts).await?
+            {
                 continue;
             }
             let free = state.live.and_then(|live| live.last).map_or(0, |beat| beat.disk_available_bytes);

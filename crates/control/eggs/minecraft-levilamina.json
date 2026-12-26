@@ -1,0 +1,195 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T00:00:00+00:00",
+    "name": "LeviLamina",
+    "author": "eggs@purpleflaghosting.com",
+    "uuid": "c4e61ac1-0895-4fc4-9407-78d1491db9f6",
+    "description": "Mojang's Bedrock server with LeviLamina, a loader for native and script mods, the successor of LiteLoaderBDS. The server is the one for Windows and runs through Wine.",
+    "tags": [
+        "minecraft"
+    ],
+    "features": [
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "[ -f bedrock_server_mod.exe ] && .local\/bin\/lip run",
+    "config": {
+        "files": "{\n    \"server.properties\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server-port\": \"{{server.allocations.default.port}}\",\n            \"server-name\": \"{{server.environment.SERVERNAME}}\",\n            \"gamemode\": \"{{server.environment.GAMEMODE}}\",\n            \"difficulty\": \"{{server.environment.DIFFICULTY}}\",\n            \"level-name\": \"{{server.environment.WORLDNAME}}\",\n            \"allow-cheats\": \"{{server.environment.CHEATS}}\",\n            \"max-players\": \"{{server.environment.MAX_PLAYERS}}\",\n            \"default-player-permission-level\": \"{{server.environment.PERMISSION_LEVEL}}\",\n            \"view-distance\": \"{{server.environment.VIEW_DISTANCE}}\",\n            \"allow-list\": \"{{server.environment.WHITELIST}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"Server started\"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs LeviLamina with lip, its own package manager, which brings the Bedrock server for Windows and the\n# Wine that runs it. Server files: \/mnt\/server\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\nexport HOME=\/mnt\/server\nLIP=$HOME\/.local\/bin\/lip\ncommand -v xz > \/dev\/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends xz-utils; } > \/dev\/null\n\n# The newest release is where GitHub sends \/latest; the number below is for the day it does not answer.\nLIP_VERSION=$(curl -fsSLI --retry 3 -o \/dev\/null -w '%{url_effective}' https:\/\/github.com\/LiteLDev\/lip\/releases\/latest | sed -n 's|.*\/tag\/v||p')\nLIP_VERSION=${LIP_VERSION:-0.50.0}\necho \"Downloading lip $LIP_VERSION\"\ncurl -fsSL --retry 3 -o \/tmp\/lip.tar.xz \"https:\/\/github.com\/LiteLDev\/lip\/releases\/download\/v$LIP_VERSION\/lip-$LIP_VERSION-linux-x64.tar.xz\" || { echo \"The download of lip failed\"; exit 1; }\nmkdir -p .local\/bin && tar -xJf \/tmp\/lip.tar.xz -C .local\/bin || exit 1\n\n# Worlds, settings and mods stay when the server is installed again.\nLOADER=levilamina\n[ \"$VERSION\" = latest ] || LOADER=\"levilamina@$VERSION\"\n\"$LIP\" setup --loader \"$LOADER\" --accept-eula < \/dev\/null || { echo \"LeviLamina $VERSION was not installed\"; exit 1; }\nif [ -n \"$MODS\" ]; then\n    # shellcheck disable=SC2086 # a list separated by spaces\n    \"$LIP\" install --accept-eula $MODS < \/dev\/null || { echo \"The mods were not installed: $MODS\"; exit 1; }\nfi\n[ -f bedrock_server_mod.exe ] || { echo \"The server program is missing\"; exit 1; }\nrm -rf .cache\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server Name",
+            "description": "The name for the server",
+            "env_variable": "SERVERNAME",
+            "default_value": "LeviLamina server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:50",
+                "not_regex:\/;\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Gamemode",
+            "description": "Allowed values: \"survival\", \"creative\", or \"adventure\"",
+            "env_variable": "GAMEMODE",
+            "default_value": "survival",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:survival,creative,adventure"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Difficulty",
+            "description": "Allowed values: \"peaceful\", \"easy\", \"normal\", or \"hard\"",
+            "env_variable": "DIFFICULTY",
+            "default_value": "easy",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:peaceful,easy,normal,hard"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Allow cheats",
+            "description": "If true then cheats like commands can be used.\r\n\r\nAllowed values: \"true\" or \"false\"",
+            "env_variable": "CHEATS",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Choose World",
+            "description": "If you have multiple world files, Enter the World Folder Name you want to Select to Start the Server",
+            "env_variable": "WORLDNAME",
+            "default_value": "default",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:100"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Max Players",
+            "description": "How many people can play at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,500"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Permission of new players",
+            "description": "What players may do when they join for the first time.",
+            "env_variable": "PERMISSION_LEVEL",
+            "default_value": "member",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:visitor,member,operator"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "View distance",
+            "description": "How far players see, in chunks.",
+            "env_variable": "VIEW_DISTANCE",
+            "default_value": "32",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:5,96"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Allow list",
+            "description": "Only players of allowlist.json may join.",
+            "env_variable": "WHITELIST",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "LeviLamina version",
+            "description": "A release of LeviLamina such as 26.60.14, or latest. It decides the version of the game.",
+            "env_variable": "VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:32",
+                "regex:\/^(latest|[0-9][0-9A-Za-z.+-]*)$\/"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Mods",
+            "description": "Packages of lip to install, separated by spaces, such as github.com\/LiteLDev\/LegacyScriptEngine#lua.",
+            "env_variable": "MODS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:2000",
+                "regex:\/^[A-Za-z0-9 ._\\\/@#-]*$\/"
+            ],
+            "sort": 11
+        }
+    ]
+}

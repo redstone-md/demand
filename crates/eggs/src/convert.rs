@@ -26,13 +26,16 @@ impl TryFrom<RawEgg> for Egg {
         let update_url = raw.meta.update_url.filter(|url| !url.trim().is_empty());
         let startup = startup(raw.startup, &raw.startup_commands)?;
         let stop = raw.config.stop.as_deref().map(str::trim).filter(|stop| !stop.is_empty());
+        let (images, arm_image) =
+            split_arm(images(if raw.docker_images.is_null() { &raw.images } else { &raw.docker_images }));
         Ok(Self {
             id: identity::resolve(raw.uuid.as_deref(), update_url.as_deref(), &raw.name, &author),
             format,
             description: text(&raw.description),
             tags: strings(&raw.tags),
             features: strings(&raw.features),
-            images: images(if raw.docker_images.is_null() { &raw.images } else { &raw.docker_images }),
+            images,
+            arm_image,
             startup,
             variables: raw.variables.iter().map(variable).collect(),
             files: files(&embedded(&raw.config.files, "config.files")?)?,
@@ -82,6 +85,12 @@ fn images(value: &Value) -> Vec<Image> {
         }
         _ => strings(value).into_iter().map(|reference| Image { label: reference.clone(), reference }).collect(),
     }
+}
+
+/// Takes the box64 image, which exists for ARM only, out of the images an egg offers beside it.
+fn split_arm(images: Vec<Image>) -> (Vec<Image>, Option<String>) {
+    let (arm, rest): (Vec<_>, Vec<_>) = images.into_iter().partition(|image| image.reference.ends_with(":box64"));
+    if rest.is_empty() { (arm, None) } else { (rest, arm.into_iter().next().map(|image| image.reference)) }
 }
 
 fn variable(raw: &RawVariable) -> Variable {

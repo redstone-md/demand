@@ -10,6 +10,28 @@ import { clockTime, levelTone } from "./format";
 
 const PILL = "inline-flex h-4.5 shrink-0 items-center rounded px-1.5 font-sans text-[10px] font-semibold tracking-wide";
 
+const ADDRESS = /(https?:\/\/[^\s"'<>`]*[^\s"'<>`.,;:!?)\]}])/;
+
+/** `text` with its web addresses as links, such as the one a game prints to sign its owner in. */
+function Linked({ text }: { text: string }) {
+  if (!ADDRESS.test(text)) return text;
+  return text.split(ADDRESS).map((part, index) =>
+    index % 2 ? (
+      <a
+        key={index}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className="rounded-sm break-all text-link underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 /** A message with its ANSI and § styles, as React text: nothing is read as HTML. */
 function Styled({ text }: { text: string }) {
   return (
@@ -26,7 +48,7 @@ function Styled({ text }: { text: string }) {
             segment.underline && segment.strike && "[text-decoration-line:underline_line-through]",
           )}
         >
-          {segment.text}
+          <Linked text={segment.text} />
         </span>
       ))}
     </>

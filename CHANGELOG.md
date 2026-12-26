@@ -5,6 +5,20 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- 11 games and programs, 267 in all: Hytale, Conan Exiles Legacy, Sunkenland, Contagion, Soldat 2, Just Cause 3
+  Multiplayer, Kerbal Space Program with Luna Multiplayer, Sonic Robo Blast 2, SCP: Secret Laboratory with EXILED,
+  and Canvas and LeviLamina for Minecraft.
+- Minecraft Bedrock, Factorio, TeamSpeak 3 and TeamSpeak 6 run on ARM machines, and move between ARM and x86 ones.
+  An egg says that its game does with a `box64` image ([games.md](docs/domains/games.md#arm-machines)).
+- Web addresses in the console are links.
+
+### Fixed
+
+- New Minecraft Bedrock servers let nobody in: the newest server turns its allow list on. There is a switch for it
+  now, off by default. On a server that is closed this way, save its Game tab once.
+
 ## [0.1.0] - 2026-12-26
 
 The first release. Demand runs game and voice servers only while people play: a server sleeps when

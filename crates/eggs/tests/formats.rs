@@ -82,3 +82,12 @@ fn a_yaml_flow_mapping_is_read_as_yaml() {
     let egg = Egg::parse("{meta: {version: PTDL_v2}, name: Flow, startup: ./run, config: {stop: stop}}").unwrap();
     assert_eq!(egg.name, "Flow");
 }
+
+#[test]
+fn an_image_for_arm_machines_is_not_one_to_choose() {
+    let source = r#"{"meta":{"version":"PTDL_v2"},"name":"Factorio","author":"a@b.c","startup":"./run",
+        "docker_images":{"ARM":"ghcr.io/x/yolks:box64","Debian":"ghcr.io/x/yolks:debian"},"config":{"stop":"^C"}}"#;
+    let egg = Egg::parse(source).unwrap();
+    assert_eq!((egg.images.len(), egg.images[0].label.as_str()), (1, "Debian"));
+    assert_eq!(egg.arm_image.as_deref(), Some("ghcr.io/x/yolks:box64"));
+}

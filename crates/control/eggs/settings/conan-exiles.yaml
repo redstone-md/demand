@@ -1,0 +1,44 @@
+about: { en: 'Conan Exiles as it was before Enhanced: the old engine, old mods and Isle of Siptah. Players need the conan-exiles-legacy branch in Steam.', ru: 'Conan Exiles до версии Enhanced: старый движок, старые моды и остров Сиптаха. Игрокам нужна ветка conan-exiles-legacy в Steam.' }
+memory: 8192
+settings:
+  - env: MAP
+    group: main
+    label: { en: Map, ru: Карта }
+    hint: { en: 'Each map has its own save. To play on Isle of Siptah, every player needs that DLC.', ru: 'У каждой карты своё сохранение. Для игры на острове Сиптаха это дополнение нужно каждому игроку.' }
+    options:
+      - { value: '/Game/Maps/ConanSandbox/ConanSandbox', label: { en: Exiled Lands, ru: Земли изгоев } }
+      - { value: '/Game/DLC_EXT/DLC_Siptah/Maps/DLC_Isle_of_Siptah', label: { en: Isle of Siptah, ru: Остров Сиптаха } }
+  - env: SRV_PW
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: Leave empty to let anyone in., ru: 'Оставьте пустым, чтобы мог зайти любой.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    generate: true
+    label: { en: Admin password, ru: Пароль администратора }
+    hint: { en: Gives full control in the game. Share it only with people you trust., ru: 'Даёт полную власть в игре, делитесь только с теми, кому доверяете.' }
+  - env: BATTLEYE
+    group: access
+    label: { en: BattlEye against cheaters, ru: Защита BattlEye от читеров }
+  - env: SERVER_REGION
+    group: access
+    label: { en: Region in the server list, ru: Регион в списке серверов }
+    options:
+      - { value: '0', label: { en: Europe, ru: Европа } }
+      - { value: '1', label: { en: North America, ru: Северная Америка } }
+      - { value: '2', label: { en: Asia, ru: Азия } }
+      - { value: '3', label: { en: Australia, ru: Австралия } }
+      - { value: '4', label: { en: South America, ru: Южная Америка } }
+      - { value: '5', label: { en: Japan, ru: Япония } }
+  - env: PVP
+    group: rules
+    label: { en: Players can hurt each other, ru: Урон между игроками }
+  - env: HARVEST_RATE
+    group: rules
+    label: { en: Gathering multiplier, ru: Множитель добычи }
+    hint: { en: '1 is normal, 2 gives twice as much.', ru: '1 означает обычную, 2 даёт вдвое больше.' }
+  - env: XP_RATE
+    group: rules
+    label: { en: Experience multiplier, ru: Множитель опыта }
+    hint: { en: '1 is normal, 2 gives twice as much.', ru: '1 означает обычный, 2 даёт вдвое больше.' }

@@ -1,0 +1,88 @@
+about: { en: 'Survival in a flooded world: dive into sunken cities, build a base on the water and fight pirates.', ru: 'Выживание в затопленном мире: ныряйте в ушедшие под воду города, стройте базу и отбивайтесь от пиратов.' }
+memory: 6144
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: Server name, ru: Название сервера }
+    hint: { en: 'What players see in the server list, and the name of the world. The sign ~ is not allowed.', ru: 'Так сервер виден игрокам в списке, так же называется и мир. Знак ~ использовать нельзя.' }
+  - env: REGION
+    group: main
+    label: { en: Region, ru: Регион }
+    hint: { en: 'Pick the one closest to you. Players find the server only with the same region chosen in the game.', ru: 'Выберите ближайший к вам. Игроки найдут сервер, только если в игре у них выбран тот же регион.' }
+    options:
+      - { value: 'eu', label: { en: Europe, ru: Европа } }
+      - { value: 'us', label: { en: 'USA, east', ru: 'США, восток' } }
+      - { value: 'usw', label: { en: 'USA, west', ru: 'США, запад' } }
+      - { value: 'sa', label: { en: South America, ru: Южная Америка } }
+      - { value: 'asia', label: { en: Asia, ru: Азия } }
+      - { value: 'cn', label: { en: Mainland China, ru: Материковый Китай } }
+      - { value: 'jp', label: { en: Japan, ru: Япония } }
+      - { value: 'kr', label: { en: South Korea, ru: Южная Корея } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: Player slots, ru: Мест для игроков }
+    hint: { en: From 3 to 15. The game allows no more., ru: 'От 3 до 15, больше игра не позволяет.' }
+  - env: SERVER_PASSWORD
+    group: access
+    secret: true
+    label: { en: Password to join, ru: Пароль для входа }
+    hint: { en: 'Up to 8 Latin letters and digits. Leave empty to let anyone in.', ru: 'До 8 латинских букв и цифр. Оставьте пустым, чтобы входили все.' }
+  - env: PUBLIC_SERVER
+    group: access
+    label: { en: Show in the server list, ru: Показывать в списке серверов }
+    hint: { en: 'When off, players join by the server ID from the console. It is new after every start.', ru: 'Если выключить, войти можно по ID сервера из консоли. После каждого запуска он новый.' }
+  - env: ADMIN_IDS
+    group: access
+    long: true
+    label: { en: Admins, ru: Администраторы }
+    hint: { en: 'SteamID64 numbers separated by commas. Admins can kick and ban players and save the game.', ru: 'Номера SteamID64 через запятую. Администраторы могут выгонять и блокировать игроков и сохранять игру.' }
+  - env: WORLD_GUID
+    group: world
+    label: { en: World to load, ru: Какой мир загрузить }
+    hint: { en: 'Leave empty for a new world or the last used one. For a world from your computer, put its folder into Worlds and type the part of its name after ~ here.', ru: 'Если пусто, создастся новый мир или загрузится последний. Чтобы взять мир со своего компьютера, положите его папку в Worlds и впишите часть её имени после ~.' }
+  - env: SAVE_INTERVAL
+    group: world
+    label: { en: Time between saves, ru: Время между сохранениями }
+    hint: { en: 'In seconds. The game does not save when the server stops, so anything after the last save is lost.', ru: 'В секундах. При остановке сервера игра не сохраняется: всё, что было после последнего сохранения, пропадёт.' }
+  - env: LOOT_DAYS
+    group: world
+    label: { en: Days until loot returns, ru: Дней до появления новой добычи }
+    hint: { en: Counted in days of the game., ru: Считаются игровые дни. }
+  - env: ENEMY_DIFFICULTY
+    group: rules
+    label: { en: Strength of enemies, ru: Сила врагов }
+    options:
+      - { value: '0', label: { en: Easy, ru: Лёгкая } }
+      - { value: '1', label: { en: Normal, ru: Обычная } }
+      - { value: '2', label: { en: Hard, ru: Высокая } }
+      - { value: '3', label: { en: Insane, ru: Безумная } }
+  - env: ENEMY_RAIDS
+    group: rules
+    label: { en: Raids on your base, ru: Набеги на вашу базу }
+    options:
+      - { value: '0', label: { en: None, ru: Никогда } }
+      - { value: '1', label: { en: Weak, ru: Слабые } }
+      - { value: '2', label: { en: Medium, ru: Средние } }
+      - { value: '3', label: { en: Strong, ru: Сильные } }
+      - { value: '4', label: { en: Very strong, ru: Очень сильные } }
+  - env: ENEMY_GARRISONS
+    group: rules
+    label: { en: Guards at enemy bases, ru: Охрана вражеских баз }
+    options:
+      - { value: '0', label: { en: None, ru: Нет } }
+      - { value: '1', label: { en: Small, ru: Небольшая } }
+      - { value: '2', label: { en: Medium, ru: Средняя } }
+      - { value: '3', label: { en: Large, ru: Большая } }
+  - env: SURVIVAL_DIFFICULTY
+    group: rules
+    label: { en: Survival difficulty, ru: Сложность выживания }
+    options:
+      - { value: '0', label: { en: Easy, ru: Лёгкая } }
+      - { value: '1', label: { en: Normal, ru: Обычная } }
+      - { value: '2', label: { en: Hard, ru: Высокая } }
+  - env: PVP
+    group: rules
+    label: { en: Players can hurt each other, ru: Урон между игроками }
+  - env: DEATH_PENALTY
+    group: rules
+    label: { en: Penalty for death, ru: Наказание за смерть }

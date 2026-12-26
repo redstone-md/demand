@@ -115,6 +115,13 @@ pub trait PackDirectory: Send + Sync {
     async fn pack_for(&self, server: &Server, machine_id: &str) -> Result<Option<Pack>>;
 }
 
+/// What the servers module needs to know about an egg it is not given, implemented by the games module.
+#[async_trait]
+pub trait GameDirectory: Send + Sync {
+    /// Whether the egg brings an image that runs its x86 programs on ARM machines.
+    async fn runs_on_arm(&self, egg_id: &str) -> Result<bool>;
+}
+
 /// What another module adds to the start of a server.
 #[derive(Debug, Default)]
 pub struct LaunchExtras {

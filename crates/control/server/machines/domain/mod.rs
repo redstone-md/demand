@@ -60,10 +60,15 @@ impl MachineFacts {
         self.runtime == MachineRuntime::Docker
     }
 
+    /// Whether the processor is an ARM one; an unknown one counts as x86.
+    pub fn arm(&self) -> bool {
+        !matches!(self.arch.as_str(), "" | "x86_64")
+    }
+
     /// Whether a game in `image` runs on this processor. Java games run on any; the others download programs
-    /// built for x86, whatever their image was built for.
+    /// built for x86, whatever their image was built for, and need the emulator of a box64 image on ARM.
     pub fn runs(&self, image: &str) -> bool {
-        matches!(self.arch.as_str(), "" | "x86_64") || image.contains("java")
+        image.contains("java") || self.arm() == image.ends_with(":box64")
     }
 }
 
@@ -219,6 +224,7 @@ mod tests {
         let (pc, board) = (machine(MachineRuntime::Docker, "x86_64"), machine(MachineRuntime::Docker, "aarch64"));
         assert!(pc.hosts() && pc.runs("ghcr.io/games:source"));
         assert!(board.runs("ghcr.io/yolks:java_21") && !board.runs("ghcr.io/games:source"));
+        assert!(board.runs("ghcr.io/yolks:box64") && !pc.runs("ghcr.io/yolks:box64"));
         assert!(!machine(MachineRuntime::default(), "x86_64").hosts());
     }
 }

@@ -36,12 +36,14 @@ const STEAM_GAMES: &[(&str, &[Port])] = &[
     ("SquadGameServer", &[Port::Variable("QUERY_PORT")]),
     ("startup_params_server.txt", &[Port::Next]),
     ("srcds.exe", &[Port::Game]),
+    ("contagionds", &[Port::Game]),
     ("x64/server_linux -name", &[Port::Next]),
     ("Server_Linux_x64 -config", &[Port::Variable("QUERY_PORT")]),
     ("ConanSandboxServer", &[Port::Variable("QUERY_PORT")]),
     ("DragonsServer", &[Port::Variable("QUERY_PORT")]),
     ("ExfilServer", &[Port::Variable("QUERY_PORT")]),
     ("IcarusServer", &[Port::Variable("QUERY_PORT")]),
+    ("HytaleServer.jar", &[Port::Variable("QUERY_PORT")]),
     ("TowerServer", &[Port::Variable("QUERY_PORT")]),
 ];
 
