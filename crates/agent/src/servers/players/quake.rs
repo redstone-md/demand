@@ -31,7 +31,7 @@ fn count(packet: &[u8], challenge: &str) -> Result<PlayerCount> {
     let text = String::from_utf8_lossy(packet.strip_prefix(HEADER).context("the answer has no header")?).into_owned();
     let pairs = text.strip_prefix(ANSWER).context("the answer is of another kind")?.trim();
     let parts: Vec<&str> = pairs.strip_prefix('\\').context("the answer has no values")?.split('\\').collect();
-    let values: HashMap<&str, &str> = parts.chunks_exact(2).map(|pair| (pair[0], pair[1])).collect();
+    let values: HashMap<&str, &str> = parts.as_chunks::<2>().0.iter().map(|[key, value]| (*key, *value)).collect();
     ensure!(values.get("challenge") == Some(&challenge), "the answer is to another query");
     let number = |key: &str| values.get(key).and_then(|value| value.trim().parse::<u32>().ok());
     let clients = || Some(number("clients")?.saturating_sub(number("bots").unwrap_or(0)));
