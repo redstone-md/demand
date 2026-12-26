@@ -25,5 +25,4 @@ plus the `saas` crate and services that only Demand can run.
 - A feature that needs Demand's infrastructure (rented capacity, payments,
   hosted edge) is SaaS. A feature an owner can run on their own hardware is
   open.
-- The licence of the open edition is chosen before the first public release
-  and recorded as an ADR.
+- The open edition is under AGPL-3.0; see [ADR 0009](adr/0009-agpl.md).

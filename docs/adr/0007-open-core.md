@@ -14,4 +14,4 @@ edge and bot. See [editions.md](../editions.md).
 
 ## Consequences
 - Open code never imports SaaS code.
-- The open edition's licence is still to be chosen.
+- The open edition's licence is AGPL-3.0: [ADR 0009](0009-agpl.md).

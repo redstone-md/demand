@@ -111,6 +111,7 @@ The changes below are those since 0.1.0-rc.5.
   every file compared. The Backups tab shows the result and has a Check now button.
   Starting the server ends a check at once. Needs agents of this version. See
   [storage.md](docs/domains/storage.md#checks).
+- Demand has a licence: [AGPL-3.0](LICENSE), with the exceptions in [NOTICE.md](NOTICE.md).
 
 ### Changed
 

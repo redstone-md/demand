@@ -57,7 +57,7 @@ jobs:
             found { print }
           ' CHANGELOG.md > notes/notes.md
           # Links relative to the repository do not resolve on the release page.
-          sed -i -E "s#\]\((docs|crates)/#](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/\1/#g" notes/notes.md
+          sed -i -E "s#\]\((docs/|crates/|LICENSE|NOTICE)#](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/\1#g" notes/notes.md
           grep -q '[^[:space:]]' notes/notes.md || { echo "CHANGELOG.md has no section ## [$version]"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:

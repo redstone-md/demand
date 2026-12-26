@@ -121,4 +121,6 @@ crates/
 
 ## License
 
-Not chosen yet; see [ADR 0007](docs/adr/0007-open-core.md).
+[AGPL-3.0](LICENSE): use, change and share Demand freely; whoever offers a modified
+version to others, over a network too, gives them its source. Exceptions and parts
+under other licences: [NOTICE.md](NOTICE.md).

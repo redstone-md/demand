@@ -2,7 +2,7 @@
 name = "demand-eggs"
 version = "0.1.0"
 edition = "2024"
-license = "MIT"
+license = "AGPL-3.0-only"
 description = "Pterodactyl and Pelican eggs parsed into one model."
 publish = false
 

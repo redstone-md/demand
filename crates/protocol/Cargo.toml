@@ -2,7 +2,7 @@
 name = "demand-protocol"
 version = "0.1.0"
 edition = "2024"
-license = "MIT"
+license = "AGPL-3.0-only"
 description = "gRPC messages between the Demand agent and the control plane's gateway."
 publish = false
 
