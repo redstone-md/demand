@@ -161,7 +161,7 @@ impl AccessService {
     async fn send(&self, invite: &Invite, owner: &User, link: &str, lang: Lang) -> bool {
         let email = templates::invite(lang, &invite.email, &owner.name, link);
         match self.mailer.send(email).await {
-            Ok(()) => self.mailer.kind() == "smtp",
+            Ok(()) => self.mailer.sends(),
             Err(_) => false,
         }
     }

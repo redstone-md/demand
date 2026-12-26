@@ -24,13 +24,13 @@ export function PeopleCard({ people, address, more, onChanged }: PeopleCardProps
   const empty = people && people.players.length === 0 && people.invites.length === 0;
   return (
     <section data-reveal className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border bg-card">
-      <header className="flex shrink-0 items-start justify-between gap-3 p-5 pb-4 @xl:p-6 @xl:pb-4">
-        <div className="grid gap-1">
+      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 p-5 pb-4 @xl:p-6 @xl:pb-4">
+        <div className="grid min-w-0 flex-1 basis-64 gap-1">
           <h2 className="font-semibold">{t("title")}</h2>
           <p className="text-sm text-muted-foreground">{t(people ? "text" : "hidden")}</p>
         </div>
         {people && (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {more}
             <Button size="sm" onClick={() => setInviting(true)}>
               <Plus /> {t("invite")}

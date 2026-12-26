@@ -33,17 +33,23 @@ export function InstalledRow({ item, actions }: { item: InstalledItem; actions: 
   const busy = actions.busy(item);
   return (
     <TableRow className={cn(!item.enabled && "opacity-60")}>
-      <TableCell className="max-w-0 pl-4">
+      <TableCell className="w-full max-w-0 pl-4 @xl:w-auto">
         <div className="flex min-w-0 items-center gap-3">
           <ProjectIcon title={title} iconUrl={item.project?.iconUrl} color={item.project?.color} className="size-9" />
           <div className="min-w-0">
             <p className="truncate font-medium">{title}</p>
             <p className="truncate text-xs text-muted-foreground">{item.project?.description || item.fileName}</p>
+            {/* A narrow list has no column for the state and names only what differs from an up-to-date mod. */}
+            {(item.update || !item.project || !item.enabled) && (
+              <div className="mt-1 flex min-w-0 @xl:hidden">
+                <Status item={item} />
+              </div>
+            )}
           </div>
         </div>
       </TableCell>
       <TableCell className="hidden font-mono text-xs @xl:table-cell">{item.version?.number ?? "—"}</TableCell>
-      <TableCell>
+      <TableCell className="hidden @xl:table-cell">
         <Status item={item} />
       </TableCell>
       <TableCell className="hidden max-w-48 truncate font-mono text-xs text-muted-foreground @4xl:table-cell" title={item.fileName}>

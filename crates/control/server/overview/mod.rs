@@ -2,6 +2,7 @@
 
 use voltrs::prelude::*;
 
+use crate::app::Services;
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::clouds::Clouds;
@@ -30,6 +31,8 @@ struct BackupSummary {
 #[model]
 struct DashboardPage {
     viewer: User,
+    /// The viewer's address waits for a click on the link in an email. Without outgoing email there is no such link to ask for.
+    confirm_email: bool,
     /// The newest servers the viewer may see, up to a fixed number.
     servers: Vec<ServerView>,
     total: u64,
@@ -65,5 +68,6 @@ async fn dashboard(ctx: Ctx) -> Result<DashboardPage> {
         Some(clouds) if !clouds.accounts(&actor).await?.is_empty() => Some(clouds.spending(actor.id()).await?.into()),
         _ => None,
     };
-    Ok(DashboardPage { viewer: actor.user, servers, total, machines, backups, checklist, spending })
+    let confirm_email = !actor.user.email_verified && ctx.state::<Services>().mailer.sends();
+    Ok(DashboardPage { viewer: actor.user, confirm_email, servers, total, machines, backups, checklist, spending })
 }

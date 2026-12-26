@@ -3,6 +3,7 @@ import { Database, Globe, Radio, Tag, Timer, Users } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CopyButton } from "@/components/app/copy-button";
+import { LiveDot } from "@/components/motion/live-dot";
 import type { RunLabel } from "@/components/servers/run-badge";
 import { cn } from "@/lib/utils";
 
@@ -67,12 +68,7 @@ export function ConsoleRail(props: ConsoleRailProps) {
         </RailFact>
         <RailFact icon={Radio} label={t("freshness")}>
           <span className={cn("flex items-center gap-2 tabular-nums", TONE_TEXT[fresh])}>
-            <span className="relative flex size-2" aria-hidden="true">
-              {fresh === "good" && (
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-link opacity-60 motion-reduce:animate-none" />
-              )}
-              <span className="relative inline-flex size-2 rounded-full bg-current" />
-            </span>
+            <LiveDot pulse={fresh === "good"} className="bg-current [--dot:currentColor]" />
             {age === null ? "—" : t("secondsAgo", { seconds: age })}
           </span>
         </RailFact>

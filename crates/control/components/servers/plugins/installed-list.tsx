@@ -155,7 +155,7 @@ export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenC
             <TableRow>
               <TableHead className="pl-4">{t("name")}</TableHead>
               <TableHead className="hidden w-32 @xl:table-cell">{t("version")}</TableHead>
-              <TableHead className="w-28 @xl:w-40">{t("status")}</TableHead>
+              <TableHead className="hidden w-40 @xl:table-cell">{t("status")}</TableHead>
               <TableHead className="hidden w-48 @4xl:table-cell">{t("file")}</TableHead>
               <TableHead className="hidden w-32 @3xl:table-cell">{t("date")}</TableHead>
               <TableHead className="w-12 pr-4">

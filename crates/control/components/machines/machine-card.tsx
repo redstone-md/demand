@@ -29,13 +29,13 @@ export function MachineCard({ machine }: { machine: MachineView }) {
         href={`/machines/${machine.id}`}
         className="flex h-full flex-col gap-4 rounded-2xl border bg-card p-5 transition-colors hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       >
-        <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <OsIcon distribution={facts.distribution} os={facts.os} />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-40">
             <h2 className="truncate font-semibold">{machine.name}</h2>
             <p className="truncate text-sm text-muted-foreground">{connected ? `${facts.hostname} · ${facts.os}` : t("waiting")}</p>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <div className="flex flex-wrap gap-1.5 @xl:shrink-0 @xl:flex-col @xl:items-end">
             <MachineStatus online={machine.online} />
             <OwnerBadge owner={machine.owner} />
             {machine.entrance?.open ? (

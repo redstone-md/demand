@@ -104,7 +104,7 @@ export const en = {
     lead: "Choose where servers run, then create your first one.",
     leadStarted: "What runs, who plays and what it costs.",
     verifyTitle: "Confirm your email",
-    verifyText: "We sent a link to {email}. In development it is in the server log.",
+    verifyText: "We sent a link to {email}.",
     verifyAgain: "Send the link again",
     stepsTitle: "Get started",
     stepDone: "done",

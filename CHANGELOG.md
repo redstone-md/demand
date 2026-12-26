@@ -69,6 +69,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- On phones: mod names are readable instead of one letter wide, the header of the launcher's
+  players no longer squeezes its text into a column, and a machine keeps its name beside its badges.
+- A running server's card could lose its picture and name in Safari on an iPhone.
+- The overview asks to confirm the email address only when the panel can send email.
 - Installers of older games: all 176 were checked and 167 corrected, among them ones that no longer installed or
   started (Minetest, Longvinter, Puck, Clone Hero, Valheim Plus, V Rising with BepInEx, Stationeers with BepInEx) and
   settings that never reached the game. [CHANGES.md](crates/control/eggs/CHANGES.md) lists them. Existing Longvinter and

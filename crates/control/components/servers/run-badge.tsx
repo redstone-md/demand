@@ -1,6 +1,7 @@
 import type { ServerView } from "@volt/api";
 import { useTranslations } from "use-intl";
 
+import { LiveDot } from "@/components/motion/live-dot";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -37,10 +38,7 @@ export function RunBadge({ server }: { server: Pick<ServerView, "machineId" | "r
   const pulse = label === "online" || isTransitional(label);
   return (
     <Badge variant="secondary" className="gap-1.5">
-      <span className="relative flex size-2" aria-hidden="true">
-        {pulse && <span className={cn("absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:animate-none", DOT[label])} />}
-        <span className={cn("relative inline-flex size-2 rounded-full", DOT[label])} />
-      </span>
+      <LiveDot pulse={pulse} className={DOT[label]} />
       {t(label)}
     </Badge>
   );
