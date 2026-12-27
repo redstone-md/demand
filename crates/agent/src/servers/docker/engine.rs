@@ -84,7 +84,8 @@ impl DockerRuntime {
 
     /// The engine behind a socket and how many servers it runs; `None` for one that cannot be used.
     async fn probe(socket: &str, chosen: Option<Engine>) -> Result<Option<(Self, usize)>> {
-        let docker = Docker::connect_with_unix(socket, TIMEOUT, API_DEFAULT_VERSION)?;
+        // Without this an engine older than the client refuses every request.
+        let docker = Docker::connect_with_unix(socket, TIMEOUT, API_DEFAULT_VERSION)?.negotiate_version().await?;
         let Some(engine) = Engine::of(&docker).await?.filter(|engine| chosen.is_none_or(|chosen| chosen == *engine))
         else {
             return Ok(None);
