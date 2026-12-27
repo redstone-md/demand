@@ -29,7 +29,8 @@ podman_ready() {{
     DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -yq podman || return 1
   fi
   podman version --format '{{{{.Client.Version}}}}' | awk -F. '{{ exit !($1 > 3 || ($1 == 3 && $2 + 0 >= 4)) }}' || return 1
-  systemctl enable --now podman.socket
+  systemctl enable --now podman.socket || return 1
+  curl -fsS --unix-socket /run/podman/podman.sock http://podman/_ping >/dev/null
 }}
 if ! command -v docker >/dev/null 2>&1 && ! podman_ready; then
   curl -fsSL https://get.docker.com -o /tmp/get-docker.sh

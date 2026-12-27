@@ -29,12 +29,13 @@ pub struct OwnMachine {
 
 impl OwnMachine {
     /// Measures the overhead from the last heartbeat: memory in use minus what running servers reserve.
-    /// Without a heartbeat it is the cloud default.
+    /// Without a heartbeat it is what `runtime` is counted with.
     pub fn measure(
         machine_id: String,
         name: String,
         total_bytes: u64,
         available_bytes: Option<u64>,
+        runtime: MachineRuntime,
         load: Load,
     ) -> Self {
         let overhead_mb = match available_bytes {
@@ -42,7 +43,7 @@ impl OwnMachine {
                 let used_mb = u32::try_from(total_bytes.saturating_sub(available) / MIB).unwrap_or(u32::MAX);
                 used_mb.saturating_sub(load.running_mb).max(MIN_OVERHEAD_MB)
             }
-            None => DEFAULT_OVERHEAD_MB,
+            None => system_mb(runtime),
         };
         let total_mb = u32::try_from(total_bytes / MIB).unwrap_or(u32::MAX);
         Self { machine_id, name, total_mb, overhead_mb, reserved_mb: load.reserved_mb, active_mb: load.active_mb }
@@ -111,13 +112,22 @@ mod tests {
     #[test]
     fn a_one_gigabyte_box_takes_a_small_game_and_the_overhead_comes_from_the_heartbeat() {
         // 1 GiB, 300 MiB in use with nothing running.
-        let small = OwnMachine::measure("a".into(), "a".into(), 1024 * MIB, Some(724 * MIB), Load::default());
+        let small = OwnMachine::measure(
+            "a".into(),
+            "a".into(),
+            1024 * MIB,
+            Some(724 * MIB),
+            MachineRuntime::Docker,
+            Load::default(),
+        );
         assert_eq!((small.overhead_mb, small.free_mb()), (300, 724));
-        let unknown = OwnMachine::measure("b".into(), "b".into(), 1024 * MIB, None, Load::default());
-        assert_eq!(unknown.overhead_mb, DEFAULT_OVERHEAD_MB);
+        let unknown =
+            OwnMachine::measure("b".into(), "b".into(), 1024 * MIB, None, MachineRuntime::Podman, Load::default());
+        assert_eq!(unknown.overhead_mb, PODMAN_OVERHEAD_MB);
         // An idle game using less than it reserves cannot push the overhead below the floor.
         let load = Load { reserved_mb: 512, active_mb: 512, running_mb: 512 };
-        let idle = OwnMachine::measure("c".into(), "c".into(), 1024 * MIB, Some(824 * MIB), load);
+        let idle =
+            OwnMachine::measure("c".into(), "c".into(), 1024 * MIB, Some(824 * MIB), MachineRuntime::Docker, load);
         assert_eq!(idle.overhead_mb, MIN_OVERHEAD_MB);
     }
 

@@ -1,10 +1,11 @@
 //! Runs a real container through whichever engine this machine has; asked for with `--ignored`.
 
-use std::path::PathBuf;
+use std::panic::AssertUnwindSafe;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use demand_protocol::v1::{Installer, ServerSpec};
-use futures_util::StreamExt;
+use futures_util::{FutureExt, StreamExt};
 
 use super::DockerRuntime;
 
@@ -38,15 +39,26 @@ async fn a_server_installs_talks_and_stops() {
     assert_eq!(exit.code, 3, "{output}");
     assert!(folder.join("data/made").exists());
 
+    let played = AssertUnwindSafe(play(&runtime, &spec, &folder)).catch_unwind().await;
+    runtime.discard(&id).await.unwrap();
+    runtime.discard(&id).await.unwrap();
+    std::fs::remove_dir_all(folder).unwrap();
+    if let Err(failure) = played {
+        std::panic::resume_unwind(failure);
+    }
+}
+
+async fn play(runtime: &DockerRuntime, spec: &ServerSpec, folder: &Path) {
+    let id = &spec.id;
     // The image has no entrypoint of Pterodactyl's, so its shell is given the script as the first line of input.
-    runtime.start(&spec, &folder.join("data"), &folder.join("passwd"), None).await.unwrap();
-    assert!(runtime.running().await.unwrap().iter().any(|server| server.id == id));
-    runtime.address(&id).await.unwrap();
-    let mut console = Box::pin(runtime.console(&id, true));
+    runtime.start(spec, &folder.join("data"), &folder.join("passwd"), None).await.unwrap();
+    assert!(runtime.running().await.unwrap().iter().any(|server| server.id == *id));
+    runtime.address(id).await.unwrap();
+    let mut console = Box::pin(runtime.console(id, true));
     let mut seen = String::new();
-    runtime.send(&id, &format!("cd /home/container; {}", SCRIPT.replace('\n', "; "))).await.unwrap();
+    runtime.send(id, &format!("cd /home/container; {}", SCRIPT.replace('\n', "; "))).await.unwrap();
     for number in 0..LINES {
-        runtime.send(&id, &format!("line {number}")).await.unwrap();
+        runtime.send(id, &format!("line {number}")).await.unwrap();
     }
     let read = async {
         while seen.matches("got line").count() < LINES {
@@ -55,12 +67,9 @@ async fn a_server_installs_talks_and_stops() {
     };
     let all = tokio::time::timeout(Duration::from_secs(20), read).await;
     assert!(all.is_ok() && seen.contains("ready 988"), "{seen}");
-    runtime.signal(&id, "SIGINT").await.unwrap();
-    let exit = tokio::time::timeout(Duration::from_secs(20), runtime.exited(&id)).await.unwrap().unwrap();
+    runtime.signal(id, "SIGINT").await.unwrap();
+    let exit = tokio::time::timeout(Duration::from_secs(20), runtime.exited(id)).await.unwrap().unwrap();
     assert_eq!(exit.code, 7);
-    let ending = runtime.ending(&id).await;
+    let ending = runtime.ending(id).await;
     assert!(!ending.oom_killed && ending.uptime_seconds < 60, "{ending:?}");
-    runtime.discard(&id).await.unwrap();
-    runtime.discard(&id).await.unwrap();
-    std::fs::remove_dir_all(folder).unwrap();
 }

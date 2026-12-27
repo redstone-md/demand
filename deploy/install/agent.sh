@@ -53,14 +53,9 @@ while [ $# -gt 0 ]; do
             continue
             ;;
         --no-join) join=0 ;;
-        --version)
-            [ $# -ge 2 ] || die "--version needs a value"
-            version=$2
-            shift
-            ;;
-        --base-url)
-            [ $# -ge 2 ] || die "--base-url needs a value"
-            base_url=$2
+        --version | --base-url)
+            [ $# -ge 2 ] || die "$1 needs a value"
+            if [ "$1" = --version ]; then version=$2; else base_url=$2; fi
             shift
             ;;
         --install-engine | --install-podman | --install-docker) install=${1#--install-} ;;
@@ -82,9 +77,7 @@ uninstall() {
         systemctl disable --now demand-agent || true
     fi
     rm -f "$UNIT" "$BIN"
-    if has_systemd; then
-        systemctl daemon-reload
-    fi
+    ! has_systemd || systemctl daemon-reload
     if [ "$purge" = 1 ]; then
         rm -rf "$STATE"
         say "removed, with $STATE"
@@ -114,21 +107,19 @@ esac
 fetch() {
     if has curl; then
         curl -fsSL --retry 3 -o "$2" "$1"
-    elif has wget; then
-        wget -q -O "$2" "$1"
     else
-        die "curl or wget is needed"
+        has wget || die "curl or wget is needed"
+        wget -q -O "$2" "$1"
     fi
 }
 
 # Podman can bring a command named docker, which is not Docker.
 has_docker() { has docker && ! docker --version 2>/dev/null | grep -qi podman; }
-has_podman() { has podman; }
 docker_answers() { has_docker && docker info >/dev/null 2>&1; }
-podman_answers() { has podman && [ -S /run/podman/podman.sock ]; }
+podman_answers() { podman --remote --url unix:///run/podman/podman.sock info >/dev/null 2>&1; }
 
 # An agent from before Podman support does not know the command and names nothing.
-agent_knows() { "$BIN" runtimes 2>/dev/null | grep -qx "$1"; }
+agent_knows() { "$BIN.new" runtimes 2>/dev/null | grep -qx "$1"; }
 
 # Whether the version number $1 is at least 3.4, the oldest Podman the agent is tested with.
 new_enough() { printf '%s\n' "${1#*:}" | awk -F. '{ exit !($1 > 3 || ($1 == 3 && $2 + 0 >= 4)) }'; }
@@ -145,15 +136,10 @@ install_podman() {
         offered=$(apt-cache policy podman | awk '/Candidate:/ { print $2 }')
         new_enough "$offered" || return 1
         DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -yq podman
-    elif has dnf; then
-        dnf -y install podman
-    elif has zypper; then
-        zypper --non-interactive install podman
-    elif has pacman; then
-        pacman -Sy --noconfirm --needed podman
-    else
-        return 1
-    fi >"$tmp/podman.log" 2>&1 || return 1
+    elif has dnf; then dnf -y install podman
+    elif has zypper; then zypper --non-interactive install podman
+    elif has pacman; then pacman -Sy --noconfirm --needed podman
+    else return 1; fi >"$tmp/podman.log" 2>&1 || return 1
     start_podman
 }
 
@@ -161,28 +147,40 @@ install_docker() {
     say "installing Docker with get.docker.com"
     fetch https://get.docker.com "$tmp/get-docker.sh"
     sh "$tmp/get-docker.sh"
-    if has_systemd; then
-        systemctl enable --now docker
-    fi
+    ! has_systemd || systemctl enable --now docker
     docker_answers || die "Docker was installed but does not run"
     engine=docker
 }
 
-# Whether $1 runs game servers now, which the other program would start a second time on the same files.
-plays() { "has_$1" && [ -n "$("$1" ps -q --filter name=^demand- 2>/dev/null)" ]; }
+# The game servers that Docker or Podman, $1, runs now; fails when it does not say.
+games_in() {
+    if [ "$1" = docker ]; then has_docker || return 0; else has podman || return 0; fi
+    "$1" ps -q --filter name=^demand- 2>/dev/null
+}
 
-# Game servers are containers: what is here is used, Docker first, and Podman is installed where neither is. A
-# choice made with --install-podman stays for later upgrades: the unit remembers it.
+# Before the engine changes to $1: the agent stops, so that it starts no game meanwhile, and the other engine must
+# run none, because its games would be started a second time on the same files.
+leave_other() {
+    other=docker
+    [ "$1" = podman ] || other=podman
+    if has_systemd && systemctl is-active -q demand-agent; then
+        paused=1
+        systemctl stop demand-agent
+    fi
+    games=$(games_in "$other") || die "cannot tell whether $other runs game servers; start $other and run this again"
+    [ -z "$games" ] || die "game servers run in $other now; stop them in the console first"
+}
+
+# Game servers are containers: what is here is used, Docker first, and Podman is installed where neither is. The
+# unit remembers the choice for later upgrades.
 ensure_engine() {
-    playing=
-    if plays docker; then playing=docker; elif plays podman; then playing=podman; fi
+    current=
+    if [ -f "$UNIT" ]; then current=$(sed -n 's/^Environment=DEMAND_AGENT_ENGINE=//p' "$UNIT"); fi
     case "$install" in
-        podman | docker)
-            [ "${playing:-$install}" = "$install" ] || die "game servers run in $playing now; stop them in the console first"
-            ;;
+        podman | docker) [ "$install" = "$current" ] || leave_other "$install" ;;
         *)
-            if [ -z "$playing" ] && grep -qs 'ENGINE=podman' "$UNIT"; then playing=podman; fi
-            [ "$playing" != podman ] || install=podman
+            if [ -z "$current" ] && [ -n "$(games_in podman)" ] && [ -z "$(games_in docker)" ]; then current=podman; fi
+            [ "$current" != podman ] || install=podman
             ;;
     esac
     if has_docker && [ "$install" != podman ]; then
@@ -192,9 +190,7 @@ ensure_engine() {
         return 0
     fi
     podman=0
-    if has_systemd && agent_knows podman; then
-        podman=1
-    fi
+    if has_systemd && agent_knows podman; then podman=1; fi
     if [ "$podman" = 1 ] && [ "$install" != docker ] && has podman; then
         if start_podman; then
             engine=podman
@@ -222,7 +218,8 @@ ensure_engine() {
     install_docker
 }
 
-install_binary() {
+# Beside the one in use, which stays if anything fails before the last step.
+fetch_binary() {
     if [ -z "$base_url" ]; then
         base_url=$REPO_URL/releases/download/$version
         [ "$version" != latest ] || base_url=$REPO_URL/releases/latest/download
@@ -235,11 +232,7 @@ install_binary() {
     [ -n "$expected" ] || die "SHA256SUMS has no entry for $asset"
     actual=$(sha256sum "$tmp/$asset" | cut -d' ' -f1)
     [ "$expected" = "$actual" ] || die "checksum mismatch for $asset: expected $expected, got $actual"
-    # A rename in the same directory replaces the binary even while the old one runs.
-    cp "$tmp/$asset" "$BIN.new"
-    chmod 755 "$BIN.new"
-    mv -f "$BIN.new" "$BIN"
-    say "installed $("$BIN" --version)"
+    install -m 755 "$tmp/$asset" "$BIN.new"
 }
 
 write_unit() {
@@ -264,12 +257,20 @@ EOF
 }
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT INT TERM
+paused=0
+cleanup() {
+    rm -rf "$tmp" "$BIN.new"
+    [ "$paused" = 0 ] || systemctl start demand-agent
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
 
-install_binary
+fetch_binary
 ensure_engine
-mkdir -p "$STATE"
-chmod 700 "$STATE"
+# A rename in the same directory replaces the binary even while the old one runs.
+mv -f "$BIN.new" "$BIN"
+say "installed $("$BIN" --version)"
+install -d -m 700 "$STATE"
 
 if [ -n "$token" ]; then
     if [ -f "$STATE/agent.json" ]; then
@@ -280,8 +281,7 @@ if [ -n "$token" ]; then
 fi
 
 if ! has_systemd; then
-    say "systemd is not running here, so no service was set up" >&2
-    die "start the agent with your init system: $BIN --state-dir $STATE run --data-dir $STATE"
+    die "systemd is not running here, so no service was set up; start the agent with your init system: $BIN --state-dir $STATE run --data-dir $STATE"
 fi
 
 write_unit
@@ -289,6 +289,7 @@ systemctl daemon-reload
 if [ -f "$STATE/agent.json" ]; then
     systemctl enable demand-agent >/dev/null 2>&1
     systemctl restart demand-agent
+    paused=0
     say "running with $engine; see it with: systemctl status demand-agent, journalctl -u demand-agent -f"
     if [ "$engine" = podman ] && docker_answers && [ -z "$(docker ps -q)" ]; then
         say "nothing runs in Docker any more; to give its memory to the games: systemctl disable --now docker.socket docker containerd"

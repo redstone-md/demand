@@ -232,7 +232,8 @@ impl ServerService {
             let live = state.live.as_ref();
             let total = live.map_or(machine.facts.memory_bytes, |live| live.memory_total());
             let available = live.and_then(|live| live.last.as_ref()).map(|beat| beat.memory_available_bytes);
-            candidates.push(OwnMachine::measure(machine.id, machine.name, total, available, load));
+            let runtime = machine.facts.runtime;
+            candidates.push(OwnMachine::measure(machine.id, machine.name, total, available, runtime, load));
         }
         Ok(candidates)
     }

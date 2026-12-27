@@ -131,7 +131,8 @@ curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/inst
   | sudo sh -s -- --install-podman
 ```
 
-The servers keep their files and settings; at the next start their images are downloaded again. When nothing else
+The script refuses while Docker still runs a game server, and leaves the agent as it was. The servers keep their files
+and settings; at the next start their images are downloaded again. When nothing else
 runs in Docker, the script prints the command that turns Docker off. `--install-docker` goes back. Later upgrades keep
 the choice.
 

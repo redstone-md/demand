@@ -123,7 +123,7 @@ export const errorsEn = {
     homeBusyNoBackup: "{machine} is busy with other servers. Stop one of them, or update the agents of your machines so this server can move to another one.",
     homeUnsaved: "{machine} is off, and the server changed after its last copy. Open the server to start from that copy.",
     homeJustLeft: "{machine} went offline a moment ago and may be back soon. Try again in a minute.",
-    noDocker: "Servers cannot run on {machine}: it has neither Podman nor Docker. Install one there and restart the agent, or add a machine.",
+    noDocker: "Servers cannot run on {machine}: neither Podman nor Docker works there. Install one or check why it does not run, restart the agent, or add a machine.",
     armOnly: "This game does not run on the ARM processor of {machine}. Add a machine with an x86 one.",
     needsArm: "This game runs only on ARM processors, and {machine} has an x86 one. Add an ARM machine.",
     homeBusy: "{machine} is busy with other servers, and no other machine or cloud has the {memory} MiB this server needs. Stop one of them or add a machine.",
