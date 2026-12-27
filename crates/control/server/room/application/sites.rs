@@ -84,7 +84,8 @@ impl LiveFleet {
             Some(id) => self.machines().get(id).await?,
             None => None,
         };
-        let room = machine.map(|machine| usable_mb(machine.facts.memory_mb())).filter(|room| *room > 0);
+        let room =
+            machine.map(|machine| usable_mb(machine.facts.memory_mb(), machine.facts.runtime)).filter(|room| *room > 0);
         let memory = room.map(|room| (room, container_memory_mb(look.server.memory_mb)));
         Ok(Site { target: Target::Current, members: self.members(look, machine_id).await?, memory })
     }

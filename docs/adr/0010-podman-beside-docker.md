@@ -6,11 +6,18 @@
 
 ## Context
 [ADR 0004](0004-daemonless-runtime.md) planned a built-in runtime, so that a 1 GB machine need not carry Docker's
-daemons (127 MB idle). It was never built: until now the agent ran containers through Docker only. A runtime of our
+daemons. It was never built: until now the agent ran containers through Docker only. A runtime of our
 own means keeping up with images, networks, cgroups and SELinux ourselves.
 
 Podman does that work without a daemon: systemd listens on its socket and starts the service while someone is
 connected, and the service answers Docker's requests, which the agent already speaks.
+
+Memory in use beyond the bare system, measured on 2026-12-27 on Ubuntu 24.04 with 1 GB:
+
+| | idle | one container, its console followed |
+|---|---|---|
+| Docker 29.10 | 38 MiB | 52 MiB |
+| Podman 4.9 | none | 14 MiB |
 
 ## Decision
 - The agent uses Docker or Podman 4.3 and newer through the same code (`crates/agent/src/servers/docker/`). On a
@@ -21,6 +28,8 @@ connected, and the service answers Docker's requests, which the agent already sp
 - The panel stays on Docker Compose.
 
 ## Consequences
+- Some 40 MiB more for the game, so the panel counts 448 MiB for the system instead of 512
+  (`machines/domain/capacity.rs`). A runtime without any service would save a little more.
 - No own runtime to write or test. Two engines to test instead: `cargo test -p demand-agent --bins -- --ignored`
   runs a real container through the one that is there.
 - Podman's differences the agent has to know: it hangs up on a console connection that asks for no output, and

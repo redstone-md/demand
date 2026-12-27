@@ -3,8 +3,12 @@
 
 use demand_protocol::container_memory_mb;
 
+use super::MachineRuntime;
+
 /// Used when a machine has not reported its memory use yet: what a cloud Ubuntu with Docker needs.
 pub const DEFAULT_OVERHEAD_MB: u32 = 512;
+/// The same with Podman. It was measured to take some 40 MiB less than Docker on Ubuntu 24.04 with 1 GB.
+const PODMAN_OVERHEAD_MB: u32 = 448;
 /// The least a system is assumed to use, so a reading taken while a game is idle cannot make room appear.
 pub const MIN_OVERHEAD_MB: u32 = 192;
 const MIB: u64 = 1024 * 1024;
@@ -67,16 +71,21 @@ pub struct Load {
     pub running_mb: u32,
 }
 
-/// What a machine has for its servers once the system took its part. The last heartbeat is left out: right after
-/// a stop it still counts the game that stopped.
-pub fn usable_mb(total_mb: u32) -> u32 {
-    total_mb.saturating_sub(DEFAULT_OVERHEAD_MB)
+/// What the system is counted to use on a machine that runs its containers with `runtime`.
+pub fn system_mb(runtime: MachineRuntime) -> u32 {
+    if runtime == MachineRuntime::Podman { PODMAN_OVERHEAD_MB } else { DEFAULT_OVERHEAD_MB }
 }
 
-/// Whether a server can start where it already is, beside others whose limits take `active_mb`. Alone it
-/// always can.
-pub fn stays(total_mb: u32, active_mb: u32, memory_mb: u32) -> bool {
-    active_mb == 0 || usable_mb(total_mb).saturating_sub(active_mb) >= container_memory_mb(memory_mb)
+/// What a machine has for its servers once the system took its part. The last heartbeat is left out: right after
+/// a stop it still counts the game that stopped.
+pub fn usable_mb(total_mb: u32, runtime: MachineRuntime) -> u32 {
+    total_mb.saturating_sub(system_mb(runtime))
+}
+
+/// Whether a server can start where it already is, with `usable_mb` for games, beside others whose limits take
+/// `active_mb`. Alone it always can.
+pub fn stays(usable_mb: u32, active_mb: u32, memory_mb: u32) -> bool {
+    active_mb == 0 || usable_mb.saturating_sub(active_mb) >= container_memory_mb(memory_mb)
 }
 
 /// The machine for a server of `memory_mb`: one with room beside every server placed there, else one with
@@ -114,8 +123,8 @@ mod tests {
 
     #[test]
     fn a_server_stays_where_it_is_unless_others_running_there_leave_no_room() {
-        assert!(stays(8192, 0, 8192), "alone it always starts, even with a tight limit");
-        assert!(stays(8192, 2048, 4096));
-        assert!(!stays(8192, 4096, 4096));
+        assert!(stays(7680, 0, 8192), "alone it always starts, even with a tight limit");
+        assert!(stays(7680, 2048, 4096));
+        assert!(!stays(7680, 4096, 4096));
     }
 }

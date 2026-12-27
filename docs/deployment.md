@@ -123,7 +123,7 @@ separate user would gain no isolation.
 
 #### From Docker to Podman
 
-On a machine with 1 GB the memory of Docker's daemons is worth having for the game. Stop the machine's servers in the
+Podman takes some 40 MiB less than Docker, which counts on a machine with 1 GB. Stop the machine's servers in the
 console, then run on the machine:
 
 ```sh

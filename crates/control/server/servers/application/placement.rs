@@ -9,7 +9,7 @@ use voltrs::{Error, Result};
 use super::{ServerService, WakeClaim};
 use crate::app::now;
 use crate::machines::application::MachineService;
-use crate::machines::domain::{Load, MachineFacts, OwnMachine, best, stays};
+use crate::machines::domain::{Load, MachineFacts, OwnMachine, best, stays, usable_mb};
 use crate::servers::domain::{GameDirectory, Server, SettingsPart};
 
 /// The machine an automatic server was last on, and whether it can start there now.
@@ -84,7 +84,7 @@ impl ServerService {
         let others: Vec<&Server> = placed.iter().filter(|other| other.id != server.id).collect();
         let load = self.load(&others, machine_id, machines);
         let total = machine.facts.memory_mb();
-        if total == 0 || stays(total, load.active_mb, server.memory_mb) {
+        if total == 0 || stays(usable_mb(total, machine.facts.runtime), load.active_mb, server.memory_mb) {
             return Ok(Home::Stays);
         }
         Ok(Home::Full { machine_id: machine.id, name: machine.name })

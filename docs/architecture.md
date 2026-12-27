@@ -147,7 +147,8 @@ How the agent stays inside the budget:
 - snapshots run after the game stops, at low priority.
 
 For comparison, measured on 2026-12-17: an idle `dockerd` used 86 MB RSS and
-`containerd` 41 MB, with no containers running.
+`containerd` 41 MB, with no containers running. Podman's figures are in
+[ADR 0010](adr/0010-podman-beside-docker.md).
 
 ## Editions
 

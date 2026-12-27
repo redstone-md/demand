@@ -335,15 +335,15 @@ overhead = memory used − memory of the servers running there (at least 192 MiB
 ```
 
 `total` and `used` come from the latest heartbeat; without one the overhead is
-taken as 512 MiB. A machine with room beside every server placed on it (`free`)
+taken as 512 MiB, 448 with Podman. A machine with room beside every server placed on it (`free`)
 wins; without one, a machine with room beside those running now (`free now`).
 Several are ordered by most free memory, then by id, so the choice is the same every time. The quote under the server
 forms shows "Your machine X, free" when one fits, and no cloud machine is
 created while one fits. Own machines are never deleted by Demand: a released
 server's files are removed after its verified backup and the machine stays.
 
-What fits in 1 GB: a 1 GB VPS with Linux, Docker and the agent uses about
-300 MiB, leaving about 700 MiB. A 512 MiB server fits: a small Paper server
+What fits in 1 GB: a 1 GB VPS with Linux, Podman and the agent uses about
+350 MiB, leaving about 600 MiB, and some 40 MiB less with Docker. A 512 MiB server fits: a small Paper server
 for a few friends with few plugins, Terraria, or a similar light game. With the
 control plane on the same host (about 300 MiB more), nothing fits; use the
 host as panel and bridge only.

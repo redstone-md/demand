@@ -468,7 +468,7 @@ reports it, so two starts at once never take the same memory.
 
 ### Admission on start
 
-A machine's room is its total memory less 512 MiB for the system. Each server
+A machine's room is its total memory less 512 MiB for the system, 448 with Podman. Each server
 counts with its container's limit, from waking until it is offline. A server that
 is alone always starts, however large. One whose machine is offline holds
 nothing: it cannot be seen or stopped.

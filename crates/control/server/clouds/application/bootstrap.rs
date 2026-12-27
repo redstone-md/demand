@@ -20,7 +20,7 @@ case "$(uname -m)" in
 esac
 curl -fsSL {download} -o /usr/local/bin/demand-agent
 chmod 755 /usr/local/bin/demand-agent
-# Podman leaves the game the memory Docker's daemons take. Docker is for an older agent and where Podman is
+# Podman takes less memory than Docker's daemons. Docker is for an older agent and where Podman is
 # missing or older than 4.3.
 podman_ready() {{
   demand-agent runtimes 2>/dev/null | grep -qx podman || return 1
