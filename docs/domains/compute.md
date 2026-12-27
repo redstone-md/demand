@@ -276,7 +276,7 @@ The agent uses the Docker or the Podman of the machine, through the socket where
 | Program | Socket | Where |
 |---|---|---|
 | Docker | `/var/run/docker.sock` | machines that have it already, such as Unraid, TrueNAS and CasaOS |
-| Podman 4.3 or newer | `/run/podman/podman.sock` of `podman.socket` | the default on new cloud machines and where neither is installed |
+| Podman 3.4 or newer | `/run/podman/podman.sock` of `podman.socket` | the default on new cloud machines and where neither is installed |
 
 With both on one machine it takes Docker, unless only Podman has servers running or the owner chose with `--engine`
 (`DEMAND_AGENT_ENGINE`; [how to change it](../deployment.md#from-docker-to-podman)). It chooses once, when it starts, and

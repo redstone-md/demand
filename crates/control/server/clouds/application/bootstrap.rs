@@ -21,14 +21,14 @@ esac
 curl -fsSL {download} -o /usr/local/bin/demand-agent
 chmod 755 /usr/local/bin/demand-agent
 # Podman takes less memory than Docker's daemons. Docker is for an older agent and where Podman is
-# missing or older than 4.3.
+# missing or older than 3.4.
 podman_ready() {{
   demand-agent runtimes 2>/dev/null | grep -qx podman || return 1
   if ! command -v podman >/dev/null 2>&1; then
     apt-get -o DPkg::Lock::Timeout=300 update -q || return 1
     DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -yq podman || return 1
   fi
-  podman version --format '{{{{.Client.Version}}}}' | awk -F. '{{ exit !($1 > 4 || ($1 == 4 && $2 + 0 >= 3)) }}' || return 1
+  podman version --format '{{{{.Client.Version}}}}' | awk -F. '{{ exit !($1 > 3 || ($1 == 3 && $2 + 0 >= 4)) }}' || return 1
   systemctl enable --now podman.socket
 }}
 if ! command -v docker >/dev/null 2>&1 && ! podman_ready; then

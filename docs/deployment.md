@@ -110,7 +110,7 @@ or aarch64 with systemd. It:
 1. downloads `demand-agent-linux-<arch>` from the release of `--version`, or the latest, and checks
    it against `SHA256SUMS`; the command in the panel names the panel's own release;
 2. installs it to `/usr/local/bin/demand-agent`;
-3. takes the machine's Docker, or else its Podman (4.3 or newer). Where neither is, it asks to install one, or does
+3. takes the machine's Docker, or else its Podman (3.4 or newer). Where neither is, it asks to install one, or does
    so with `--install-engine`: Podman, or Docker if the system's Podman is too old;
 4. runs `demand-agent join`, which saves the enrolment in
    `/var/lib/demand-agent`;

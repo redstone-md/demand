@@ -139,8 +139,8 @@ podman_answers() { has podman && [ -S /run/podman/podman.sock ]; }
 # An agent from before Podman support does not know the command and names nothing.
 agent_knows() { "$BIN" runtimes 2>/dev/null | grep -qx "$1"; }
 
-# Whether the version number $1 is at least 4.3, the oldest Podman the agent is tested with.
-new_enough() { printf '%s\n' "${1#*:}" | awk -F. '{ exit !($1 > 4 || ($1 == 4 && $2 + 0 >= 3)) }'; }
+# Whether the version number $1 is at least 3.4, the oldest Podman the agent is tested with.
+new_enough() { printf '%s\n' "${1#*:}" | awk -F. '{ exit !($1 > 3 || ($1 == 3 && $2 + 0 >= 4)) }'; }
 
 start_podman() {
     new_enough "$(podman version --format '{{.Client.Version}}')" || return 1
@@ -200,7 +200,7 @@ ensure_engine() {
         podman=1
     fi
     if [ "$podman" = 1 ] && [ "$install" != docker ] && has podman; then
-        start_podman || die "Podman 4.3 or newer is needed and podman.socket has to run; or pass --install-docker"
+        start_podman || die "Podman 3.4 or newer is needed and podman.socket has to run; or pass --install-docker"
         engine=podman
         return 0
     fi
@@ -217,8 +217,8 @@ ensure_engine() {
             engine=podman
             return 0
         fi
-        [ "$install" = engine ] || die "this system has no Podman 4.3 or newer; use --install-docker"
-        say "this system has no Podman 4.3 or newer; taking Docker"
+        [ "$install" = engine ] || die "this system has no Podman 3.4 or newer; use --install-docker"
+        say "this system has no Podman 3.4 or newer; taking Docker"
     fi
     [ "$install" != podman ] || die "Podman needs systemd and a newer agent; use --install-docker"
     install_docker

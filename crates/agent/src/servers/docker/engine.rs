@@ -14,8 +14,8 @@ const DOCKER_SOCKET: &str = "/var/run/docker.sock";
 const PODMAN_SOCKET: &str = "/run/podman/podman.sock";
 /// Seconds a request may take; `bollard`'s own default.
 const TIMEOUT: u64 = 120;
-/// Podman 3 answers some requests differently, and its networks are another program's.
-const OLDEST_PODMAN: u32 = 4;
+/// The oldest one tested, of Ubuntu 22.04.
+const OLDEST_PODMAN: (u32, u32) = (3, 4);
 /// At boot the agent can be up before the service behind a socket is.
 const TRIES: u32 = 10;
 
@@ -40,9 +40,11 @@ impl Engine {
         let Some(podman) = components.iter().find(|component| component.name == "Podman Engine") else {
             return Some(Self::Docker);
         };
-        let major = podman.version.split('.').next().and_then(|major| major.parse().ok());
-        if major.is_some_and(|major: u32| major < OLDEST_PODMAN) {
-            log(&format!("Podman {} is too old; version {OLDEST_PODMAN} or newer is needed", podman.version));
+        let mut parts = podman.version.split('.').map_while(|part| part.parse::<u32>().ok());
+        let version = (parts.next().unwrap_or(u32::MAX), parts.next().unwrap_or(0));
+        if version < OLDEST_PODMAN {
+            let (major, minor) = OLDEST_PODMAN;
+            log(&format!("Podman {} is too old; version {major}.{minor} or newer is needed", podman.version));
             return None;
         }
         Some(Self::Podman)
