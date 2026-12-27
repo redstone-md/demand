@@ -44,6 +44,7 @@ use crate::session::log;
 use checks::Checks;
 use crashes::{Crashes, InstallFailed};
 use docker::DockerRuntime;
+pub use docker::Engine;
 pub use fetch::reach as reach_gateway;
 use files::own;
 use mend::Started;
@@ -53,7 +54,7 @@ pub use players::queries;
 
 /// Console messages waiting for the gateway session before new ones are dropped.
 const CONSOLE_BACKLOG: usize = 64;
-const NO_RUNTIME: &str = "this machine has no container runtime yet: install Docker, or wait for the built-in runtime";
+const NO_RUNTIME: &str = "this machine has no container runtime yet: install Podman or Docker and restart the agent";
 
 /// Shared by the session and the tasks that watch servers.
 #[derive(Clone)]
@@ -147,23 +148,18 @@ pub struct Feeds {
 
 impl Supervisor {
     /// Connects to the runtime and adopts servers that were running before the agent started.
-    pub async fn new(data_dir: &Path, proxied: ProxiedPorts) -> (Self, Feeds) {
+    pub async fn new(data_dir: &Path, proxied: ProxiedPorts, engine: Option<Engine>) -> (Self, Feeds) {
         let (updates, receiver) = mpsc::unbounded_channel();
         let (console, console_receiver) = mpsc::channel(CONSOLE_BACKLOG);
-        let runtime = DockerRuntime::connect().await;
+        let runtime = DockerRuntime::connect(engine).await;
         if runtime.is_none() {
-            log("no Docker daemon found; servers cannot start on this machine yet");
+            log("no Docker or Podman to use here; servers cannot start on this machine yet");
         }
         let inner = Inner::new(runtime, data_dir, updates, console, proxied);
         let supervisor = Self { inner: Arc::new(inner) };
         supervisor.sweep_checks();
         supervisor.adopt().await;
         (supervisor, Feeds { updates: receiver, console: console_receiver })
-    }
-
-    /// Every server's last status, for a new session.
-    pub fn statuses(&self) -> Vec<ServerStatus> {
-        lock(&self.inner.statuses).values().cloned().collect()
     }
 
     /// Every server's kept lines for a new session; dropping the queue under the output lock sends none twice.

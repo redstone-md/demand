@@ -105,20 +105,35 @@ curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/inst
 ```
 
 [`deploy/install/agent.sh`](../deploy/install/agent.sh) needs Linux on x86_64
-or aarch64 with systemd and Docker. It:
+or aarch64 with systemd. It:
 
-1. checks Docker, or installs it with `--install-docker`;
-2. downloads `demand-agent-linux-<arch>` from the release of `--version`, or the latest, and checks
+1. downloads `demand-agent-linux-<arch>` from the release of `--version`, or the latest, and checks
    it against `SHA256SUMS`; the command in the panel names the panel's own release;
-3. installs it to `/usr/local/bin/demand-agent`;
+2. installs it to `/usr/local/bin/demand-agent`;
+3. takes the machine's Docker, or else its Podman (4.3 or newer). Where neither is, it asks to install one, or does
+   so with `--install-engine`: Podman, or Docker if the system's Podman is too old;
 4. runs `demand-agent join`, which saves the enrolment in
    `/var/lib/demand-agent`;
 5. writes `/etc/systemd/system/demand-agent.service` (`Restart=always`, state
    and game data in `/var/lib/demand-agent`) and starts it.
 
 The agent runs as root: it hands game folders to the game containers' user
-with `chown`, and the Docker socket it drives is root-equivalent, so a
-separate user in the `docker` group would gain no isolation.
+with `chown`, and the Docker or Podman socket it drives is root-equivalent, so a
+separate user would gain no isolation.
+
+#### From Docker to Podman
+
+On a machine with 1 GB the memory of Docker's daemons is worth having for the game. Stop the machine's servers in the
+console, then run on the machine:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/redstone-md/demand/main/deploy/install/agent.sh \
+  | sudo sh -s -- --install-podman
+```
+
+The servers keep their files and settings; at the next start their images are downloaded again. When nothing else
+runs in Docker, the script prints the command that turns Docker off. `--install-docker` goes back. Later upgrades keep
+the choice.
 
 Running the script again upgrades the binary and restarts the service; an
 enrolled machine ignores `--join`. Other options: `--version vX.Y.Z` pins a

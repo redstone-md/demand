@@ -87,7 +87,7 @@ export const en = {
       backup: { title: "Backups off the machine", text: "Each stop snapshots the world to S3, Google Drive, Dropbox or any rustic backend, deduplicated." },
       eggs: { title: "Any game as an egg", text: "Pterodactyl and Pelican eggs work as they are: Minecraft, Steam games and voice servers." },
       room: { title: "Makes room by itself", text: "Keep more games on a machine than fit at once. Start one, and a server nobody plays on goes to sleep for it." },
-      light: { title: "Fits on 1 vCPU / 1 GB", text: "A daemonless runtime without Docker, so the memory goes to the game, not the host." },
+      light: { title: "Fits on 1 vCPU / 1 GB", text: "Podman runs the games without a daemon of its own, so the memory goes to the game, not the host." },
     },
     howTitle: "Bring compute from anywhere",
     howLead: "The agent dials out, so machines behind NAT and home routers work without port forwarding.",

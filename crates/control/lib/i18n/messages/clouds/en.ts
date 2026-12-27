@@ -90,7 +90,7 @@ export const cloudsEn = {
   },
   create: {
     title: "Create a cloud machine",
-    lead: "Demand starts a VM, installs Docker and the agent on it, and the machine appears in Machines within a few minutes.",
+    lead: "Demand starts a VM, installs Podman and the agent on it, and the machine appears in Machines within a few minutes.",
     back: "Machines",
     account: "Cloud account",
     name: "Machine name",

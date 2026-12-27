@@ -8,13 +8,15 @@ use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_agent::bridge::{Bridges, Games};
 use demand_agent::preemption::Preemption;
 use demand_protocol::v1::gateway_client::GatewayClient;
-use demand_protocol::v1::{AgentMessage, ControlMessage, Feature, Hello, WakeRequest, agent_message, control_message};
+use demand_protocol::v1::{
+    AgentMessage, ControlMessage, Feature, Hello, Runtime, WakeRequest, agent_message, control_message,
+};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::Code;
 
 use crate::facts::Probe;
-use crate::servers::{Feeds, Supervisor, queries};
+use crate::servers::{Engine, Feeds, Supervisor, queries};
 use crate::state::StateDir;
 use crate::tls::{self, Trust};
 
@@ -85,11 +87,11 @@ enum Ended {
     Revoked(String),
 }
 
-pub async fn run(state: &StateDir, data_dir: &std::path::Path) -> Result<()> {
+pub async fn run(state: &StateDir, data_dir: &std::path::Path, engine: Option<Engine>) -> Result<()> {
     let (enrolment, identity, trust) = state.load().await?;
     let mut probe = Probe::new(data_dir)?;
     let proxied = ProxiedPorts::default();
-    let (supervisor, mut feeds) = Supervisor::new(data_dir, proxied.clone()).await;
+    let (supervisor, mut feeds) = Supervisor::new(data_dir, proxied.clone(), engine).await;
     let mut relays = Relays::new(state, &trust, &identity, &proxied, supervisor.games());
     let mut retry = FIRST_RETRY;
     log(&format!("machine {} ({}), gateway {}", enrolment.machine_name, enrolment.machine_id, enrolment.gateway));
@@ -127,7 +129,7 @@ async fn session(
     let (outbound, receiver) = mpsc::channel(16);
     let hello = Hello {
         agent_version: env!("CARGO_PKG_VERSION").to_owned(),
-        facts: Some(probe.facts()),
+        facts: Some(probe.facts(supervisor.engine().map_or(Runtime::Unspecified, Engine::runtime))),
         watches_preemption: true,
         features: FEATURES.iter().map(|feature| i32::from(*feature)).collect(),
         player_queries: queries().map(i32::from).collect(),

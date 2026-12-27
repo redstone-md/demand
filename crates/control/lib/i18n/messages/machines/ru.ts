@@ -16,7 +16,7 @@ export const machinesRu: typeof machinesEn = {
   onlineSince: "В сети с {time}",
   lastSeen: "Был в сети {time}",
   neverConnected: "Ещё не подключалась",
-  runtime: { unknown: "Неизвестно", docker: "Docker", builtin: "Встроенный" },
+  runtime: { unknown: "Неизвестно", docker: "Docker", podman: "Podman", builtin: "Встроенный" },
   pending: {
     title: "Ждут агента",
     text: "Команды подключения, которые ещё не запускали. Каждая работает один раз.",
@@ -33,7 +33,7 @@ export const machinesRu: typeof machinesEn = {
     submit: "Создать команду подключения",
     resultTitle: "Команда подключения",
     resultText: "Показывается только сейчас. Запустите её от root на машине до {time}.",
-    oneLine: "На Linux с systemd эта команда ставит агент из последнего релиза, регистрирует машину и запускает службу demand-agent. Добавьте --install-docker, если Docker не установлен.",
+    oneLine: "На Linux с systemd эта команда ставит агент из последнего релиза, регистрирует машину и запускает службу demand-agent. Добавьте --install-engine, если на машине нет ни Podman, ни Docker.",
     manual: "Или, если demand-agent уже установлен, подключите машину вручную:",
     then: "Затем запустите агент или сделайте из него службу systemd:",
     copyInstall: "Скопировать команду установки",

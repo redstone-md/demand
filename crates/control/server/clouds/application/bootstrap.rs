@@ -1,4 +1,4 @@
-//! The script a new cloud machine runs once at first boot: it installs Docker and the agent, enrols the
+//! The script a new cloud machine runs once at first boot: it installs the agent and Podman, enrols the
 //! agent with a one-time token and leaves it running as a systemd service.
 
 /// `{arch}` in the download URL becomes `amd64` or `arm64`.
@@ -18,18 +18,29 @@ case "$(uname -m)" in
   aarch64) arch=arm64 ;;
   *) echo "unsupported architecture" >&2; exit 1 ;;
 esac
-if ! command -v docker >/dev/null 2>&1; then
+curl -fsSL {download} -o /usr/local/bin/demand-agent
+chmod 755 /usr/local/bin/demand-agent
+# Podman leaves the game the memory Docker's daemons take. Docker is for an older agent and where Podman is
+# missing or older than 4.3.
+podman_ready() {{
+  demand-agent runtimes 2>/dev/null | grep -qx podman || return 1
+  if ! command -v podman >/dev/null 2>&1; then
+    apt-get -o DPkg::Lock::Timeout=300 update -q || return 1
+    DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -yq podman || return 1
+  fi
+  podman version --format '{{{{.Client.Version}}}}' | awk -F. '{{ exit !($1 > 4 || ($1 == 4 && $2 + 0 >= 3)) }}' || return 1
+  systemctl enable --now podman.socket
+}}
+if ! command -v docker >/dev/null 2>&1 && ! podman_ready; then
   curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
   sh /tmp/get-docker.sh
 fi
-curl -fsSL {download} -o /usr/local/bin/demand-agent
-chmod 755 /usr/local/bin/demand-agent
 mkdir -p /var/lib/demand-agent
 demand-agent --state-dir /var/lib/demand-agent join {join}
 cat > /etc/systemd/system/demand-agent.service <<'UNIT'
 [Unit]
 Description=Demand agent
-After=network-online.target docker.service
+After=network-online.target docker.service podman.socket
 Wants=network-online.target
 
 [Service]
@@ -60,7 +71,9 @@ mod tests {
         let script = first_boot("https://demand.example/downloads/demand-agent-linux-{arch}", "https://gw:8443 dmd1_x");
         assert!(script.contains(r#"curl -fsSL 'https://demand.example/downloads/demand-agent-linux-'"$arch"'' "#));
         assert!(script.contains("join 'https://gw:8443' 'dmd1_x'\n"));
-        assert!(script.starts_with("#!/bin/sh\n"));
+        assert!(
+            script.starts_with("#!/bin/sh\n") && script.contains("--format '{{.Client.Version}}' | awk -F. '{ exit")
+        );
         let hostile = first_boot("https://x/$(reboot)/{arch}", "https://gw;reboot t");
         assert!(hostile.contains("'https://x/$(reboot)/'") && hostile.contains("join 'https://gw;reboot' 't'"));
     }

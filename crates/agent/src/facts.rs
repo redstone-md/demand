@@ -10,9 +10,6 @@ use sysinfo::{CpuRefreshKind, Disks, MemoryRefreshKind, RefreshKind, System};
 use crate::processes;
 use demand_agent::disks::disk_of;
 
-const DOCKER_SOCKET: &str = "/var/run/docker.sock";
-const CGROUP_V2: &str = "/sys/fs/cgroup/cgroup.controllers";
-
 /// Reads memory, load and the disk that holds `data_dir`.
 pub struct Probe {
     system: System,
@@ -35,7 +32,8 @@ impl Probe {
         Ok(Self { system, disks, data_dir })
     }
 
-    pub fn facts(&self) -> Facts {
+    /// `runtime` is what the agent runs containers with.
+    pub fn facts(&self, runtime: Runtime) -> Facts {
         let mut facts = Facts {
             hostname: System::host_name().unwrap_or_default(),
             os: System::long_os_version().unwrap_or_default(),
@@ -49,7 +47,7 @@ impl Probe {
             boot_time: System::boot_time().unwrap_or_default(),
             boot_id: demand_protocol::boot_id().unwrap_or_default(),
         };
-        facts.set_runtime(runtime());
+        facts.set_runtime(runtime);
         facts
     }
 
@@ -72,17 +70,6 @@ impl Probe {
 
     fn disk(&self) -> Option<&sysinfo::Disk> {
         disk_of(&self.disks, &self.data_dir)
-    }
-}
-
-/// Docker when its socket is reachable (NAS platforms), otherwise the built-in runtime on cgroups v2.
-fn runtime() -> Runtime {
-    if Path::new(DOCKER_SOCKET).exists() {
-        Runtime::Docker
-    } else if Path::new(CGROUP_V2).exists() {
-        Runtime::Builtin
-    } else {
-        Runtime::Unspecified
     }
 }
 

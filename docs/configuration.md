@@ -68,6 +68,7 @@ The images in `deploy/docker/` change some defaults and add a few variables;
 |---|---|---|---|
 | `DEMAND_AGENT_STATE` | `--state-dir` | `/var/lib/demand-agent` | Enrolment, key, certificate and the gateway's CA |
 | `DEMAND_AGENT_DATA` | `run --data-dir` | `/var/lib/demand-agent` | Game data; must exist. Its disk is the one reported. Snapshot cache in `cache/` |
+| `DEMAND_AGENT_ENGINE` | `run --engine` | none | `docker` or `podman`, for a machine with both; without it [Docker comes first](domains/compute.md#container-runtimes) |
 
 ## Cargo features
 

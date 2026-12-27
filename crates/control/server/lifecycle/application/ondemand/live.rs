@@ -31,7 +31,7 @@ use crate::storage::application::BackupServer;
 const POLL: Duration = Duration::from_secs(2);
 /// A stop sends the egg's command, then kills after its grace period.
 const STOP_LIMIT: Duration = Duration::from_secs(5 * 60);
-/// Creating a cloud machine, its first boot, Docker and the agent download.
+/// Creating a cloud machine, its first boot, Podman and the agent download.
 const BOOT_LIMIT: Duration = Duration::from_secs(15 * 60);
 /// Pulling the image and the first install of a large modpack.
 const START_LIMIT: Duration = Duration::from_secs(20 * 60);

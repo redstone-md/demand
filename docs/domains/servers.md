@@ -110,7 +110,7 @@ wins:
 
 | Reason | Read from |
 |---|---|
-| Out of memory | the kernel killed the process (Docker's `OOMKilled`), `OutOfMemoryError`, no memory for the Java heap |
+| Out of memory | the kernel killed the process (`OOMKilled` of Docker or Podman), `OutOfMemoryError`, no memory for the Java heap |
 | Disk full | "No space left on device" |
 | EULA | "You need to agree to the EULA" |
 | Wrong Java version | `UnsupportedClassVersionError` and the messages of Paper, Forge and Fabric; the needed version when named |

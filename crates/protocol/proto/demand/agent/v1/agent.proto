@@ -127,8 +127,10 @@ enum Runtime {
   RUNTIME_UNSPECIFIED = 0;
   // The host's Docker daemon, through its socket.
   RUNTIME_DOCKER = 1;
-  // Built-in OCI runtime on cgroups v2.
+  // Reported by agents up to 0.1 on machines without Docker; no server can run there.
   RUNTIME_BUILTIN = 2;
+  // The host's Podman, through its Docker-compatible socket.
+  RUNTIME_PODMAN = 3;
 }
 
 message Heartbeat {

@@ -14,7 +14,7 @@ export const machinesEn = {
   onlineSince: "Online since {time}",
   lastSeen: "Last seen {time}",
   neverConnected: "Never connected",
-  runtime: { unknown: "Unknown", docker: "Docker", builtin: "Built-in" },
+  runtime: { unknown: "Unknown", docker: "Docker", podman: "Podman", builtin: "Built-in" },
   pending: {
     title: "Waiting for an agent",
     text: "Join commands that have not been used. Each works once.",
@@ -31,7 +31,7 @@ export const machinesEn = {
     submit: "Create join command",
     resultTitle: "Join command",
     resultText: "Shown only now. Run it as root on the machine before {time}.",
-    oneLine: "On Linux with systemd, this installs the agent from the latest release, enrols the machine and starts the demand-agent service. Add --install-docker if Docker is missing.",
+    oneLine: "On Linux with systemd, this installs the agent from the latest release, enrols the machine and starts the demand-agent service. Add --install-engine if the machine has neither Podman nor Docker.",
     manual: "Or, with demand-agent already installed, join by hand:",
     then: "Then start the agent, or run it as a systemd service:",
     copyInstall: "Copy the install command",

@@ -7,8 +7,8 @@
 # The two values after --join are the ones Machines -> Add machine shows. Running it again upgrades the
 # binary and rewrites the unit; an enrolled machine keeps its enrolment.
 #
-# The agent runs as root: it hands game folders to the game containers' user with chown, and it drives
-# Docker through /var/run/docker.sock, which is root-equivalent, so a docker-group user would gain nothing.
+# The agent runs as root: it hands game folders to the game containers' user with chown, and it drives Docker
+# or Podman through a socket that is root-equivalent, so an own user for it would gain nothing.
 set -eu
 
 REPO_URL=https://github.com/redstone-md/demand
@@ -20,7 +20,8 @@ gateway=
 token=
 version=latest
 base_url=${DEMAND_AGENT_BASE_URL:-}
-install_docker=0
+install=
+engine=
 join=1
 uninstall=0
 purge=0
@@ -32,7 +33,9 @@ Usage: agent.sh [options]
   --no-join             install the binary and the unit only; join later with --join
   --version vX.Y.Z      release to install (default: latest)
   --base-url URL        download demand-agent-linux-<arch> and SHA256SUMS from URL instead
-  --install-docker      install Docker with https://get.docker.com when it is missing
+  --install-engine      where neither Docker nor Podman is: install Podman, or Docker if Podman is too old
+  --install-podman      use Podman, even beside Docker; install it when it is missing
+  --install-docker      use Docker; install it with https://get.docker.com when it is missing
   --uninstall           stop and remove the service and the binary
   --purge               with --uninstall, also delete /var/lib/demand-agent (enrolment and game data)
 EOF
@@ -60,7 +63,7 @@ while [ $# -gt 0 ]; do
             base_url=$2
             shift
             ;;
-        --install-docker) install_docker=1 ;;
+        --install-engine | --install-podman | --install-docker) install=${1#--install-} ;;
         --uninstall) uninstall=1 ;;
         --purge) purge=1 ;;
         -h | --help) usage; exit 0 ;;
@@ -88,8 +91,7 @@ uninstall() {
     else
         say "removed; $STATE keeps the enrolment and game data (add --purge to delete it)"
     fi
-    say "game containers it started keep running; remove them with docker rm -f"
-    say "remove the machine in the console too"
+    say "game containers keep running; remove them with docker or podman rm -f, and the machine in the console"
 }
 
 if [ "$uninstall" = 1 ]; then
@@ -129,42 +131,103 @@ sha256() {
     fi
 }
 
-ensure_docker() {
-    if has docker; then
-        docker info >/dev/null 2>&1 && return 0
-        if has_systemd; then
-            systemctl enable --now docker >/dev/null 2>&1 || true
-        fi
-        docker info >/dev/null 2>&1 || die "Docker is installed but not running; start it and run this again"
-        return 0
-    fi
-    if [ "$install_docker" = 0 ] && [ -t 1 ] && (: </dev/tty) 2>/dev/null; then
-        # The script itself comes through a pipe, so the answer is read from the terminal.
-        printf 'demand-agent: Docker is needed and missing. Install it now with get.docker.com? [Y/n] ' >/dev/tty
-        IFS= read -r answer </dev/tty || answer=n
-        case "$answer" in '' | y* | Y* | д* | Д*) install_docker=1 ;; esac
-    fi
-    if [ "$install_docker" = 0 ]; then
-        say "Docker is required to run game servers. Install it with:" >&2
-        say "  curl -fsSL https://get.docker.com | sh" >&2
-        die "or run this script again with --install-docker"
-    fi
+# Podman can bring a command named docker, which is not Docker.
+has_docker() { has docker && ! docker --version 2>/dev/null | grep -qi podman; }
+docker_answers() { has_docker && docker info >/dev/null 2>&1; }
+podman_answers() { has podman && [ -S /run/podman/podman.sock ]; }
+
+# An agent from before Podman support does not know the command and names nothing.
+agent_knows() { "$BIN" runtimes 2>/dev/null | grep -qx "$1"; }
+
+# Whether the version number $1 is at least 4.3, the oldest Podman the agent is tested with.
+new_enough() { printf '%s\n' "${1#*:}" | awk -F. '{ exit !($1 > 4 || ($1 == 4 && $2 + 0 >= 3)) }'; }
+
+start_podman() {
+    new_enough "$(podman version --format '{{.Client.Version}}')" || return 1
+    systemctl enable --now podman.socket >/dev/null 2>&1 || return 1
+    podman_answers
+}
+
+install_podman() {
+    if has apt-get; then
+        apt-get update -q >/dev/null
+        offered=$(apt-cache policy podman | awk '/Candidate:/ { print $2 }')
+        new_enough "$offered" || return 1
+        DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -yq podman
+    elif has dnf; then
+        dnf -y install podman
+    elif has zypper; then
+        zypper --non-interactive install podman
+    elif has pacman; then
+        pacman -Sy --noconfirm --needed podman
+    else
+        return 1
+    fi >"$tmp/podman.log" 2>&1 || return 1
+    start_podman
+}
+
+install_docker() {
     say "installing Docker with get.docker.com"
     fetch https://get.docker.com "$tmp/get-docker.sh"
     sh "$tmp/get-docker.sh"
     if has_systemd; then
         systemctl enable --now docker
     fi
-    docker info >/dev/null 2>&1 || die "Docker was installed but does not run"
+    docker_answers || die "Docker was installed but does not run"
+    engine=docker
+}
+
+# Whether Docker still runs game servers, which Podman would start a second time on the same files.
+docker_plays() { docker_answers && [ -n "$(docker ps -q --filter name=^demand-)" ]; }
+
+# Game servers are containers: what is here is used, Docker first, and Podman is installed where neither is. A
+# choice made with --install-podman stays for later upgrades: the unit remembers it.
+ensure_engine() {
+    if [ -z "$install" ] && grep -qs 'ENGINE=podman' "$UNIT"; then
+        install=podman
+    fi
+    if [ "$install" = podman ] && ! grep -qs 'ENGINE=podman' "$UNIT" && docker_plays; then
+        die "game servers run in Docker now; stop them in the console first"
+    fi
+    if has_docker && [ "$install" != podman ]; then
+        docker_answers || { has_systemd && systemctl enable --now docker >/dev/null 2>&1; } || true
+        docker_answers || die "Docker is installed but not running; start it and run this again"
+        engine=docker
+        return 0
+    fi
+    podman=0
+    if has_systemd && agent_knows podman; then
+        podman=1
+    fi
+    if [ "$podman" = 1 ] && [ "$install" != docker ] && has podman; then
+        start_podman || die "Podman 4.3 or newer is needed and podman.socket has to run; or pass --install-docker"
+        engine=podman
+        return 0
+    fi
+    if [ -z "$install" ] && [ -t 1 ] && (: </dev/tty) 2>/dev/null; then
+        # The script itself comes through a pipe, so the answer is read from the terminal.
+        printf 'demand-agent: Podman or Docker is needed and missing. Install one now? [Y/n] ' >/dev/tty
+        IFS= read -r answer </dev/tty || answer=n
+        case "$answer" in '' | y* | Y* | д* | Д*) install=engine ;; esac
+    fi
+    [ -n "$install" ] || die "game servers need Podman or Docker; run this script again with --install-engine"
+    if [ "$install" != docker ] && [ "$podman" = 1 ]; then
+        say "installing Podman from this system's packages"
+        if install_podman; then
+            engine=podman
+            return 0
+        fi
+        [ "$install" = engine ] || die "this system has no Podman 4.3 or newer; use --install-docker"
+        say "this system has no Podman 4.3 or newer; taking Docker"
+    fi
+    [ "$install" != podman ] || die "Podman needs systemd and a newer agent; use --install-docker"
+    install_docker
 }
 
 install_binary() {
     if [ -z "$base_url" ]; then
-        if [ "$version" = latest ]; then
-            base_url=$REPO_URL/releases/latest/download
-        else
-            base_url=$REPO_URL/releases/download/$version
-        fi
+        base_url=$REPO_URL/releases/download/$version
+        [ "$version" != latest ] || base_url=$REPO_URL/releases/latest/download
     fi
     asset=demand-agent-linux-$arch
     say "downloading $base_url/$asset"
@@ -182,14 +245,17 @@ install_binary() {
 }
 
 write_unit() {
+    service=docker.service
+    [ "$engine" = docker ] || service=podman.socket
     cat >"$UNIT" <<EOF
 [Unit]
 Description=Demand agent
 Documentation=$REPO_URL
-After=network-online.target docker.service
-Wants=network-online.target docker.service
+After=network-online.target $service
+Wants=network-online.target $service
 
 [Service]
+Environment=DEMAND_AGENT_ENGINE=$engine
 ExecStart=$BIN --state-dir $STATE run --data-dir $STATE
 Restart=always
 RestartSec=5
@@ -202,8 +268,8 @@ EOF
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM
 
-ensure_docker
 install_binary
+ensure_engine
 mkdir -p "$STATE"
 chmod 700 "$STATE"
 
@@ -225,7 +291,10 @@ systemctl daemon-reload
 if [ -f "$STATE/agent.json" ]; then
     systemctl enable demand-agent >/dev/null 2>&1
     systemctl restart demand-agent
-    say "running; see it with: systemctl status demand-agent, journalctl -u demand-agent -f"
+    say "running with $engine; see it with: systemctl status demand-agent, journalctl -u demand-agent -f"
+    if [ "$engine" = podman ] && docker_answers && [ -z "$(docker ps -q)" ]; then
+        say "nothing runs in Docker any more; to give its memory to the games: systemctl disable --now docker.socket docker containerd"
+    fi
 else
     say "installed; run this script again with --join GATEWAY TOKEN to enrol and start it"
 fi
