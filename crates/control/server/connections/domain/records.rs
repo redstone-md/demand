@@ -69,7 +69,9 @@ pub struct IssuedTokens {
     pub access_expires_at: i64,
     pub refresh_hash: String,
     pub refresh_expires_at: i64,
-    /// The refresh token these replaced. Seeing it again later means that someone copied it.
+    /// The part all refresh tokens of the grant share, so any of them leads back to it, however old.
+    pub family_hash: String,
+    /// The refresh token these replaced.
     pub replaced_hash: Option<String>,
     pub issued_at: i64,
 }
@@ -96,8 +98,8 @@ pub trait ConnectionRepository: Send + Sync {
     async fn add_grant(&self, grant: &Grant) -> Result<()>;
     async fn by_code(&self, hash: &str) -> Result<Option<Grant>>;
     async fn by_access(&self, hash: &str) -> Result<Option<Grant>>;
-    /// The grant whose refresh token has this hash, now or before the last renewal.
-    async fn by_refresh(&self, hash: &str) -> Result<Option<Grant>>;
+    /// The grant whose refresh tokens share the part with this hash.
+    async fn by_family(&self, hash: &str) -> Result<Option<Grant>>;
     /// Stores new tokens if the grant still holds the refresh token `current` (none before the first exchange),
     /// and says whether it did: of two requests at once, one wins.
     async fn set_tokens(&self, id: &str, current: Option<&str>, tokens: &IssuedTokens) -> Result<bool>;

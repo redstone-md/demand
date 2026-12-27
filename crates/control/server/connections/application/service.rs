@@ -118,7 +118,7 @@ impl ConnectionService {
         if scope == Scope::Manage && widest == Scope::View {
             return Err(Refusal::Invalid("invalid_scope", "The app asked only to view."));
         }
-        if self.repository.for_user(user_id).await?.len() >= MAX_APPS {
+        if self.list(user_id).await?.len() >= MAX_APPS {
             return Err(Refusal::Failed(Error::bad_request("Disconnect an app first: an account holds at most 50.")));
         }
         let code = random_token();

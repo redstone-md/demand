@@ -52,38 +52,41 @@ impl ConnectionService {
             self.repository.delete(&grant.user_id, &grant.id).await?;
             return Err(SPENT);
         }
-        let pair = self.issue(&grant, None).await?;
+        let pair = self.issue(&grant, &random_token(), None).await?;
         self.repository.delete_older(&grant).await?;
         Ok(pair)
     }
 
-    /// Exchanges a refresh token for a new pair; the old one stops working. A replaced token that comes back
-    /// later was copied, so the connection ends.
+    /// Exchanges a refresh token for a new pair; the old one stops working. An older token of the connection was
+    /// copied, whoever sends it, so the connection ends.
     pub async fn refresh(&self, token: &str, client_id: &str, resource: Option<&str>) -> Result<TokenPair, Refusal> {
         self.check_resource(resource)?;
         let hash = digest(token);
-        let grant = self.repository.by_refresh(&hash).await?.ok_or(SPENT)?;
+        let (family, _) = token.strip_prefix(REFRESH_PREFIX).and_then(|rest| rest.split_once('_')).ok_or(SPENT)?;
+        let grant = self.repository.by_family(&digest(family)).await?.ok_or(SPENT)?;
         let Some(held) = grant.tokens.clone().filter(|_| grant.client_id == client_id) else { return Err(SPENT) };
         let at = now();
         if held.refresh_expires_at <= at {
             return Err(SPENT);
         }
-        if held.refresh_hash != hash && at - held.issued_at > REUSE_GRACE {
+        let just_replaced = held.replaced_hash.as_ref() == Some(&hash) && at - held.issued_at <= REUSE_GRACE;
+        if held.refresh_hash != hash && !just_replaced {
             self.repository.delete(&grant.user_id, &grant.id).await?;
             return Err(SPENT);
         }
-        self.issue(&grant, Some(held.refresh_hash)).await
+        self.issue(&grant, family, Some(held.refresh_hash)).await
     }
 
-    async fn issue(&self, grant: &Grant, current: Option<String>) -> Result<TokenPair, Refusal> {
+    async fn issue(&self, grant: &Grant, family: &str, current: Option<String>) -> Result<TokenPair, Refusal> {
         let access = format!("{TOKEN_PREFIX}{}", random_token());
-        let refresh = format!("{REFRESH_PREFIX}{}", random_token());
+        let refresh = format!("{REFRESH_PREFIX}{family}_{}", random_token());
         let at = now();
         let tokens = IssuedTokens {
             access_hash: digest(&access),
             access_expires_at: at + ACCESS_TTL,
             refresh_hash: digest(&refresh),
             refresh_expires_at: at + REFRESH_TTL,
+            family_hash: digest(family),
             replaced_hash: current.clone(),
             issued_at: at,
         };

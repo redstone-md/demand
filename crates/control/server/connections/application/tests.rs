@@ -87,6 +87,21 @@ async fn a_code_that_comes_twice_or_without_its_proof_ends_the_connection() {
 }
 
 #[tokio::test]
+async fn a_replaced_refresh_token_works_once_more_but_an_older_one_ends_the_connection() {
+    let service = service().await;
+    let asked = asked(&service).await;
+    let code = code(&service, &asked, Scope::View).await;
+    let first = spend(&service, &asked, &code, VERIFIER).await.unwrap();
+    service.refresh(&first.refresh, &asked.client_id, None).await.unwrap();
+    // The answer above got lost on its way, so the app sends the same token again.
+    let last = service.refresh(&first.refresh, &asked.client_id, None).await.unwrap();
+    assert!(works(&service, &last).await.is_some());
+
+    assert!(service.refresh(&first.refresh, &asked.client_id, None).await.is_err());
+    assert!(works(&service, &last).await.is_none());
+}
+
+#[tokio::test]
 async fn requests_with_another_address_target_or_wider_access_are_refused() {
     let service = service().await;
     let good = asked(&service).await;

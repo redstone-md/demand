@@ -49,7 +49,9 @@ pub mod grant {
         pub refresh_hash: Option<String>,
         #[sea_orm(nullable)]
         pub refresh_expires_at: Option<i64>,
-        #[sea_orm(indexed, nullable)]
+        #[sea_orm(unique, nullable)]
+        pub family_hash: Option<String>,
+        #[sea_orm(nullable)]
         pub replaced_hash: Option<String>,
         #[sea_orm(nullable)]
         pub issued_at: Option<i64>,

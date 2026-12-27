@@ -8,6 +8,7 @@ use crate::access::domain::Actor;
 use crate::auth::Auth;
 use crate::auth::domain::{Role, Session, User};
 use crate::connections::Connections;
+use crate::connections::domain::Scope;
 
 /// Lets the request through with a live session, or with an API token in `Authorization: Bearer`, and
 /// attaches its user and actor (and the session, for a browser). The actor's grants are read on every request,
@@ -67,6 +68,15 @@ async fn token_user(ctx: &Ctx) -> Result<Option<User>> {
 /// Runs after `signed_in`: only admins pass.
 pub async fn admin(ctx: &Ctx) -> Result<()> {
     if current_user(ctx)?.role == Role::Admin { Ok(()) } else { Err(Error::forbidden("admins only")) }
+}
+
+/// Runs after `signed_in` on pages that show codes, such as invites: a connected app that may only view is
+/// refused, since a code lets it change who plays or where messages go.
+pub async fn full_access(ctx: &Ctx) -> Result<()> {
+    match ctx.extension::<Scope>() {
+        Some(Scope::View) => Err(Error::forbidden("this page shows invite or link codes, so it needs full control")),
+        _ => Ok(()),
+    }
 }
 
 /// The user of a request that passed `signed_in`.

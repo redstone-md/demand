@@ -34,6 +34,7 @@ fn read(row: grant::Model) -> Result<Grant> {
             access_expires_at: row.access_expires_at.unwrap_or_default(),
             refresh_hash,
             refresh_expires_at: row.refresh_expires_at.unwrap_or_default(),
+            family_hash: row.family_hash.unwrap_or_default(),
             replaced_hash: row.replaced_hash,
             issued_at: row.issued_at.unwrap_or_default(),
         }),
@@ -108,9 +109,8 @@ impl ConnectionRepository for SqlConnections {
         self.find(Condition::all().add(grant::Column::AccessHash.eq(hash))).await
     }
 
-    async fn by_refresh(&self, hash: &str) -> Result<Option<Grant>> {
-        let held = Condition::any().add(grant::Column::RefreshHash.eq(hash)).add(grant::Column::ReplacedHash.eq(hash));
-        self.find(held).await
+    async fn by_family(&self, hash: &str) -> Result<Option<Grant>> {
+        self.find(Condition::all().add(grant::Column::FamilyHash.eq(hash))).await
     }
 
     async fn set_tokens(&self, id: &str, current: Option<&str>, tokens: &IssuedTokens) -> Result<bool> {
@@ -123,6 +123,7 @@ impl ConnectionRepository for SqlConnections {
             .col_expr(grant::Column::AccessExpiresAt, Expr::value(tokens.access_expires_at))
             .col_expr(grant::Column::RefreshHash, Expr::value(tokens.refresh_hash.clone()))
             .col_expr(grant::Column::RefreshExpiresAt, Expr::value(tokens.refresh_expires_at))
+            .col_expr(grant::Column::FamilyHash, Expr::value(tokens.family_hash.clone()))
             .col_expr(grant::Column::ReplacedHash, Expr::value(tokens.replaced_hash.clone()))
             .col_expr(grant::Column::IssuedAt, Expr::value(tokens.issued_at))
             .filter(grant::Column::Id.eq(id))

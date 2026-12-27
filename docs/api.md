@@ -63,7 +63,8 @@ ChatGPT, Claude and other clients that speak OAuth need only the address `https:
 2. The app opens the panel, which asks for sign-in if needed and then whether to let the app in, and how far:
    - **View only** (`view`): `list_pages`, `read_page` and the tools that only read, such as `read_console`. Not
      offered are `read_file`, `server_backup_password`, `launcher_state` and `launcher_studio`, which give away
-     files, passwords and invite codes. Settings the panel shows on a page are visible, passwords in them included.
+     files, passwords and invite codes; for the same reason `/notifications` and the launcher's pages are refused.
+     Settings the panel shows on a page are visible, passwords in them included.
    - **Full control** (`manage`): every tool, with the account's own rights.
 3. **Settings → AI apps** lists the apps and disconnects them.
 
@@ -82,7 +83,7 @@ The panel is its own authorization server, an OAuth 2.1 one for public clients:
   Everything else must match what the app registered.
 - `resource`, when sent, must be the panel's address or its `/mcp`.
 - An access token (`dmd_oat_`) lives an hour. A refresh token (`dmd_ort_`) lives 90 days and is replaced at each
-  use; the replaced one works for another minute, and its later use ends the connection.
+  use; the replaced one works for another minute. Any older one that comes back ends the connection.
 - The tokens open `/mcp` and the page data its tools read, not the HTTP API.
 - An app registered more than 90 days ago without a connection is forgotten and has to be added again.
 
