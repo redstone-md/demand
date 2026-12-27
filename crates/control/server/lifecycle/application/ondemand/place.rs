@@ -233,6 +233,8 @@ impl Live {
                 "Servers cannot run on {name}: it has no Docker. Install Docker there and restart the agent, \
                  or add a machine."
             ))
+        } else if !fits && !first.facts.arm() {
+            Some(format!("This game runs only on ARM processors, and {name} has an x86 one. Add an ARM machine."))
         } else if !fits {
             Some(format!("This game does not run on the ARM processor of {name}. Add a machine with an x86 one."))
         } else {

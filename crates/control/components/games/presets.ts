@@ -17,7 +17,7 @@ const BY_NAME: [RegExp, Preset][] = [
   [/purpur/i, "end"],
   [/paper|spigot|bukkit|folia|canvas/i, "snow"],
   [/velocity|bungee|waterfall|viaproxy|limbo/i, "nether"],
-  [/bedrock|nukkit|pocketmine/i, "cherry"],
+  [/bedrock|levilamina|nukkit|pocketmine/i, "cherry"],
   [/ocean/i, "ocean"],
   [/minecraft|vanilla|sponge|curse|modrinth|ftb|technic|cuberite|^the 1\.\d+\.\d+ pack/i, "forest"],
 ];

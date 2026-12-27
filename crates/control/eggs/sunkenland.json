@@ -19,7 +19,7 @@
         "ghcr.io\/parkervcp\/yolks:wine_latest": "ghcr.io\/parkervcp\/yolks:wine_latest"
     },
     "file_denylist": [],
-    "startup": "source world.sh && wine .\/Sunkenland-DedicatedServer.exe -nographics -batchmode -logFile - -worldGuid $GUID -region {{REGION}} -port {{SERVER_PORT}} $( [[ -z \"$SERVER_PASSWORD\" ]] || echo \"-password $SERVER_PASSWORD\" ) $( [[ \"$PUBLIC_SERVER\" == \"0\" ]] && echo \"-makeSessionInvisible\" ) $( [[ -z \"$ADMIN_IDS\" ]] || echo \"-adminSteamIDs ${ADMIN_IDS\/\/,\/ }\" ) -maxPlayerCapacity {{MAX_PLAYERS}} -autoSaveIntervalInSeconds {{SAVE_INTERVAL}} < \/dev\/null",
+    "startup": "source world.sh && wine .\/Sunkenland-DedicatedServer.exe -nographics -batchmode -logFile - -worldGuid $GUID -region {{REGION}} -port {{SERVER_PORT}} $( [[ -z \"$SERVER_PASSWORD\" ]] || echo \"-password $SERVER_PASSWORD\" ) $( [[ \"$PUBLIC_SERVER\" == \"0\" || \"$PUBLIC_SERVER\" == \"false\" ]] && echo \"-makeSessionInvisible\" ) $( [[ -z \"$ADMIN_IDS\" ]] || echo \"-adminSteamIDs ${ADMIN_IDS\/\/,\/ }\" ) -maxPlayerCapacity {{MAX_PLAYERS}} -autoSaveIntervalInSeconds {{SAVE_INTERVAL}} < \/dev\/null",
     "config": {
         "files": "{}",
         "startup": "{\n    \"done\": [\n        \"Ready for Clients to Join\",\n        \"ReadyforClientstoJoin\"\n    ]\n}",

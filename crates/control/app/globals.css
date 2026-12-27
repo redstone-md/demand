@@ -45,6 +45,7 @@
   --color-event: var(--event);
   --color-console: var(--console);
   --color-console-foreground: var(--console-foreground);
+  --color-console-link: var(--console-link);
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --radius: 0.5rem;
   --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
@@ -119,6 +120,7 @@
   --event: var(--chart-3);
   --console: oklch(0.16 0 0);
   --console-foreground: oklch(0.9 0.01 255);
+  --console-link: oklch(0.8 0.15 158);
   --destructive-foreground: oklch(0.9934 0.0032 17.2118);
   --chart-1: oklch(0.8348 0.1302 160.9080);
   --chart-2: oklch(0.6231 0.1880 259.8145);

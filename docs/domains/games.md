@@ -121,7 +121,8 @@ import or seed never replaces an egg of another origin with the same UUID.
 
 ### ARM machines
 
-Java games run on ARM machines as they are. Other games come as x86 programs, which an ARM machine runs only through
+Games with a Java image run on ARM machines as they are; Hytale has an image of its own and is not placed there yet.
+Other games come as x86 programs, which an ARM machine runs only through
 the emulator box64. An egg says that its game works that way by offering an image tagged `box64` beside its usual one:
 
 ```json

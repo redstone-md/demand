@@ -125,6 +125,7 @@ export const errorsEn = {
     homeJustLeft: "{machine} went offline a moment ago and may be back soon. Try again in a minute.",
     noDocker: "Servers cannot run on {machine}: it has no Docker. Install Docker there and restart the agent, or add a machine.",
     armOnly: "This game does not run on the ARM processor of {machine}. Add a machine with an x86 one.",
+    needsArm: "This game runs only on ARM processors, and {machine} has an x86 one. Add an ARM machine.",
     homeBusy: "{machine} is busy with other servers, and no other machine or cloud has the {memory} MiB this server needs. Stop one of them or add a machine.",
     homeOffline: "{machine} is offline, and no other machine or cloud has the {memory} MiB this server needs.",
     changedMeanwhile: "The server's machine or files changed while it was starting. Start it again.",

@@ -106,7 +106,7 @@ export function CommandPrompt(props: CommandPromptProps) {
 
   const field = (
     <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/50">
-      <span className="text-link" aria-hidden="true">
+      <span className="text-console-link" aria-hidden="true">
         ›
       </span>
       <input
