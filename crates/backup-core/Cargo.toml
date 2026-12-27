@@ -1,6 +1,6 @@
 [package]
 name = "demand-backup-core"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "AGPL-3.0-only"
 description = "Opens Demand's restic repositories through OpenDAL and restores their snapshots; shared by the agent and demand-restore."

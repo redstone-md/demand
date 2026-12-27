@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+Update the panel before the agents: an older panel starts no game servers on a machine that runs Podman.
+
 ### Added
 
 - 11 games and programs, 267 in all: Hytale, Conan Exiles Legacy, Sunkenland, Contagion, Soldat 2, Just Cause 3
