@@ -1,5 +1,5 @@
 import { changePassword, deleteAccount, updateProfile, type PageProps } from "@volt/api";
-import { Bell, CirclePlay, KeyRound, Link2, Lock, MonitorSmartphone, Smartphone, TriangleAlert, UserRound } from "lucide-react";
+import { Bell, Bot, CirclePlay, KeyRound, Link2, Lock, MonitorSmartphone, Smartphone, TriangleAlert, UserRound } from "lucide-react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 
@@ -10,6 +10,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { FormSection } from "@/components/forms/form-section";
 import { InstallPanel } from "@/components/pwa/install-panel";
 import { ApiTokens } from "@/components/settings/api-tokens";
+import { ConnectedApps } from "@/components/settings/connected-apps";
 import { LinkedAccounts } from "@/components/settings/linked-accounts";
 import { SessionsList } from "@/components/settings/sessions-list";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export const metadata = { title: "Settings" };
 
 export default function SettingsPage({ data, searchParams }: PageProps<"/settings">) {
   const t = useTranslations("settings");
+  const tConnections = useTranslations("connections");
   const tApp = useTranslations("pwa");
   const tNotify = useTranslations("notifications");
   const tHelp = useTranslations("setup.help");
@@ -35,6 +37,7 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           { id: "providers", label: t("providers.title"), icon: Link2 },
           { id: "devices", label: t("devices.title"), icon: MonitorSmartphone },
           { id: "apiTokens", label: t("apiTokens.title"), icon: KeyRound },
+          { id: "connections", label: tConnections("menu"), icon: Bot },
           { id: "notifications", label: tNotify("title"), icon: Bell },
           { id: "app", label: tApp("title"), icon: Smartphone },
           { id: "help", label: tHelp("title"), icon: CirclePlay },
@@ -86,6 +89,11 @@ export default function SettingsPage({ data, searchParams }: PageProps<"/setting
           <Pane open={open === "apiTokens"}>
             <FormSection stacked icon={KeyRound} title={t("apiTokens.title")} description={t("apiTokens.text")}>
           <ApiTokens tokens={data.tokens} />
+            </FormSection>
+          </Pane>
+          <Pane open={open === "connections"}>
+            <FormSection stacked icon={Bot} title={tConnections("title")} description={tConnections("text")}>
+              <ConnectedApps apps={data.apps} address={data.mcpAddress} />
             </FormSection>
           </Pane>
           <Pane open={open === "notifications"}>

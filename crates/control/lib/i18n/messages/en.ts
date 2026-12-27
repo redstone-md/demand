@@ -2,6 +2,7 @@ import { editionsEn } from "./games/editions.en";
 import { adminEn } from "./admin/en";
 import { authEn } from "./auth/en";
 import { errorsEn } from "./errors/en";
+import { connectionsEn } from "./connections/en";
 import { settingsEn } from "./settings/en";
 import { cloudsEn } from "./clouds/en";
 import { domainsEn } from "./domains/en";
@@ -165,6 +166,7 @@ export const en = {
   domains: domainsEn,
   auth: authEn,
   settings: settingsEn,
+  connections: connectionsEn,
   admin: adminEn,
   errors: errorsEn,
   games: {

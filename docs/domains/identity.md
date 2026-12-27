@@ -159,6 +159,15 @@ revoke devices, sign out or delete the account: those actions and the settings
 page use the `browser_session` guard, which needs a session cookie and answers
 403 otherwise.
 
+## Connected apps
+
+An AI app that speaks OAuth, such as ChatGPT, gets its own access instead of a token somebody copies
+([api.md](../api.md#connected-apps)). The person approves it in a browser session and chooses View only or Full
+control; the choice is kept with the connection and checked for every tool of the MCP endpoint. The app's tokens
+work there alone, and no more than a personal token can they manage tokens, the password, devices or the account.
+Disconnecting an app or deleting the account ends its access at once. The database keeps only hashes of codes and
+tokens.
+
 ## Limits
 
 - Spending on the Clouds page is the viewer's own.

@@ -1,3 +1,4 @@
+import { connectionErrorsRu } from "./connections.ru";
 import { actionErrorsRu } from "./actions.ru";
 import { checkErrorsRu } from "./checks.ru";
 import { launcherErrorsRu } from "./launcher.ru";
@@ -161,6 +162,7 @@ export const errorsRu: typeof errorsEn = {
     ...actionErrorsRu,
     ...savesErrorsRu,
     ...voiceErrorsRu,
+    ...connectionErrorsRu,
     ...valueErrorsRu,
     ...launcherErrorsRu,
     ...checkErrorsRu,

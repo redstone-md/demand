@@ -13,7 +13,7 @@ Authorization: Bearer dmd_pat_...
 ```
 
 The token acts as its account, with the account's roles and team grants. A browser session cookie works
-too.
+too. AI apps that support OAuth, such as ChatGPT, need no token: see [Connected apps](#connected-apps).
 
 ## HTTP API
 
@@ -36,7 +36,8 @@ curl -X POST https://demand.example.com/_volt/action/power_server \
 
 `https://<domain>/mcp` speaks the Model Context Protocol over Streamable HTTP (protocol revisions
 2025-06-18, 2025-03-26 and 2024-11-05). It answers with JSON, keeps no session and opens no event stream:
-`GET` and `DELETE` answer 405. Without a valid token it answers 401 with `WWW-Authenticate: Bearer`.
+`GET` and `DELETE` answer 405. Without a valid token it answers 401 with `WWW-Authenticate: Bearer`, which
+names the OAuth metadata below.
 
 Tools:
 
@@ -46,13 +47,51 @@ Tools:
 - `list_pages`: the page routes that have data, such as `/servers/[id]`.
 - `read_page` `{ "path": "/servers/<id>" }`: that page's data.
 
+Tools that change nothing carry `readOnlyHint: true`; clients may call them without asking.
+
 Actions that only make sense in a browser are not tools: `sign_in`, `sign_up`, `sign_out`,
 `forgot_password`, `reset_password`, `register_with_invite`, `verify_email`, `resend_verification`.
-Nor are the actions that need a browser session and refuse an API token: `change_password`,
+Nor are the actions that need a browser session and refuse any token: `change_password`,
 `unlink_account`, `revoke_session`, `revoke_other_sessions`, `delete_account`, `create_api_token`,
-`revoke_api_token`.
+`revoke_api_token`, `approve_app`, `decline_app`, `disconnect_app`.
+
+### Connected apps
+
+ChatGPT, Claude and other clients that speak OAuth need only the address `https://<domain>/mcp`:
+
+1. The person enters the address in the app and chooses OAuth, with no client ID or secret.
+2. The app opens the panel, which asks for sign-in if needed and then whether to let the app in, and how far:
+   - **View only** (`view`): `list_pages`, `read_page` and the tools that only read, such as `read_console`. Not
+     offered are `read_file`, `server_backup_password`, `launcher_state` and `launcher_studio`, which give away
+     files, passwords and invite codes. Settings the panel shows on a page are visible, passwords in them included.
+   - **Full control** (`manage`): every tool, with the account's own rights.
+3. **Settings → AI apps** lists the apps and disconnects them.
+
+The panel is its own authorization server, an OAuth 2.1 one for public clients:
+
+| Address | What it is |
+| --- | --- |
+| `/.well-known/oauth-protected-resource/mcp` | protected resource metadata (RFC 9728) |
+| `/.well-known/oauth-authorization-server` | authorization server metadata (RFC 8414) |
+| `POST /oauth/register` | dynamic client registration (RFC 7591), 20 per address in 10 minutes |
+| `/oauth/authorize` | the page where the person decides; answers with `code`, `state` and `iss` (RFC 9207) |
+| `POST /oauth/token` | `authorization_code` and `refresh_token` grants, client authentication `none` |
+
+- PKCE with `S256` is required. A code lives 5 minutes and works once; a second use ends the connection.
+- Redirect addresses are `https`, or `http` on `localhost` and loopback addresses, where the port may differ.
+  Everything else must match what the app registered.
+- `resource`, when sent, must be the panel's address or its `/mcp`.
+- An access token (`dmd_oat_`) lives an hour. A refresh token (`dmd_ort_`) lives 90 days and is replaced at each
+  use; the replaced one works for another minute, and its later use ends the connection.
+- The tokens open `/mcp` and the page data its tools read, not the HTTP API.
+- An app registered more than 90 days ago without a connection is forgotten and has to be added again.
+
+`APP_URL` must be the address people open, with `https`: the metadata is built from it.
 
 ### Client setup
+
+With a token in place of OAuth:
+
 
 Claude Code:
 
@@ -74,7 +113,7 @@ Clients with a JSON configuration (Cursor, Claude Desktop through a remote conne
 }
 ```
 
-Behind Caddy from `deploy/compose.caddy.yaml` nothing else is needed: it forwards every path, `/mcp`
-included, to the panel.
+Behind Caddy from `deploy/compose.caddy.yaml` nothing else is needed: it forwards every path, `/mcp`, `/oauth`
+and `/.well-known` included, to the panel.
 
-Code: `crates/control/server/mcp/`.
+Code: `crates/control/server/mcp/` and `crates/control/server/connections/`.

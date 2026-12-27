@@ -1,15 +1,11 @@
 import { createApiToken, revokeApiToken, type ApiToken, type IssuedApiToken } from "@volt/api";
-import { KeyRound, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { KeyRound } from "lucide-react";
 import { useTranslations } from "use-intl";
-import Form from "volt-rs/form";
-import { useLocale } from "volt-rs/navigation";
 
 import { CopyButton } from "@/components/app/copy-button";
 import { ActionForm } from "@/components/forms/action-form";
-import { ConfirmDialog } from "@/components/storage/confirm-dialog";
-import { Button } from "@/components/ui/button";
-import { useServerText } from "@/lib/i18n/server-text";
+import { RevocableRow } from "@/components/settings/revocable-row";
+import { useUtcTime } from "@/lib/i18n/use-utc-time";
 
 /** Personal API tokens: a create form that shows the secret once, and the list with a revoke button per token. */
 export function ApiTokens({ tokens }: { tokens: ApiToken[] }) {
@@ -58,72 +54,24 @@ function IssuedToken({ secret }: { secret: string }) {
   );
 }
 
-/** One token; revoking asks first. Without JavaScript the button posts at once. */
+/** One token with its revoke button. */
 function TokenRow({ token }: { token: ApiToken }) {
   const t = useTranslations("settings.apiTokens");
-  const tCommon = useTranslations("common");
-  const serverText = useServerText();
-  const locale = useLocale();
-  const form = useRef<HTMLFormElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
-  const formatTime = (seconds: number) =>
-    new Date(seconds * 1000).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
-  const used = token.lastUsedAt ? t("lastUsed", { time: formatTime(token.lastUsedAt) }) : t("neverUsed");
+  const time = useUtcTime();
+  const used = token.lastUsedAt ? t("lastUsed", { time: time(token.lastUsedAt) }) : t("neverUsed");
   return (
-    <li className="flex items-center justify-between gap-4 px-4 py-3">
-      <div className="min-w-0">
-        <p className="truncate">
+    <RevocableRow
+      id={token.id}
+      title={
+        <>
           {token.name} <span className="font-mono text-xs text-muted-foreground">…{token.hint}</span>
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {t("created", { time: formatTime(token.createdAt) })} · {used}
-        </p>
-      </div>
-      <Form
-        ref={form}
-        action={revokeApiToken}
-        onError={(failure) => {
-          setPending(false);
-          setError(serverText(failure instanceof Error ? failure.message : String(failure)));
-        }}
-      >
-        <input type="hidden" name="id" value={token.id} />
-        <Button
-          ref={opener}
-          type="submit"
-          variant="ghost"
-          size="sm"
-          onClick={(event) => {
-            event.preventDefault();
-            setOpen(true);
-          }}
-        >
-          <Trash2 /> {t("revoke")}
-        </Button>
-        <ConfirmDialog
-          open={open}
-          title={t("revokeTitle", { name: token.name })}
-          text={t("revokeText")}
-          confirm={t("revoke")}
-          cancel={tCommon("cancel")}
-          pending={pending}
-          error={error}
-          destructive
-          returnFocus={opener}
-          onClose={() => {
-            setOpen(false);
-            setError(undefined);
-          }}
-          onConfirm={() => {
-            setPending(true);
-            setError(undefined);
-            form.current?.requestSubmit();
-          }}
-        />
-      </Form>
-    </li>
+        </>
+      }
+      details={`${t("created", { time: time(token.createdAt) })} · ${used}`}
+      action={revokeApiToken}
+      revoke={t("revoke")}
+      question={t("revokeTitle", { name: token.name })}
+      warning={t("revokeText")}
+    />
   );
 }

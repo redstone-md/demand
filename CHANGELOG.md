@@ -5,6 +5,17 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- ChatGPT, Claude and other AI apps connect with OAuth: enter `https://<domain>/mcp` in the app, sign in to the
+  panel and choose View only or Full control. Settings → AI apps lists the connected apps and disconnects them
+  ([api.md](docs/api.md#connected-apps)).
+- MCP tools that change nothing say so, and clients need not ask before they call them.
+
+### Fixed
+
+- An invite looked invalid after signing in to an existing account from its page, until the page was reloaded.
+
 ## [0.2.0] - 2026-12-27
 
 Update the panel before the agents: an older panel starts no game servers on a machine that runs Podman.

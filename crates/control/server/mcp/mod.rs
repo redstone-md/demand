@@ -1,5 +1,5 @@
 //! The MCP endpoint: AI agents manage Demand through `POST /mcp` with the same rights as the account whose
-//! session or API token signs the request. Every action of the panel is a tool, and `read_page` returns the
+//! session, API token or connected app signs the request. Every action of the panel is a tool, and `read_page` returns the
 //! data of any page, so agents reach everything the web UI does without a second copy of its rules.
 //! See `docs/api.md`.
 //!
@@ -10,6 +10,7 @@
 
 mod catalogue;
 mod protocol;
+mod reads;
 mod routes;
 #[cfg(test)]
 mod tests;
