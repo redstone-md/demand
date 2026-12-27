@@ -9,10 +9,12 @@ use voltrs::prelude::*;
 
 use super::Mcp;
 use super::protocol::{Outcome, Tools};
+use super::reads::{reads, viewable};
+use crate::connections::domain::Scope;
 
 /// Actions that only make sense in a browser (signing in or out, registering, recovering a password) and
 /// those that need a browser session. An agent already acts for a signed-in account, so these are not offered.
-pub const BROWSER_ONLY: [&str; 15] = [
+pub const BROWSER_ONLY: [&str; 18] = [
     "sign_in",
     "sign_up",
     "sign_out",
@@ -21,7 +23,7 @@ pub const BROWSER_ONLY: [&str; 15] = [
     "register_with_invite",
     "verify_email",
     "resend_verification",
-    // Guarded by `browser_session`: an API token gets 403 from them, so agents are not offered them.
+    // Guarded by `browser_session`: a token gets 403 from them, so agents are not offered them.
     "change_password",
     "unlink_account",
     "revoke_session",
@@ -29,16 +31,26 @@ pub const BROWSER_ONLY: [&str; 15] = [
     "delete_account",
     "create_api_token",
     "revoke_api_token",
+    "approve_app",
+    "decline_app",
+    "disconnect_app",
 ];
+
+/// The answer to an app that was let in to view and tries to change something.
+const VIEW_ONLY: &str = "This connection may only view. To change things, the person has to disconnect the app in \
+    Demand's settings and connect it again with full control.";
 
 const LIST_PAGES: &str = "list_pages";
 const READ_PAGE: &str = "read_page";
 /// Headers that carry the caller's identity to the page read.
 const IDENTITY: [&str; 2] = ["authorization", "cookie"];
 
-/// The actions offered as tools, by name.
-fn actions() -> impl Iterator<Item = &'static ActionDef> {
-    inventory::iter::<ActionDef>.into_iter().filter(|action| !BROWSER_ONLY.contains(&action.name))
+/// The actions offered as tools to a connection with this access.
+fn actions(scope: Scope) -> impl Iterator<Item = &'static ActionDef> {
+    inventory::iter::<ActionDef>
+        .into_iter()
+        .filter(|action| !BROWSER_ONLY.contains(&action.name))
+        .filter(move |action| scope == Scope::Manage || viewable(action.name))
 }
 
 /// Every page route that has data, such as `/servers/[id]`, sorted.
@@ -50,14 +62,15 @@ pub fn pages() -> Vec<&'static str> {
 }
 
 /// Tool descriptions, built from the registry alone.
-pub fn list() -> Vec<Value> {
-    let mut tools: Vec<Value> = actions().map(describe).collect();
+pub fn list(scope: Scope) -> Vec<Value> {
+    let mut tools: Vec<Value> = actions(scope).map(describe).collect();
     tools.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
     tools.push(json!({
         "name": LIST_PAGES,
         "description": "Lists the panel's page routes that have data, such as `/servers/[id]`. Fill in the \
             brackets and pass the path to `read_page`.",
         "inputSchema": { "type": "object", "properties": {} },
+        "annotations": { "readOnlyHint": true },
     }));
     tools.push(json!({
         "name": READ_PAGE,
@@ -68,6 +81,7 @@ pub fn list() -> Vec<Value> {
             "properties": { "path": { "type": "string", "description": "A page path starting with `/`." } },
             "required": ["path"],
         },
+        "annotations": { "readOnlyHint": true },
     }));
     tools
 }
@@ -87,18 +101,21 @@ fn describe(action: &ActionDef) -> Value {
         "name": action.name,
         "description": description,
         "inputSchema": { "type": "object", "additionalProperties": true },
+        "annotations": { "readOnlyHint": reads(action.name) },
     })
 }
 
 /// The tools of one request, run as its caller.
 pub struct Catalogue<'a> {
     pub ctx: &'a Ctx,
+    /// What the connection may do; its account's own rights apply on top.
+    pub scope: Scope,
 }
 
 #[async_trait]
 impl Tools for Catalogue<'_> {
     fn list(&self) -> Vec<Value> {
-        list()
+        list(self.scope)
     }
 
     async fn call(&self, name: &str, arguments: Value) -> Option<Outcome> {
@@ -108,7 +125,10 @@ impl Tools for Catalogue<'_> {
         if name == READ_PAGE {
             return Some(self.read_page(&arguments).await);
         }
-        let action = actions().find(|action| action.name == name)?;
+        let Some(action) = actions(self.scope).find(|action| action.name == name) else {
+            let hidden = actions(Scope::Manage).any(|action| action.name == name);
+            return hidden.then(|| Outcome::Failed(VIEW_ONLY.into(), None));
+        };
         let body = match arguments {
             Value::Null => Bytes::new(),
             arguments => Bytes::from(serde_json::to_vec(&arguments).unwrap_or_default()),

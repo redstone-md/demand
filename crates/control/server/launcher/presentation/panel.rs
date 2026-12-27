@@ -9,7 +9,7 @@ use super::answer::service;
 use super::views::{FilesView, LauncherPlayerView, LauncherView, PeopleView, PlayerInviteView};
 use crate::access::domain::Capability;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_actor, signed_in};
+use crate::auth::presentation::guards::{current_actor, full_access, signed_in};
 use crate::bridges::Bridges;
 use crate::games::Games;
 use crate::launcher::application::NewInvite;
@@ -86,7 +86,7 @@ pub struct ResetCode {
     pub code: String,
 }
 
-#[loader("/servers/[id]/launcher", guard = signed_in)]
+#[loader("/servers/[id]/launcher", guard = signed_in, guard = full_access)]
 async fn launcher(ctx: Ctx) -> Result<LauncherPage> {
     let id = ctx.param("id").unwrap_or_default().to_owned();
     let detail = detail(&ctx, Capability::ServerSettings).await?;

@@ -1,3 +1,4 @@
+import { connectionErrorsEn } from "./connections.en";
 import { actionErrorsEn } from "./actions.en";
 import { checkErrorsEn } from "./checks.en";
 import { launcherErrorsEn } from "./launcher.en";
@@ -164,6 +165,7 @@ export const errorsEn = {
     ...actionErrorsEn,
     ...savesErrorsEn,
     ...voiceErrorsEn,
+    ...connectionErrorsEn,
     ...valueErrorsEn,
     ...launcherErrorsEn,
     ...checkErrorsEn,

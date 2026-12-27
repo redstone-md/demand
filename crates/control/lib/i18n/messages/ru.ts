@@ -2,6 +2,7 @@ import { editionsRu } from "./games/editions.ru";
 import { adminRu } from "./admin/ru";
 import { authRu } from "./auth/ru";
 import { errorsRu } from "./errors/ru";
+import { connectionsRu } from "./connections/ru";
 import { settingsRu } from "./settings/ru";
 import { cloudsRu } from "./clouds/ru";
 import { domainsRu } from "./domains/ru";
@@ -167,6 +168,7 @@ export const ru: Messages = {
   domains: domainsRu,
   auth: authRu,
   settings: settingsRu,
+  connections: connectionsRu,
   admin: adminRu,
   errors: errorsRu,
   games: {

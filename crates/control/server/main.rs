@@ -8,6 +8,7 @@ mod bridges;
 mod cache;
 mod clouds;
 mod config;
+mod connections;
 mod crashes;
 #[allow(dead_code)] // the maps catalogue uses the rest of it
 mod curseforge;

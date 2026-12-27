@@ -9,6 +9,8 @@ use crate::access::Access;
 use crate::auth::Auth;
 use crate::auth::domain::{ApiToken, LinkedAccount, Session, User};
 use crate::auth::oauth::ProviderInfo;
+use crate::connections::Connections;
+use crate::connections::domain::ConnectedApp;
 use crate::notifications::Notifications;
 use crate::packs::Packs;
 
@@ -21,6 +23,9 @@ struct SettingsPage {
     sessions: Vec<Session>,
     current_session: String,
     tokens: Vec<ApiToken>,
+    apps: Vec<ConnectedApp>,
+    /// What a person enters in an AI app to connect it.
+    mcp_address: String,
 }
 
 #[model]
@@ -55,6 +60,7 @@ pub struct DeleteAccount {
 async fn settings(ctx: Ctx) -> Result<SettingsPage> {
     let (viewer, session) = (current_user(&ctx)?, current_session(&ctx)?);
     let auth = ctx.state::<Auth>();
+    let connections = &ctx.state::<Connections>().service;
     Ok(SettingsPage {
         has_password: auth.accounts.has_password(&viewer).await?,
         providers: auth.providers.list(),
@@ -62,6 +68,8 @@ async fn settings(ctx: Ctx) -> Result<SettingsPage> {
         sessions: auth.sessions.list(&viewer).await?,
         current_session: session.id,
         tokens: auth.api_tokens.list(&viewer).await?,
+        apps: connections.list(&viewer.id).await?,
+        mcp_address: connections.resource(),
         viewer,
     })
 }
@@ -119,6 +127,7 @@ async fn delete_account(ctx: Ctx, input: DeleteAccount) -> Result<()> {
     ctx.state::<Access>().service.forget_user(&user.id).await?;
     ctx.state::<Notifications>().service.forget_owner(&user.id).await?;
     ctx.state::<Packs>().service().forget_owner(&user.id).await?;
+    ctx.state::<Connections>().service.forget_user(&user.id).await?;
     SessionCookie::clear(&ctx);
     Err(redirect("/"))
 }

@@ -7,20 +7,25 @@ use voltrs::prelude::*;
 use super::catalogue::Catalogue;
 use super::protocol::answer;
 use crate::auth::presentation::guards::signed_in;
+use crate::connections::domain::Scope;
+use crate::connections::presentation::challenge;
 
 #[post("/mcp")]
 async fn call(ctx: Ctx) -> Response {
-    // The guard runs here rather than in the attribute, so a refusal can tell the client to send a token.
+    // The guard runs here rather than in the attribute, so a refusal can tell the client how to get a token.
     if let Err(error) = signed_in(&ctx).await {
         let refused = Response::json(&json!({ "error": error.message() })).status(error.status());
         return match error.status() {
             StatusCode::UNAUTHORIZED => {
-                refused.header(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer realm=\"demand\""))
+                let expired = ctx.header("authorization").is_some();
+                refused.header(header::WWW_AUTHENTICATE, challenge(&ctx, expired))
             }
             _ => refused,
         };
     }
-    match answer(ctx.body(), &Catalogue { ctx: &ctx }).await {
+    // Only a connected app carries a scope; a browser session or an API token has its account's full access.
+    let scope = ctx.extension::<Scope>().unwrap_or(Scope::Manage);
+    match answer(ctx.body(), &Catalogue { ctx: &ctx, scope }).await {
         Some(reply) => Response::json(&reply),
         None => Response::empty(StatusCode::ACCEPTED),
     }

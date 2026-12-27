@@ -4,6 +4,7 @@ use voltrs::prelude::*;
 
 use super::views::RightsView;
 use crate::access::Access;
+use crate::app::page_query;
 use crate::auth::Auth;
 use crate::auth::domain::User;
 use crate::auth::oauth::ProviderInfo;
@@ -51,7 +52,7 @@ pub struct RegisterWithInvite {
 
 #[loader("/invite")]
 async fn invite_page(ctx: Ctx) -> Result<InvitePage> {
-    let token = ctx.query_param("token").unwrap_or_default();
+    let token = page_query(&ctx, "token").unwrap_or_default();
     let viewer = resolve(&ctx).await?.map(|(_, user)| user);
     let auth = ctx.state::<Auth>();
     let (invite, account_exists) = match ctx.state::<Access>().service.preview(&token).await? {

@@ -7,7 +7,7 @@ use super::panel::{manages, people};
 use super::views::{AddressProblem, PeopleView, address};
 use crate::app::Notice;
 use crate::auth::domain::User;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::{current_user, full_access, signed_in};
 use crate::launcher::domain::{LauncherLink, Look, Palette, Post, SkinPart};
 use crate::servers::Servers;
 
@@ -67,7 +67,7 @@ pub struct DressPlayer {
     pub slim: bool,
 }
 
-#[loader("/servers/launcher", guard = signed_in)]
+#[loader("/servers/launcher", guard = signed_in, guard = full_access)]
 async fn studio(ctx: Ctx) -> Result<StudioPage> {
     view(&ctx).await
 }

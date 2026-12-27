@@ -7,6 +7,7 @@ use crate::access::Access;
 use crate::app::Services;
 use crate::auth::Auth;
 use crate::auth::domain::{Registration, Role, User};
+use crate::connections::Connections;
 use crate::curseforge::CurseForge;
 use crate::curseforge::domain::KeySource;
 use crate::notifications::Notifications;
@@ -114,6 +115,7 @@ async fn delete_user(ctx: Ctx, input: DeleteUser) -> Result<()> {
     ctx.state::<Access>().service.forget_user(&input.id).await?;
     ctx.state::<Notifications>().service.forget_owner(&input.id).await?;
     ctx.state::<Packs>().service().forget_owner(&input.id).await?;
+    ctx.state::<Connections>().service.forget_user(&input.id).await?;
     ctx.revalidate_prefix("/admin");
     Ok(())
 }

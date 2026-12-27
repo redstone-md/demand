@@ -3,7 +3,7 @@
 use voltrs::prelude::*;
 
 use crate::auth::domain::User;
-use crate::auth::presentation::guards::{current_user, signed_in};
+use crate::auth::presentation::guards::{current_user, full_access, signed_in};
 use crate::notifications::Notifications;
 use crate::notifications::domain::{Channel, ChannelKind, EventChoice, EventKind, Refusal};
 
@@ -66,7 +66,7 @@ impl From<Channel> for ChannelView {
     }
 }
 
-#[loader("/notifications", guard = signed_in)]
+#[loader("/notifications", guard = signed_in, guard = full_access)]
 async fn notifications(ctx: Ctx) -> Result<NotificationsPage> {
     let viewer = current_user(&ctx)?;
     let channels = ctx.state::<Notifications>().service.list(&viewer.id).await?;

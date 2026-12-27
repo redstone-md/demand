@@ -92,6 +92,10 @@ impl AccountService {
         self.repos.users.first().await
     }
 
+    pub async fn by_id(&self, id: &str) -> Result<Option<User>> {
+        self.repos.users.by_id(id).await
+    }
+
     pub async fn by_email(&self, email: &str) -> Result<Option<User>> {
         self.repos.users.by_email(&normalize_email(email)).await
     }
