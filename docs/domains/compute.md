@@ -185,7 +185,7 @@ and the machines it created:
 - Creating a machine issues an enrolment token, creates the VM with a
   first-boot script and records the VM under the token's id, which becomes
   the machine id when the agent enrols. If creation fails, the token is revoked.
-- The first-boot script installs Docker if it is missing, downloads the agent
+- The first-boot script installs Podman where neither it nor Docker is, downloads the agent
   from `AGENT_DOWNLOAD_URL`, runs `demand-agent join` and installs a systemd
   unit for `demand-agent run`.
 - Removing the machine, or revoking its token before it enrols, deletes the VM.
@@ -255,7 +255,7 @@ KMS key (envelope encryption).
 
 - dials the agent gateway and keeps one gRPC stream open (built);
 - reports the machine's hardware and usage (built);
-- pulls egg images and runs install scripts and game containers (built, Docker);
+- pulls egg images and runs install scripts and game containers (built, Docker and Podman);
 - patches config files per `config.files` (built for `properties` and `file`);
 - streams the console and takes commands (built);
 - lists, reads, writes, renames and deletes a server's files on request, inside
@@ -270,18 +270,19 @@ machine. See [ADR 0003](../adr/0003-own-agent.md).
 
 ### Container runtimes
 
-The agent picks a runtime at start:
+The agent uses the Docker or the Podman of the machine, through the socket where either answers Docker's requests
+(`crates/agent/src/servers/docker/`):
 
-| Condition | Runtime | Resident processes |
+| Program | Socket | Where |
 |---|---|---|
-| `/var/run/docker.sock` is reachable | Docker, through `bollard` | Docker is already there (Unraid, TrueNAS, CasaOS) |
-| cgroups v2 available, agent runs as root | built-in: `oci-client` pulls, `libcontainer` (youki) runs | the agent only |
-| cgroups v1 only | `crun` as an external OCI runtime | the agent only |
+| Docker | `/var/run/docker.sock` | machines that have it already, such as Unraid, TrueNAS and CasaOS |
+| Podman 3.4 or newer | `/run/podman/podman.sock` of `podman.socket` | the default on new cloud machines and where neither is installed |
 
-Both paths run the same egg image with the same mounts, environment and
-limits. See [ADR 0004](../adr/0004-daemonless-runtime.md). Only the Docker
-runtime is built so far: on a machine without Docker a start fails with
-"this machine has no container runtime yet".
+With both on one machine it takes Docker, unless only Podman has servers running or the owner chose with `--engine`
+(`DEMAND_AGENT_ENGINE`; [how to change it](../deployment.md#from-docker-to-podman)). It chooses once, when it starts, and
+the machine's page shows the choice. The files of a server are a plain folder either way, so servers move between
+Docker and Podman machines like any others. On a machine with neither a start fails and asks to install one. See
+[ADR 0010](../adr/0010-podman-beside-docker.md).
 
 ### Running servers
 
@@ -334,15 +335,15 @@ overhead = memory used − memory of the servers running there (at least 192 MiB
 ```
 
 `total` and `used` come from the latest heartbeat; without one the overhead is
-taken as 512 MiB. A machine with room beside every server placed on it (`free`)
+taken as 512 MiB, 448 with Podman. A machine with room beside every server placed on it (`free`)
 wins; without one, a machine with room beside those running now (`free now`).
 Several are ordered by most free memory, then by id, so the choice is the same every time. The quote under the server
 forms shows "Your machine X, free" when one fits, and no cloud machine is
 created while one fits. Own machines are never deleted by Demand: a released
 server's files are removed after its verified backup and the machine stays.
 
-What fits in 1 GB: a 1 GB VPS with Linux, Docker and the agent uses about
-300 MiB, leaving about 700 MiB. A 512 MiB server fits: a small Paper server
+What fits in 1 GB: a 1 GB VPS with Linux, Podman and the agent uses about
+350 MiB, leaving about 600 MiB, and some 40 MiB less with Docker. A 512 MiB server fits: a small Paper server
 for a few friends with few plugins, Terraria, or a similar light game. With the
 control plane on the same host (about 300 MiB more), nothing fits; use the
 host as panel and bridge only.

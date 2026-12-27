@@ -1,6 +1,6 @@
 # 0004. Run containers without a daemon on dedicated machines
 
-- Status: accepted
+- Status: superseded by [0010](0010-podman-beside-docker.md)
 - Date: 2026-12-17
 
 ## Context

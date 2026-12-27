@@ -2,9 +2,20 @@
 
 use demand_protocol::v1::{ServerPhase, ServerStatus, agent_message};
 
+use super::docker::{DockerRuntime, Engine};
 use super::{Supervisor, lock};
 
 impl Supervisor {
+    /// The program that runs the containers here; `None` when there is none.
+    pub fn engine(&self) -> Option<Engine> {
+        self.inner.runtime.as_ref().map(DockerRuntime::engine)
+    }
+
+    /// Every server's last status, for a new session.
+    pub fn statuses(&self) -> Vec<ServerStatus> {
+        lock(&self.inner.statuses).values().cloned().collect()
+    }
+
     /// Whether a stop or a removal came while `run` was installing or preparing; reports it stopped if so.
     pub(super) fn halted(&self, id: &str) -> bool {
         let removed = lock(&self.inner.removed).contains(id);

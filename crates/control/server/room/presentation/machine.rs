@@ -7,7 +7,7 @@ use voltrs::prelude::*;
 use super::hint::{count, starter};
 use crate::access::domain::Actor;
 use crate::machines::Machines;
-use crate::machines::domain::DEFAULT_OVERHEAD_MB;
+use crate::machines::domain::system_mb;
 use crate::room::Room;
 use crate::room::domain::{Holding, Member};
 use crate::servers::Servers;
@@ -71,7 +71,7 @@ impl MachineRoom {
         let up: HashSet<&str> = running.iter().map(|member| member.id.as_str()).collect();
         let placed = ctx.state::<Servers>().service.placed_on(machine_id).await?;
         let asleep = count(placed.iter().filter(|server| !up.contains(server.id.as_str())).count());
-        let system_mb = DEFAULT_OVERHEAD_MB.min(total_mb);
+        let system_mb = system_mb(machine.facts.runtime).min(total_mb);
         Ok(Some(Self {
             machine_id: machine.id,
             name: machine.name,

@@ -13,11 +13,17 @@ and [Semantic Versioning](https://semver.org/).
 - Minecraft Bedrock, Factorio, TeamSpeak 3 and TeamSpeak 6 run on ARM machines, and move between ARM and x86 ones.
   An egg says that its game does with a `box64` image ([games.md](docs/domains/games.md#arm-machines)).
 - Web addresses in the console are links.
+- Game servers run on Podman as well as on Docker. New cloud machines get Podman, which needs no daemon, and
+  `agent.sh --install-engine` installs it on a machine that has neither; `--install-podman` moves a machine from Docker to it
+  ([compute.md](docs/domains/compute.md#container-runtimes)). Machines with Docker go on as before.
+  Podman takes some 40 MiB less, which matters on a machine with 1 GB.
 
 ### Fixed
 
 - New Minecraft Bedrock servers let nobody in: the newest server turns its allow list on. There is a switch for it
   now, off by default. On a server that is closed this way, save its Game tab once.
+- A line sent to the console could be lost when many followed each other.
+- The badges on a machine's card stood out of line.
 
 ## [0.1.0] - 2026-12-26
 

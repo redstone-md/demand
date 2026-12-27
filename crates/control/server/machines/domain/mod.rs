@@ -9,7 +9,7 @@ use async_trait::async_trait;
 use voltrs::prelude::*;
 
 pub use backing::{InterruptionNotice, Provisioner, SpotMachine, Waker};
-pub use capacity::{DEFAULT_OVERHEAD_MB, Load, OwnMachine, best, stays, usable_mb};
+pub use capacity::{Load, OwnMachine, best, stays, system_mb, usable_mb};
 pub use console::{ConsoleEvent, ConsoleLine};
 pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
 
@@ -22,6 +22,7 @@ pub enum MachineRuntime {
     #[default]
     Unknown,
     Docker,
+    Podman,
     Builtin,
 }
 
@@ -55,9 +56,9 @@ impl MachineFacts {
         u32::try_from(self.memory_bytes / (1024 * 1024)).unwrap_or(u32::MAX)
     }
 
-    /// Whether servers can run there: they are containers, and the agent starts those through Docker only.
+    /// Whether servers can run there: they are containers, and the agent starts those through Docker or Podman.
     pub fn hosts(&self) -> bool {
-        self.runtime == MachineRuntime::Docker
+        matches!(self.runtime, MachineRuntime::Docker | MachineRuntime::Podman)
     }
 
     /// Whether the processor is an ARM one; an unknown one counts as x86.
@@ -219,11 +220,11 @@ mod tests {
     use super::{MachineFacts, MachineRuntime};
 
     #[test]
-    fn only_docker_machines_with_a_fitting_processor_are_offered() {
+    fn only_container_machines_with_a_fitting_processor_are_offered() {
         let machine = |runtime, arch: &str| MachineFacts { runtime, arch: arch.into(), ..MachineFacts::default() };
-        let (pc, board) = (machine(MachineRuntime::Docker, "x86_64"), machine(MachineRuntime::Docker, "aarch64"));
+        let (pc, board) = (machine(MachineRuntime::Docker, "x86_64"), machine(MachineRuntime::Podman, "aarch64"));
         assert!(pc.hosts() && pc.runs("ghcr.io/games:source"));
-        assert!(board.runs("ghcr.io/yolks:java_21") && !board.runs("ghcr.io/games:source"));
+        assert!(board.hosts() && board.runs("ghcr.io/yolks:java_21") && !board.runs("ghcr.io/games:source"));
         assert!(board.runs("ghcr.io/yolks:box64") && !pc.runs("ghcr.io/yolks:box64"));
         assert!(!machine(MachineRuntime::default(), "x86_64").hosts());
     }

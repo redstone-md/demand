@@ -42,7 +42,13 @@ enum Command {
         /// Where game data goes; its disk is the one reported.
         #[arg(long, env = "DEMAND_AGENT_DATA", default_value = "/var/lib/demand-agent")]
         data_dir: PathBuf,
+        /// The program to run games with where both are installed; without it Docker is taken first.
+        #[arg(long, env = "DEMAND_AGENT_ENGINE")]
+        engine: Option<servers::Engine>,
     },
+    /// Prints the container programs this version can use, one a line; the installers ask before they install one.
+    #[command(hide = true)]
+    Runtimes,
     /// Runs one backup request from stdin; started by `run`.
     #[command(hide = true)]
     BackupWorker {
@@ -61,6 +67,10 @@ fn main() -> ExitCode {
     let result = match cli.command {
         // rustic's storage layer blocks on a runtime of its own, which cannot nest inside the agent's.
         Command::BackupWorker { servers, cache } => demand_agent::backup::worker::serve(&servers, &cache),
+        Command::Runtimes => {
+            println!("docker\npodman");
+            Ok(())
+        }
         command => match tokio::runtime::Builder::new_current_thread().enable_all().build() {
             Ok(runtime) => runtime.block_on(agent(command, StateDir::new(cli.state_dir))),
             Err(error) => Err(error.into()),
@@ -83,10 +93,10 @@ async fn agent(command: Command, state: StateDir) -> anyhow::Result<()> {
                 enrolment.machine_name, enrolment.machine_id
             ));
         }),
-        Command::Run { data_dir } => tokio::select! {
-            result = session::run(&state, &data_dir) => result,
+        Command::Run { data_dir, engine } => tokio::select! {
+            result = session::run(&state, &data_dir, engine) => result,
             _ = tokio::signal::ctrl_c() => Ok(()),
         },
-        Command::BackupWorker { .. } => Ok(()),
+        Command::BackupWorker { .. } | Command::Runtimes => Ok(()),
     }
 }

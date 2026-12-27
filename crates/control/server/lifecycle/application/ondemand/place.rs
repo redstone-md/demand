@@ -230,7 +230,7 @@ impl Live {
         }
         Ok(if offered.iter().all(|state| !state.machine.facts.hosts()) {
             Some(format!(
-                "Servers cannot run on {name}: it has no Docker. Install Docker there and restart the agent, \
+                "Servers cannot run on {name}: neither Podman nor Docker works there. Install one or check why it does not run, restart the agent, \
                  or add a machine."
             ))
         } else if !fits && !first.facts.arm() {

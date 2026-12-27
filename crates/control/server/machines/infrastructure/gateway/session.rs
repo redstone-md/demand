@@ -227,6 +227,7 @@ fn heartbeat(beat: demand_protocol::v1::Heartbeat) -> Heartbeat {
 fn facts(facts: Facts, agent_version: String, watches_preemption: bool) -> MachineFacts {
     let runtime = match facts.runtime() {
         Runtime::Docker => MachineRuntime::Docker,
+        Runtime::Podman => MachineRuntime::Podman,
         Runtime::Builtin => MachineRuntime::Builtin,
         Runtime::Unspecified => MachineRuntime::Unknown,
     };

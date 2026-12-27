@@ -110,7 +110,7 @@ wins:
 
 | Reason | Read from |
 |---|---|
-| Out of memory | the kernel killed the process (Docker's `OOMKilled`), `OutOfMemoryError`, no memory for the Java heap |
+| Out of memory | the kernel killed the process (`OOMKilled` of Docker or Podman), `OutOfMemoryError`, no memory for the Java heap |
 | Disk full | "No space left on device" |
 | EULA | "You need to agree to the EULA" |
 | Wrong Java version | `UnsupportedClassVersionError` and the messages of Paper, Forge and Fabric; the needed version when named |
@@ -468,7 +468,7 @@ reports it, so two starts at once never take the same memory.
 
 ### Admission on start
 
-A machine's room is its total memory less 512 MiB for the system. Each server
+A machine's room is its total memory less 512 MiB for the system, 448 with Podman. Each server
 counts with its container's limit, from waking until it is offline. A server that
 is alone always starts, however large. One whose machine is offline holds
 nothing: it cannot be seen or stopped.

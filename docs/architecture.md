@@ -52,7 +52,7 @@ megabytes on disk and in memory.
 ```
 crates/
 ├── control/      # volt.rs app: app/ (React UI) and server/ (Rust domains)
-├── agent/        # demand-agent: enrolment, gateway session, Docker runtime, player counts, snapshots
+├── agent/        # demand-agent: enrolment, gateway session, Docker and Podman, player counts, snapshots
 ├── backup-core/  # restic repositories through OpenDAL, shared by the agent and demand-restore
 ├── eggs/         # egg parsing and placeholders, used by control and agent
 ├── oauth-clients/ # OAuth clients built into Demand (Google Drive desktop client), shared by control and demand-restore
@@ -140,14 +140,15 @@ one is exceeded.
 How the agent stays inside the budget:
 
 - a single-threaded tokio runtime;
-- no container daemon on dedicated machines ([ADR 0004](adr/0004-daemonless-runtime.md));
+- no container daemon on machines with Podman ([ADR 0010](adr/0010-podman-beside-docker.md));
 - logs and metrics stream only while someone watches; otherwise one summary a minute;
 - metrics are read from cgroup files on request;
 - player queries run every 30–60 s and only while the server is online;
 - snapshots run after the game stops, at low priority.
 
 For comparison, measured on 2026-12-17: an idle `dockerd` used 86 MB RSS and
-`containerd` 41 MB, with no containers running.
+`containerd` 41 MB, with no containers running. Podman's figures are in
+[ADR 0010](adr/0010-podman-beside-docker.md).
 
 ## Editions
 

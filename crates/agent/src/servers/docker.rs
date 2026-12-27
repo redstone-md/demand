@@ -1,12 +1,17 @@
-//! The Docker runtime: the host's daemon, through its socket, as on Unraid, TrueNAS and CasaOS.
+//! The container runtime: the host's Docker, as on Unraid, TrueNAS and CasaOS, or its Podman, through the socket
+//! where either answers Docker's requests.
 //!
 //! Containers are named `demand-<server id>` and labelled with the id, so the agent finds them again after
 //! a restart. The data directory is bind-mounted where Pterodactyl images expect it.
 
+mod engine;
 mod inspect;
+#[cfg(test)]
+mod tests;
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use bollard::Docker;
@@ -22,6 +27,7 @@ use demand_protocol::v1::{Installer, ServerSpec};
 use futures_util::{Stream, StreamExt};
 use tokio::io::AsyncWriteExt;
 
+pub use engine::Engine;
 pub use inspect::Ending;
 
 use super::java_agent::Prepared;
@@ -41,8 +47,12 @@ const PIDS_LIMIT: i64 = 512;
 /// Java loads libraries it unpacks there, hence `exec`.
 const TMP: &str = "rw,exec,nosuid,size=512m";
 
+/// How long a console line has to reach the game.
+const DELIVERY: Duration = Duration::from_millis(300);
+
 pub struct DockerRuntime {
     docker: Docker,
+    engine: Engine,
 }
 
 /// A server container found running when the agent starts.
@@ -59,11 +69,13 @@ pub struct Exit {
 }
 
 impl DockerRuntime {
-    /// Connects to the local daemon; `None` when there is none.
-    pub async fn connect() -> Option<Self> {
-        let docker = Docker::connect_with_socket_defaults().ok()?;
-        docker.ping().await.ok()?;
-        Some(Self { docker })
+    pub fn engine(&self) -> Engine {
+        self.engine
+    }
+
+    /// Podman keeps containers from the host's folders where SELinux is on, unless told otherwise; Docker does not.
+    fn security(&self) -> Option<Vec<String>> {
+        (self.engine == Engine::Podman).then(|| vec!["label=disable".to_owned()])
     }
 
     /// The servers whose containers are running now.
@@ -121,6 +133,7 @@ impl DockerRuntime {
                     format!("{}:/mnt/install/install.sh:ro", script.display()),
                 ]),
                 memory: Some(bytes(spec.memory_mb.max(1024))),
+                security_opt: self.security(),
                 ..HostConfig::default()
             }),
             ..ContainerCreateBody::default()
@@ -162,6 +175,7 @@ impl DockerRuntime {
                 memory_swap: Some(bytes(container_memory_mb(spec.memory_mb))),
                 pids_limit: Some(PIDS_LIMIT),
                 port_bindings: Some(ports),
+                security_opt: self.security(),
                 ..HostConfig::default()
             }),
             ..ContainerCreateBody::default()
@@ -188,11 +202,17 @@ impl DockerRuntime {
 
     /// Writes a line to the server's console.
     pub async fn send(&self, id: &str, line: &str) -> Result<()> {
-        let options = AttachContainerOptionsBuilder::new().stdin(true).stream(true).build();
+        // Podman hangs up at once on someone who only writes.
+        let listens = self.engine == Engine::Podman;
+        let options = AttachContainerOptionsBuilder::new().stdin(true).stdout(listens).stream(true).build();
         let mut attached =
             self.docker.attach_container(&container(id), Some(options)).await.context("cannot attach")?;
         attached.input.write_all(format!("{line}\n").as_bytes()).await?;
-        attached.input.flush().await?;
+        attached.input.shutdown().await?;
+        // A connection dropped too early takes the line with it. Docker closes it once the line is through;
+        // Podman goes on with the output.
+        let through = async { while attached.output.next().await.is_some() {} };
+        let _ = tokio::time::timeout(DELIVERY, through).await;
         Ok(())
     }
 

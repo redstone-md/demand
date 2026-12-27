@@ -361,7 +361,7 @@ whenever it can:
 | none yet, or deleted | places it and restores the latest backup, if any |
 
 There is room when the memory limits of the servers that run there now, plus
-512 MiB for the system, leave the server's own limit free. Machines without Docker,
+512 MiB for the system (448 with Podman), leave the server's own limit free. Machines without Docker or Podman,
 and ARM ones for games that [do not run there](games.md#arm-machines), are skipped. A server alone on
 its machine always starts. A move goes to an own machine with room. When there
 is none, empty servers go to sleep ([servers.md](servers.md#admission-on-start)),
