@@ -33,6 +33,11 @@ impl ServerService {
         launch::check_eula(server, egg)?;
         let machine_id = server.machine_id.as_deref().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
         let mut spec = launch::spec(server, egg);
+        if let Some(image) = &egg.arm_image
+            && machines.get(machine_id).await?.is_some_and(|machine| machine.facts.arm())
+        {
+            spec.image.clone_from(image);
+        }
         if let Some(packs) = self.packs.get() {
             spec.pack = packs.pack_for(server, machine_id).await?;
         }

@@ -1,0 +1,53 @@
+about: { en: 'A fast 2D shooter with jetpacks and real guns, from the makers of Soldat.', ru: 'Быстрый двухмерный шутер с реактивными ранцами и настоящим оружием, продолжение Soldat.' }
+memory: 1024
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: GAME_CYCLE
+    group: main
+    label: { en: 'Maps and modes', ru: 'Карты и режимы' }
+    hint: { en: 'Which matches follow each other. You can add your own list to the folder Cycles/Custom and type Custom/name.', ru: 'Какие матчи идут друг за другом. Можно положить свой список в папку Cycles/Custom и вписать Custom/имя.' }
+    options:
+      - { value: "Standard/cycle-default", label: { en: 'A mix that fits the number of players', ru: 'Смесь под число игроков' } }
+      - { value: "Standard/cycle-ctf", label: { en: 'Capture the Flag', ru: 'Захват флага' } }
+      - { value: "Standard/cycle-dm", label: { en: 'Deathmatch', ru: 'Каждый сам за себя' } }
+      - { value: "Standard/cycle-dom", label: { en: 'Domination', ru: 'Господство' } }
+  - env: SHUFFLE
+    group: main
+    label: { en: 'Random order', ru: 'Случайный порядок' }
+    hint: { en: 'Off, the maps go in the order of the list.', ru: 'Если выключить, карты идут по порядку списка.' }
+  - env: GREET_MESSAGE
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'What players read when they join.', ru: 'Это сообщение игроки видят при входе.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once, up to 12.', ru: 'Сколько человек могут играть одновременно, не больше 12.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: RCON_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type Rcon and this password in the game console to run the server. Share it only with people you trust.', ru: 'Введите Rcon и этот пароль в консоли игры, чтобы управлять сервером. Делитесь только с теми, кому доверяете.' }
+    generate: true
+  - env: ADMIN_PLAYFAB_ID
+    group: access
+    label: { en: 'Admin player ID', ru: 'ID администратора' }
+    hint: { en: 'This player is an admin without a password. The console shows the ID in brackets when someone joins.', ru: 'Этот игрок будет администратором без пароля. ID виден в консоли в скобках, когда игрок заходит.' }
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+  - env: MIN_PLAYERS
+    group: rules
+    label: { en: 'Players to start', ru: 'Игроков для начала' }
+    hint: { en: 'A match begins when this many people have joined.', ru: 'Матч начинается, когда зайдёт столько человек.' }
+  - env: VOTING
+    group: rules
+    label: { en: 'Map votes', ru: 'Голосование за карту' }
+    hint: { en: 'Players choose the next map together.', ru: 'Игроки вместе выбирают следующую карту.' }

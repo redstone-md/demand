@@ -16,12 +16,13 @@
         "pid_limit"
     ],
     "docker_images": {
-        "ghcr.io\/pelican-eggs\/yolks:debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+        "ghcr.io\/pelican-eggs\/yolks:debian": "ghcr.io\/pelican-eggs\/yolks:debian",
+        "ARM": "ghcr.io\/pterodactyl\/yolks:box64"
     },
     "file_denylist": [],
-    "startup": ".\/bedrock_server",
+    "startup": "$(command -v box64) .\/bedrock_server",
     "config": {
-        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server-port\": \"{{server.allocations.default.port}}\",\r\n            \"server-name\": \"{{server.environment.SERVERNAME}}\",\r\n            \"gamemode\": \"{{server.environment.GAMEMODE}}\",\r\n            \"difficulty\": \"{{server.environment.DIFFICULTY}}\",\r\n            \"level-name\": \"{{server.environment.WORLDNAME}}\",\r\n            \"allow-cheats\": \"{{server.environment.CHEATS}}\",\r\n            \"max-players\": \"{{server.environment.MAX_PLAYERS}}\",\r\n            \"default-player-permission-level\": \"{{server.environment.PERMISSION_LEVEL}}\",\r\n            \"view-distance\": \"{{server.environment.VIEW_DISTANCE}}\"\r\n        }\r\n    }\r\n}",
+        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server-port\": \"{{server.allocations.default.port}}\",\r\n            \"server-name\": \"{{server.environment.SERVERNAME}}\",\r\n            \"gamemode\": \"{{server.environment.GAMEMODE}}\",\r\n            \"difficulty\": \"{{server.environment.DIFFICULTY}}\",\r\n            \"level-name\": \"{{server.environment.WORLDNAME}}\",\r\n            \"allow-cheats\": \"{{server.environment.CHEATS}}\",\r\n            \"max-players\": \"{{server.environment.MAX_PLAYERS}}\",\r\n            \"default-player-permission-level\": \"{{server.environment.PERMISSION_LEVEL}}\",\r\n            \"view-distance\": \"{{server.environment.VIEW_DISTANCE}}\",\r\n            \"allow-list\": \"{{server.environment.WHITELIST}}\"\r\n        }\r\n    }\r\n}",
         "startup": "{\r\n    \"done\": \"Server started\"\r\n}",
         "logs": "{}",
         "stop": "stop"
@@ -172,6 +173,20 @@
                 "required",
                 "integer",
                 "between:5,96"
+            ],
+            "sort": null
+        },
+        {
+            "name": "Allow list",
+            "description": "Only players of allowlist.json may join.",
+            "env_variable": "WHITELIST",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
             ],
             "sort": null
         }

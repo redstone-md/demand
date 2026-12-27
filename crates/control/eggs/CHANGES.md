@@ -48,6 +48,11 @@ settings that never reached a config file do now, and the default server name is
 - `clone-hero`: The installer looked for a file name that no longer exists; it finds the current archive and its
   folder; default name.
 - `colony-survival`: New join password; Steam port is a number.
+- `conan-exiles`: Takes the Steam branch `conan-exiles-legacy`; without it the app installs Enhanced. New map, slots,
+  admin password (made up for a new server), PvP, BattlEye, region, gathering and experience rates; RCON is on only
+  with a password.
+- `contagion`: New name, join password, RCON password (made up for a new server), difficulty, computer zombies,
+  infection and all talk; maps come with their modes as suggestions; no fixed tick rate of 128.
 - `core-keeper`: World mode offers all four modes instead of two; new password and season; world slot 0 to 29.
 - `counter-strike-2`: Game type and mode are choices; slots and map rules; RCON password is made up for a new server.
 - `counter-strike-source`: Server name, player slots, join password and remote console password added (written to
@@ -82,7 +87,7 @@ settings that never reached a config file do now, and the default server name is
   speed limiter and optional mods added.
 - `factorio`: Slots can be changed; public list, account check, pause when empty and Space Age (off) added; a
   reinstall no longer fails on map settings that exist; empty instead of made-up login and token; the remote console
-  uses port 27015 if none is set.
+  uses port 27015 if none is set. Runs on ARM machines through box64.
 - `fistful-of-frags`: The same four settings added (fof/cfg/demand.cfg); any map name is allowed; settings nobody can
   change are hidden.
 - `fivem`: Longer license keys are accepted; plain default name; settings reach server.cfg (see "Platform").
@@ -100,10 +105,18 @@ settings that never reached a config file do now, and the default server name is
   third-party repository; the region is a choice.
 - `humanitz`: Plain default name; numbers and levels are checked and shown as choices.
 - `hurtworld`: Added what players lose on death; names with a semicolon are refused, they would end the start command.
+- `hytale`: Runs in the image of pelican-eggs, which asks its owner to sign in once instead of twice; name, slots,
+  password and rules go to Server/config.json; the installer adds the Source Query plugin.
 - `insurgency`: Added name, join password, slots and game mode; before only the map could be set.
 - `insurgency-sandstorm`: Added the join password; tighter rules.
 - `iosoccer`: Added name and join password; tighter rules.
+- `just-cause-3-multiplayer`: No Steam login; the Steam library is put where the server looks for it, without which
+  its network does not open; the installer fails when Steam delivers nothing; name, password and public list are
+  settings.
 - `kerbal-space-program-dmp`: Added slots and the cheat menu; new default name.
+- `kerbal-space-program-lmp`: The Linux build that brings its own .NET; settings apply from the first start and stay
+  on a reinstall; UPnP and the built-in web site are off; new time warp, greeting, public list, cheats, mod control
+  and parts limit.
 - `killing-floor-2`: The web page port was passed only when the page was off and with a broken "??"; added game mode,
   match length and join password; the web page can be switched on.
 - `left-4-dead`: Added name, join password, game mode and difficulty; left-4-dead-2 installs the Linux files after the
@@ -117,9 +130,12 @@ settings that never reached a config file do now, and the default server name is
 - `mindustry`: Java 17 first (the current game does not run on 11); names with spaces or apostrophes work; settings
   for game mode, description, greeting, slots, pause without players; a restart continues the last autosave.
 - `minecraft-bedrock`: New settings MAX_PLAYERS, PERMISSION_LEVEL and VIEW_DISTANCE, written to server.properties;
-  plain default name.
+  plain default name. New switch WHITELIST, off by default, since the newest server has its allow list on; runs on ARM
+  machines through box64.
 - `minecraft-bungeecord`: Follows the redirect to the download. the installer writes a small config.yml when there is
   none, so the first start already listens on the server's port.
+- `minecraft-canvas`: The newest stable build comes from version 2 of the project's API; the settings of
+  `minecraft-folia`; the old jar stays until the new one is complete.
 - `minecraft-cuberite`: The web panel password was "ChangeMe" for everybody; it is empty in the egg now and generated
   by the guide. New setting MAX_PLAYERS.
 - `minecraft-curseforge-generic`: Java 21 comes first; the version fields that may stay empty are nullable, the FTB
@@ -130,6 +146,8 @@ settings that never reached a config file do now, and the default server name is
 - `minecraft-ftb`: Java 21 comes first; the version fields that may stay empty are nullable, the FTB ones are checked
   as numbers.
 - `minecraft-ketting`: Rules for the version fields (one had none).
+- `minecraft-levilamina`: Installed with `lip`, the project's own tool, which brings its Wine; the settings of
+  `minecraft-bedrock` and a list of mods to install.
 - `minecraft-limbo`: Java 21 added and first; the current build does not start on Java 17, the only one the egg had.
 - `minecraft-modrinth-generic`: Java 21 comes first; the version fields that may stay empty are nullable, the FTB ones
   are checked as numbers.
@@ -237,6 +255,8 @@ settings that never reached a config file do now, and the default server name is
   SERVER_API_TOKEN is unchanged.
 - `scp-secret-laboratory`: New settings for the server name, player slots and friendly fire, written to the file of
   the server's port; empty leaves the file alone; the Steam app ID, which cannot be changed, is hidden.
+- `scp-secret-laboratory-exiled`: `scp-secret-laboratory` with the files of an EXILED release, whose version is a
+  setting; the game does not update by itself, since EXILED fits one version of it.
 - `single-player-tarkov`: Installs again (all builds are pre-releases, the program and its config moved in SPT 4, it
   needs .NET 9 and prints another line when ready); the FIKA option is gone because such builds no longer exist.
 - `skyrim-together`: Automatic party joining had no effect because of a wrong variable name; placeholders fixed;
@@ -246,6 +266,11 @@ settings that never reached a config file do now, and the default server name is
 - `solace-crafting`: Had no settings; name, description, passwords, slots, admins, world and ports are now settings;
   no default admin password "password"; a reinstall keeps the config.
 - `soldat`: The join password may be empty; new settings for time limit, friendly fire, realistic and survival mode.
+- `soldat-2`: Settings go on the command line, because the game replaced the half-written config; it stops cleanly; no
+  default passwords; the game no longer ends itself after 12 hours; new map cycle, votes and public list.
+- `sonic-robo-blast-2`: The dedicated Linux server, built from the release's source when installed, instead of the
+  Windows game in Wine; the password is the admin one, since the game has none for joining; new mode, first map,
+  limits, lives and add-ons.
 - `sons-of-the-forest`: No default join password "changeme"; the save slot accepts the numbers the game really uses.
 - `soulmask`: Passwords with special characters are quoted; new PvE switch; more room for extra options.
 - `sourcecoop`: The pinned SourceMod build was removed from its site, so the install failed; `latest` is the default
@@ -274,14 +299,16 @@ settings that never reached a config file do now, and the default server name is
 - `subnautica`: Unresolved placeholders fixed; no preset admin password (made up by Demand); a changed save name no
   longer stops the start; a wrong Nitrox version falls back to the Linux build; added PvP and player slots; install
   path hidden.
+- `sunkenland`: Makes its own world on the first start, where every server got the same downloaded one; no default
+  password; region is a list; new difficulty, raids, survival, PvP, loot, autosave and admins.
 - `sven-co-op`: Region is a list, slots are whole numbers, longer server name allowed.
 - `swords-n-magic-and-stuff`: Rules for the owner's SteamID, slots, reset days and time; slots can be edited; owner
   optional.
 - `team-fortress-2`: Added server name, slots, join password and remote console password; the Steam token is optional;
   map names up to 64 characters.
 - `teamspeak-6`: New setting TSSERVER_QUERY_ADMIN_PASSWORD; the server gets the stop signal itself, so it stops
-  cleanly.
-- `teamspeak3`: TS_VERSION accepts longer numbers (3.13.10 and later).
+  cleanly. Runs on ARM machines through box64.
+- `teamspeak3`: TS_VERSION accepts longer numbers (3.13.10 and later). Runs on ARM machines through box64.
 - `terraria`: A new world is classic, not journey (only journey characters could join); longer seeds and names; usual
   NPC stream value 60; versions the wiki does not list are taken from terraria.org.
 - `terraria-tmodloader`: Difficulty was never written (unresolved placeholder); a chosen version was always replaced

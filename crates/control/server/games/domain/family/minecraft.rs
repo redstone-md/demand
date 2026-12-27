@@ -9,6 +9,7 @@ pub const PROGRAMS: &[(&str, EditionKind)] = &[
     ("powernukkitx", Other),
     ("pocketmine", Other),
     ("endstone", Other),
+    ("levilamina", Other),
     ("waterdogpe", Other),
     ("velocity", Other),
     ("bungeecord", Other),
@@ -41,4 +42,5 @@ pub const PROGRAMS: &[(&str, EditionKind)] = &[
     ("spongevanilla", Plugins),
     ("sponge", Plugins),
     ("pufferfish", Plugins),
+    ("canvas", Plugins),
 ];

@@ -1,14 +1,16 @@
 //! Where an automatic server's machine comes from: the wake in flight, the machine it is assigned, and the
 //! owner's own machines with room for it.
 
+use std::sync::Arc;
+
 use demand_protocol::container_memory_mb;
 use voltrs::{Error, Result};
 
 use super::{ServerService, WakeClaim};
 use crate::app::now;
 use crate::machines::application::MachineService;
-use crate::machines::domain::{Load, OwnMachine, best, stays};
-use crate::servers::domain::{Server, SettingsPart};
+use crate::machines::domain::{Load, MachineFacts, OwnMachine, best, stays};
+use crate::servers::domain::{GameDirectory, Server, SettingsPart};
 
 /// The machine an automatic server was last on, and whether it can start there now.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -162,6 +164,20 @@ impl ServerService {
         Ok(home)
     }
 
+    /// Lets the games module say what an egg brings; set once.
+    pub fn set_games(&self, games: Arc<dyn GameDirectory>) {
+        let _ = self.games.set(games);
+    }
+
+    /// Whether the server's game runs on a machine with this processor.
+    pub async fn fits(&self, server: &Server, facts: &MachineFacts) -> Result<bool> {
+        if facts.runs(&server.image) {
+            return Ok(true);
+        }
+        let Some(games) = self.games.get().filter(|_| facts.arm()) else { return Ok(false) };
+        games.runs_on_arm(&server.egg_id).await
+    }
+
     /// The own machine a new automatic server of `memory` MiB would start on now.
     pub async fn first_home(&self, owner_id: &str, memory: &str, machines: &MachineService) -> Result<Option<String>> {
         let Ok(memory_mb) = memory.trim().parse::<u32>() else { return Ok(None) };
@@ -207,7 +223,8 @@ impl ServerService {
             let placed = self.servers.on_machine(&machine.id).await?;
             let others: Vec<&Server> = placed.iter().filter(|other| server.is_none_or(|s| s.id != other.id)).collect();
             if let Some(server) = server
-                && (!machine.facts.runs(&server.image) || self.port_conflict(server, &machine.id).await?.is_some())
+                && (!self.fits(server, &machine.facts).await?
+                    || self.port_conflict(server, &machine.id).await?.is_some())
             {
                 continue;
             }

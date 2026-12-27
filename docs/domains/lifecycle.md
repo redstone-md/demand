@@ -362,7 +362,7 @@ whenever it can:
 
 There is room when the memory limits of the servers that run there now, plus
 512 MiB for the system, leave the server's own limit free. Machines without Docker,
-and ARM ones for games other than Java, are skipped. A server alone on
+and ARM ones for games that [do not run there](games.md#arm-machines), are skipped. A server alone on
 its machine always starts. A move goes to an own machine with room. When there
 is none, empty servers go to sleep ([servers.md](servers.md#admission-on-start)),
 and only when that does not help either a cloud machine is created. With nothing

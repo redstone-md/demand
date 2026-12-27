@@ -1,0 +1,84 @@
+about: { en: 'An adventure in a world of blocks. On the first start open the link in the console and sign in with your Hytale account.', ru: 'Приключение в мире из блоков. При первом запуске откройте ссылку из консоли и войдите в свой аккаунт Hytale.' }
+memory: 6144
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+  - env: GAMEMODE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    hint: { en: 'For players who join for the first time.', ru: 'Для тех, кто заходит впервые.' }
+    options:
+      - { value: "Adventure", label: { en: 'Adventure', ru: 'Приключение' } }
+      - { value: "Creative", label: { en: 'Creative', ru: 'Творчество' } }
+  - env: SERVER_MOTD
+    group: main
+    label: { en: 'Greeting', ru: 'Приветствие' }
+    hint: { en: 'A line about the server for players.', ru: 'Строка о сервере для игроков.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. More slots need more memory.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: WHITELIST
+    group: access
+    label: { en: 'Only invited players', ru: 'Только приглашённые' }
+    hint: { en: 'Lets in only the players on the list. Add someone in the console: /whitelist add Name', ru: 'Пускает только игроков из списка. Добавить игрока можно в консоли: /whitelist add Имя' }
+  - env: ALLOW_OP
+    group: access
+    label: { en: 'Anyone can become an operator', ru: 'Любой может стать оператором' }
+    hint: { en: 'Players get full rights with the command /op self. Turn it on only for a while, to give them to yourself.', ru: 'Игроки получают полные права командой /op self. Включайте ненадолго, чтобы выдать права себе.' }
+  - env: VIEW_DISTANCE
+    group: world
+    label: { en: 'View distance', ru: 'Дальность обзора' }
+    hint: { en: 'In chunks. The farther players see, the more memory the server needs.', ru: 'В чанках. Чем дальше видят игроки, тем больше памяти нужно серверу.' }
+  - env: ENABLE_WORLD_BACKUP
+    group: world
+    label: { en: 'Copies of the world', ru: 'Копии мира' }
+    hint: { en: 'The game puts copies of the world into the Backups folder by itself.', ru: 'Игра сама складывает копии мира в папку Backups.' }
+  - env: BACKUP_FREQUENCY
+    group: world
+    label: { en: 'Time between copies', ru: 'Время между копиями' }
+    hint: { en: 'In minutes.', ru: 'В минутах.' }
+  - env: BACKUP_MAX_COUNT
+    group: world
+    label: { en: 'Copies to keep', ru: 'Сколько копий хранить' }
+    hint: { en: 'Each one takes disk space.', ru: 'Каждая копия занимает место на диске.' }
+  - env: QUERY_PORT
+    group: network
+    label: { en: 'Player count port', ru: 'Порт для числа игроков' }
+    hint: { en: 'The number of players is read here. It has to differ from the port of the game.', ru: 'Отсюда узнают число игроков. Он не должен совпадать с портом игры.' }
+  - env: AUTO_UPDATE
+    group: updates
+    label: { en: 'Update on start', ru: 'Обновлять при запуске' }
+    hint: { en: 'Installs the newest version of the game each time the server starts.', ru: 'При каждом запуске ставит свежую версию игры.' }
+  - env: PATCHLINE
+    group: updates
+    label: { en: 'Version of the game', ru: 'Версия игры' }
+    hint: { en: 'Players need the same one.', ru: 'У игроков должна быть та же.' }
+    options:
+      - { value: "release", label: { en: 'Release', ru: 'Обычная' } }
+      - { value: "pre-release", label: { en: 'Pre-release', ru: 'Предварительная' } }
+  - env: ENABLE_SERVER_BACKUP
+    group: updates
+    label: { en: 'Keep the previous version', ru: 'Хранить прежнюю версию' }
+    hint: { en: 'Keeps the old game files when the server updates. They take a lot of disk space.', ru: 'При обновлении сохраняет старые файлы игры. Они занимают много места на диске.' }
+  - env: IGNORE_BROKEN_MODS
+    group: updates
+    label: { en: 'Start with broken mods', ru: 'Запускать со сломанными модами' }
+    hint: { en: 'The server starts even if a mod does not load.', ru: 'Сервер запустится, даже если какой-то мод не загрузится.' }
+  - env: ACCEPT_EARLY_PLUGINS
+    group: advanced
+    label: { en: 'Early plugins', ru: 'Ранние плагины' }
+    hint: { en: 'They change the server itself. Hytale does not support them and warns that they can make it unstable.', ru: 'Они меняют сам сервер. Hytale их не поддерживает и предупреждает о возможных сбоях.' }
+  - env: USE_AOT_CACHE
+    group: advanced
+    label: { en: 'Faster start', ru: 'Быстрый запуск' }
+    hint: { en: 'Java keeps a cache that makes later starts faster.', ru: 'Java хранит кэш, с которым следующие запуски быстрее.' }
+  - env: DISABLE_SENTRY
+    group: advanced
+    label: { en: 'No crash reports', ru: 'Без отчётов о сбоях' }
+    hint: { en: 'The server does not send its errors to the makers of Hytale.', ru: 'Сервер не отправляет свои ошибки разработчикам Hytale.' }

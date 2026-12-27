@@ -20,6 +20,7 @@ export const editionsRu: typeof editionsEn = {
     spigot: "Прежний сервер с плагинами, из которого вырос Paper.",
     bukkit: "Самый первый сервер с плагинами, для старых плагинов.",
     folia: "Paper, разделённый по ядрам процессора, для больших серверов.",
+    canvas: "Ускоренная Folia для серверов, где много игроков.",
     pufferfish: "Paper, настроенный под много игроков.",
     sponge: "Плагины для Sponge API.",
     spongevanilla: "Официальный сервер с плагинами Sponge.",
@@ -41,6 +42,7 @@ export const editionsRu: typeof editionsEn = {
     powernukkitx: "Bedrock с плагинами.",
     pocketmine: "Bedrock с плагинами на PHP.",
     endstone: "Официальный сервер Bedrock с плагинами на Python и C++.",
+    levilamina: "Официальный сервер Bedrock с нативными плагинами.",
     waterdogpe: "Прокси для Bedrock: один адрес на несколько серверов.",
     velocity: "Прокси: один адрес для нескольких серверов.",
     bungeecord: "Прежний прокси для нескольких серверов.",
@@ -66,6 +68,7 @@ export const editionsRu: typeof editionsEn = {
     bepinex: "Моды через BepInEx. Одинаковые ставят все.",
     plus: "Valheim Plus: меняет стройку, вес и многие правила.",
     torch: "Плагины и удобное управление через Torch.",
+    exiled: "Плагины через EXILED. Друзья заходят с обычной игрой.",
     freeroam: "Открытые дороги с трафиком, через AssettoServer.",
   },
 };

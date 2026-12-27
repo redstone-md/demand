@@ -43,6 +43,15 @@ impl MoveService {
         let home = self.homes.get(&server.id).await?;
         let mut copies = self.homes.copies(&server.id).await?;
         copies.retain(|copy| machines.copies(&copy.machine_id));
+        for copy in std::mem::take(&mut copies) {
+            // An egg can lose its ARM image after the copy was made.
+            let facts = machines.get(&copy.machine_id).await?.map(|machine| machine.facts);
+            if let Some(facts) = facts
+                && self.servers()?.fits(server, &facts).await?
+            {
+                copies.push(copy);
+            }
+        }
         let gone = machine.name;
         if let Some(copy) = newest(copies) {
             let complete = copy.complete(&home);

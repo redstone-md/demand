@@ -38,7 +38,9 @@ An admin changes a built-in egg by duplicating it in the console.
 | `clone-hero.json` | Clone Hero | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/clone_hero/egg-clone-hero.json), changed |
 | `codename-cure.json` | Codename CURE | Demand's own |
 | `colony-survival.json` | Colony Survival | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/colony_survival/egg-colony-survival.json), changed |
+| `conan-exiles.json` | Conan Exiles Legacy | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/conan_exiles/egg-conan-exiles.json), changed |
 | `conan-exiles-enhanced.json` | Conan Exiles Enhanced | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/conan_exiles/pterodactyl-egg-conan-exiles-enhanced.json), changed |
+| `contagion.json` | Contagion | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/contagion/egg-contagion.json), changed |
 | `core-keeper.json` | Core Keeper | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/core_keeper/egg-core-keeper.json), changed |
 | `counter-strike-1-6.json` | Counter-Strike 1.6 | Demand's own |
 | `counter-strike-2.json` | Counter-Strike 2 | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/0547150/counter_strike/counter_strike_2/egg-pterodactyl-counter--strike2.json), changed |
@@ -87,12 +89,15 @@ An admin changes a built-in egg by duplicating it in the console.
 | `humanitz.json` | HumanitZ | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/humanitz/egg-humanit-z.json), changed |
 | `hurtworld.json` | Hurtworld | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/hurtworld/egg-hurtworld.json), changed |
 | `hypersomnia.json` | Hypersomnia | Demand's own |
+| `hytale.json` | Hytale | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/hytale/egg-hytale.json), changed |
 | `icarus.json` | ICARUS | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/icarus/pterodactyl-egg-icarus.json), changed |
 | `insurgency.json` | Insurgency | [pterodactyl/panel](https://github.com/pterodactyl/panel/blob/b75bb88/database/Seeders/eggs/source-engine/egg-insurgency.json), changed |
 | `insurgency-sandstorm.json` | Insurgency: Sandstorm | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/insurgency_sandstorm/egg-insurgency--sandstorm.json), changed |
 | `iosoccer.json` | Iosoccer server | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/iosoccer/egg-iosoccer-server.json), changed |
 | `jamulus.json` | Jamulus | Demand's own |
+| `just-cause-3-multiplayer.json` | Just Cause 3 Multiplayer | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/just_cause/just_cause_3/egg-j-c3-m-p.json), changed |
 | `kerbal-space-program-dmp.json` | KSP DMP | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/ksp/egg-k-s-p-d-m-p.json), changed |
+| `kerbal-space-program-lmp.json` | KSP Luna Multiplayer | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/ksp/LMP/egg-k-s-p--l-m-p.json), changed |
 | `killing-floor-2.json` | Killing Floor 2 | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/killing_floor_2/egg-killing-floor2.json), changed |
 | `kissmp.json` | KissMP | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/beamng/kissmp/egg-kiss-m-p-server.json), changed |
 | `left-4-dead.json` | Left 4 Dead | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/left4dead/egg-left4-dead.json), changed |
@@ -107,6 +112,7 @@ An admin changes a built-in egg by duplicating it in the console.
 | `minecraft-bedrock.json` | Vanilla Bedrock | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/bedrock/bedrock/egg-vanilla-bedrock.json), changed |
 | `minecraft-blightfall.json` | Blightfall | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/technic/blightfall/egg-blightfall.json) |
 | `minecraft-bungeecord.json` | Bungeecord | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/database/Seeders/eggs/minecraft/egg-bungeecord.json), changed |
+| `minecraft-canvas.json` | Canvas | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/minecraft/java/canvas-mc/egg-canvas-mc.json), changed |
 | `minecraft-cuberite.json` | Cuberite | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/cuberite/egg-cuberite.json), changed |
 | `minecraft-curseforge-generic.json` | CurseForge Generic | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/curseforge/egg-pterodactyl-curse-forge-generic.json), changed |
 | `minecraft-endstone.json` | Endstone | Demand's own |
@@ -115,6 +121,7 @@ An admin changes a built-in egg by duplicating it in the console.
 | `minecraft-forge.json` | Forge Minecraft | [pterodactyl/panel](https://github.com/pterodactyl/panel/blob/b75bb88/database/Seeders/eggs/minecraft/egg-forge-minecraft.json), changed |
 | `minecraft-ftb.json` | FTB Server | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/ftb/egg-f-t-b-server.json), changed |
 | `minecraft-ketting.json` | Ketting | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/ketting/egg-ketting.json), changed |
+| `minecraft-levilamina.json` | LeviLamina | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/minecraft/bedrock/LeviLamina/egg-levi-lamina.json), changed |
 | `minecraft-limbo.json` | Limbo | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/limbo/egg-limbo.json), changed |
 | `minecraft-modrinth-generic.json` | Modrinth Generic | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/modrinth/egg-modrinth-generic.json), changed |
 | `minecraft-mohist.json` | Mohist | [pelican-eggs/minecraft](https://github.com/pelican-eggs/minecraft/blob/761d916/java/mohist/egg-pterodactyl-mohist.json), changed |
@@ -192,6 +199,7 @@ An admin changes a built-in egg by duplicating it in the console.
 | `sauerbraten.json` | Cube 2: Sauerbraten | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/cubeengine/cube2/egg-cube2--sauerbraten.json), changed |
 | `scp-5k.json` | SCP: 5K | Demand's own |
 | `scp-secret-laboratory.json` | SCP:SL | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/scpsl/dedicated/egg-s-c-p--s-l.json), changed |
+| `scp-secret-laboratory-exiled.json` | SCP: Secret Laboratory EXILED | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/scpsl/exiled/egg-s-c-p--s-l--exiled.json), changed |
 | `scum.json` | SCUM | Demand's own |
 | `ships-at-sea.json` | Ships At Sea | Demand's own |
 | `single-player-tarkov.json` | Single Player Tarkov | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/eft/spt/egg-single-player-tarkov.json), changed |
@@ -199,6 +207,8 @@ An admin changes a built-in egg by duplicating it in the console.
 | `smalland-survive-the-wilds.json` | Smalland: Survive the Wilds | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/smalland_survive_the_wilds/egg-smalland--survive-the-wilds.json), changed |
 | `solace-crafting.json` | Solace Crafting | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/solace_crafting/egg-solace-crafting.json), changed |
 | `soldat.json` | Soldat | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/soldat/egg-soldat.json), changed |
+| `soldat-2.json` | Soldat 2 | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/soldat_2/egg-soldat2.json), changed |
+| `sonic-robo-blast-2.json` | Sonic Robo Blast 2 | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/sonic_robo_blast_2/egg-sonic-robo-blast2.json), changed |
 | `sons-of-the-forest.json` | Sons Of The Forest | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/sonsoftheforest/egg-sons-of-the-forest.json), changed |
 | `soulmask.json` | Soulmask | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/soulmask/egg-pterodactyl-soulmask.json), changed |
 | `sourcecoop.json` | SourceCoop | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/sourcecoop/egg-source-coop.json), changed |
@@ -215,6 +225,7 @@ An admin changes a built-in egg by duplicating it in the console.
 | `stormworks-build-and-rescue.json` | Stormworks: Build and Rescue | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/stormworks/egg-stormworks--build-and-rescue.json), changed |
 | `subnautica.json` | Subnautica | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/subnautica_nitrox_mod/egg-subnautica.json), changed |
 | `subsistence.json` | Subsistence | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/subsistence/pterodactyl-egg-subsistence.json), changed |
+| `sunkenland.json` | Sunkenland | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs/blob/e9a5c5d/sunkenland/egg-sunkenland.json), changed |
 | `supertuxkart.json` | SuperTuxKart | [pelican-eggs/games-standalone](https://github.com/pelican-eggs/games-standalone/blob/b83e67b/SuperTuxKart/egg-super-tux-kart.json), changed |
 | `survive-the-nights.json` | Survive the Nights | Demand's own |
 | `sven-co-op.json` | Sven Co-op | [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd/blob/3cb272c/svencoop/egg-sven-co-op.json), changed |
@@ -270,6 +281,10 @@ To update an egg, copy the newer upstream file over it and run `cargo test -p de
 ## pterodactyl/panel
 
 MIT License. Copyright © Dane Everitt <dane@daneeveritt.com> and contributors.
+
+## pterodactyl/game-eggs
+
+MIT License. Copyright (c) 2024 Pterodactyl team and contributors.
 
 ## pelican-eggs
 

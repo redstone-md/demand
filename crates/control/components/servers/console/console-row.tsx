@@ -4,17 +4,19 @@ import { useTranslations } from "use-intl";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
+import { splitAddresses } from "./addresses";
 import { toSegments } from "./colour-codes";
 import type { ConsoleEntry } from "./console-buffer";
 import { clockTime, levelTone } from "./format";
 
 const PILL = "inline-flex h-4.5 shrink-0 items-center rounded px-1.5 font-sans text-[10px] font-semibold tracking-wide";
 
-/** A message with its ANSI and § styles, as React text: nothing is read as HTML. */
+/** A message with its ANSI and § styles, as React text: nothing is read as HTML. Web addresses are links, such as
+ * the one a game prints to sign its owner in. */
 function Styled({ text }: { text: string }) {
   return (
     <>
-      {toSegments(text).map((segment, index) => (
+      {splitAddresses(toSegments(text)).map((segment, index) => (
         <span
           key={index}
           style={segment.color ? { color: segment.color } : undefined}
@@ -26,7 +28,18 @@ function Styled({ text }: { text: string }) {
             segment.underline && segment.strike && "[text-decoration-line:underline_line-through]",
           )}
         >
-          {segment.text}
+          {segment.href ? (
+            <a
+              href={segment.href}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="rounded-sm break-all text-console-link underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {segment.text}
+            </a>
+          ) : (
+            segment.text
+          )}
         </span>
       ))}
     </>
@@ -51,8 +64,8 @@ export const ConsoleRow = memo(function ConsoleRow({ entry, sentence }: ConsoleR
     return (
       <div className={row}>
         <Time value={clockTime(entry.at)} />
-        <span className={cn(PILL, "mt-px bg-link/15 text-link")}>{t("cmd")}</span>
-        <span className="min-w-0 flex-1 text-link">{entry.text}</span>
+        <span className={cn(PILL, "mt-px bg-console-link/15 text-console-link")}>{t("cmd")}</span>
+        <span className="min-w-0 flex-1 text-console-link">{entry.text}</span>
       </div>
     );
   }

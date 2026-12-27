@@ -48,6 +48,8 @@ pub struct Egg {
     pub features: Vec<String>,
     /// Runtime images; the first is the default.
     pub images: Vec<Image>,
+    /// Runs this egg's x86 programs on an ARM machine; the owner does not choose it.
+    pub arm_image: Option<String>,
     /// Start commands; the first is the default. Older formats have exactly one, labelled `Default`.
     pub startup: Vec<StartupCommand>,
     pub variables: Vec<Variable>,

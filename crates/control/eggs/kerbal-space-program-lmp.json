@@ -1,0 +1,243 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T00:00:00+00:00",
+    "name": "KSP Luna Multiplayer",
+    "author": "brainshead@gmail.com",
+    "uuid": "705c3b75-dbbd-47e3-8e96-834aa49076b3",
+    "description": "Luna Multiplayer mod server for Kerbal Space Program",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "[ \"$GAME_DIFFICULTY\" = Custom ] || rm -f Config\/GameplaySettings.xml; .\/Server",
+    "config": {
+        "files": "{\n    \"Config\/GeneralSettings.xml\": {\n        \"parser\": \"xml\",\n        \"find\": {\n            \"GeneralSettingsDefinition.ServerName\": \"{{server.build.env.SERVER_NAME}}\",\n            \"GeneralSettingsDefinition.Description\": \"{{server.build.env.SERVER_DESC}}\",\n            \"GeneralSettingsDefinition.Password\": \"{{server.build.env.SERVER_PASSWORD}}\",\n            \"GeneralSettingsDefinition.AdminPassword\": \"{{server.build.env.ADMIN_PASSWORD}}\",\n            \"GeneralSettingsDefinition.ServerMotd\": \"{{server.build.env.SERVER_MOTD}}\",\n            \"GeneralSettingsDefinition.MaxPlayers\": \"{{server.build.env.MAX_PLAYERS}}\",\n            \"GeneralSettingsDefinition.GameMode\": \"{{server.build.env.GAME_MODE}}\",\n            \"GeneralSettingsDefinition.GameDifficulty\": \"{{server.build.env.GAME_DIFFICULTY}}\",\n            \"GeneralSettingsDefinition.Cheats\": \"{{server.build.env.CHEATS}}\",\n            \"GeneralSettingsDefinition.AllowSackKerbals\": \"{{server.build.env.SACK_KERBALS}}\",\n            \"GeneralSettingsDefinition.ModControl\": \"{{server.build.env.MOD_CONTROL}}\",\n            \"GeneralSettingsDefinition.MaxVesselParts\": \"{{server.build.env.MAX_VESSEL_PARTS}}\"\n        }\n    },\n    \"Config\/ConnectionSettings.xml\": {\n        \"parser\": \"xml\",\n        \"find\": {\n            \"ConnectionSettingsDefinition.ListenAddress\": \"0.0.0.0\",\n            \"ConnectionSettingsDefinition.Port\": \"{{server.build.default.port}}\",\n            \"ConnectionSettingsDefinition.Upnp\": \"false\"\n        }\n    },\n    \"Config\/WarpSettings.xml\": {\n        \"parser\": \"xml\",\n        \"find\": {\n            \"WarpSettingsDefinition.WarpMode\": \"{{server.build.env.WARP_MODE}}\"\n        }\n    },\n    \"Config\/MasterServerSettings.xml\": {\n        \"parser\": \"xml\",\n        \"find\": {\n            \"MasterServerSettingsDefinition.RegisterWithMasterServer\": \"{{server.build.env.PUBLIC}}\"\n        }\n    },\n    \"Config\/WebsiteSettings.xml\": {\n        \"parser\": \"xml\",\n        \"find\": {\n            \"WebsiteSettingsDefinition.EnableWebsite\": \"false\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \"All systems up and running\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the Luna Multiplayer server for Linux, which brings its own .NET. Server files: \/mnt\/server\ncd \/mnt\/server || exit 1\nREPO=https:\/\/github.com\/LunaMultiplayer\/LunaMultiplayer\/releases\nFILE=LunaMultiplayer-Server-linux-x64-Release.zip\nif [ -z \"$LMP_VERSION\" ] || [ \"$LMP_VERSION\" = latest ]; then URL=$REPO\/latest\/download\/$FILE; else URL=$REPO\/download\/$LMP_VERSION\/$FILE; fi\n\ncommand -v unzip > \/dev\/null || { apt-get update -q && apt-get install -yq --no-install-recommends unzip curl ca-certificates; } || exit 1\necho \"Downloading $URL\"\nrm -rf \/tmp\/lmp && mkdir -p \/tmp\/lmp || exit 1\ncurl -fSL --retry 3 -o \/tmp\/lmp\/server.zip \"$URL\" || { echo \"The download failed. Versions before 0.29.1 have no server for Linux.\"; exit 1; }\nunzip -oq \/tmp\/lmp\/server.zip -d \/tmp\/lmp\/files || exit 1\nDIR=$(dirname \"$(find \/tmp\/lmp\/files -type f -name Server.dll | head -n 1)\")\n[ -f \"$DIR\/Server\" ] || { echo \"The archive has no server\"; exit 1; }\ncp -rf \"$DIR\"\/. \/mnt\/server\/ && chmod +x \/mnt\/server\/Server || { echo \"The files could not be copied\"; exit 1; }\nrm -rf \/tmp\/lmp\n\n# The server fills in what these files lack. They exist before the first start, so the settings apply from the beginning.\nmkdir -p Config || exit 1\nfor name in General Connection Warp MasterServer Website; do\n    file=Config\/${name}Settings.xml\n    [ -s $file ] || printf '<?xml version=\"1.0\"?>\\n<%s>\\n<\/%s>\\n' ${name}SettingsDefinition ${name}SettingsDefinition > $file || exit 1\ndone\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Kerbal Space Program server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:30"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Description",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_DESC",
+            "default_value": "Build rockets and fly together",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Greeting",
+            "description": "Shown to players who join. %Name%, %ServerName% and %PlayerCount% are filled in.",
+            "env_variable": "SERVER_MOTD",
+            "default_value": "Hi %Name%! Welcome to %ServerName%.",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:255"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Game mode",
+            "description": "Specify the game type.",
+            "env_variable": "GAME_MODE",
+            "default_value": "Sandbox",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:Sandbox,Career,Science"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Difficulty",
+            "description": "Custom uses the values in Config\/GameplaySettings.xml.",
+            "env_variable": "GAME_DIFFICULTY",
+            "default_value": "Normal",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:Easy,Normal,Moderate,Hard,Custom"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Time warp",
+            "description": "Subspace lets every player speed up time alone; None turns time warp off.",
+            "env_variable": "WARP_MODE",
+            "default_value": "Subspace",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:Subspace,None"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,100"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:30"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Admin password",
+            "description": "For admin commands from the game. Empty turns them off.",
+            "env_variable": "ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:30"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the server list of the mod.",
+            "env_variable": "PUBLIC",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Cheats",
+            "description": "Lets players use the cheat menu of the game.",
+            "env_variable": "CHEATS",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 11
+        },
+        {
+            "name": "Dismiss kerbals",
+            "description": "Lets players dismiss kerbals from the crew.",
+            "env_variable": "SACK_KERBALS",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 12
+        },
+        {
+            "name": "Mod control",
+            "description": "Checks the mods and parts of players against Config\/LMPModControl.xml.",
+            "env_variable": "MOD_CONTROL",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:true,false"
+            ],
+            "sort": 13
+        },
+        {
+            "name": "Max parts of a vessel",
+            "description": "Larger vessels cannot be launched.",
+            "env_variable": "MAX_VESSEL_PARTS",
+            "default_value": "200",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,10000"
+            ],
+            "sort": 14
+        },
+        {
+            "name": "Version",
+            "description": "A version such as 0.29.2, or latest.",
+            "env_variable": "LMP_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "regex:\/^(latest|\\d+(\\.\\d+)+)$\/"
+            ],
+            "sort": 15
+        }
+    ]
+}

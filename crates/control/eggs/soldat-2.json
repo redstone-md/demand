@@ -1,0 +1,193 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T00:00:00+00:00",
+    "name": "Soldat 2",
+    "author": "ptero@redbananaofficial.com",
+    "uuid": "26c9d100-9452-44b6-84ea-abba87d65588",
+    "description": "Soldat 2 is a 2D deathmatch shooter with real guns, ragdoll violence and physics-based movement.",
+    "features": [],
+    "docker_images": {
+        "Debian": "ghcr.io\/pelican-eggs\/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": ".\/soldat2 Port={{SERVER_PORT}} \"Name={{SERVER_NAME}}\" MaxPlayers={{MAX_PLAYERS}} GamesCycleFile=Cycles\/{{GAME_CYCLE}}.json ShuffleGamesCycle={{SHUFFLE}} \"ServerPassword={{SERVER_PASSWORD}}\" \"RconPassword={{RCON_PASSWORD}}\" AdminPlayfabId={{ADMIN_PLAYFAB_ID}} VisibleInGamesList={{PUBLIC}} \"GreetMessage={{GREET_MESSAGE}}\" AllowVoting={{VOTING}} MinimumPlayersToStart={{MIN_PLAYERS}} AutoShutdownAfterHours=100000 AutoShutdownAfterMatches=100000",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"ALL RULES SCRIPTS INITIALIZED\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\n# Installs the server of Soldat 2 for Linux from its developer. Server files: \/mnt\/server\ncd \/mnt\/server || exit 1\ncommand -v curl > \/dev\/null || { apt-get update -q && apt-get install -yq --no-install-recommends curl ca-certificates; } || exit 1\necho \"Downloading Soldat 2, about 160 MB\"\nrm -rf \/tmp\/soldat2 && mkdir -p \/tmp\/soldat2 || exit 1\ncurl -fSL --retry 3 -o \/tmp\/soldat2.tar.gz https:\/\/dl.thd.vg\/soldat2-linuxserver-release.tar.gz || { echo \"The download failed\"; exit 1; }\ntar -xzf \/tmp\/soldat2.tar.gz -C \/tmp\/soldat2 --strip-components=1 || exit 1\nrm -f \/tmp\/soldat2.tar.gz\n[ -f \/tmp\/soldat2\/soldat2 ] || { echo \"The archive has no server\"; exit 1; }\ncp -rf \/tmp\/soldat2\/. \/mnt\/server\/ && chmod +x \/mnt\/server\/soldat2 || { echo \"The files could not be copied\"; exit 1; }\nrm -rf \/tmp\/soldat2\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server name",
+            "description": "Shown in the server list.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Soldat 2 server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:50",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Map cycle",
+            "description": "File in the folder Cycles, without .json: maps and modes in turn.",
+            "env_variable": "GAME_CYCLE",
+            "default_value": "Standard\/cycle-default",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:100",
+                "regex:\/^[\\w.\\\/-]+$\/"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Random order",
+            "description": "Shuffles the map cycle.",
+            "env_variable": "SHUFFLE",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:True,False"
+            ],
+            "sort": 3
+        },
+        {
+            "name": "Greeting",
+            "description": "Shown to players who join.",
+            "env_variable": "GREET_MESSAGE",
+            "default_value": "Welcome! Be friendly and have fun!",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:200",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 4
+        },
+        {
+            "name": "Max players",
+            "description": "How many players can be on the server at once.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "12",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,12"
+            ],
+            "sort": 5
+        },
+        {
+            "name": "Password",
+            "description": "Needed to join. Empty for none.",
+            "env_variable": "SERVER_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:100",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 6
+        },
+        {
+            "name": "Admin password",
+            "description": "For the Rcon command in the game console.",
+            "env_variable": "RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:100",
+                "not_regex:\/[\"$`\\\\]\/"
+            ],
+            "sort": 7
+        },
+        {
+            "name": "Admin PlayFab ID",
+            "description": "The ID the console shows in brackets when a player joins.",
+            "env_variable": "ADMIN_PLAYFAB_ID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "nullable",
+                "string",
+                "max:100",
+                "alpha_num"
+            ],
+            "sort": 8
+        },
+        {
+            "name": "Public",
+            "description": "Whether the server is in the server list of the game.",
+            "env_variable": "PUBLIC",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:True,False"
+            ],
+            "sort": 9
+        },
+        {
+            "name": "Players to start",
+            "description": "A match begins when this many players are ready.",
+            "env_variable": "MIN_PLAYERS",
+            "default_value": "2",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "integer",
+                "between:1,12"
+            ],
+            "sort": 10
+        },
+        {
+            "name": "Voting",
+            "description": "Lets players vote for the next map.",
+            "env_variable": "VOTING",
+            "default_value": "True",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "in:True,False"
+            ],
+            "sort": 11
+        }
+    ]
+}

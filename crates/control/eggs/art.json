@@ -1,4 +1,8 @@
 [
+  {"app": 2080690, "game": "Sunkenland", "names": ["sunkenland"], "banner": "library_hero.jpg", "cover": "library_600x900_2x.jpg", "icon": {"file": "library_600x900_2x.jpg", "crop": [80, 150, 450, 450]}},
+  {"app": 238430, "game": "Contagion", "names": ["=contagion"], "banner": "library_hero.jpg", "cover": "library_600x900_2x.jpg", "icon": {"file": "00326093e2661b0707ffa191a47db7db261da439.ico"}},
+  {"app": 474220, "game": "Soldat 2", "names": ["soldat 2"], "banner": "library_hero.jpg", "cover": "library_600x900_2x.jpg", "icon": {"file": "library_600x900_2x.jpg", "crop": [160, 60, 340, 340]}},
+  {"app": 225540, "game": "Just Cause 3", "names": ["just cause 3"], "banner": "library_hero.jpg", "cover": "library_600x900_2x.jpg", "icon": {"file": "library_600x900_2x.jpg", "crop": [130, 330, 400, 400]}},
   {"app": 418030, "game": "Subsistence", "names": ["=subsistence"], "banner": "library_hero.jpg", "cover": "library_600x900_2x.jpg", "icon": {"file": "bcacfec2c9cc86b66c7792590644aa66225c408e.ico"}},
   {"app": 80, "game": "Counter-Strike: Condition Zero", "names": ["counter strike condition zero"], "banner": "library_hero.jpg", "cover": "library_600x900_2x.jpg", "icon": {"file": "cd0ee6cb22904e712f408576a4fe9e74e045e098.ico"}},
   {"app": 50, "game": "Half-Life: Opposing Force", "names": ["half life opposing force"], "banner": "library_hero.jpg", "cover": "library_600x900_2x.jpg", "icon": {"file": "19695f5ff11ac7a47b084e62361f212e6265a17a.ico"}},

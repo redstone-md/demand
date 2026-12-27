@@ -38,6 +38,8 @@ impl Software {
         let table = [
             ("neoforge", Self::NeoForge),
             ("folia", Self::Folia),
+            // A fork of Folia that takes its plugins.
+            ("canvas", Self::Folia),
             ("purpur", Self::Purpur),
             ("paper", Self::Paper),
             ("papermc", Self::Paper),

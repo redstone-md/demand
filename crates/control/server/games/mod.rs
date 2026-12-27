@@ -5,16 +5,19 @@ pub mod domain;
 pub(crate) mod infrastructure;
 mod presentation;
 
+use std::sync::Arc;
+
 use voltrs::{App, AppHandle};
 
 use crate::app::{Module, Services};
+use crate::servers::Servers;
 use application::{CatalogService, EggFetcher};
 
 pub use infrastructure::{COMMON_GUIDE, guide};
 
 /// The games services, registered as one piece of state: `ctx.state::<Games>()`.
 pub struct Games {
-    pub catalog: CatalogService,
+    pub catalog: Arc<CatalogService>,
 }
 
 pub struct GamesModule;
@@ -33,9 +36,17 @@ impl Module for GamesModule {
     fn register(&self, app: App, services: &Services) -> App {
         let fetcher = EggFetcher::new().expect("the HTTP client builds with static settings");
         app.state(Games {
-            catalog: CatalogService::new(infrastructure::eggs(services), fetcher, crate::art::service(services)),
+            catalog: Arc::new(CatalogService::new(
+                infrastructure::eggs(services),
+                fetcher,
+                crate::art::service(services),
+            )),
         })
-        .on_start(|app: AppHandle| async move { app.state::<Games>().catalog.seed(infrastructure::BUILTIN_EGGS).await })
+        .on_start(|app: AppHandle| async move {
+            let catalog = &app.state::<Games>().catalog;
+            app.state::<Servers>().service.set_games(catalog.clone());
+            catalog.seed(infrastructure::BUILTIN_EGGS).await
+        })
     }
 }
 

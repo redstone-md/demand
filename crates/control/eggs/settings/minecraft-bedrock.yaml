@@ -17,6 +17,10 @@ settings:
     group: access
     label: { en: 'Player slots', ru: 'Мест для игроков' }
     hint: { en: 'How many people can play at once. More slots need more memory.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: WHITELIST
+    group: access
+    label: { en: 'Only invited players', ru: 'Только приглашённые' }
+    hint: { en: 'Lets in only the players on the list. Add someone in the console: allowlist add Name', ru: 'Пускает только игроков из списка. Добавить игрока можно в консоли: allowlist add Имя' }
   - env: PERMISSION_LEVEL
     group: access
     label: { en: 'Rights of new players', ru: 'Права новых игроков' }

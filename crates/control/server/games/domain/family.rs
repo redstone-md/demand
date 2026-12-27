@@ -58,7 +58,7 @@ const fn modded(id: &'static str, name: &'static str, programs: &'static [(&'sta
     Family { id, name, implied: false, programs }
 }
 
-static FAMILIES: [Family; 7] = [
+static FAMILIES: [Family; 8] = [
     MINECRAFT,
     Family { id: "terraria", name: "Terraria", implied: true, programs: &[("tmodloader", Mods), ("tshock", Plugins)] },
     modded("valheim", "Valheim", &[("bepinex", Mods), ("plus", Mods)]),
@@ -66,6 +66,7 @@ static FAMILIES: [Family; 7] = [
     modded("stationeers", "Stationeers", &[("bepinex", Mods)]),
     modded("space-engineers", "Space Engineers", &[("torch", Plugins)]),
     modded("assetto-corsa", "Assetto Corsa", &[("freeroam", Plugins)]),
+    modded("scp-secret-laboratory", "SCP: Secret Laboratory", &[("exiled", Plugins)]),
 ];
 
 impl Family {
@@ -79,6 +80,13 @@ impl Family {
     }
 }
 
+/// `name` in lower case, without punctuation, its words one space apart.
+fn words(name: &str) -> String {
+    let lower = name.to_lowercase();
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).collect();
+    words.join(" ")
+}
+
 /// Whether `phrase` stands in `words` as whole words.
 fn holds(words: &str, phrase: &str) -> bool {
     format!(" {words} ").contains(&format!(" {phrase} "))
@@ -87,12 +95,11 @@ fn holds(words: &str, phrase: &str) -> bool {
 impl Edition {
     /// The game and program an egg called `name` runs; `None` for a game with a single program.
     pub fn of(name: &str) -> Option<Self> {
-        let lower = name.to_lowercase();
-        let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).collect();
-        let words = words.join(" ");
+        let name = &name.replace("SCP:SL", "SCP: Secret Laboratory");
+        let words = words(name);
         let (family, program) = FAMILIES.iter().find_map(|family| {
             let program = family.program(&words).or_else(|| (family.id == MINECRAFT.id).then(|| java(name)).flatten());
-            let named = holds(&words, &family.name.to_lowercase());
+            let named = holds(&words, &self::words(family.name));
             (named || family.implied && program.is_some()).then_some((family, program))
         })?;
         let label = label(name, family);
@@ -252,6 +259,8 @@ mod tests {
         assert_eq!(place("Valheim"), Some(("valheim", Vanilla, "Vanilla".into())));
         assert_eq!(place("Stationeers (BepInEx)"), Some(("stationeers", Mods, "BepInEx".into())));
         assert_eq!(place("Space Engineers - Torch Server"), Some(("space-engineers", Plugins, "Torch Server".into())));
+        assert_eq!(place("SCP:SL"), Some(("scp-secret-laboratory", Vanilla, "Vanilla".into())));
+        assert_eq!(place("SCP: Secret Laboratory EXILED"), Some(("scp-secret-laboratory", Plugins, "EXILED".into())));
         for other in ["Rust", "Garry's Mod - Reworked", "Factorio", "Empyrion BepInEx"] {
             assert_eq!(place(other), None, "{other}");
         }

@@ -1,0 +1,89 @@
+about: { en: 'A zombie shooter with few bullets: escape, rescue survivors or hold out. Whoever dies comes back as a zombie.', ru: 'Шутер про зомби, где мало патронов: бегите из города, спасайте выживших или держите оборону. Погибший возвращается зомби.' }
+memory: 3072
+settings:
+  - env: SRCDS_MAP
+    group: main
+    label: { en: First map and mode, ru: Первая карта и режим }
+    hint: { en: 'The start of the name sets the mode: ce Escape, cx Extraction, ch Hunted, cf Flatline, chm Horde, cp Panic. Your own maps work too.', ru: 'Начало имени задаёт режим: ce побег, cx спасение, ch охота, cf волны, chm орда, cp паника. Подойдут и свои карты.' }
+    options:
+      - { value: 'ce_biotec', label: { en: 'Escape: Biotec', ru: 'Побег: Biotec' } }
+      - { value: 'ce_montclair', label: { en: 'Escape: Montclair', ru: 'Побег: Montclair' } }
+      - { value: 'ce_campwhitner', label: { en: 'Escape: Camp Whitner', ru: 'Побег: Camp Whitner' } }
+      - { value: 'ce_roanokepd', label: { en: 'Escape: Roanoke PD', ru: 'Побег: Roanoke PD' } }
+      - { value: 'ce_barlowe', label: { en: 'Escape: Barlowe', ru: 'Побег: Barlowe' } }
+      - { value: 'ce_harvest', label: { en: 'Escape: Harvest', ru: 'Побег: Harvest' } }
+      - { value: 'ce_stonecreek', label: { en: 'Escape: Stone Creek', ru: 'Побег: Stone Creek' } }
+      - { value: 'ce_laststop', label: { en: 'Escape: Last Stop', ru: 'Побег: Last Stop' } }
+      - { value: 'cx_auroraestates', label: { en: 'Extraction: Aurora Estates', ru: 'Спасение: Aurora Estates' } }
+      - { value: 'cx_barlowesquare', label: { en: 'Extraction: Barlowe Square', ru: 'Спасение: Barlowe Square' } }
+      - { value: 'cx_campwhitner', label: { en: 'Extraction: Camp Whitner', ru: 'Спасение: Camp Whitner' } }
+      - { value: 'cx_montclair', label: { en: 'Extraction: Montclair', ru: 'Спасение: Montclair' } }
+      - { value: 'cx_lakeland', label: { en: 'Extraction: Lakeland', ru: 'Спасение: Lakeland' } }
+      - { value: 'cx_biotec', label: { en: 'Extraction: Biotec', ru: 'Спасение: Biotec' } }
+      - { value: 'cx_stripmall', label: { en: 'Extraction: Strip Mall', ru: 'Спасение: Strip Mall' } }
+      - { value: 'ch_auroraestates', label: { en: 'Hunted: Aurora Estates', ru: 'Охота: Aurora Estates' } }
+      - { value: 'ch_barlowesquare', label: { en: 'Hunted: Barlowe Square', ru: 'Охота: Barlowe Square' } }
+      - { value: 'ch_biotec', label: { en: 'Hunted: Biotec', ru: 'Охота: Biotec' } }
+      - { value: 'ch_campwhitner', label: { en: 'Hunted: Camp Whitner', ru: 'Охота: Camp Whitner' } }
+      - { value: 'ch_cypruspark', label: { en: 'Hunted: Cyprus Park', ru: 'Охота: Cyprus Park' } }
+      - { value: 'ch_deathtrain', label: { en: 'Hunted: Death Train', ru: 'Охота: Death Train' } }
+      - { value: 'ch_flowerfieldmansion', label: { en: 'Hunted: Flowerfield Mansion', ru: 'Охота: Flowerfield Mansion' } }
+      - { value: 'ch_harvest', label: { en: 'Hunted: Harvest', ru: 'Охота: Harvest' } }
+      - { value: 'ch_lakeland', label: { en: 'Hunted: Lakeland', ru: 'Охота: Lakeland' } }
+      - { value: 'ch_montclair', label: { en: 'Hunted: Montclair', ru: 'Охота: Montclair' } }
+      - { value: 'ch_pioneerexpress', label: { en: 'Hunted: Pioneer Express', ru: 'Охота: Pioneer Express' } }
+      - { value: 'ch_roanokepd', label: { en: 'Hunted: Roanoke PD', ru: 'Охота: Roanoke PD' } }
+      - { value: 'ch_stonecreek', label: { en: 'Hunted: Stone Creek', ru: 'Охота: Stone Creek' } }
+      - { value: 'ch_unionstation', label: { en: 'Hunted: Union Station', ru: 'Охота: Union Station' } }
+      - { value: 'cf_campwhitner', label: { en: 'Flatline: Camp Whitner', ru: 'Волны: Camp Whitner' } }
+      - { value: 'cf_harvest', label: { en: 'Flatline: Harvest', ru: 'Волны: Harvest' } }
+      - { value: 'cf_montclair', label: { en: 'Flatline: Montclair', ru: 'Волны: Montclair' } }
+      - { value: 'cf_stonecreek', label: { en: 'Flatline: Stone Creek', ru: 'Волны: Stone Creek' } }
+      - { value: 'cf_unionstation', label: { en: 'Flatline: Union Station', ru: 'Волны: Union Station' } }
+      - { value: 'cf_clocktower', label: { en: 'Flatline: Clock Tower', ru: 'Волны: Clock Tower' } }
+      - { value: 'cf_sewage', label: { en: 'Flatline: Sewage', ru: 'Волны: Sewage' } }
+      - { value: 'cf_losmuertos', label: { en: 'Flatline: Los Muertos', ru: 'Волны: Los Muertos' } }
+      - { value: 'cf_johantower', label: { en: 'Flatline: Johan Tower', ru: 'Волны: Johan Tower' } }
+      - { value: 'cf_underground', label: { en: 'Flatline: Underground', ru: 'Волны: Underground' } }
+      - { value: 'cf_southwestbank', label: { en: 'Flatline: Southwest Bank', ru: 'Волны: Southwest Bank' } }
+      - { value: 'chm_auroraestates', label: { en: 'Horde: Aurora Estates', ru: 'Орда: Aurora Estates' } }
+      - { value: 'chm_barlowesquare', label: { en: 'Horde: Barlowe Square', ru: 'Орда: Barlowe Square' } }
+      - { value: 'chm_biotec', label: { en: 'Horde: Biotec', ru: 'Орда: Biotec' } }
+      - { value: 'chm_broadway', label: { en: 'Horde: Broadway', ru: 'Орда: Broadway' } }
+      - { value: 'chm_cypruspark', label: { en: 'Horde: Cyprus Park', ru: 'Орда: Cyprus Park' } }
+      - { value: 'chm_flowerfieldmansion', label: { en: 'Horde: Flowerfield Mansion', ru: 'Орда: Flowerfield Mansion' } }
+      - { value: 'chm_harvest', label: { en: 'Horde: Harvest', ru: 'Орда: Harvest' } }
+      - { value: 'chm_lakeland', label: { en: 'Horde: Lakeland', ru: 'Орда: Lakeland' } }
+      - { value: 'chm_losmuertos', label: { en: 'Horde: Los Muertos', ru: 'Орда: Los Muertos' } }
+      - { value: 'chm_roanokepd', label: { en: 'Horde: Roanoke PD', ru: 'Орда: Roanoke PD' } }
+      - { value: 'cp_roanokepd', label: { en: 'Panic: Roanoke PD', ru: 'Паника: Roanoke PD' } }
+      - { value: 'cp_montclair', label: { en: 'Panic: Montclair', ru: 'Паника: Montclair' } }
+      - { value: 'cp_broadway', label: { en: 'Panic: Broadway', ru: 'Паника: Broadway' } }
+      - { value: 'cp_pioneerexpress', label: { en: 'Panic: Pioneer Express', ru: 'Паника: Pioneer Express' } }
+  - env: DIFFICULTY
+    group: rules
+    label: { en: Difficulty, ru: Сложность }
+    options:
+      - { value: '0', label: { en: Easy, ru: Лёгкая } }
+      - { value: '1', label: { en: Normal, ru: Обычная } }
+      - { value: '2', label: { en: Hard, ru: Высокая } }
+      - { value: '3', label: { en: Extreme, ru: Экстремальная } }
+      - { value: '4', label: { en: Nightmare, ru: Кошмар } }
+  - env: AI_ZOMBIES_ONLY
+    group: rules
+    label: { en: Only computer zombies, ru: Только зомби под управлением игры }
+    hint: { en: Players who die watch the others instead of coming back as zombies., ru: 'Погибшие наблюдают за остальными, а не возвращаются в виде зомби.' }
+  - env: NO_INFECTION
+    group: rules
+    label: { en: No infection, ru: Без заражения }
+    hint: { en: Survivors cannot get infected., ru: Выжившие не могут заразиться. }
+  - env: ALL_TALK
+    group: rules
+    label: { en: Everyone hears everyone, ru: Все слышат всех }
+    hint: { en: Voice chat reaches the other team too., ru: Голосовой чат слышит и другая команда. }
+  - env: RCON_PASSWORD
+    group: access
+    secret: true
+    generate: true
+    label: { en: Remote console password, ru: Пароль удалённой консоли }
+    hint: { en: 'For changing maps and settings from the game or an RCON program. Gives full control, keep it to yourself.', ru: 'Чтобы менять карты и настройки из игры или программы RCON. Даёт полную власть над сервером, никому его не сообщайте.' }

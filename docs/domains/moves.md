@@ -109,5 +109,5 @@ the same after every move. It is a [bridge](bridges.md) that needs no form.
   Minecraft server; not on machines far apart nor with a real modded world.
 - Copies are kept as plain files under `<data-dir>/copies` and are not encrypted.
   They go only to the owner's own machines.
-- A machine with an ARM processor gets Java games only: other eggs download x86
-  programs.
+- A machine with an ARM processor gets Java games and those whose egg brings a
+  [box64 image](games.md#arm-machines): other eggs download x86 programs.

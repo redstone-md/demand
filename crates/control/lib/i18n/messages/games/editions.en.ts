@@ -18,6 +18,7 @@ export const editionsEn = {
     spigot: "The older plugin server that Paper grew from.",
     bukkit: "The first plugin server, for old plugins.",
     folia: "Paper split over many CPU cores, for big servers.",
+    canvas: "A faster Folia for servers with many players.",
     pufferfish: "Paper tuned for many players.",
     sponge: "Plugins written for the Sponge API.",
     spongevanilla: "The official server with Sponge plugins.",
@@ -39,6 +40,7 @@ export const editionsEn = {
     powernukkitx: "Bedrock with plugins.",
     pocketmine: "Bedrock with plugins in PHP.",
     endstone: "The official Bedrock server with plugins in Python and C++.",
+    levilamina: "The official Bedrock server with native plugins.",
     waterdogpe: "A proxy for Bedrock: one address for several servers.",
     velocity: "A proxy: one address for several servers.",
     bungeecord: "The older proxy for several servers.",
@@ -64,6 +66,7 @@ export const editionsEn = {
     bepinex: "Mods through BepInEx. Everyone installs the same ones.",
     plus: "Valheim Plus: changes building, carrying and many rules.",
     torch: "Plugins and easier control through Torch.",
+    exiled: "Plugins through EXILED. Friends join with the normal game.",
     freeroam: "Open roads with traffic, through AssettoServer.",
   },
 };

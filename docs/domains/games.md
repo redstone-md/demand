@@ -87,9 +87,9 @@ defaults show only to admins.
 
 ### Built-in eggs
 
-Demand ships 256 eggs in `crates/control/eggs/`: 39 for Minecraft (servers,
-loaders, modpacks, proxies), 213 for other games and 4 voice servers. Most began as
-eggs of `pterodactyl/panel` and `pelican-eggs/*`, the others are Demand's own; `eggs/NOTICE.md` has each
+Demand ships 267 eggs in `crates/control/eggs/`: 41 for Minecraft (servers,
+loaders, modpacks, proxies), 222 for other games and 4 voice servers. Most began as
+eggs of `pterodactyl/panel`, `pterodactyl/game-eggs` and `pelican-eggs/*`, the others are Demand's own; `eggs/NOTICE.md` has each
 file's source commit and the MIT notice, `eggs/CHANGES.md` what Demand changed in it and why. They are compiled
 into the binary and upserted on every start, so an update arrives with a Demand release.
 
@@ -108,7 +108,9 @@ An egg joins the catalogue when its runtime and installer images exist and its
 download sources answer. Eggs that fail this are left out and can still be imported, Portal Knights, Waterfall, Nukkit, Bannerlord, Assetto Corsa Competizione and Chivalry among them. Of the 80 games
 added in December 2026, 71 were installed and started through Demand; ICARUS, Craftopia, SCUM, Renown, Zombie Panic!
 Source, Codename CURE, Day of Infamy, Military Conflict: Vietnam and Tower Unite were not, being too large for the test
-machine. Of the older ones about a third were started again after their settings changed; some need a paid account. SteamCMD can fail on a fresh machine and still report success, so the installers try three times and check the
+machine. Of the older ones about a third were started again after their settings changed; some need a paid account.
+Of the eleven that came after 0.1.0, seven were installed and started; Hytale, Canvas, LeviLamina and SCP:SL EXILED
+were not run yet. SteamCMD can fail on a fresh machine and still report success, so the installers try three times and check the
 game's manifest; an install that fails shows the installer's log.
 
 An admin changes a built-in egg by duplicating it: the copy gets a new UUID,
@@ -116,6 +118,22 @@ the name `<name> (copy)` and no `meta.update_url`, so imports and updates of
 the original never overwrite it. `/games/[id]/edit` edits the copy's source
 (JSON or YAML) in place; the egg's UUID stays pinned to the stored one. An
 import or seed never replaces an egg of another origin with the same UUID.
+
+### ARM machines
+
+Games with a Java image run on ARM machines as they are; Hytale has an image of its own and is not placed there yet.
+Other games come as x86 programs, which an ARM machine runs only through
+the emulator box64. An egg says that its game works that way by offering an image tagged `box64` beside its usual one:
+
+```json
+"docker_images": { "Debian": "ghcr.io/pelican-eggs/yolks:debian", "ARM": "ghcr.io/pterodactyl/yolks:box64" },
+"startup": "$(command -v box64) ./bedrock_server"
+```
+
+Nobody chooses that image: a server takes it when it starts on an ARM machine (`Egg::arm_image`). The files are the
+same x86 ones on both kinds, so a server moves between them like any other, and `$(command -v box64)` is empty where
+no emulator is needed. Minecraft Bedrock, Factorio, TeamSpeak 3 and TeamSpeak 6 have it. An imported egg with only a
+`box64` image runs on ARM machines alone.
 
 ### What the settings mean
 
@@ -303,12 +321,12 @@ the start command runs:
 
 | Program in the start command | Query port, tried in order |
 |---|---|
-| `srcds_run`, `hlds_run`, `srcds.exe`, Sven Co-op, Counter-Strike 2, Project Zomboid | the server's port |
+| `srcds_run`, `hlds_run`, `srcds.exe`, Contagion, Sven Co-op, Counter-Strike 2, Project Zomboid | the server's port |
 | Unturned | the server's port, then the next one |
 | 7 Days to Die | the next port, then the server's |
 | Arma 3, Natural Selection 2 | the next port |
 | Valheim | the next port; none while `ENABLE_CROSSPLAY` is on, since the game then answers no queries |
-| Rust, ARK: Survival Evolved, Enshrouded, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad, Conan Exiles, Day of Dragons, EXFIL, ICARUS, Survive the Nights, Tower Unite | the egg variable `QUERY_PORT` |
+| Rust, ARK: Survival Evolved, Enshrouded, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad, Conan Exiles and its Legacy version, Day of Dragons, EXFIL, ICARUS, Survive the Nights, Tower Unite, Hytale | the egg variable `QUERY_PORT` |
 | V Rising | the egg variable `VR_QUERY_PORT`, or `QUERY_PORT` with BepInEx |
 
 The other protocols belong to the games of the first table, also known by their

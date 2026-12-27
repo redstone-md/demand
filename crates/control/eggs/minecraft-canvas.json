@@ -1,0 +1,78 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL",
+    "meta": {
+        "version": "PLCN_v1",
+        "update_url": null
+    },
+    "exported_at": "2026-12-26T00:00:00+00:00",
+    "name": "Canvas",
+    "author": "ptero@redbananaofficial.com",
+    "uuid": "66e4418a-c8d8-4458-90e7-fdc285baa1ea",
+    "description": "A fork of Folia by CanvasMC. It runs distant parts of the world on separate threads and is tuned further for many players at once.",
+    "features": [
+        "eula",
+        "java_version",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Java 25": "ghcr.io\/pelican-eggs\/yolks:java_25"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true --add-modules=jdk.incubator.vector -jar {{SERVER_JARFILE}}",
+    "config": {
+        "files": "{\n    \"server.properties\": {\n        \"parser\": \"properties\",\n        \"find\": {\n            \"server-ip\": \"0.0.0.0\",\n            \"server-port\": \"{{server.build.default.port}}\",\n            \"query.port\": \"{{server.build.default.port}}\"\n        }\n    }\n}",
+        "startup": "{\n    \"done\": \")! For help, type \"\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/ash\n# Installs Canvas from the project's own API. Server files: \/mnt\/server\nAPI=https:\/\/canvasmc.io\/api\/v2\/builds?project=canvas\nget() { curl -fsSL --retry 3 -A \"Demand (game server panel)\" \"$@\"; }\nmkdir -p \/mnt\/server && cd \/mnt\/server || exit 1\n\n# Newest first. Alpha and beta builds only count when their number is asked for.\nget -o \/tmp\/builds.json \"$API&experimental=true\" || { echo \"Canvas does not answer, try again later\"; exit 1; }\npick() { jq -c --arg v \"$MINECRAFT_VERSION\" --arg b \"$BUILD_NUMBER\" \"[.builds[] | select(.result == \\\"SUCCESS\\\" and .downloadUrl != null) | select($1)] | max_by(.buildNumber) \/\/ empty\" \/tmp\/builds.json; }\nSTABLE='(.isExperimental | not) and .channelName == \"stable\"'\nBUILD=\nif [ \"$BUILD_NUMBER\" != latest ]; then\n    BUILD=$(pick '(.buildNumber | tostring) == $b and ($v == \"latest\" or .channelVersion == $v)')\n    [ -n \"$BUILD\" ] || echo \"Canvas has no build $BUILD_NUMBER for $MINECRAFT_VERSION, taking the newest\"\nfi\nif [ -z \"$BUILD\" ] && [ \"$MINECRAFT_VERSION\" != latest ]; then\n    BUILD=$(pick \"$STABLE and .channelVersion == \\$v\")\n    [ -n \"$BUILD\" ] || echo \"Canvas has no stable build for $MINECRAFT_VERSION, taking the newest version\"\nfi\n[ -n \"$BUILD\" ] || BUILD=$(pick \"$STABLE\")\n[ -n \"$BUILD\" ] || { echo \"Canvas has no build to install\"; exit 1; }\n\necho \"Downloading Canvas $(echo \"$BUILD\" | jq -r '\"\\(.channelVersion) build \\(.buildNumber)\"')\"\nget -o \"$SERVER_JARFILE.new\" \"$(echo \"$BUILD\" | jq -r .downloadUrl)\" || { echo \"The download failed\"; exit 1; }\n[ -f \"$SERVER_JARFILE\" ] && mv \"$SERVER_JARFILE\" \"$SERVER_JARFILE.old\"\nmv \"$SERVER_JARFILE.new\" \"$SERVER_JARFILE\"\necho \"Installation completed\"\n",
+            "container": "ghcr.io\/pelican-eggs\/installers:alpine",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Minecraft Version",
+            "description": "The version of Minecraft to install, or latest.",
+            "env_variable": "MINECRAFT_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:20"
+            ],
+            "sort": 1
+        },
+        {
+            "name": "Build",
+            "description": "The build to install, or latest.",
+            "env_variable": "BUILD_NUMBER",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "string",
+                "max:32"
+            ],
+            "sort": 2
+        },
+        {
+            "name": "Server Jar File",
+            "description": "The name of the server jarfile to run the server with.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": [
+                "required",
+                "regex:\/^([\\w\\d._-]+)(\\.jar)$\/"
+            ],
+            "sort": 3
+        }
+    ]
+}

@@ -1,0 +1,35 @@
+about: { en: 'Free multiplayer mod for Just Cause 3: explosions and stunts on one big island.', ru: 'Бесплатный мод для игры в Just Cause 3 вместе: взрывы и трюки на одном большом острове.' }
+memory: 2048
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list.', ru: 'Так сервер виден игрокам в списке.' }
+  - env: SERVER_DESC
+    group: main
+    label: { en: 'Description', ru: 'Описание' }
+    hint: { en: 'Shown next to the name in the server list.', ru: 'Показывается рядом с названием в списке серверов.' }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once. More slots need more memory.', ru: 'Сколько человек могут играть одновременно. Чем больше мест, тем больше нужно памяти.' }
+  - env: SERVER_PASSWORD
+    group: access
+    label: { en: 'Password to join', ru: 'Пароль для входа' }
+    hint: { en: 'Leave empty to let anyone in.', ru: 'Оставьте пустым, чтобы входили все.' }
+  - env: PUBLIC
+    group: access
+    label: { en: 'Show in the public list', ru: 'Показывать в общем списке' }
+    hint: { en: 'Off, players join by address.', ru: 'Если выключить, игроки заходят по адресу.' }
+  - env: QUERY_PORT
+    group: network
+    label: { en: 'Server list port', ru: 'Порт для списка серверов' }
+    hint: { en: 'Steam and server lists ask about the server here.', ru: 'Здесь Steam и списки серверов узнают о сервере.' }
+  - env: HTTP_PORT
+    group: network
+    label: { en: 'Download port', ru: 'Порт загрузок' }
+    hint: { en: 'Players download the game modes of the server here when they join.', ru: 'Отсюда игроки при входе скачивают игровые режимы сервера.' }
+  - env: TICK_RATE
+    group: advanced
+    label: { en: 'Updates per second', ru: 'Обновлений в секунду' }
+    hint: { en: 'How often the server refreshes the world. Lower it when the processor is weak.', ru: 'Как часто сервер обновляет мир. Уменьшите, если процессор слабый.' }

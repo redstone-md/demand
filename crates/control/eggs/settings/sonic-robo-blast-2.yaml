@@ -1,0 +1,97 @@
+about: { en: 'A free 3D Sonic fan game: co-op through the zones, races and battles.', ru: 'Бесплатная фанатская 3D-игра про Соника: совместное прохождение, гонки и бои.' }
+memory: 512
+settings:
+  - env: SERVER_NAME
+    group: main
+    label: { en: 'Server name', ru: 'Название сервера' }
+    hint: { en: 'What players see in the server list. Latin letters are safest.', ru: 'Так сервер виден игрокам в списке. Надёжнее всего латинские буквы.' }
+  - env: GAME_TYPE
+    group: main
+    label: { en: 'Game mode', ru: 'Режим игры' }
+    options:
+      - { value: "0", label: { en: 'Co-op', ru: 'Совместное прохождение' } }
+      - { value: "1", label: { en: 'Competition', ru: 'Соревнование' } }
+      - { value: "2", label: { en: 'Race', ru: 'Гонка' } }
+      - { value: "3", label: { en: 'Match', ru: 'Каждый сам за себя' } }
+      - { value: "4", label: { en: 'Team Match', ru: 'Команда на команду' } }
+      - { value: "5", label: { en: 'Tag', ru: 'Салки' } }
+      - { value: "6", label: { en: 'Hide and Seek', ru: 'Прятки' } }
+      - { value: "7", label: { en: 'Capture the Flag', ru: 'Захват флага' } }
+  - env: START_MAP
+    group: main
+    label: { en: 'First map', ru: 'Первая карта' }
+    hint: { en: 'Leave empty for a map that fits the mode, or type the number of any map.', ru: 'Оставьте пустым, и карта подойдёт к режиму. Можно вписать номер любой карты.' }
+    options:
+      - { value: "01", label: { en: 'Greenflower: co-op, race', ru: 'Greenflower: прохождение, гонка' } }
+      - { value: "04", label: { en: 'Techno Hill: co-op, race', ru: 'Techno Hill: прохождение, гонка' } }
+      - { value: "07", label: { en: 'Deep Sea: co-op, race', ru: 'Deep Sea: прохождение, гонка' } }
+      - { value: "10", label: { en: 'Castle Eggman: co-op, race', ru: 'Castle Eggman: прохождение, гонка' } }
+      - { value: "13", label: { en: 'Arid Canyon: co-op, race', ru: 'Arid Canyon: прохождение, гонка' } }
+      - { value: "16", label: { en: 'Red Volcano: co-op, race', ru: 'Red Volcano: прохождение, гонка' } }
+      - { value: "22", label: { en: 'Egg Rock: co-op, race', ru: 'Egg Rock: прохождение, гонка' } }
+      - { value: "M0", label: { en: 'Jade Valley: match, tag', ru: 'Jade Valley: бой, салки' } }
+      - { value: "M1", label: { en: 'Noxious Factory: match, tag', ru: 'Noxious Factory: бой, салки' } }
+      - { value: "M2", label: { en: 'Tidal Palace: match, tag', ru: 'Tidal Palace: бой, салки' } }
+      - { value: "M3", label: { en: 'Thunder Citadel: match, tag', ru: 'Thunder Citadel: бой, салки' } }
+      - { value: "F0", label: { en: 'Lime Forest: flags', ru: 'Lime Forest: захват флага' } }
+      - { value: "F1", label: { en: 'Lost Palace: flags', ru: 'Lost Palace: захват флага' } }
+      - { value: "F2", label: { en: 'Silver Cascade: flags', ru: 'Silver Cascade: захват флага' } }
+  - env: MAX_PLAYERS
+    group: access
+    label: { en: 'Player slots', ru: 'Мест для игроков' }
+    hint: { en: 'How many people can play at once, up to 32.', ru: 'Сколько человек могут играть одновременно, не больше 32.' }
+  - env: ADMIN_PASSWORD
+    group: access
+    label: { en: 'Admin password', ru: 'Пароль администратора' }
+    hint: { en: 'Type login and this password in the game console to run the server. The game has no password for joining.', ru: 'Введите login и этот пароль в консоли игры, чтобы управлять сервером. Пароля для входа в этой игре нет.' }
+    generate: true
+  - env: ROOM
+    group: access
+    label: { en: 'Public server list', ru: 'Общий список серверов' }
+    hint: { en: 'The room of the list where players find the server. Hidden, they join by address.', ru: 'Комната списка, где игроки найдут сервер. Если скрыть, заходят по адресу.' }
+    options:
+      - { value: "28", label: { en: 'Casual', ru: 'Свободная игра' } }
+      - { value: "33", label: { en: 'Standard, no gameplay add-ons', ru: 'Обычная, без изменений игры' } }
+      - { value: "38", label: { en: 'Custom game modes', ru: 'Свои режимы' } }
+      - { value: "0", label: { en: 'Hidden', ru: 'Скрыт' } }
+  - env: TIME_LIMIT
+    group: rules
+    label: { en: 'Match length', ru: 'Длина матча' }
+    hint: { en: 'In minutes, up to 30, for modes where players compete. 0 means no limit.', ru: 'В минутах, до 30, для режимов с соперниками. 0 значит без ограничения.' }
+  - env: POINT_LIMIT
+    group: rules
+    label: { en: 'Points to win', ru: 'Очков до победы' }
+    hint: { en: 'In modes with a score. 0 means no limit.', ru: 'В режимах со счётом. 0 значит без ограничения.' }
+  - env: COOP_LIVES
+    group: rules
+    label: { en: 'Lives in co-op', ru: 'Жизни при прохождении' }
+    options:
+      - { value: "0", label: { en: 'Endless', ru: 'Бесконечные' } }
+      - { value: "1", label: { en: 'Each player has their own', ru: 'У каждого свои' } }
+      - { value: "2", label: { en: 'Own, but friends share a spare one', ru: 'Свои, но друзья делятся запасной' } }
+      - { value: "3", label: { en: 'One supply for everyone', ru: 'Общий запас на всех' } }
+  - env: COOP_STARPOSTS
+    group: rules
+    label: { en: 'Checkpoints in co-op', ru: 'Контрольные точки при прохождении' }
+    options:
+      - { value: "0", label: { en: 'Each player has their own', ru: 'У каждого свои' } }
+      - { value: "1", label: { en: 'One player opens for all', ru: 'Один открывает для всех' } }
+      - { value: "2", label: { en: 'Players open them together', ru: 'Открывают вместе' } }
+  - env: FRIENDLY_FIRE
+    group: rules
+    label: { en: 'Damage to teammates', ru: 'Урон по своим' }
+  - env: ADVANCE_MAP
+    group: rules
+    label: { en: 'Next map', ru: 'Следующая карта' }
+    options:
+      - { value: "1", label: { en: 'The next in order', ru: 'По порядку' } }
+      - { value: "2", label: { en: 'Random', ru: 'Случайная' } }
+      - { value: "0", label: { en: 'The same again', ru: 'Та же ещё раз' } }
+  - env: SRB2_VERSION
+    group: updates
+    label: { en: 'Game version', ru: 'Версия игры' }
+    hint: { en: 'latest for the newest one, or a number such as 2.2.15. Players need the same version. Reinstall to apply.', ru: 'latest для самой новой или номер, например 2.2.15. У игроков должна быть та же версия. Сменится после переустановки.' }
+  - env: ADDONS
+    group: updates
+    label: { en: 'Add-ons', ru: 'Дополнения' }
+    hint: { en: 'Upload files to .srb2/addons and list their names here with spaces between them. Names must have no spaces.', ru: 'Загрузите файлы в .srb2/addons и перечислите их имена через пробел. В самих именах пробелов быть не должно.' }
