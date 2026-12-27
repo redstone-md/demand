@@ -121,18 +121,9 @@ fetch() {
     fi
 }
 
-sha256() {
-    if has sha256sum; then
-        sha256sum "$1" | cut -d' ' -f1
-    elif has shasum; then
-        shasum -a 256 "$1" | cut -d' ' -f1
-    else
-        die "sha256sum or shasum is needed"
-    fi
-}
-
 # Podman can bring a command named docker, which is not Docker.
 has_docker() { has docker && ! docker --version 2>/dev/null | grep -qi podman; }
+has_podman() { has podman; }
 docker_answers() { has_docker && docker info >/dev/null 2>&1; }
 podman_answers() { has podman && [ -S /run/podman/podman.sock ]; }
 
@@ -177,18 +168,23 @@ install_docker() {
     engine=docker
 }
 
-# Whether Docker still runs game servers, which Podman would start a second time on the same files.
-docker_plays() { docker_answers && [ -n "$(docker ps -q --filter name=^demand-)" ]; }
+# Whether $1 runs game servers now, which the other program would start a second time on the same files.
+plays() { "has_$1" && [ -n "$("$1" ps -q --filter name=^demand- 2>/dev/null)" ]; }
 
 # Game servers are containers: what is here is used, Docker first, and Podman is installed where neither is. A
 # choice made with --install-podman stays for later upgrades: the unit remembers it.
 ensure_engine() {
-    if [ -z "$install" ] && grep -qs 'ENGINE=podman' "$UNIT"; then
-        install=podman
-    fi
-    if [ "$install" = podman ] && ! grep -qs 'ENGINE=podman' "$UNIT" && docker_plays; then
-        die "game servers run in Docker now; stop them in the console first"
-    fi
+    playing=
+    if plays docker; then playing=docker; elif plays podman; then playing=podman; fi
+    case "$install" in
+        podman | docker)
+            [ "${playing:-$install}" = "$install" ] || die "game servers run in $playing now; stop them in the console first"
+            ;;
+        *)
+            if [ -z "$playing" ] && grep -qs 'ENGINE=podman' "$UNIT"; then playing=podman; fi
+            [ "$playing" != podman ] || install=podman
+            ;;
+    esac
     if has_docker && [ "$install" != podman ]; then
         docker_answers || { has_systemd && systemctl enable --now docker >/dev/null 2>&1; } || true
         docker_answers || die "Docker is installed but not running; start it and run this again"
@@ -200,9 +196,11 @@ ensure_engine() {
         podman=1
     fi
     if [ "$podman" = 1 ] && [ "$install" != docker ] && has podman; then
-        start_podman || die "Podman 3.4 or newer is needed and podman.socket has to run; or pass --install-docker"
-        engine=podman
-        return 0
+        if start_podman; then
+            engine=podman
+            return 0
+        fi
+        [ "$install" = engine ] || die "Podman 3.4 or newer is needed and podman.socket has to run; or pass --install-docker"
     fi
     if [ -z "$install" ] && [ -t 1 ] && (: </dev/tty) 2>/dev/null; then
         # The script itself comes through a pipe, so the answer is read from the terminal.
@@ -235,7 +233,7 @@ install_binary() {
     fetch "$base_url/SHA256SUMS" "$tmp/SHA256SUMS"
     expected=$(awk -v name="$asset" '$2 == name || $2 == "*" name { print $1 }' "$tmp/SHA256SUMS")
     [ -n "$expected" ] || die "SHA256SUMS has no entry for $asset"
-    actual=$(sha256 "$tmp/$asset")
+    actual=$(sha256sum "$tmp/$asset" | cut -d' ' -f1)
     [ "$expected" = "$actual" ] || die "checksum mismatch for $asset: expected $expected, got $actual"
     # A rename in the same directory replaces the binary even while the old one runs.
     cp "$tmp/$asset" "$BIN.new"

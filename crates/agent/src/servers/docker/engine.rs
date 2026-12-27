@@ -74,7 +74,8 @@ impl DockerRuntime {
             if let Some(index) = preferred(&found.iter().map(|(_, servers)| *servers).collect::<Vec<_>>()) {
                 return Some(found.swap_remove(index).0);
             }
-            if ![DOCKER_SOCKET, PODMAN_SOCKET].iter().any(|socket| Path::new(socket).exists()) {
+            // A chosen engine is there, so its socket may only be late.
+            if chosen.is_none() && ![DOCKER_SOCKET, PODMAN_SOCKET].iter().any(|socket| Path::new(socket).exists()) {
                 return None;
             }
             tokio::time::sleep(Duration::from_secs(1)).await;
