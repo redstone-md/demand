@@ -247,8 +247,8 @@ which the agent puts together in `.demand/uploads/`. `finish_upload` then moves
 it into place; a file it replaces goes only after that, so a running game never
 reads half a file. `discard_upload` drops an upload that was given up, and one
 nobody finished is deleted a day later, when the next one starts. Saves arrive
-the same way. `upload_file` and `upload_plugin` take a file of up to 8 MiB in
-one request, for API clients.
+the same way. `upload_file` and `upload_plugin` take a file of just under
+8 MiB in one request, for API clients.
 
 Every operation is one `FileRequest` to the agent with a request id, answered
 by a `FileReply` with the same id. The control plane keeps the open requests
