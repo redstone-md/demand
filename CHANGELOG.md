@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
+Only the panel needs the update: agents from 0.1.0 on take the larger uploads.
+
 ### Added
 
 - ChatGPT, Claude and other AI apps connect with OAuth: enter `https://<domain>/mcp` in the app, sign in to the
