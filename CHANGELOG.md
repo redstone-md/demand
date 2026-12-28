@@ -10,6 +10,8 @@ and [Semantic Versioning](https://semver.org/).
 - ChatGPT, Claude and other AI apps connect with OAuth: enter `https://<domain>/mcp` in the app, sign in to the
   panel and choose View only or Full control. Settings → AI apps lists the connected apps and disconnects them
   ([api.md](docs/api.md#connected-apps)).
+- Mods, plugins and files of up to 100 MiB upload in the browser, up from 8 MiB, with their progress. A replaced
+  file stays in place until the new one has arrived.
 - MCP tools that change nothing say so, and clients need not ask before they call them.
 
 ### Fixed

@@ -10,7 +10,7 @@ use crate::auth::presentation::guards::signed_in;
 use crate::machines::Machines;
 use crate::plugins::Plugins;
 use crate::plugins::application::{InstallRequest, PluginJob};
-use crate::servers::application::MAX_UPLOAD;
+use crate::servers::application::MAX_PART;
 
 #[model]
 pub struct PluginServer {
@@ -106,7 +106,7 @@ async fn remove_plugin(ctx: Ctx, input: PluginFile) -> Result<Notice> {
 #[action(guard = signed_in)]
 async fn upload_plugin(ctx: Ctx, input: UploadPlugin) -> Result<Notice> {
     let target = target_of(&ctx, &input.id).await?;
-    if input.file.bytes.len() > MAX_UPLOAD {
+    if input.file.bytes.len() > MAX_PART {
         return Err(Error::bad_request("The file is too large."));
     }
     let content = input.file.bytes.to_vec();

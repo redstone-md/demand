@@ -120,6 +120,7 @@ export const actionErrorsEn = {
   modrinthDown: "Modrinth cannot be reached right now; try again in a minute.",
   projectUnknown: "Unknown project or version.",
   projectChoose: "Choose a project.",
+  fileAgentOutdated: "The agent on this machine is too old for large files; update the agent.",
   fileTooLarge: "The file is too large.",
   commandEmpty: "Type a command",
   commandRule: "Commands are one line of up to 1000 characters",

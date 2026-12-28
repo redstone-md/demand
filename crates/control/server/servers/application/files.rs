@@ -14,8 +14,6 @@ use crate::servers::domain::Server;
 
 /// The editor opens files up to this size; the agent refuses larger ones too.
 pub const MAX_TEXT: usize = 1 << 20;
-/// Uploads stay under volt's 8 MiB body limit, with room for the form around the file.
-pub const MAX_UPLOAD: usize = 8 * 1024 * 1024 - 64 * 1024;
 const MAX_PATH: usize = 4096;
 const MAX_NAME: usize = 255;
 
@@ -154,7 +152,7 @@ impl ServerService {
     }
 }
 
-fn unexpected() -> Error {
+pub(super) fn unexpected() -> Error {
     Error::bad_request("The agent answered something else; update it.")
 }
 

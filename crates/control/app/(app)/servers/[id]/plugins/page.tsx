@@ -10,7 +10,7 @@ export const metadata = { title: "Plugins" };
 
 /** The server's plugins or mods: installed jars and Modrinth's catalog. */
 export default function ServerPluginsPage({ data }: PageProps<"/servers/[id]/plugins">) {
-  const { detail, platform, alternatives, maxUpload } = data;
+  const { detail, platform, alternatives, maxUpload, maxPart } = data;
   const pack = (detail.pack || detail.takesPacks) && (
     <BentoTile>{detail.pack ? <ServerPack serverId={detail.server.id} pack={detail.pack} /> : <PackInvite serverId={detail.server.id} />}</BentoTile>
   );
@@ -31,6 +31,7 @@ export default function ServerPluginsPage({ data }: PageProps<"/servers/[id]/plu
         serverName={detail.server.name}
         platform={platform}
         maxUpload={maxUpload}
+        maxPart={maxPart}
       />
     </div>
   );

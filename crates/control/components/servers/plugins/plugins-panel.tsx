@@ -22,6 +22,7 @@ interface PluginsPanelProps {
   serverName: string;
   platform: PlatformView;
   maxUpload: number;
+  maxPart: number;
 }
 
 /** The Plugins (or Mods) tab of a server: installed jars and Modrinth's catalog. */
@@ -33,12 +34,12 @@ export function PluginsPanel(props: PluginsPanelProps) {
   );
 }
 
-function Panel({ serverId, serverName, platform, maxUpload }: PluginsPanelProps) {
+function Panel({ serverId, serverName, platform, maxUpload, maxPart }: PluginsPanelProps) {
   const t = useTranslations("plugins");
   const [tab, setTab] = useState("installed");
   const installed = useInstalled(serverId, true);
   const actions = usePluginActions(serverId, installed.refresh);
-  const uploads = usePluginUpload(serverId, maxUpload, () => void installed.refresh());
+  const uploads = usePluginUpload({ serverId, folder: platform.folder, maxUpload, maxPart }, () => void installed.refresh());
   const picker = useRef<HTMLInputElement>(null);
   const projects = new Set(
     (installed.view?.items ?? []).flatMap((item) => (item.project ? [item.project.id] : [])),

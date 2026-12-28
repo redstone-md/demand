@@ -12,4 +12,5 @@ pub(crate) mod pages;
 mod players;
 mod power;
 mod properties;
+mod uploads;
 pub(crate) mod view;

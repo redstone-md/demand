@@ -237,10 +237,18 @@ its machine (`<data_dir>/servers/<id>`, the container's `/home/container`), one
 folder at a time; `?path=` names the folder, so every folder has its own
 address and the breadcrumbs are links. Text files up to 1 MiB open in an
 editor (`read_file`, `save_file`); uploads go into the shown folder and replace
-a file of the same name (`upload_file`, up to 8 MiB, volt's body limit);
+a file of the same name, up to 100 MiB (see below);
 folders are created, entries renamed within their folder and deleted, folders
 with everything in them, after a confirmation (`make_folder`, `rename_file`,
 `delete_file`). Each action checks that the viewer may see the server.
+
+One request holds 8 MiB, so the browser sends a file in parts (`upload_part`),
+which the agent puts together in `.demand/uploads/`. `finish_upload` then moves
+it into place; a file it replaces goes only after that, so a running game never
+reads half a file. `discard_upload` drops an upload that was given up, and one
+nobody finished is deleted a day later, when the next one starts. Saves arrive
+the same way. `upload_file` and `upload_plugin` take a file of up to 8 MiB in
+one request, for API clients.
 
 Every operation is one `FileRequest` to the agent with a request id, answered
 by a `FileReply` with the same id. The control plane keeps the open requests
@@ -394,8 +402,8 @@ is left alone. The control plane waits up to 10 minutes for the answer.
 
 **Enable, disable, remove, upload.** Disabling renames `X.jar` to
 `X.jar.disabled` and back; the server loads the change at its next start.
-Remove deletes the file. Uploads take `.jar` files up to 8 MiB through the
-agent's write operation, one at a time.
+Remove deletes the file. Uploads take `.jar` files up to 100 MiB, one at a
+time, the way the file manager does.
 
 Modrinth is called only from the control plane, with the User-Agent
 `redstone-md/demand/<version> (github.com/redstone-md/demand)` and a 15 s

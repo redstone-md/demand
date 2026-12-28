@@ -11,7 +11,7 @@ use crate::plugins::Plugins;
 use crate::plugins::application::Target;
 use crate::plugins::domain::Software;
 use crate::servers::Servers;
-use crate::servers::application::MAX_UPLOAD;
+use crate::servers::application::{MAX_PART, MAX_UPLOAD};
 use crate::servers::presentation::access::server_for;
 use crate::servers::presentation::pages::{ServerDetailPage, detail};
 
@@ -35,6 +35,8 @@ struct PluginsPage {
     alternatives: Vec<ServerLink>,
     /// The largest jar an upload takes, in bytes.
     max_upload: u64,
+    /// Bytes one part of it takes.
+    max_part: u64,
 }
 
 #[loader("/servers/[id]/plugins", guard = signed_in)]
@@ -56,7 +58,8 @@ async fn plugins(ctx: Ctx) -> Result<PluginsPage> {
         detail,
         platform: platform.as_ref().map(PlatformView::from),
         alternatives,
-        max_upload: MAX_UPLOAD as u64,
+        max_upload: MAX_UPLOAD,
+        max_part: MAX_PART as u64,
     })
 }
 

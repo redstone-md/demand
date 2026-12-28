@@ -14,7 +14,6 @@ mod switch;
 
 use std::future::Future;
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
 
 use voltrs::{AppHandle, Error, Result, log};
 
@@ -30,7 +29,6 @@ pub use switch::Switcher;
 use crate::bridges::Bridges;
 use crate::games::Games;
 use crate::machines::Machines;
-use crate::saves::domain::layout::UPLOADS;
 use crate::servers::Servers;
 use crate::servers::application::{WakeClaim, WakeClaims};
 use crate::servers::domain::Server;
@@ -38,8 +36,6 @@ use jobs::{Jobs, SaveStage};
 use switch::{Rest, rest, storage_busy};
 
 const BUSY: &str = "Another change of this server's saves is running; wait for it to end.";
-/// An upload nobody finished is deleted when another one starts this much later.
-const STALE_UPLOAD: Duration = Duration::from_secs(24 * 60 * 60);
 
 #[derive(Default)]
 pub struct SaveService {
@@ -215,33 +211,4 @@ impl SaveService {
             }
         });
     }
-
-    /// Adds one part of an upload to its file on the machine.
-    pub async fn upload(&self, server: &Server, upload: &str, offset: u64, content: Vec<u8>) -> Result<()> {
-        let app = self.app()?;
-        let disk = Disk::of(server, &app.state::<Machines>().service)?;
-        if offset == 0 {
-            let now = u64::try_from(crate::app::now()).unwrap_or_default();
-            for old in disk.list(UPLOADS).await? {
-                if old.modified + STALE_UPLOAD.as_secs() < now {
-                    disk.delete(&format!("{UPLOADS}/{}", old.name)).await?;
-                }
-            }
-        }
-        disk.append(&upload_path(upload)?, offset, content).await
-    }
-
-    /// Drops an upload the owner gave up.
-    pub async fn discard(&self, server: &Server, upload: &str) -> Result<()> {
-        let app = self.app()?;
-        Disk::of(server, &app.state::<Machines>().service)?.delete(&upload_path(upload)?).await
-    }
-}
-
-/// Where the parts of the upload `id` are put together; ids are made by the browser.
-pub fn upload_path(id: &str) -> Result<String> {
-    if !crate::saves::domain::layout::is_id(id) {
-        return Err(Error::bad_request("The upload lost its place; start it again."));
-    }
-    Ok(format!("{UPLOADS}/{id}.zip"))
 }

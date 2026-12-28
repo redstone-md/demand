@@ -13,6 +13,7 @@ mod power;
 mod properties;
 mod settings;
 mod software;
+mod uploads;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
@@ -21,7 +22,7 @@ use demand_eggs::Egg;
 use demand_protocol::v1::{ControlMessage, RemoveServer, control_message};
 use voltrs::{Error, Result};
 
-pub use files::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
+pub use files::{MAX_TEXT, clean_name, clean_path, join};
 use players::fill_password;
 pub use players::{CountGap, ListEntry, PlayerChange, PlayerList, PlayerSource, count_gap, player_source, probe};
 pub use properties::{IconChange, PropertiesChanges, java_properties};
@@ -29,6 +30,7 @@ pub use settings::{
     AUTO_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB,
     MIN_MEMORY_MB, ServerDraft, owner_editable, variable_field,
 };
+pub use uploads::{MAX_PART, MAX_UPLOAD, upload_path};
 
 pub use claim::{WakeClaim, WakeClaims};
 pub use launch::{check_eula, needs_eula};

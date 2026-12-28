@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 /// Stored saves, one folder each, named by the save's id.
 pub const SAVES: &str = ".demand/saves";
 /// Uploads still arriving.
-pub const UPLOADS: &str = ".demand/uploads";
 /// Archives unpacked but not yet sorted into a save.
 pub const INCOMING: &str = ".demand/incoming";
 /// The folders the owner chose for a game Demand does not know.

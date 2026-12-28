@@ -142,7 +142,7 @@ export const pluginsRu: typeof pluginsEn = {
     failed: "Установка не удалась",
   },
   uploads: {
-    progress: "{index} / {total}: {name}",
+    progress: "{index} / {total}: {name}, {percent, number, percent}",
     done: "{count, plural, one {Загружен # файл} few {Загружено # файла} other {Загружено # файлов}}",
     partial: "Загружено: {ok}, с ошибкой: {failed}: {names}",
     notJar: "Загрузить можно только .jar-файлы.",
