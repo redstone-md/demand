@@ -12,7 +12,7 @@ use crate::auth::presentation::guards::signed_in;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::servers::Servers;
-use crate::servers::application::{MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
+use crate::servers::application::{MAX_PART, MAX_TEXT, MAX_UPLOAD, clean_name, clean_path, join};
 
 #[model]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -63,6 +63,8 @@ struct FilesPage {
     /// The largest file the editor opens and the largest upload, in bytes.
     max_text: u64,
     max_upload: u64,
+    /// Bytes one part of it takes.
+    max_part: u64,
 }
 
 #[model]
@@ -102,7 +104,7 @@ async fn files(ctx: Ctx) -> Result<FilesPage> {
             FolderView { path, entries: Vec::new(), truncated: false, error: Some(error.message().to_owned()) }
         }
     };
-    Ok(FilesPage { detail, folder, max_text: MAX_TEXT as u64, max_upload: MAX_UPLOAD as u64 })
+    Ok(FilesPage { detail, folder, max_text: MAX_TEXT as u64, max_upload: MAX_UPLOAD, max_part: MAX_PART as u64 })
 }
 
 #[model]
@@ -172,7 +174,7 @@ async fn upload_file(ctx: Ctx, input: UploadFile) -> Result<Notice> {
     let name = clean_name("file", &input.file.filename)?;
     let path = join(&input.folder, &name);
     let content = input.file.bytes.to_vec();
-    service.write_file(&server, &ctx.state::<Machines>().service, &path, content, MAX_UPLOAD).await?;
+    service.write_file(&server, &ctx.state::<Machines>().service, &path, content, MAX_PART).await?;
     audit(&ctx, &server, ConsoleEvent::Files, &path);
     Ok(Notice { message: "Uploaded.".into() })
 }

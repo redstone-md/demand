@@ -5,7 +5,7 @@ use voltrs::prelude::*;
 
 use crate::access::domain::Capability;
 use crate::auth::presentation::guards::signed_in;
-use crate::servers::application::MAX_UPLOAD;
+use crate::servers::application::MAX_PART;
 use crate::servers::presentation::pages::{ServerDetailPage, detail};
 
 #[model]
@@ -17,5 +17,5 @@ struct SavesPage {
 
 #[loader("/servers/[id]/saves", guard = signed_in)]
 async fn saves(ctx: Ctx) -> Result<SavesPage> {
-    Ok(SavesPage { detail: detail(&ctx, Capability::ServerFiles).await?, max_part: MAX_UPLOAD as u64 })
+    Ok(SavesPage { detail: detail(&ctx, Capability::ServerFiles).await?, max_part: MAX_PART as u64 })
 }

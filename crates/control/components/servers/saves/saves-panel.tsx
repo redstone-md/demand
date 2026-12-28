@@ -17,7 +17,7 @@ import { SaveJobStrip } from "@/components/servers/saves/save-job";
 import { SaveShelf } from "@/components/servers/saves/save-shelf";
 import { SavesUnavailable } from "@/components/servers/saves/saves-unavailable";
 import { useSaveActions } from "@/components/servers/saves/use-save-actions";
-import { useSaveUpload } from "@/components/servers/saves/use-save-upload";
+import { useServerUpload } from "@/components/servers/files/use-server-upload";
 import { useSaves } from "@/components/servers/saves/use-saves";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -70,7 +70,7 @@ function Panel({ server, maxPart }: SavesPanelProps) {
   );
   const { list, loading, error, job, running: changing, refresh, track } = useSaves(server.id, unreachable ? null : label, onEnded);
   const actions = useSaveActions(server.id, state, track, refresh);
-  const upload = useSaveUpload(server.id, maxPart);
+  const upload = useServerUpload(server.id, maxPart);
   useUnsaved(upload.sent !== null);
 
   const rules = list?.rules;

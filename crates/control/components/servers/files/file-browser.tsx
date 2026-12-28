@@ -3,7 +3,6 @@ import {
   makeFolder,
   readFile,
   renameFile,
-  uploadFile,
   type FileItem,
   type FolderView,
 } from "@volt/api";
@@ -11,6 +10,7 @@ import { FolderPlus, FolderX, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useAction } from "volt-rs/actions";
+import { useRouter } from "volt-rs/navigation";
 
 import { formatBytes } from "@/components/machines/format";
 import { FileBreadcrumbs } from "@/components/servers/files/file-breadcrumbs";
@@ -18,6 +18,7 @@ import { DeleteDialog, NameDialog } from "@/components/servers/files/file-dialog
 import { FileEditor } from "@/components/servers/files/file-editor";
 import { FileTable } from "@/components/servers/files/file-table";
 import { joinPath } from "@/components/servers/files/paths";
+import { useFileUpload } from "@/components/servers/files/use-server-upload";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useServerText } from "@/lib/i18n/server-text";
@@ -29,10 +30,11 @@ interface FileBrowserProps {
   folder: FolderView;
   maxText: number;
   maxUpload: number;
+  maxPart: number;
 }
 
 /** The server's files: one folder at a time, with upload, new folder, rename, delete and a text editor. */
-export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowserProps) {
+export function FileBrowser({ serverId, folder, maxText, maxUpload, maxPart }: FileBrowserProps) {
   const actionMessage = useActionMessage();
   const t = useTranslations("servers.files");
   const serverText = useServerText();
@@ -43,7 +45,9 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
   const [deleting, setDeleting] = useState<FileItem | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const read = useAction(readFile);
-  const upload = useAction(uploadFile, { refresh: true });
+  const upload = useFileUpload(serverId, maxPart);
+  const [sending, setSending] = useState<File | null>(null);
+  const { refresh } = useRouter();
   const create = useAction(makeFolder, { refresh: true });
   const rename = useAction(renameFile, { refresh: true });
   const remove = useAction(deleteFile, { refresh: true });
@@ -75,11 +79,19 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
     if (picker.current) picker.current.value = "";
     if (!file) return;
     if (file.size > maxUpload) {
-      setNotice(t("tooLarge", { name: file.name, limit: formatBytes(maxUpload, 0) }));
+      setNotice(t("uploadTooLarge", { name: file.name, limit: formatBytes(maxUpload, 0) }));
       return;
     }
     setNotice(undefined);
-    await upload.run({ id: serverId, folder: folder.path, file }).catch((error) => setNotice(actionMessage(error)));
+    setSending(file);
+    try {
+      await upload.sendTo(folder.path, file);
+      refresh();
+    } catch (error) {
+      setNotice(actionMessage(error));
+    } finally {
+      setSending(null);
+    }
   };
 
   const succeeded = (promise: Promise<unknown>) =>
@@ -102,8 +114,8 @@ export function FileBrowser({ serverId, folder, maxText, maxUpload }: FileBrowse
             <Button size="sm" variant="outline" disabled={unavailable} onClick={() => setCreating(true)}>
               <FolderPlus /> {t("newFolder")}
             </Button>
-            <Button size="sm" disabled={unavailable || upload.pending} onClick={() => picker.current?.click()}>
-              <Upload /> {upload.pending ? t("uploading") : t("upload")}
+            <Button size="sm" disabled={unavailable || sending !== null} onClick={() => picker.current?.click()}>
+              <Upload /> {sending ? t("uploading", { percent: sending.size > 0 ? (upload.sent ?? sending.size) / sending.size : 1 }) : t("upload")}
             </Button>
             <input
               ref={picker}

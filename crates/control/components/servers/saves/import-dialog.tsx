@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 
 import { FileDrop } from "@/components/forms/file-drop";
 import { PlayNow, type PlayState } from "@/components/servers/saves/play-now";
-import type { useSaveUpload } from "@/components/servers/saves/use-save-upload";
+import type { useServerUpload } from "@/components/servers/files/use-server-upload";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ interface ImportDialogProps {
   serverId: string;
   rules: SaveRules;
   state: PlayState;
-  upload: ReturnType<typeof useSaveUpload>;
+  upload: ReturnType<typeof useServerUpload>;
   open: boolean;
   /** A file dropped on the page. */
   dropped: File | null;

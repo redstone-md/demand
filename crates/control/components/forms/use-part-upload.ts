@@ -20,20 +20,25 @@ export function usePartUpload(steps: PartUpload) {
   latest.current = steps;
 
   /** Resolves with the upload's id, or `null` when it was stopped. */
-  const send = useCallback(async (file: File): Promise<string | null> => {
+  const send = useCallback(async (file: File, onSent?: (sent: number) => void): Promise<string | null> => {
     const { maxPart, part, discard } = latest.current;
     const upload = newId();
     current.current = upload;
     setSent(0);
     try {
-      for (let offset = 0; offset < file.size; offset += maxPart) {
+      let offset = 0;
+      // An empty file still has one part.
+      do {
         await part({ upload, offset, file: file.slice(offset, offset + maxPart) });
         if (current.current !== upload) {
           await discard(upload).catch(() => undefined);
           return null;
         }
-        setSent(Math.min(offset + maxPart, file.size));
-      }
+        offset += maxPart;
+        const done = Math.min(offset, file.size);
+        setSent(done);
+        onSent?.(done);
+      } while (offset < file.size);
       return upload;
     } catch (error) {
       await discard(upload).catch(() => undefined);

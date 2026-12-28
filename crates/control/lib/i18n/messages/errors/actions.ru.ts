@@ -120,6 +120,7 @@ export const actionErrorsRu = {
   modrinthDown: "Modrinth сейчас недоступен, попробуйте через минуту.",
   projectUnknown: "Такого проекта или версии нет.",
   projectChoose: "Выберите проект.",
+  fileAgentOutdated: "Агент на этой машине слишком старый для больших файлов. Обновите агент.",
   fileTooLarge: "Файл слишком большой.",
   commandEmpty: "Введите команду",
   commandRule: "Команда должна быть в одну строку, до 1000 символов",

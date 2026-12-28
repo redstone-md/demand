@@ -140,7 +140,7 @@ export const pluginsEn = {
     close: "Dismiss",
   },
   uploads: {
-    progress: "{index} / {total}: {name}",
+    progress: "{index} / {total}: {name}, {percent, number, percent}",
     done: "{count, plural, one {# file uploaded} other {# files uploaded}}",
     partial: "{ok} uploaded, {failed} failed: {names}",
     notJar: "Only .jar files can be uploaded.",

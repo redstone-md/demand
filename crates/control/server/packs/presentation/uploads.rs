@@ -6,7 +6,7 @@ use crate::app::Notice;
 use crate::auth::presentation::guards::{current_user, signed_in};
 use crate::auth::presentation::limits::RateLimit;
 use crate::packs::Packs;
-use crate::servers::application::MAX_UPLOAD;
+use crate::servers::application::MAX_PART;
 
 /// Packs one address may finish uploading in an hour.
 const FINISHED: RateLimit = RateLimit::new("pack-upload", 20, 3600);
@@ -33,7 +33,7 @@ pub struct UploadedPack {
 
 #[action(guard = signed_in)]
 async fn upload_pack_part(ctx: Ctx, input: PackPart) -> Result<Notice> {
-    if input.file.bytes.len() > MAX_UPLOAD {
+    if input.file.bytes.len() > MAX_PART {
         return Err(Error::bad_request("The file is too large."));
     }
     let user = current_user(&ctx)?;

@@ -1,22 +1,31 @@
-import { uploadPlugin } from "@volt/api";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { formatBytes } from "@/components/machines/format";
+import { useFileUpload } from "@/components/servers/files/use-server-upload";
 import { useNotify } from "@/components/servers/plugins/toasts";
 import { useFileDrop } from "@/lib/gestures/use-file-drop";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 const PROGRESS = "plugin-upload";
 
+interface UploadTarget {
+  serverId: string;
+  /** The plugins or mods folder. */
+  folder: string;
+  maxUpload: number;
+  maxPart: number;
+}
+
 /** Uploads jars one by one with one progress toast, and the page-wide drop target that feeds it. */
-export function usePluginUpload(serverId: string, maxUpload: number, onUploaded: () => void) {
+export function usePluginUpload({ serverId, folder, maxUpload, maxPart }: UploadTarget, onUploaded: () => void) {
   const actionMessage = useActionMessage();
   const t = useTranslations("plugins.uploads");
   const notify = useNotify();
+  const { sendTo } = useFileUpload(serverId, maxPart);
   const [busy, setBusy] = useState(false);
 
-  const upload = useCallback(
+  const send = useCallback(
     async (picked: File[]) => {
       const files = picked.filter((file) => file.name.toLowerCase().endsWith(".jar"));
       if (files.length === 0) {
@@ -26,13 +35,17 @@ export function usePluginUpload(serverId: string, maxUpload: number, onUploaded:
       setBusy(true);
       const failed: string[] = [];
       for (const [index, file] of files.entries()) {
-        notify({ id: PROGRESS, title: t("progress", { index: index + 1, total: files.length, name: file.name }), duration: 600_000 });
+        const progress = (sent: number) => {
+          const percent = file.size > 0 ? sent / file.size : 1;
+          notify({ id: PROGRESS, title: t("progress", { index: index + 1, total: files.length, name: file.name, percent }), duration: 600_000 });
+        };
         if (file.size > maxUpload) {
           failed.push(t("tooLarge", { name: file.name, limit: formatBytes(maxUpload, 0) }));
           continue;
         }
         try {
-          await uploadPlugin({ id: serverId, file });
+          progress(0);
+          await sendTo(folder, file, progress);
         } catch (error) {
           failed.push(`${file.name} (${actionMessage(error) ?? ""})`);
         }
@@ -51,7 +64,17 @@ export function usePluginUpload(serverId: string, maxUpload: number, onUploaded:
       setBusy(false);
       onUploaded();
     },
-    [maxUpload, notify, onUploaded, serverId, t],
+    [folder, maxUpload, notify, onUploaded, sendTo, t],
+  );
+
+  // Files dropped during an upload wait for it: one upload at a time reaches the server.
+  const queue = useRef(Promise.resolve());
+  const upload = useCallback(
+    (picked: File[]) => {
+      queue.current = queue.current.then(() => send(picked));
+      return queue.current;
+    },
+    [send],
   );
 
   const { dragging, drop } = useFileDrop((files) => void upload(files));
