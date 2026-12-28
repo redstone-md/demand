@@ -244,8 +244,9 @@ with everything in them, after a confirmation (`make_folder`, `rename_file`,
 
 One request holds 8 MiB, so the browser sends a file in parts (`upload_part`),
 which the agent puts together in `.demand/uploads/`. `finish_upload` then moves
-it into place; a file it replaces goes only after that, so a running game never
-reads half a file. `discard_upload` drops an upload that was given up, and one
+it into place: the old file is moved aside, the new one takes its place, and
+only then the old one is deleted, so a running game never reads half a file. A
+folder or a link of that name is refused. `discard_upload` drops an upload that was given up, and one
 nobody finished is deleted a day later, when the next one starts. Saves arrive
 the same way. `upload_file` and `upload_plugin` take a file of just under
 8 MiB in one request, for API clients.

@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use demand_protocol::v1::{
-    AppendFile, DeleteFile, Feature, ListFiles, MeasurePaths, MovePaths, PathMove, file_reply, file_request,
+    AppendFile, DeleteFile, Feature, FileEntry, FileKind, ListFiles, MeasurePaths, MovePaths, PathMove, file_reply,
+    file_request,
 };
 use voltrs::{Error, Result, log};
 
@@ -19,6 +20,7 @@ pub const MAX_PART: usize = 8 * 1024 * 1024 - 64 * 1024;
 /// The largest file the file manager and the plugins tab take.
 pub const MAX_UPLOAD: u64 = 100 << 20;
 const FOLDER: &str = ".demand/uploads";
+const PARTS: &str = ".zip";
 /// Uploads nobody finished are deleted when the next one starts.
 const STALE: Duration = Duration::from_secs(24 * 60 * 60);
 const WAIT: Duration = Duration::from_secs(120);
@@ -27,8 +29,6 @@ const LOST: &str = "The upload lost its place; start it again.";
 const TOO_LARGE: &str = "The file is too large.";
 /// How the agent's answer about a missing file ends.
 const MISSING: &str = "does not exist";
-/// How it ends about a file that was taken for a folder.
-const NO_FOLDER: &str = "is not a folder";
 
 type Op = file_request::Op;
 type Answer = file_reply::Result;
@@ -38,7 +38,7 @@ pub fn upload_path(id: &str) -> Result<String> {
     if id.len() != 32 || !id.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
         return Err(Error::bad_request(LOST));
     }
-    Ok(format!("{FOLDER}/{id}.zip"))
+    Ok(format!("{FOLDER}/{id}{PARTS}"))
 }
 
 impl ServerService {
@@ -82,9 +82,16 @@ impl ServerService {
             return Err(Error::bad_request(TOO_LARGE));
         }
         let replaces = sizes.contains_key(&path);
-        // The move below would take a folder of that name away with everything in it.
-        if replaces && site.is_folder(&path).await? {
-            return Err(Error::bad_request(format!("{path} is a folder")));
+        // The move below would take away whatever has that name: a folder with everything in it, or a link.
+        if replaces {
+            match site.kind(&path).await? {
+                Some(FileKind::File) => {}
+                Some(FileKind::Folder) => return Err(Error::bad_request(format!("{path} is a folder"))),
+                Some(FileKind::Link) => {
+                    return Err(Error::bad_request(format!("{path} is a link; open the file it points to")));
+                }
+                _ => return Err(Error::bad_request(format!("{path} already exists"))),
+            }
         }
         let old = format!("{FOLDER}/{id}.old");
         let mut moves = vec![PathMove { from: upload, to: path.clone() }];
@@ -93,7 +100,6 @@ impl ServerService {
         }
         site.done(Op::Move(MovePaths { moves, skip_missing: false })).await?;
         if replaces && let Err(error) = site.delete(old).await {
-            // The new file is in place; the next upload tidies this one away.
             log::warn(&format!("server {}: a replaced file was not deleted: {}", server.id, error.message()));
         }
         Ok(())
@@ -149,16 +155,17 @@ impl<'a> Site<'a> {
         }
     }
 
-    async fn is_folder(&self, path: &str) -> Result<bool> {
-        match self.ask(Op::List(ListFiles { path: path.into() })).await {
-            Ok(Answer::List(_)) => Ok(true),
-            Ok(_) => Err(unexpected()),
-            // Missing is what a link to nowhere looks like.
-            Err(error) if missing(&error) || error.message().ends_with(NO_FOLDER) => Ok(false),
-            Err(error) => Err(error),
+    /// What `path` itself is, links included; `None` when its folder is too large to be listed whole.
+    async fn kind(&self, path: &str) -> Result<Option<FileKind>> {
+        let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
+        match self.ask(Op::List(ListFiles { path: folder.into() })).await? {
+            Answer::List(list) => Ok(list.entries.iter().find(|entry| entry.name == name).map(FileEntry::kind)),
+            _ => Err(unexpected()),
         }
     }
 
+    /// Deletes the parts of uploads nobody finished. Replaced files stay: after a power cut between the two moves
+    /// of `place_upload`, that is the only copy.
     async fn tidy(&self) -> Result<()> {
         let entries = match self.ask(Op::List(ListFiles { path: FOLDER.into() })).await {
             Ok(Answer::List(list)) => list.entries,
@@ -167,7 +174,9 @@ impl<'a> Site<'a> {
             Err(error) => return Err(error),
         };
         let now = u64::try_from(crate::app::now()).unwrap_or_default();
-        for old in entries.into_iter().filter(|entry| entry.modified + STALE.as_secs() < now) {
+        for old in
+            entries.into_iter().filter(|entry| entry.name.ends_with(PARTS) && entry.modified + STALE.as_secs() < now)
+        {
             self.delete(format!("{FOLDER}/{}", old.name)).await?;
         }
         Ok(())

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { formatBytes } from "@/components/machines/format";
@@ -25,7 +25,7 @@ export function usePluginUpload({ serverId, folder, maxUpload, maxPart }: Upload
   const { sendTo } = useFileUpload(serverId, maxPart);
   const [busy, setBusy] = useState(false);
 
-  const upload = useCallback(
+  const send = useCallback(
     async (picked: File[]) => {
       const files = picked.filter((file) => file.name.toLowerCase().endsWith(".jar"));
       if (files.length === 0) {
@@ -65,6 +65,16 @@ export function usePluginUpload({ serverId, folder, maxUpload, maxPart }: Upload
       onUploaded();
     },
     [folder, maxUpload, notify, onUploaded, sendTo, t],
+  );
+
+  // Files dropped during an upload wait for it: one upload at a time reaches the server.
+  const queue = useRef(Promise.resolve());
+  const upload = useCallback(
+    (picked: File[]) => {
+      queue.current = queue.current.then(() => send(picked));
+      return queue.current;
+    },
+    [send],
   );
 
   const { dragging, drop } = useFileDrop((files) => void upload(files));
