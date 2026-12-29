@@ -43,6 +43,7 @@ impl PluginSource {
             .map(|found| (found[1].to_owned(), found[2].to_owned(), found[3].trim().to_owned()))
             .unwrap_or_default();
         let mut requires: Vec<String> = REQUIRES.captures_iter(text).map(|found| found[1].to_owned()).collect();
+        requires.sort();
         requires.dedup();
         let mut works_with: Vec<String> = REFERENCES
             .captures_iter(text)

@@ -9,7 +9,7 @@ use sha1::{Digest, Sha1};
 use voltrs::{Error, Result, log};
 
 use super::install::{InstallRequest, MAX_DEPENDENCIES, TOO_MANY, outcome};
-use super::installed::{Installed, InstalledList, OFF};
+use super::installed::{Installed, InstalledList};
 use super::manage::{DependencyInfo, DependencyPreview, done};
 use super::{PluginService, Target};
 use crate::machines::application::MachineService;
@@ -148,9 +148,7 @@ impl PluginService {
         self.jobs.progress(job, 25, format!("Downloading {version}"));
         let main = self.umod.download(&plugin).await?;
         let mut plan = vec![(plugin.clone(), main)];
-        if request.dependencies {
-            self.needed(target, &installed, &mut plan).await?;
-        }
+        let asleep = if request.dependencies { self.needed(target, &installed, &mut plan).await? } else { Vec::new() };
         // What a plugin needs goes first: without it the game refuses to load the plugin.
         let count = plan.len() - 1;
         for (index, (part, file)) in plan.into_iter().enumerate().rev() {
@@ -158,45 +156,53 @@ impl PluginService {
                 self.jobs.progress(job, 60, format!("Installing dependency {} of {count}", count - index + 1));
             } else {
                 self.jobs.progress(job, 85, "Downloaded");
+                for file in asleep.iter().rev() {
+                    self.set_enabled(target, machines, file, true).await?;
+                }
             }
             let present = named(target, &installed, &part.name);
-            self.write_plugin(machines, target, &part, file, present, index > 0).await?;
+            self.write_plugin(machines, target, &part, file, present).await?;
         }
         Ok(outcome(&plugin.title, &version, count))
     }
 
-    /// Adds to `plan` the plugins its first one requires and the server does not have, theirs included.
+    /// Adds to `plan` the plugins its first one requires and the server does not have, theirs included. Returns the
+    /// files of those it has disabled: they are the owner's own, so they are only enabled.
     async fn needed(
         &self,
         target: &Target,
         installed: &InstalledList,
         plan: &mut Vec<(Arc<UmodPlugin>, Download)>,
-    ) -> Result<()> {
-        let mut index = 0;
-        while index < plan.len() {
-            for name in plan[index].1.source.requires.clone() {
-                let there = named(target, installed, &name).is_some_and(|item| item.enabled);
-                if there || plan.iter().any(|(plugin, _)| plugin.name.eq_ignore_ascii_case(&name)) {
-                    continue;
-                }
-                if plan.len() > MAX_DEPENDENCIES {
-                    return Err(Error::bad_request(TOO_MANY));
-                }
-                let plugin = self.umod.plugin(&name).await?.ok_or_else(|| {
-                    Error::bad_request(format!(
-                        "It needs the plugin {name}, which uMod does not have. Upload it first."
-                    ))
-                })?;
-                let file = self.umod.download(&plugin).await?;
-                plan.push((plugin, file));
+    ) -> Result<Vec<String>> {
+        let mut asleep = Vec::new();
+        let mut seen = vec![plan[0].0.name.to_lowercase()];
+        let mut names = plan[0].1.source.requires.clone();
+        while let Some(name) = names.pop() {
+            if seen.contains(&name.to_lowercase()) {
+                continue;
             }
-            index += 1;
+            seen.push(name.to_lowercase());
+            if let Some(item) = named(target, installed, &name) {
+                if !item.enabled {
+                    asleep.push(item.file_name.clone());
+                    names.extend(item.source.iter().flat_map(|source| source.requires.clone()));
+                }
+                continue;
+            }
+            if plan.len() > MAX_DEPENDENCIES {
+                return Err(Error::bad_request(TOO_MANY));
+            }
+            let plugin = self.umod.plugin(&name).await?.ok_or_else(|| {
+                Error::bad_request(format!("It needs the plugin {name}, which uMod does not have. Upload it first."))
+            })?;
+            let file = self.umod.download(&plugin).await?;
+            names.extend(file.source.requires.clone());
+            plan.push((plugin, file));
         }
-        Ok(())
+        Ok(asleep)
     }
 
-    /// Writes one plugin's file. An update of a disabled plugin leaves it disabled; one that another plugin
-    /// needs is enabled.
+    /// Writes one plugin's file. An update of a disabled plugin leaves it disabled.
     async fn write_plugin(
         &self,
         machines: &MachineService,
@@ -204,17 +210,8 @@ impl PluginService {
         plugin: &UmodPlugin,
         file: Download,
         present: Option<&Installed>,
-        needed: bool,
     ) -> Result<()> {
-        let disabled = present.filter(|item| !item.enabled);
-        if needed && let Some(item) = disabled {
-            self.set_enabled(target, machines, &item.file_name, true).await?;
-        }
-        let name = match present {
-            Some(item) if needed => item.file_name.trim_end_matches(OFF).to_owned(),
-            Some(item) => item.file_name.clone(),
-            None => plugin.file_name(),
-        };
+        let name = present.map_or_else(|| plugin.file_name(), |item| item.file_name.clone());
         let op = file_request::Op::Write(WriteFile { path: target.path(&name), content: file.bytes });
         done(target.ask(machines, op).await?)
     }

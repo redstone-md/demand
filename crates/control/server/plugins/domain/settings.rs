@@ -140,8 +140,9 @@ fn changed(old: &Value, text: &str) -> Option<Value> {
         SettingKind::List => {
             let lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
             let Value::Array(items) = old else { return None };
-            match items.first() {
-                Some(first @ Value::Number(_)) => lines.map(|line| number(first, line)).collect::<Option<_>>(),
+            // One fraction makes it a list of fractions, though its other numbers are written without a point.
+            match items.iter().find(|item| item.is_f64()).or(items.first()) {
+                Some(like @ Value::Number(_)) => lines.map(|line| number(like, line)).collect::<Option<_>>(),
                 _ => Some(lines.map(|line| Value::String(line.to_owned())).collect()),
             }
             .map(Value::Array)
@@ -206,6 +207,7 @@ mod tests {
         for (path, value) in [(&["Kits", "0", "Cooldown"][..], "1.5"), (&["UI", "Enabled"], "yes"), (&["UI"], "x")] {
             assert!(patched(FILE, &[change(path, value)]).is_err(), "{path:?} took {value}");
         }
+        assert!(patched(r#"{"Rates": [1, 2.5]}"#, &[change(&["Rates"], "1\n2.5\n3")]).is_ok());
         assert!(patched(FILE, &[change(&["Gone"], "1")]).is_err());
         assert!(fields("[1]").is_none() && fields("{ // note\n }").is_none());
     }

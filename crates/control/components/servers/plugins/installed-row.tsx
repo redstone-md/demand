@@ -46,6 +46,7 @@ export function InstalledRow({ item, actions }: { item: InstalledItem; actions: 
             {onOpen ? (
               <button
                 type="button"
+                aria-label={t("open", { name: title })}
                 onClick={() => onOpen(item)}
                 className="block max-w-full truncate rounded-sm font-medium hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
               >
