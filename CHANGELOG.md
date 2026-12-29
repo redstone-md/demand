@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-29
+
+Update the panel, then the agent on machines with Podman, and stop and start the servers that run there: until then
+they cannot be joined, except through an entrance on the same machine.
+
 ### Added
 
 - Rust servers have a Plugins tab for Oxide and Carbon: the uMod catalog, installs with the plugins they require,
@@ -12,18 +17,6 @@ and [Semantic Versioning](https://semver.org/).
   ([rust-plugins.md](docs/domains/rust-plugins.md)).
 - A Rust plugin's settings open as a form with search, or as text, and its permissions as switches for everyone and
   for admins. Changes reach the running server without a restart.
-
-### Fixed
-
-- A Rust server changed from Oxide to Carbon starts: the game's own files, which Oxide replaces, are restored first.
-
-## [0.2.2] - 2026-12-29
-
-Update the panel, then the agent on machines with Podman, and stop and start the servers that run there: until then
-they cannot be joined.
-
-### Added
-
 - A server can run only in the cloud: choose it as its machine, and it never uses your own machines
   ([servers.md](docs/domains/servers.md#automatic-placement)).
 - AWS machines with 16 and 32 GB: `r7i.large`, `m7i-flex.xlarge` and `r7i.xlarge`.
@@ -39,6 +32,7 @@ they cannot be joined.
 
 ### Fixed
 
+- A Rust server changed from Oxide to Carbon starts: the game's own files, which Oxide replaces, are restored first.
 - Servers on machines with Podman can be joined, also through a bridge. On Ubuntu 24.04, which new cloud machines run,
   Podman accepted connections to the game's ports and passed none on.
 - An automatic start on an AWS account with the free plan passes over the machine types the plan refuses and takes
