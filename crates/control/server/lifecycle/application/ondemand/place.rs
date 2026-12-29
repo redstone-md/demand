@@ -13,6 +13,7 @@ use super::wake::Placed;
 use crate::clouds::Clouds;
 use crate::clouds::application::{OVERHEAD_MB, Placement, Quote, choose};
 use crate::clouds::domain::Market;
+use crate::lifecycle::Lifecycle;
 use crate::lifecycle::domain::Stage;
 use crate::machines::domain::{MachineOrder, OwnMachine, best};
 use crate::moves::application::MoveService;
@@ -32,6 +33,11 @@ struct Options {
 /// How the server's owner wants its cloud machine bought.
 fn market(server: &Server) -> Market {
     if server.auto_spot { Market::Spot } else { Market::OnDemand }
+}
+
+/// Why a server that runs only in the cloud cannot leave the own machine `name`.
+fn files_stay(name: &str) -> String {
+    format!("The files of this server are on {name}. Choose a storage under Backups, so it can take them to the cloud.")
 }
 
 impl Live {
@@ -151,20 +157,14 @@ impl Live {
             Some(_) => {}
         }
         let storage = self.app.state::<Storage>().service.clone();
-        let has_target = match &storage {
-            Some(storage) => storage.has_target(&server.id).await?,
-            None => false,
-        };
+        let has_target = self.app.state::<Lifecycle>().ondemand.backup_outlives(server).await?;
         let Some(storage) = storage.filter(|_| has_target) else {
             return Err(Error::bad_request(match home {
                 Home::Offline { name, .. } => format!(
                     "{name} is offline and holds the only copy of this server. Connect it again. With a second machine or \
                      a storage under Backups, Demand keeps a copy to start from."
                 ),
-                Home::Full { name, .. } if server.auto_cloud => format!(
-                    "The files of this server are on {name}. Choose a storage under Backups, so it can take them to \
-                     the cloud."
-                ),
+                Home::Full { name, .. } if server.auto_cloud => files_stay(name),
                 _ => format!(
                     "{} is busy with other servers. Stop one of them, or update the agents of your machines so this \
                      server can move to another one.",
@@ -192,6 +192,9 @@ impl Live {
     }
 
     async fn is_saved(&self, server: &Server) -> Result<bool> {
+        if !self.app.state::<Lifecycle>().ondemand.backup_outlives(server).await? {
+            return Ok(false);
+        }
         match &self.app.state::<Storage>().service {
             Some(storage) => storage.is_saved(&server.id).await,
             None => Ok(false),

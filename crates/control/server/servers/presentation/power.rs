@@ -22,7 +22,8 @@ use crate::servers::domain::Server;
 #[serde(rename_all = "lowercase")]
 pub enum Power {
     Start,
-    /// The egg's stop command, then a kill after a grace period.
+    /// The egg's stop command, then a kill after a grace period. A server that starts from its backup gives
+    /// its cloud machine back too, as when nobody plays.
     Stop,
     /// Ends the process at once; unsaved progress is lost.
     Kill,
@@ -81,6 +82,10 @@ async fn power_server(ctx: Ctx, input: PowerServer) -> Result<Notice> {
             )?;
             ctx.revalidate_path(&format!("/servers/{}", server.id));
             return Ok(Notice { message: "Restarting.".into() });
+        }
+        Power::Stop if ctx.state::<Lifecycle>().ondemand.gives_back(&server).await? => {
+            ctx.state::<Lifecycle>().ondemand.release(&server).await?;
+            ("Stopping. After the backup its cloud machine is deleted.", ConsoleEvent::Stop)
         }
         Power::Stop => {
             service.stop(&server, false, machines).await?;

@@ -30,7 +30,6 @@ use crate::servers::application::{
     DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB,
 };
 use crate::servers::domain::{MIN_PORT, PublicAddress};
-use crate::storage::Storage;
 
 const PER_PAGE: u64 = 24;
 const MAX_PAGE: u64 = 1_000_000;
@@ -177,7 +176,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
     let machine = MachineKind::of(&server, fleet).await?;
     let on_demand = OnDemandPanel {
         policy: ondemand.policy(&server).await?,
-        has_backup_target: ctx.state::<Storage>().has_target(&server.id).await?,
+        has_backup_target: ondemand.backup_outlives(&server).await?,
         machine,
         activity: ondemand.activity(&server.id),
         moving: crate::moves::presentation::moving(ctx, &server).await?,

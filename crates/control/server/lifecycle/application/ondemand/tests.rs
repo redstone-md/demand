@@ -26,6 +26,13 @@ async fn a_failed_backup_keeps_the_machine_and_says_why() {
 }
 
 #[tokio::test]
+async fn a_server_changed_after_its_backup_keeps_the_machine() {
+    let fake = Fake { cloud: true, changed: true, ..Fake::default() };
+    release(&fake, &Journal::default(), &server(Some("vm"))).await.unwrap_err();
+    assert_eq!(fake.calls(), ["stop", "backup"]);
+}
+
+#[tokio::test]
 async fn a_verified_backup_lets_the_cloud_machine_go_with_its_disk() {
     let fake = Fake { cloud: true, ..Fake::default() };
     let journal = Journal::default();

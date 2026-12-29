@@ -24,6 +24,8 @@ pub struct Fake {
     /// The agent never reports the start.
     pub silent: bool,
     pub backup_fails: bool,
+    /// Someone started the server or changed its files after the backup.
+    pub changed: bool,
     /// The server leaves the machine `home`.
     pub moves: bool,
     pub no_backup: bool,
@@ -75,8 +77,8 @@ impl ReleaseSteps for Fake {
     async fn may_delete(&self, _: &Server, _: &str) -> Result<bool> {
         Ok(self.cloud && !self.shared)
     }
-    async fn still_stopped(&self, _: &Server, _: &str) -> Result<bool> {
-        Ok(true)
+    async fn untouched(&self, _: &Server, _: &str) -> Result<bool> {
+        Ok(!self.changed)
     }
     async fn delete_machine(&self, _: &Server, _: &str) -> Result<()> {
         self.call("delete_machine");

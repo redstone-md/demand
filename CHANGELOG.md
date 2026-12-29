@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-29
+
+Only the panel needs the update.
+
 ### Added
 
 - A server can run only in the cloud: choose it as its machine, and it never uses your own machines
@@ -13,7 +17,18 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- A cloud machine created for a game Steam installs, such as Rust or ARK, gets a 40 GB disk instead of 16 GB.
+- What a server does between games is chosen with two cards under Sleep: keep the disk, which starts fast and shows
+  the disk's price, or start from the backup, with no cloud machine or disk billed between games. The price estimate
+  follows the choice.
+- With the second one the Stop button also backs the server up and deletes the cloud machine made for it alone; before,
+  only the idle stop did, and the disk stayed billed.
+- Settings saved by an API client without `idleAfter` or `idlePolicy` keep them.
+
+### Fixed
+
+- A cloud machine is not deleted when its server backs up to a folder on that machine, when the last backup began
+  while the server still ran, or when its files changed after the backup. A release first waits for running
+  downloads, and until it ends the panel changes neither the files nor the backup storage.
 
 ## [0.2.1] - 2026-12-28
 

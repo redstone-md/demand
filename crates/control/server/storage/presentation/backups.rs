@@ -87,6 +87,8 @@ async fn save_server_backups(ctx: Ctx, input: SaveServerBackups) -> Result<Notic
         keep_snapshots: input.keep_snapshots.unwrap_or_default(),
         after_stop: input.after_stop.is_some_and(|value| value != "off" && value != "false"),
     };
+    // A release deletes the machine on the word of the storage it began with.
+    ctx.state::<Machines>().service.may_change(&server.id)?;
     ctx.state::<Storage>().service()?.save_policy(&server, draft).await?;
     ctx.revalidate_path(&format!("/servers/{}/backups", server.id));
     Ok(Notice { message: "Saved.".into() })

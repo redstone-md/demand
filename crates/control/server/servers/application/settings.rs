@@ -40,7 +40,7 @@ pub struct GeneralDraft {
     pub port: String,
     /// Minutes without players before the server stops; `0` never, empty for the default.
     pub idle_after: String,
-    /// `sleep`, `release`, or empty for the default.
+    /// `sleep`, `release`, `auto` or empty for the default.
     pub idle_policy: String,
     /// `on` when the owner accepts the Minecraft EULA.
     pub eula: String,
@@ -132,9 +132,9 @@ impl GeneralDraft {
             }),
         };
         let idle_policy = match self.idle_policy.trim() {
-            "" => None,
+            "" | "auto" => None,
             text => IdlePolicy::parse(text).or_else(|| {
-                errors.push(("idlePolicy".into(), "Choose sleep or release".into()));
+                errors.push(("idlePolicy".into(), "Choose auto, sleep or release".into()));
                 None
             }),
         };

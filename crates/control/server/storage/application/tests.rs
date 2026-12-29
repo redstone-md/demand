@@ -264,8 +264,9 @@ async fn a_change_during_a_snapshot_leaves_the_server_unsaved() {
     let (service, memory) = service(None);
     let before = service.changes.count("s");
     service.matches_latest("s", before).await.unwrap();
-    assert!(memory.saved("s").await.unwrap());
+    assert!(memory.saved("s").await.unwrap() && service.holds_all("s").await);
     service.changed("s");
+    assert!(!service.holds_all("s").await, "known before the mark is written");
     service.matches_latest("s", before).await.unwrap();
     // The change is noted from a task of its own.
     for _ in 0..100 {

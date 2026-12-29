@@ -26,7 +26,8 @@ use crate::jobs::Jobs;
 use crate::jobs::domain::{Job, JobKind};
 use crate::lifecycle::domain::Activity;
 use crate::machines::Machines;
-use crate::machines::domain::ConsoleEvent;
+use crate::machines::application::{Hold, StopObserver};
+use crate::machines::domain::{ConsoleEvent, RunPhase};
 use crate::room::application::Starter;
 use crate::servers::Servers;
 use crate::servers::application::{WakeClaims, check_eula};
@@ -64,7 +65,9 @@ impl OnDemandService {
     pub fn attach(&self, app: AppHandle) {
         let _ = self.app.set(app.clone());
         if let Ok(me) = self.me() {
-            app.state::<Machines>().service.set_preemption_observer(me);
+            let machines = &app.state::<Machines>().service;
+            machines.set_preemption_observer(me.clone());
+            machines.add_stop_observer(me);
         }
         tokio::spawn(sweep(app));
     }
@@ -80,14 +83,39 @@ impl OnDemandService {
         self.journal.wake_times(server_id, needs_placement)
     }
 
-    /// What an idle stop does to this server: `IdlePolicy::effective` with its backup settings.
+    /// What a stop does to this server: `IdlePolicy::effective` with its backup settings.
     pub async fn policy(&self, server: &Server) -> Result<IdlePolicy> {
-        let has_target = self.app()?.state::<Storage>().has_target(&server.id).await?;
+        let has_target = self.backup_outlives(server).await?;
         let on_own_machine = match server.machine_id.as_deref() {
             Some(id) => !self.app()?.state::<Machines>().service.is_cloud(id).await?,
             None => false,
         };
         Ok(IdlePolicy::effective(server.idle_policy, server.auto_placed, on_own_machine, has_target))
+    }
+
+    /// Whether the server's backups are there without its machine. A folder on a cloud machine goes with it, and
+    /// one on an own machine does not reach a cloud.
+    pub async fn backup_outlives(&self, server: &Server) -> Result<bool> {
+        let app = self.app()?;
+        let in_cloud = match server.machine_id.as_deref() {
+            _ if server.auto_cloud => true,
+            Some(id) => app.state::<Machines>().service.is_cloud(id).await?,
+            None => false,
+        };
+        let storage = app.state::<Storage>();
+        if in_cloud { storage.has_remote_target(&server.id).await } else { storage.has_target(&server.id).await }
+    }
+
+    /// Whether the Stop button releases the server: it runs on a cloud machine whose disk its policy does not
+    /// keep. An own machine costs nothing asleep, so it keeps the files.
+    pub async fn gives_back(&self, server: &Server) -> Result<bool> {
+        let app = self.app()?;
+        let machines = &app.state::<Machines>().service;
+        let Some(machine_id) = server.machine_id.as_deref() else { return Ok(false) };
+        let run = app.state::<Servers>().service.run(server, machines).await?;
+        Ok(run.is_some_and(|run| matches!(run.phase, RunPhase::Online | RunPhase::Starting))
+            && self.policy(server).await? == IdlePolicy::Release
+            && app.state::<Servers>().service.owns_machine(server, machine_id, machines).await?)
     }
 
     /// Refuses a start while the server is being released: its machine may be deleted under it.
@@ -167,6 +195,18 @@ impl OnDemandService {
     fn me(&self) -> Result<Arc<OnDemandService>> {
         self.me.upgrade().ok_or_else(|| Error::internal("the lifecycle is shutting down"))
     }
+}
+
+/// What someone changes in the files during a release would go with the machine.
+impl StopObserver for OnDemandService {
+    fn may_change(&self, server_id: &str) -> Result<()> {
+        if self.releasing.held(server_id) {
+            return Err(Error::conflict("This server is being backed up and released; change its files after that."));
+        }
+        Ok(())
+    }
+
+    fn stopped(&self, _: &str, _: &str, _: RunPhase, _: RunPhase, _: Hold) {}
 }
 
 /// After a restart, a wake cut short left its machine up with nothing on it: let it sleep. The server keeps

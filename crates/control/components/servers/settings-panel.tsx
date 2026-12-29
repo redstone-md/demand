@@ -36,7 +36,7 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
   const t = useTranslations("servers");
   const markets = useMarketOptions()();
   const { server, egg } = data;
-  const form = egg && { egg, memory: data.memory, ports: data.ports, idle: data.idle, machines: data.machines, cloud: data.cloud ?? null, server, bridge: data.bridge };
+  const form = egg && { egg, memory: data.memory, ports: data.ports, idle: data.idle, machines: data.machines, cloud: data.cloud ?? null, server, bridge: data.bridge, backsUp: data.onDemand.hasBackupTarget };
   const groups = form ? generalGroups(t, markets, form).map((group) => group.id) : ["general"];
   const removable = server.capabilities.includes("server.create_delete");
   const panes: PaneMark[] = [

@@ -61,7 +61,8 @@ impl MachineService {
         }
     }
 
-    pub(super) fn may_change(&self, server_id: &str) -> Result<()> {
+    /// Refuses a change that a move or a release of the server would lose.
+    pub fn may_change(&self, server_id: &str) -> Result<()> {
         let observers = self.stop_observers.read().unwrap_or_else(PoisonError::into_inner);
         observers.iter().try_for_each(|observer| observer.may_change(server_id))
     }

@@ -16,6 +16,7 @@ use crate::bridges::Bridges;
 use crate::clouds::Clouds;
 use crate::domains::Domains;
 use crate::games::Games;
+use crate::lifecycle::Lifecycle;
 use crate::lifecycle::domain::Stage;
 use crate::machines::Machines;
 use crate::machines::application::{Hold, MachineService};
@@ -132,16 +133,30 @@ impl ReleaseSteps for Live {
         stopped.await.map_err(|_| Error::bad_request("The server did not stop in time."))
     }
 
-    async fn backup(&self, server: &Server, _machine_id: &str, guard: Hold) -> Result<()> {
+    async fn backup(&self, server: &Server, machine_id: &str, guard: Hold) -> Result<()> {
         let storage = self.app.state::<Storage>().service()?;
-        storage.backup_and_wait(&Self::backup_server(server), guard).await
+        // New ones are refused by now, and each of these ends with its answer or its deadline.
+        while self.machines().changing(&server.id) {
+            tokio::time::sleep(POLL).await;
+        }
+        let again = self.machines().hold(machine_id);
+        storage.backup_and_wait(&Self::backup_server(server), guard).await?;
+        // One that was under way when the server stopped holds the files as they were while it ran.
+        if !storage.holds_all(&server.id).await {
+            storage.backup_and_wait(&Self::backup_server(server), again).await?;
+        }
+        Ok(())
     }
 
     async fn may_delete(&self, server: &Server, machine_id: &str) -> Result<bool> {
         self.servers().owns_machine(server, machine_id, self.machines()).await
     }
 
-    async fn still_stopped(&self, server: &Server, machine_id: &str) -> Result<bool> {
+    async fn untouched(&self, server: &Server, machine_id: &str) -> Result<bool> {
+        let outlives = self.app.state::<Lifecycle>().ondemand.backup_outlives(server).await?;
+        if !outlives || !self.app.state::<Storage>().service()?.holds_all(&server.id).await {
+            return Ok(false);
+        }
         let run = self.machines().live().server_run(machine_id, &server.id).flatten();
         Ok(run.is_none_or(|run| matches!(run.phase, RunPhase::Offline | RunPhase::Failed)))
     }
