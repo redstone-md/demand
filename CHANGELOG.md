@@ -26,6 +26,8 @@ Only the panel needs the update.
 
 ### Fixed
 
+- An automatic start on an AWS account with the free plan passes over the machine types the plan refuses and takes
+  the cheapest it allows, such as `m7i-flex.large` in place of `t3.large`.
 - A cloud machine is not deleted when its server backs up to a folder on that machine, when the last backup began
   while the server still ran, or when its files changed after the backup. A release first waits for running
   downloads, and until it ends the panel changes neither the files nor the backup storage.

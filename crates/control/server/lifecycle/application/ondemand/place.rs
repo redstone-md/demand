@@ -262,7 +262,7 @@ impl Live {
                 StatusCode::CONFLICT,
                 format!(
                     "This server runs only in the cloud, and none of the owner's clouds with credits left has a machine \
-                     with the {needed} MiB it needs. Connect a cloud, check its credits, or lower the server's memory."
+                     with the {needed} MiB it needs. Connect a cloud, check its credits and plan, or lower the server's memory."
                 ),
             ));
         }

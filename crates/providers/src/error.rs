@@ -15,6 +15,9 @@ pub enum ProviderError {
     /// The account may not run more machines of this kind.
     #[error("the cloud account reached its quota: {0}")]
     Quota(String),
+    /// The account's plan leaves this machine type out, such as the larger ones on the AWS free plan.
+    #[error("the cloud account's plan does not include this machine: {0}")]
+    Plan(String),
     /// The cloud has no free machine of the type now; the same request can work later or elsewhere.
     #[error("the cloud has no free capacity for this machine: {0}")]
     Capacity(String),
