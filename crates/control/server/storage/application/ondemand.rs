@@ -10,6 +10,7 @@ use super::runner::JobRequest;
 use super::{BackupJobKind, BackupServer, StorageService};
 use crate::machines::application::Hold;
 use crate::machines::domain::RunPhase;
+use crate::storage::domain::StorageKind;
 
 const POLL: Duration = Duration::from_secs(2);
 /// A job that has not ended by then is treated as failed; the machine is kept.
@@ -19,6 +20,13 @@ impl StorageService {
     /// Whether the server backs up somewhere, which releasing its machine requires.
     pub async fn has_target(&self, server_id: &str) -> Result<bool> {
         Ok(self.policies.get(server_id).await?.is_some_and(|policy| policy.target_id.is_some()))
+    }
+
+    /// Whether it backs up to somewhere other than a folder of its machine, which would go with the machine.
+    pub async fn has_remote_target(&self, server_id: &str) -> Result<bool> {
+        let policy = self.policies.get(server_id).await?;
+        let Some(target_id) = policy.and_then(|policy| policy.target_id) else { return Ok(false) };
+        Ok(self.targets.get(&target_id).await?.is_some_and(|target| target.kind != StorageKind::Local))
     }
 
     /// Takes a snapshot and waits for it to be written and verified. A snapshot already queued by "back

@@ -6,12 +6,12 @@ use voltrs::Result;
 
 use super::live::LiveFleet;
 use crate::access::domain::Capability;
+use crate::lifecycle::Lifecycle;
 use crate::machines::domain::{OwnMachine, best, usable_mb};
 use crate::moves::Moves;
 use crate::room::domain::{Limit, Member, Site, Target};
 use crate::servers::application::Home;
 use crate::servers::domain::Server;
-use crate::storage::Storage;
 
 /// The server that starts and the limit it is under, with the ids of that limit's servers.
 pub(super) struct Look<'a> {
@@ -39,7 +39,7 @@ impl LiveFleet {
                 let mut sites = if server.auto_cloud { Vec::new() } else { vec![self.current(look).await?] };
                 // A server takes its files along: straight to a machine that can receive them, or in a backup.
                 let moves = &self.app.state::<Moves>().service;
-                let backed_up = self.app.state::<Storage>().has_target(&server.id).await?;
+                let backed_up = self.app.state::<Lifecycle>().ondemand.backup_outlives(server).await?;
                 let movable = backed_up || moves.can_carry(&machine_id, None);
                 if !movable && server.auto_cloud {
                     // The wake refuses it and says why, so no other server is stopped for it.

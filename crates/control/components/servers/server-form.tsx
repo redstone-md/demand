@@ -180,7 +180,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
                 type: "cards" as const,
                 hint: t("form.idlePolicyHint"),
                 options: [
-                  { value: "", label: t("form.idlePolicyDefault"), hint: t("form.idlePolicyDefaultHint") },
+                  { value: "auto", label: t("form.idlePolicyDefault"), hint: t("form.idlePolicyDefaultHint") },
                   {
                     value: "sleep",
                     label: t("form.idlePolicySleep"),
@@ -188,7 +188,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
                   },
                   { value: "release", label: t("form.idlePolicyRelease"), hint: t("form.idlePolicyReleaseHint") },
                 ],
-                defaultValue: server.idlePolicy ?? "",
+                defaultValue: server.idlePolicy ?? "auto",
               },
             ]
           : []),
@@ -211,8 +211,11 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
       ],
     },
   ];
-  // Without a player count the setting could never stop the server.
-  return egg.countsPlayers ? groups : groups.filter((group) => group.id !== "sleep");
+  if (egg.countsPlayers) return groups;
+  // Without a player count the clock could never stop the server, but the Stop button follows the policy too.
+  return groups
+    .map((group) => (group.id === "sleep" ? { ...group, fields: group.fields.filter((field) => field.name === "idlePolicy") } : group))
+    .filter((group) => group.fields.length > 0);
 }
 
 /** The image travels as a hidden field when the egg offers only one. */

@@ -278,7 +278,7 @@ Each server has an idle policy, set in its settings under Sleep:
 | `sleep`, "Keep the disk" | stop; a cloud machine sleeps (`warm`), its disk is billed | servers on an own or a chosen machine, or without a backup target |
 | `release`, "Start from the backup" | stop, back up, verify, then delete the cloud machine and its disk (`cold`) | automatic servers with a backup target that run in a cloud |
 
-`release` is refused without a backup target and for a server on a chosen
+`release` is refused without a backup target, with a folder on the cloud machine as the target, and for a server on a chosen
 machine, whose start does not place it again; a server whose target is
 removed, or that moves to a chosen machine, falls back to `sleep`. A released
 server moved to a chosen machine is marked `restore_pending`, so its next
@@ -293,8 +293,11 @@ too, or its disk would be billed until the next game. On an own machine, and wit
 3. Back up and wait for the job, including its verify stage. When the
    after-stop snapshot is already running, release waits for that job instead
    of starting a second one.
-4. Check that the server is still stopped; a start that slipped in keeps
-   the machine. On a cloud machine Demand created for this server, with no
+   A snapshot that began while the server still ran does not hold its last
+   state, so another one follows.
+4. Check that the server is still stopped and that no file changed since the
+   backup; otherwise the machine is kept. The panel refuses changes of the
+   server's files from the start of the release to its end. On a cloud machine Demand created for this server, with no
    other server on it: delete the VM with its disk. Otherwise (an own machine,
    or a cloud machine another server uses): remove the server's files, the
    machine stays. Own machines are never deleted.

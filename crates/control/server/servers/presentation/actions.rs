@@ -16,6 +16,7 @@ use crate::auth::presentation::local_path;
 use crate::bridges::Bridges;
 use crate::bridges::presentation::{entrance, join};
 use crate::games::Games;
+use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::moves::Moves;
@@ -74,7 +75,7 @@ pub struct UpdateServer {
     pub market: Option<String>,
     pub port: String,
     pub idle_after: Option<String>,
-    /// `sleep`, `release`, or empty for the default.
+    /// `sleep`, `release`, or `auto` for the default; absent keeps the choice, as for `idle_after`.
     pub idle_policy: Option<String>,
     /// `on` when the owner accepts the Minecraft EULA. An `Option`, as the form leaves out a box without a tick.
     pub eula: Option<String>,
@@ -155,8 +156,11 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         machine: input.machine.unwrap_or_default(),
         market: input.market.unwrap_or_default(),
         port: input.port,
-        idle_after: input.idle_after.unwrap_or_default(),
-        idle_policy: input.idle_policy.unwrap_or_default(),
+        // Kept when the client does not name them: the other choice could delete the machine at the next stop.
+        idle_after: input.idle_after.unwrap_or_else(|| server.idle_after.to_string()),
+        idle_policy: input
+            .idle_policy
+            .unwrap_or_else(|| server.idle_policy.map(|policy| policy.as_str().to_owned()).unwrap_or_default()),
         eula: input.eula.unwrap_or_default(),
         auto_restart: input.auto_restart.unwrap_or_default(),
     };
@@ -167,10 +171,15 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
                 "Release needs automatic placement: a chosen machine is not placed again at the next start",
             )]));
         }
-        if !has_backup_target(&ctx, &server.id).await? {
+        let backed_up = if draft.machine.trim() == CLOUD_MACHINE {
+            ctx.state::<Storage>().has_remote_target(&server.id).await?
+        } else {
+            ctx.state::<Lifecycle>().ondemand.backup_outlives(&server).await?
+        };
+        if !backed_up {
             return Err(Error::validation([(
                 "idlePolicy",
-                "Choose a storage on the Backups tab first: release deletes the machine",
+                "Choose a storage outside the machine on the Backups tab first: release deletes the machine",
             )]));
         }
     }
@@ -213,13 +222,6 @@ fn may_keep_in_cloud(actor: &Actor, owner_id: &str) -> Result<()> {
         return Ok(());
     }
     Err(Error::validation([("machine", "Only the owner, or someone managing their clouds, can choose the cloud")]))
-}
-
-async fn has_backup_target(ctx: &Ctx, server_id: &str) -> Result<bool> {
-    match &ctx.state::<Storage>().service {
-        Some(storage) => storage.has_target(server_id).await,
-        None => Ok(false),
-    }
 }
 
 /// The server `id` if the viewer may use `capability` on it, with its egg when the catalogue still has it.

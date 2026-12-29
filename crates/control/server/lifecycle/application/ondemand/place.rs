@@ -13,6 +13,7 @@ use super::wake::Placed;
 use crate::clouds::Clouds;
 use crate::clouds::application::{OVERHEAD_MB, Placement, Quote, choose};
 use crate::clouds::domain::Market;
+use crate::lifecycle::Lifecycle;
 use crate::lifecycle::domain::Stage;
 use crate::machines::domain::{MachineOrder, OwnMachine, best};
 use crate::moves::application::MoveService;
@@ -156,10 +157,7 @@ impl Live {
             Some(_) => {}
         }
         let storage = self.app.state::<Storage>().service.clone();
-        let has_target = match &storage {
-            Some(storage) => storage.has_target(&server.id).await?,
-            None => false,
-        };
+        let has_target = self.app.state::<Lifecycle>().ondemand.backup_outlives(server).await?;
         let Some(storage) = storage.filter(|_| has_target) else {
             return Err(Error::bad_request(match home {
                 Home::Offline { name, .. } => format!(
@@ -194,6 +192,9 @@ impl Live {
     }
 
     async fn is_saved(&self, server: &Server) -> Result<bool> {
+        if !self.app.state::<Lifecycle>().ondemand.backup_outlives(server).await? {
+            return Ok(false);
+        }
         match &self.app.state::<Storage>().service {
             Some(storage) => storage.is_saved(&server.id).await,
             None => Ok(false),

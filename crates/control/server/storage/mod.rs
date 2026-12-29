@@ -38,6 +38,14 @@ impl Storage {
             None => Ok(false),
         }
     }
+
+    /// `StorageService::has_remote_target`; never while backups are off here.
+    pub async fn has_remote_target(&self, server_id: &str) -> Result<bool> {
+        match &self.service {
+            Some(storage) => storage.has_remote_target(server_id).await,
+            None => Ok(false),
+        }
+    }
 }
 
 const DISABLED: &str = "Backups are off on this instance: its master key cannot be loaded. See the server log.";

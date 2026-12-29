@@ -42,6 +42,12 @@ impl StorageService {
         Ok(self.has_target(server_id).await? && self.policies.saved(server_id).await?)
     }
 
+    /// Whether nothing changed since a snapshot this process took, known at once: `is_saved` reads a mark that a
+    /// change writes a moment later.
+    pub async fn holds_all(&self, server_id: &str) -> bool {
+        self.changes.writing.lock().await.get(server_id) == Some(&self.changes.count(server_id))
+    }
+
     /// The server's files may differ from its latest snapshot from now on.
     pub fn changed(&self, server_id: &str) {
         let count = self.changes.add(server_id);

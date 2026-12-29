@@ -21,8 +21,9 @@ pub trait ReleaseSteps: Send + Sync {
     async fn backup(&self, server: &Server, machine_id: &str, guard: Self::Guard) -> Result<()>;
     /// Whether the machine may go with the release: a cloud machine Demand made for this server alone.
     async fn may_delete(&self, server: &Server, machine_id: &str) -> Result<bool>;
-    /// Whether the server is still stopped, checked right before its machine or files go.
-    async fn still_stopped(&self, server: &Server, machine_id: &str) -> Result<bool>;
+    /// Whether the server is still stopped and its backup holds all its files, checked right before its machine or
+    /// files go.
+    async fn untouched(&self, server: &Server, machine_id: &str) -> Result<bool>;
     async fn delete_machine(&self, server: &Server, machine_id: &str) -> Result<()>;
     /// Removes the server's files from an own machine; the machine stays.
     async fn free_slot(&self, server: &Server, machine_id: &str) -> Result<()>;
@@ -51,9 +52,11 @@ pub async fn release<S: ReleaseSteps>(steps: &S, journal: &Journal, server: &Ser
                 error.message()
             )));
         }
-        // A start that slipped in after the stop would lose its world with the machine.
-        if !steps.still_stopped(server, &machine_id).await? {
-            return Err(Error::conflict("The server was started during the release, so its machine was kept."));
+        // What was played or changed after the backup would go with the machine.
+        if !steps.untouched(server, &machine_id).await? {
+            return Err(Error::conflict(
+                "The server was started or its files changed during the release, so its machine was kept.",
+            ));
         }
         if steps.may_delete(server, &machine_id).await? {
             enter(Stage::DeletingMachine);
