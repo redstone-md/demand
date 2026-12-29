@@ -16,6 +16,7 @@ use crate::art::application::ArtService;
 use crate::art::domain::{ArtScope, ArtView, Subject};
 use crate::auth::domain::User;
 use crate::games::domain::{EggOrigin, EggRecord, EggRepository, EggSummary, Family, GameEntry, GameList};
+use crate::machines::domain::{AUTO_DISK_GB, STEAM_DISK_GB};
 use crate::servers::domain::GameDirectory;
 
 /// The `imported_by` of built-in eggs.
@@ -186,6 +187,16 @@ impl GameDirectory for CatalogService {
     async fn runs_on_arm(&self, egg_id: &str) -> Result<bool> {
         Ok(self.egg(egg_id).await?.is_some_and(|egg| egg.arm_image.is_some()))
     }
+
+    async fn disk_gb(&self, egg_id: &str) -> Result<u32> {
+        Ok(self.egg(egg_id).await?.map_or(AUTO_DISK_GB, |egg| disk_gb(&egg)))
+    }
+}
+
+/// The disk a machine created for a server of `egg` needs, in GB.
+pub fn disk_gb(egg: &Egg) -> u32 {
+    let steam = egg.features.iter().any(|feature| feature == "steam_disk_space");
+    if steam { STEAM_DISK_GB } else { AUTO_DISK_GB }
 }
 
 fn summarize(egg: &Egg, origin: EggOrigin) -> EggSummary {

@@ -12,6 +12,7 @@ use crate::clouds::presentation::plan::{CloudPlan, plan};
 use crate::curseforge::CurseForge;
 use crate::games::Games;
 use crate::games::domain::GameEntry;
+use crate::machines::domain::AUTO_DISK_GB;
 use crate::packs::Packs;
 use crate::packs::domain::{CATEGORIES, PackSource};
 use crate::servers::presentation::pages::{
@@ -110,7 +111,7 @@ async fn new(ctx: Ctx) -> Result<NewPackServerPage> {
     let owner = owner_for(&ctx, &actor, page_query(&ctx, "owner").as_deref(), Capability::ServerCreateDelete).await?;
     Ok(NewPackServerPage {
         machines: machine_choices(&ctx, &owner.id).await?,
-        cloud: plan(&ctx, &owner.id).await?,
+        cloud: plan(&ctx, &owner.id, AUTO_DISK_GB).await?,
         owners: owner_choices(&ctx, &actor, Capability::ServerCreateDelete).await?,
         owner: owner.id,
         viewer: actor.user,

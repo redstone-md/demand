@@ -64,6 +64,8 @@ pub struct Server {
     pub auto_placed: bool,
     /// Demand buys that machine as a spot machine: cheaper, and the cloud may take it back.
     pub auto_spot: bool,
+    /// It runs only on such a machine, never on one of the owner's own.
+    pub auto_cloud: bool,
     /// Published on the machine for TCP and UDP, and given to the game as `SERVER_PORT`.
     pub port: u16,
     /// Minutes without players before the server stops by itself; 0 never stops it.
@@ -120,6 +122,8 @@ pub trait PackDirectory: Send + Sync {
 pub trait GameDirectory: Send + Sync {
     /// Whether the egg brings an image that runs its x86 programs on ARM machines.
     async fn runs_on_arm(&self, egg_id: &str) -> Result<bool>;
+    /// The disk a machine created for a server of the egg needs, in GB.
+    async fn disk_gb(&self, egg_id: &str) -> Result<u32>;
 }
 
 /// What another module adds to the start of a server.

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use voltrs::{Error, Result};
 
 use super::MachineService;
-use crate::machines::domain::{Provisioner, Waker};
+use crate::machines::domain::{MachineOrder, Provisioner, Waker};
 
 const NO_CLOUD: &str = "Connect a cloud account to place servers automatically.";
 
@@ -28,11 +28,10 @@ impl MachineService {
         }
     }
 
-    /// Creates a machine for a server of `memory_mb`, in the cheapest place that fits it, as a
-    /// spot machine if asked.
-    pub async fn provision(&self, owner_id: &str, name: &str, memory_mb: u32, spot: bool) -> Result<String> {
+    /// Creates a machine for a server, in the cheapest place that fits it.
+    pub async fn provision(&self, owner_id: &str, order: MachineOrder) -> Result<String> {
         let provisioner = self.provisioner.get().ok_or_else(|| Error::bad_request(NO_CLOUD))?;
-        provisioner.provision(owner_id, name, memory_mb, spot).await
+        provisioner.provision(owner_id, order).await
     }
 
     /// Deletes a machine created for a server. Without clouds it fails, so the server is kept and its

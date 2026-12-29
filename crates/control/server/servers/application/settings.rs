@@ -18,6 +18,8 @@ pub const MAX_IDLE_AFTER: u32 = 1440;
 const MAX_NAME: usize = 48;
 /// The machine field's value for automatic placement in the cheapest cloud.
 pub const AUTO_MACHINE: &str = "auto";
+/// The machine field's value for automatic placement that leaves out the owner's own machines.
+pub const CLOUD_MACHINE: &str = "cloud";
 const SPOT_MARKET: &str = "spot";
 
 /// Form field that carries the value of egg variable `env`.
@@ -30,7 +32,8 @@ pub struct GeneralDraft {
     pub name: String,
     pub image: String,
     pub memory: String,
-    /// A machine id, `auto` for the cheapest cloud machine, or empty for none.
+    /// A machine id, `auto` for an own machine or else the cheapest cloud one, `cloud` for the latter only, or
+    /// empty for none.
     pub machine: String,
     /// `spot` when an automatic server's machine is bought as spot; anything else is on-demand.
     pub market: String,
@@ -61,6 +64,7 @@ pub struct General {
     /// Placed in the owner's cheapest cloud instead of on a chosen machine.
     pub auto_placed: bool,
     pub auto_spot: bool,
+    pub auto_cloud: bool,
     pub port: u16,
     pub idle_after: u32,
     pub idle_policy: Option<IdlePolicy>,
@@ -135,7 +139,8 @@ impl GeneralDraft {
             }),
         };
         let machine = self.machine.trim();
-        let auto_placed = machine == AUTO_MACHINE;
+        let auto_cloud = machine == CLOUD_MACHINE;
+        let auto_placed = auto_cloud || machine == AUTO_MACHINE;
         let auto_spot = auto_placed && self.market.trim() == SPOT_MARKET;
         let machine_id = (!machine.is_empty() && !auto_placed).then(|| machine.to_owned());
         let eula_accepted = self.eula.trim() == "on";
@@ -146,6 +151,7 @@ impl GeneralDraft {
             machine_id,
             auto_placed,
             auto_spot,
+            auto_cloud,
             port,
             idle_after,
             idle_policy,

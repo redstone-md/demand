@@ -9,7 +9,7 @@ use voltrs::{Error, Result};
 use super::{ServerService, WakeClaim};
 use crate::app::now;
 use crate::machines::application::MachineService;
-use crate::machines::domain::{Load, MachineFacts, OwnMachine, best, stays, usable_mb};
+use crate::machines::domain::{AUTO_DISK_GB, Load, MachineFacts, OwnMachine, best, stays, usable_mb};
 use crate::servers::domain::{GameDirectory, Server, SettingsPart};
 
 /// The machine an automatic server was last on, and whether it can start there now.
@@ -19,7 +19,7 @@ pub enum Home {
     None,
     /// It starts where it is. A cloud machine is the server's own and only sleeps.
     Stays,
-    /// Servers running there leave no room.
+    /// Servers running there leave no room, or the server may run only in the cloud.
     Full { machine_id: String, name: String },
     /// An own machine that is not connected.
     Offline { machine_id: String, name: String },
@@ -84,7 +84,8 @@ impl ServerService {
         let others: Vec<&Server> = placed.iter().filter(|other| other.id != server.id).collect();
         let load = self.load(&others, machine_id, machines);
         let total = machine.facts.memory_mb();
-        if total == 0 || stays(usable_mb(total, machine.facts.runtime), load.active_mb, server.memory_mb) {
+        let room = total == 0 || stays(usable_mb(total, machine.facts.runtime), load.active_mb, server.memory_mb);
+        if room && !server.auto_cloud {
             return Ok(Home::Stays);
         }
         Ok(Home::Full { machine_id: machine.id, name: machine.name })
@@ -178,6 +179,14 @@ impl ServerService {
         games.runs_on_arm(&server.egg_id).await
     }
 
+    /// The disk a machine created for the server needs, in GB.
+    pub async fn disk_gb(&self, server: &Server) -> Result<u32> {
+        match self.games.get() {
+            Some(games) => games.disk_gb(&server.egg_id).await,
+            None => Ok(AUTO_DISK_GB),
+        }
+    }
+
     /// The own machine a new automatic server of `memory` MiB would start on now.
     pub async fn first_home(&self, owner_id: &str, memory: &str, machines: &MachineService) -> Result<Option<String>> {
         let Ok(memory_mb) = memory.trim().parse::<u32>() else { return Ok(None) };
@@ -205,7 +214,7 @@ impl ServerService {
     }
 
     /// The owner's own machines offered to automatic placement that are online, can run it and have its
-    /// ports free, with how much memory each has left.
+    /// ports free, with how much memory each has left. None for one that runs only in the cloud.
     pub async fn own_candidates(&self, server: &Server, machines: &MachineService) -> Result<Vec<OwnMachine>> {
         self.own_capacity(&server.owner_id, Some(server), machines).await
     }
@@ -218,6 +227,9 @@ impl ServerService {
         machines: &MachineService,
     ) -> Result<Vec<OwnMachine>> {
         let mut candidates = Vec::new();
+        if server.is_some_and(|server| server.auto_cloud) {
+            return Ok(candidates);
+        }
         for state in machines.placeable(owner_id).await? {
             let machine = state.machine;
             let placed = self.servers.on_machine(&machine.id).await?;

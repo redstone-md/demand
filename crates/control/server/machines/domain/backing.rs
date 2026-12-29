@@ -38,14 +38,29 @@ pub trait Waker: Send + Sync {
     async fn returned(&self, machine_id: &str) -> Result<()>;
 }
 
+/// The disk of a machine created for a server: Ubuntu, Podman, a Java image and a large world.
+pub const AUTO_DISK_GB: u32 = 16;
+/// The same for a game Steam installs, which alone takes 10 GB and more.
+pub const STEAM_DISK_GB: u32 = 40;
+
+/// The machine a server placed automatically needs.
+#[derive(Clone, Debug)]
+pub struct MachineOrder {
+    pub name: String,
+    /// The server's memory; the machine has more, for the system.
+    pub memory_mb: u32,
+    pub disk_gb: u32,
+    /// Bought as a spot machine.
+    pub spot: bool,
+}
+
 /// Creates machines for servers placed automatically, such as the cheapest instance in the owner's clouds.
 #[async_trait]
 pub trait Provisioner: Send + Sync {
     /// Whether the owner has somewhere to create a machine.
     async fn can_provision(&self, owner_id: &str) -> Result<bool>;
-    /// Creates a machine that fits a server of `memory_mb` and returns its id; `spot` buys it as a
-    /// spot machine.
-    async fn provision(&self, owner_id: &str, name: &str, memory_mb: u32, spot: bool) -> Result<String>;
+    /// Creates a machine that fits the order and returns its id.
+    async fn provision(&self, owner_id: &str, order: MachineOrder) -> Result<String>;
     /// Deletes a machine created for a server that is gone.
     async fn release(&self, machine_id: &str) -> Result<()>;
 }

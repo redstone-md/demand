@@ -13,7 +13,7 @@ use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::mail::Lang;
 use crate::servers::Servers;
-use crate::servers::application::{AUTO_MACHINE, java_properties};
+use crate::servers::application::{AUTO_MACHINE, CLOUD_MACHINE, java_properties};
 use crate::servers::domain::Server;
 use crate::servers::presentation::access::{audit, server_for};
 
@@ -82,6 +82,7 @@ impl Front {
                 let machines = &ctx.state::<Machines>().service;
                 ctx.state::<Servers>().service.first_home(owner_id, place.memory, machines).await?
             }
+            CLOUD_MACHINE => None,
             chosen => Some(chosen.to_owned()),
         };
         let Some(machine_id) = machine_id else { return Ok(None) };

@@ -423,8 +423,13 @@ which gets its files first
 at price 0 ([compute.md](compute.md#own-machines-for-automatic-placement));
 otherwise it is the cheapest x86 machine type, across the owner's cloud accounts
 whose credits are not used up, with room for the server's memory and 512 MiB for
-the system, created with a 16 GB disk. The backup is restored before the start.
+the system, created with a 16 GB disk, or 40 GB for a game Steam installs. The backup is restored before the start.
 One wake at a time runs.
+
+**Only in the cloud** leaves the owner's own machines out: every start goes to a cloud machine, even with room at
+home, and a server that is on an own machine moves at its next start. Only the owner, or someone who manages their
+clouds, can choose it. From then on whoever may start the server creates its machine, at the owner's cost; a
+[bridge](bridges.md#wake-on-connect) still needs its own switch.
 
 Switching a server on a chosen own machine to automatic keeps it there. On a
 cloud machine the owner created, the server is placed anew, because an automatic

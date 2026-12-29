@@ -32,7 +32,8 @@ impl LiveFleet {
             // Its files are on a machine that says nothing; the wake knows whether a backup may replace them.
             Home::Offline { .. } => Ok(vec![self.elsewhere(look, Target::Placed).await?]),
             Home::Full { machine_id, .. } => {
-                let mut sites = vec![self.current(look).await?];
+                // One that runs only in the cloud leaves even with room to spare.
+                let mut sites = if server.auto_cloud { Vec::new() } else { vec![self.current(look).await?] };
                 // A server takes its files along: straight to a machine that can receive them, or in a backup.
                 let moves = &self.app.state::<Moves>().service;
                 let backed_up = self.app.state::<Storage>().has_target(&server.id).await?;
@@ -44,6 +45,10 @@ impl LiveFleet {
                     } else if self.may_buy(server).await? {
                         sites.push(self.elsewhere(look, Target::Cloud).await?);
                     }
+                }
+                if sites.is_empty() {
+                    // The wake says what is missing.
+                    sites.push(self.elsewhere(look, Target::Placed).await?);
                 }
                 Ok(sites)
             }

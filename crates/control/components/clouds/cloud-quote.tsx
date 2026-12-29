@@ -18,7 +18,7 @@ export function CloudQuote({ plan, memory, machine, market }: { plan: CloudPlan;
   const [anchor, values] = useFormValues({ memory, machine, market });
   const spot = values.market === "spot";
   const memoryMb = Number(values.memory) || 0;
-  const own = bestOwn(plan.own, memoryMb);
+  const own = values.machine === "auto" ? bestOwn(plan.own, memoryMb) : undefined;
   const quote = cheapest(plan.quotes, memoryMb, plan.overheadMb, spot ? "spot" : "ondemand");
   // Spot may turn out unpriced; the estimate then stays on the safe, on-demand side.
   const spotPrice = quote && perHour(quote, "spot");
@@ -29,7 +29,7 @@ export function CloudQuote({ plan, memory, machine, market }: { plan: CloudPlan;
   const perPlayHour = monthly / (HOURS_A_DAY * DAYS_A_MONTH);
   return (
     <div ref={anchor}>
-      {values.machine === "auto" && own && (
+      {own && (
         <section className="grid gap-1 rounded-xl border border-primary/40 bg-primary/10 p-4">
           <h3 className="flex items-center gap-2 font-semibold">
             <Server className="size-4" aria-hidden="true" /> {t("own", { name: own.name })}
@@ -39,7 +39,7 @@ export function CloudQuote({ plan, memory, machine, market }: { plan: CloudPlan;
           </p>
         </section>
       )}
-      {values.machine === "auto" && !own && (
+      {(values.machine === "cloud" || (values.machine === "auto" && !own)) && (
         <section className="grid gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4">
           <h3 className="flex items-center gap-2 font-semibold">
             <Cloud className="size-4" aria-hidden="true" /> {t("title")}

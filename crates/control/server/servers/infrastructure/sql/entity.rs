@@ -21,6 +21,7 @@ pub struct Model {
     pub port: i32,
     pub auto_placed: bool,
     pub auto_spot: bool,
+    pub auto_cloud: bool,
     pub idle_after: i32,
     /// `sleep`, `release`, or empty for the default.
     pub idle_policy: String,

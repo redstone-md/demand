@@ -28,10 +28,11 @@ impl Starter {
     }
 
     /// Whether the start may create a cloud machine. It is billed to the owner, so only they, someone managing
-    /// their clouds, or a bridge they allowed to creates one.
+    /// their clouds, or a bridge they allowed to creates one. A server its owner keeps in the cloud can start
+    /// nowhere else, so whoever may start it creates its machine.
     pub fn may_create(&self, server: &Server) -> bool {
         match &self.actor {
-            Some(actor) => actor.can(&server.owner_id, Capability::CloudsManage, None),
+            Some(actor) => server.auto_cloud || actor.can(&server.owner_id, Capability::CloudsManage, None),
             None => self.create_machine,
         }
     }

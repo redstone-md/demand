@@ -21,8 +21,9 @@ export function ServerPreview({ egg, machines, cloud, initial }: ServerPreviewPr
   const [anchor, values] = useFormValues(initial);
   const game = { name: egg.name, seed: egg.id, art: egg.art };
   const memory = Number(values.memory) || 0;
-  const picked = cloud ? (bestOwn(cloud.own, memory)?.name ?? cheapest(cloud.quotes, memory, cloud.overheadMb, values.market === "spot" ? "spot" : "ondemand")?.accountName) : undefined;
-  const machine = values.machine === "auto" ? picked : machines.find((choice) => choice.id === values.machine)?.name;
+  const own = cloud && values.machine === "auto" ? bestOwn(cloud.own, memory)?.name : undefined;
+  const picked = cloud ? (own ?? cheapest(cloud.quotes, memory, cloud.overheadMb, values.market === "spot" ? "spot" : "ondemand")?.accountName) : undefined;
+  const machine = ["auto", "cloud"].includes(values.machine) ? picked : machines.find((choice) => choice.id === values.machine)?.name;
   const idle = Number(values.idleAfter) || 0;
   const facts = [
     { icon: MemoryStick, label: t("detail.memory"), value: memory ? formatMemory(memory) : "—" },

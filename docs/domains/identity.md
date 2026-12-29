@@ -129,7 +129,8 @@ so a removed or changed grant applies on the next request.
   else's account.
 - Start on someone else's automatic server without a machine creates one in
   the owner's clouds only when the member also has `clouds.manage` there; the
-  same goes for turning on a bridge's **Create a machine when a player
+  same goes for keeping a server [only in the cloud](servers.md#automatic-placement), which then lets everyone who
+  may start it create its machine, and for turning on a bridge's **Create a machine when a player
   connects**. Offering a machine to automatic placement needs
   `machines.manage`; the idle policy and EULA consent are settings.
 - Bridge wake, the agent gateway and background tasks run as the system and do

@@ -23,6 +23,7 @@ export const actionErrorsEn = {
   machinePortOtherBridge: "Another bridge on this machine uses this port",
   machinePortBridge: "A bridge on this machine uses this port",
   knockClouds: "Only the owner, or someone managing their clouds, can let a knock create this server's machine.",
+  cloudOnlyRight: "Only the owner, or someone managing their clouds, can choose the cloud",
   bridgeSaved: "Bridge saved.",
   resumed: "Starting from the copy.",
   resumeGone: "Its machine is back, or there is no copy to start from. Start the server as usual.",

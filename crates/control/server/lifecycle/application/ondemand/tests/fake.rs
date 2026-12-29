@@ -172,6 +172,7 @@ pub fn server(machine_id: Option<&str>) -> Server {
         machine_id: machine_id.map(str::to_owned),
         auto_placed: true,
         auto_spot: false,
+        auto_cloud: false,
         port: 25565,
         idle_after: 10,
         idle_policy: None,

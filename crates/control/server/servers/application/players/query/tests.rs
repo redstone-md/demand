@@ -40,6 +40,7 @@ fn server(name: &str, port: u16, changed: &[(&str, &str)]) -> (Egg, Server) {
         machine_id: None,
         auto_placed: false,
         auto_spot: false,
+        auto_cloud: false,
         port,
         idle_after: 10,
         idle_policy: None,

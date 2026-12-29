@@ -43,6 +43,7 @@ export function NewPackServer({ page }: { page: NewPackServerPage }) {
   const hint = plan.value && (mods == null ? t("new.memoryGuess", { memory: formatMemory(suggested) }) : t("new.memoryHint", { memory: formatMemory(suggested), mods }));
   const machines = [
     { value: "auto", label: servers("form.auto"), hint: servers("form.autoHint") },
+    ...(page.cloud?.quotes.length ? [{ value: "cloud", label: servers("form.cloudOnly"), hint: servers("form.cloudOnlyHint") }] : []),
     ...page.machines.map((machine) => ({ value: machine.id, label: machine.online ? machine.name : servers("form.offline", { name: machine.name }) })),
   ];
   const ready = plan.value && plan.value.blocked.length === 0;
