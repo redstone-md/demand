@@ -7,7 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [0.2.2] - 2026-12-29
 
-Update the panel, then the agent on machines with Podman: until then their servers cannot be joined.
+Update the panel, then the agent on machines with Podman, and stop and start the servers that run there: until then
+they cannot be joined.
 
 ### Added
 
