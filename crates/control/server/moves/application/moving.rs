@@ -29,6 +29,23 @@ impl MoveService {
         self.homes.set_origin(server_id, Some(from)).await
     }
 
+    /// The server with its data where that really is, when its move to a machine will not go on: on the machine it
+    /// was leaving, or only in its backup.
+    pub async fn turn_back(&self, server: &Server) -> Result<Server> {
+        let Some(machine_id) = server.machine_id.as_deref().filter(|_| server.restore_pending) else {
+            return Ok(server.clone());
+        };
+        let servers = self.servers()?;
+        // First the server: without its origin a restart now would lose sight of the data.
+        let Some(origin) = self.homes.get(&server.id).await?.origin else {
+            servers.unassign(&server.id, machine_id).await?;
+            return servers.find(&server.id).await?.ok_or_else(Error::not_found);
+        };
+        let back = servers.return_home(&server.id, &origin).await?;
+        self.homes.set_origin(&server.id, None).await?;
+        Ok(back)
+    }
+
     /// Refuses a move while the machine that holds the data cannot send it.
     pub async fn ready_to_leave(&self, from: &str) -> Result<()> {
         if self.can_carry(from, None) {

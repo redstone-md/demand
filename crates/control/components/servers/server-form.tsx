@@ -224,9 +224,9 @@ export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: s
       submit={t("form.save")}
       note={t("detail.settingsNote")}
     >
-      {/* An automatic server starts where it last ran, so a new quote would not apply. */}
-      {props.cloud && props.only === "placement" && !(server.autoPlaced && server.machineId) && (
-        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} />
+      {/* An automatic server starts where it last ran, so only the choice of the cloud brings a new quote. */}
+      {props.cloud && props.only === "placement" && (
+        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} placed={server.autoPlaced && Boolean(server.machineId)} />
       )}
     </ActionForm>
   );

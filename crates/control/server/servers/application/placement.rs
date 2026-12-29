@@ -91,15 +91,23 @@ impl ServerService {
         Ok(Home::Full { machine_id: machine.id, name: machine.name })
     }
 
+    /// The machine the server's data is on its way to, where its next start goes on: one a wake cut short had
+    /// chosen, or its owner. Not an own machine once the server runs only in the cloud.
+    pub async fn bound<'a>(&self, server: &'a Server, machines: &MachineService) -> Result<Option<&'a str>> {
+        let Some(machine_id) = server.machine_id.as_deref().filter(|_| server.restore_pending) else {
+            return Ok(None);
+        };
+        let goes_on =
+            machines.exists(machine_id).await? && (!server.auto_cloud || machines.is_cloud(machine_id).await?);
+        Ok(goes_on.then_some(machine_id))
+    }
+
     /// Whether starting the server now would create a cloud machine, which its owner pays for.
     pub async fn needs_cloud(&self, server: &Server, machines: &MachineService) -> Result<bool> {
         if !self.needs_placement(server, machines).await? {
             return Ok(false);
         }
-        if server.restore_pending
-            && let Some(machine_id) = server.machine_id.as_deref()
-            && machines.exists(machine_id).await?
-        {
+        if self.bound(server, machines).await?.is_some() {
             return Ok(false);
         }
         let own = self.own_candidates(server, machines).await?;

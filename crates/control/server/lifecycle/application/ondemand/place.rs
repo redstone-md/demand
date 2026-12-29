@@ -37,9 +37,7 @@ fn market(server: &Server) -> Market {
 impl Live {
     pub(super) async fn find_place(&self, server: &Server, enter: &(dyn Fn(Stage) + Send + Sync)) -> Result<Placed> {
         // A wake cut short by a restart, or a server whose owner chose another machine: its data goes there.
-        if let Some(machine_id) = server.machine_id.as_deref().filter(|_| server.restore_pending)
-            && self.machines().exists(machine_id).await?
-        {
+        if let Some(machine_id) = self.servers().bound(server, self.machines()).await? {
             let from = self.moves().home(&server.id).await?.origin;
             if let Some(from) = &from {
                 self.moves().ready_to_leave(from).await?;
@@ -48,6 +46,7 @@ impl Live {
             self.machines().rouse(machine_id).await?;
             return Ok(Placed { created, carry: from.is_some(), from, ..Placed::kept(machine_id, true) });
         }
+        let server = &self.moves().turn_back(server).await?;
         let home = self.servers().home(server, self.machines()).await?;
         if matches!(home, Home::Offline { .. })
             && let Some(offer) = self.moves().offer(server).await?

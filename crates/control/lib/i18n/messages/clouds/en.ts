@@ -131,6 +131,7 @@ export const cloudsEn = {
     sleeping: "{price} a month for the disk while it sleeps",
     monthly: "About {price} a month at {hours} hours of play a day.",
     credits: "Your {credits} of credits last about {hours} hours of play.",
+    only: "Every start creates or wakes a cloud machine at the owner's cost, whoever of the team starts it.",
     none: "No machine type in your clouds has room for {memory} MiB and {overhead} MiB for the system. Lower the memory or connect another cloud.",
     insteadOnDemand: "{price} an hour on demand",
     insteadSpot: "{price} an hour as a spot machine",

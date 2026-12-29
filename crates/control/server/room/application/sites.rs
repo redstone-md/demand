@@ -25,7 +25,7 @@ impl LiveFleet {
     pub(super) async fn sites(&self, look: &Look<'_>) -> Result<Vec<Site>> {
         let server = look.server;
         // A wake cut short, or a released server moved to a chosen machine, goes on where it was.
-        let bound = !server.auto_placed || (server.restore_pending && server.machine_id.is_some());
+        let bound = !server.auto_placed || self.servers().bound(server, self.machines()).await?.is_some();
         let home = if bound { Home::Stays } else { self.servers().home(server, self.machines()).await? };
         match home {
             Home::Stays => Ok(vec![self.current(look).await?]),
