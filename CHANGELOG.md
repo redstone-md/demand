@@ -7,7 +7,7 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [0.2.2] - 2026-12-29
 
-Only the panel needs the update.
+Update the panel, then the agent on machines with Podman: until then their servers cannot be joined.
 
 ### Added
 
@@ -26,6 +26,8 @@ Only the panel needs the update.
 
 ### Fixed
 
+- Servers on machines with Podman can be joined, also through a bridge. On Ubuntu 24.04, which new cloud machines run,
+  Podman accepted connections to the game's ports and passed none on.
 - An automatic start on an AWS account with the free plan passes over the machine types the plan refuses and takes
   the cheapest it allows, such as `m7i-flex.large` in place of `t3.large`.
 - A cloud machine is not deleted when its server backs up to a folder on that machine, when the last backup began

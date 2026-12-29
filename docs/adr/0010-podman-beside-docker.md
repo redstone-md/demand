@@ -35,4 +35,6 @@ Memory in use beyond the bare system, measured on 2026-12-27 on Ubuntu 24.04 wit
   4.9 (Ubuntu 24.04) and 5.8 (Fedora 44 with SELinux), and on Docker 29.
 - Podman's differences the agent has to know: it hangs up on a console connection that asks for no output, and
   keeps containers from the host's folders under SELinux unless told otherwise.
+- Podman gets the ports to publish without an address. Given `0.0.0.0`, netavark 1.4 (Ubuntu 24.04) forwards only
+  what is sent to that very address, so nobody reaches the game.
 - The agent runs as root and uses Podman's system socket. Rootless Podman is out of scope.
