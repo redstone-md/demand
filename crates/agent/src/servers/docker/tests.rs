@@ -6,12 +6,16 @@ use std::time::Duration;
 
 use demand_protocol::v1::{Installer, ServerSpec};
 use futures_util::{FutureExt, StreamExt};
+use tokio::io::AsyncReadExt;
+use tokio::net::TcpStream;
 
 use super::DockerRuntime;
 
 const IMAGE: &str = "busybox:1.36";
 /// Each is sent over a connection of its own, which must not close before the line is through.
 const LINES: usize = 50;
+const PORT: u16 = 25998;
+const ANSWER: &str = "echo reached | nc -l -p 25998 &";
 const SCRIPT: &str = r#"trap "echo stopped; exit 7" INT; touch kept && echo "ready $(id -u)"
 while read -r line; do echo "got $line"; done"#;
 
@@ -31,7 +35,8 @@ async fn a_server_installs_talks_and_stops() {
     println!("engine: {:?}", runtime.engine());
     let folder = folder();
     let id = format!("test-{}", std::process::id());
-    let spec = ServerSpec { id: id.clone(), image: IMAGE.into(), memory_mb: 128, port: 25998, ..Default::default() };
+    let spec =
+        ServerSpec { id: id.clone(), image: IMAGE.into(), memory_mb: 128, port: PORT.into(), ..Default::default() };
 
     let installer = Installer { image: IMAGE.into(), entrypoint: "sh".into(), ..Default::default() };
     let (exit, output) =
@@ -56,7 +61,7 @@ async fn play(runtime: &DockerRuntime, spec: &ServerSpec, folder: &Path) {
     runtime.address(id).await.unwrap();
     let mut console = Box::pin(runtime.console(id, true));
     let mut seen = String::new();
-    runtime.send(id, &format!("cd /home/container; {}", SCRIPT.replace('\n', "; "))).await.unwrap();
+    runtime.send(id, &format!("{ANSWER} cd /home/container; {}", SCRIPT.replace('\n', "; "))).await.unwrap();
     for number in 0..LINES {
         runtime.send(id, &format!("line {number}")).await.unwrap();
     }
@@ -67,6 +72,10 @@ async fn play(runtime: &DockerRuntime, spec: &ServerSpec, folder: &Path) {
     };
     let all = tokio::time::timeout(Duration::from_secs(20), read).await;
     assert!(all.is_ok() && seen.contains("ready 988"), "{seen}");
+    let mut answer = String::new();
+    let visit = async { TcpStream::connect(("127.0.0.1", PORT)).await?.read_to_string(&mut answer).await };
+    let visit = tokio::time::timeout(Duration::from_secs(5), visit).await;
+    assert!(answer.contains("reached"), "the published port does not lead to the server: {visit:?}");
     runtime.signal(id, "SIGINT").await.unwrap();
     let exit = tokio::time::timeout(Duration::from_secs(20), runtime.exited(id)).await.unwrap().unwrap();
     assert_eq!(exit.code, 7);

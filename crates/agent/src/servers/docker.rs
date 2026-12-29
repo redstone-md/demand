@@ -151,7 +151,7 @@ impl DockerRuntime {
         self.pull(&spec.image).await?;
         let name = container(&spec.id);
         self.remove(&name).await?;
-        let ports = published(spec);
+        let ports = published(spec, self.engine);
         let mut env = environment(spec);
         let mut binds =
             vec![format!("{}:/home/container", data.display()), format!("{}:/etc/passwd:ro", passwd.display())];
