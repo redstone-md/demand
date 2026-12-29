@@ -7,5 +7,5 @@ mod ondemand;
 mod restart;
 
 pub use idle::IdleService;
-pub use ondemand::{NO_CLOUD_RIGHT, OnDemandService};
+pub use ondemand::{NO_CLOUD_RIGHT, OnDemandService, files_stay};
 pub use restart::{RestartService, RestartView};

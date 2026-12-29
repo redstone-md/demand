@@ -34,6 +34,11 @@ fn market(server: &Server) -> Market {
     if server.auto_spot { Market::Spot } else { Market::OnDemand }
 }
 
+/// Why a server that runs only in the cloud cannot leave the own machine `name`.
+pub fn files_stay(name: &str) -> String {
+    format!("The files of this server are on {name}. Choose a storage under Backups, so it can take them to the cloud.")
+}
+
 impl Live {
     pub(super) async fn find_place(&self, server: &Server, enter: &(dyn Fn(Stage) + Send + Sync)) -> Result<Placed> {
         // A wake cut short by a restart, or a server whose owner chose another machine: its data goes there.
@@ -161,10 +166,7 @@ impl Live {
                     "{name} is offline and holds the only copy of this server. Connect it again. With a second machine or \
                      a storage under Backups, Demand keeps a copy to start from."
                 ),
-                Home::Full { name, .. } if server.auto_cloud => format!(
-                    "The files of this server are on {name}. Choose a storage under Backups, so it can take them to \
-                     the cloud."
-                ),
+                Home::Full { name, .. } if server.auto_cloud => files_stay(name),
                 _ => format!(
                     "{} is busy with other servers. Stop one of them, or update the agents of your machines so this \
                      server can move to another one.",

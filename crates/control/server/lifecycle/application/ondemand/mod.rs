@@ -18,7 +18,7 @@ use voltrs::{AppHandle, Error, Result, log};
 
 use journal::Journal;
 use live::Live;
-pub use place::NO_CLOUD_RIGHT;
+pub use place::{NO_CLOUD_RIGHT, files_stay};
 
 use crate::auth::Auth;
 use crate::games::Games;
