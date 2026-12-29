@@ -34,8 +34,12 @@ async fn answer(server: &MockServer, action: &str, inner: &str) {
 }
 
 async fn refuse(server: &MockServer, action: &str, code: &str) {
+    refuse_with(server, action, code, "no luck").await;
+}
+
+async fn refuse_with(server: &MockServer, action: &str, code: &str, message: &str) {
     let body =
-        format!("<Response><Errors><Error><Code>{code}</Code><Message>no luck</Message></Error></Errors></Response>");
+        format!("<Response><Errors><Error><Code>{code}</Code><Message>{message}</Message></Error></Errors></Response>");
     Mock::given(body_string_contains(format!("Action={action}&")))
         .respond_with(ResponseTemplate::new(400).set_body_raw(body, "text/xml"))
         .mount(server)
@@ -141,6 +145,17 @@ async fn a_refused_spot_launch_says_why_and_leaves_no_open_request() {
         let error = cloud(&server).create(&spec(Market::Spot)).await.unwrap_err();
         assert!(matches!((&error, quota), (ProviderError::Quota(_), true) | (ProviderError::Capacity(_), false)));
         position(&calls(&server).await, "CancelSpotInstanceRequests");
+    }
+}
+
+#[tokio::test]
+async fn a_type_the_free_plan_leaves_out_is_told_from_a_wrong_request() {
+    let left_out = "The specified instance type is not eligible for Free Tier.";
+    for (message, plan) in [(left_out, true), ("The parameters contradict each other.", false)] {
+        let server = launchable().await;
+        refuse_with(&server, "RunInstances", "InvalidParameterCombination", message).await;
+        let error = cloud(&server).create(&spec(Market::OnDemand)).await.unwrap_err();
+        assert_eq!(matches!(error, ProviderError::Plan(_)), plan, "{error}");
     }
 }
 

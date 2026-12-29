@@ -1,6 +1,6 @@
 //! Creating, powering and deleting the instances behind cloud machines.
 
-use demand_providers::VmSpec;
+use demand_providers::{ProviderError, VmSpec};
 use voltrs::{Error, Result};
 
 use super::{CloudService, MAX_DISK_GB, bootstrap, cloud, invalid, start};
@@ -50,6 +50,9 @@ impl CloudService {
             Ok(vm) => vm,
             Err(error) => {
                 let _ = self.fleet.drop_token(&issued.token.id).await;
+                if matches!(error, ProviderError::Plan(_)) {
+                    self.left_out.note(&account.id, &draft.machine_type);
+                }
                 return Err(cloud(error));
             }
         };

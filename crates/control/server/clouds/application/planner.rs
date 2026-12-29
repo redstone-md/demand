@@ -4,7 +4,7 @@
 use async_trait::async_trait;
 use demand_protocol::container_memory_mb;
 use demand_providers::Arch;
-use voltrs::{Error, Result};
+use voltrs::{Error, Result, log};
 
 use super::{CloudService, MachineDraft};
 use crate::clouds::domain::{CloudProvider, Market};
@@ -69,7 +69,7 @@ impl CloudService {
         let mut quotes = Vec::new();
         for account in self.accounts.list(owner_id).await? {
             for (offer, price) in account.provider.catalog().priced(&account.region) {
-                if offer.arch != Arch::Amd64 {
+                if offer.arch != Arch::Amd64 || self.left_out.has(&account.id, offer.name) {
                     continue;
                 }
                 let spot_per_hour = self.spot_price(&account, offer.name, "").await;
@@ -111,25 +111,37 @@ impl Provisioner for CloudService {
 }
 
 impl CloudService {
-    /// Creates the cheapest machine that fits a server.
+    /// Creates the cheapest machine that fits a server, passing over the types an account's plan refuses.
     async fn create_for(&self, owner_id: &str, order: MachineOrder) -> Result<String> {
         let MachineOrder { name, memory_mb, disk_gb, spot } = order;
         let market = if spot { Market::Spot } else { Market::OnDemand };
-        let quotes = self.affordable(owner_id).await?;
-        let quote = cheapest(&quotes, memory_mb, market).ok_or_else(|| {
-            Error::bad_request(format!(
-                "No machine type in your clouds has room for {memory_mb} MiB. Lower the memory or connect another cloud."
-            ))
-        })?;
-        let draft = MachineDraft {
-            account_id: quote.account_id.clone(),
-            name,
-            machine_type: quote.machine_type.to_owned(),
-            disk_gb,
-            market,
-        };
-        let account = self.accounts.get(&draft.account_id).await?.ok_or_else(Error::not_found)?;
-        self.create_in(account, draft).await
+        let mut refused = None;
+        loop {
+            let quotes = self.affordable(owner_id).await?;
+            let Some(quote) = cheapest(&quotes, memory_mb, market) else {
+                return Err(refused.unwrap_or_else(|| {
+                    Error::bad_request(format!(
+                        "No machine type in your clouds has room for {memory_mb} MiB. Lower the memory or connect another cloud."
+                    ))
+                }));
+            };
+            let draft = MachineDraft {
+                account_id: quote.account_id.clone(),
+                name: name.clone(),
+                machine_type: quote.machine_type.to_owned(),
+                disk_gb,
+                market,
+            };
+            let account = self.accounts.get(&draft.account_id).await?.ok_or_else(Error::not_found)?;
+            match self.create_in(account, draft).await {
+                // Noted as left out, so the next round quotes without it and the loop ends.
+                Err(error) if self.left_out.has(&quote.account_id, quote.machine_type) => {
+                    log::info(&format!("{} in {}: {}", quote.machine_type, quote.account_name, error.message()));
+                    refused = Some(error);
+                }
+                other => return other,
+            }
+        }
     }
 }
 

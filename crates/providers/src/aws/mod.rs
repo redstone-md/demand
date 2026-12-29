@@ -207,6 +207,12 @@ where
             ProviderError::Quota(message.unwrap_or_default())
         }
         Some("InsufficientInstanceCapacity") => ProviderError::Capacity(message.unwrap_or_default()),
+        // Shares its code with requests that contradict themselves; only the words tell it apart.
+        Some("InvalidParameterCombination")
+            if message.as_deref().is_some_and(|text| text.contains("not eligible for Free Tier")) =>
+        {
+            ProviderError::Plan(message.unwrap_or_default())
+        }
         Some("IncorrectSpotRequestState") => ProviderError::Reclaimed,
         _ => ProviderError::Api(message.unwrap_or_else(|| DisplayErrorContext(&error).to_string())),
     }

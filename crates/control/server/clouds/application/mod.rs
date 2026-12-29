@@ -8,6 +8,7 @@ mod instances;
 mod interruption;
 mod meter;
 mod planner;
+mod plans;
 mod providers;
 mod rates;
 mod sealing;
@@ -22,6 +23,7 @@ pub use accounts::AccountDraft;
 pub use budget::{BudgetDraft, Spending};
 pub use instances::MachineDraft;
 pub use planner::{OVERHEAD_MB, Placement, Quote, choose};
+use plans::LeftOut;
 use providers::Connected;
 pub use providers::Endpoints;
 use rates::RateCache;
@@ -60,6 +62,7 @@ pub struct CloudService {
     /// Serialises the check and insert of a usage span, so two observations cannot open it twice.
     metering: tokio::sync::Mutex<()>,
     rates: RateCache,
+    left_out: LeftOut,
     /// Set at start.
     notifier: OnceLock<Arc<dyn Notifier>>,
 }
@@ -85,6 +88,7 @@ impl CloudService {
             connected: Connected::default(),
             metering: Default::default(),
             rates: RateCache::default(),
+            left_out: LeftOut::default(),
             notifier: OnceLock::new(),
         }
     }

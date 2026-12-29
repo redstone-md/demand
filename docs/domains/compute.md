@@ -60,6 +60,10 @@ Order of adapters: see [roadmap.md](../roadmap.md).
   tags are `Name` and `demand:machine`.
 - Offers: `t3.micro`–`t3.large`, `c7i-flex.large`, `m7i-flex.large`, `m7i-flex.xlarge`,
   `r7i.large`, `r7i.xlarge`, `t4g.small`–`t4g.large`.
+- An account on the AWS free plan may create only some of them, up to 8 GB
+  (`m7i-flex.large`), and hears so only when it tries. An automatic start then
+  takes the next cheapest type that fits. The refused type is not offered for
+  that account for an hour, so a later upgrade of the plan is noticed.
 
 `AWS_ENDPOINT_URL_EC2` points the adapter at another endpoint, such as
 LocalStack. The ignored test `crates/providers/tests/ec2.rs` creates, stops
