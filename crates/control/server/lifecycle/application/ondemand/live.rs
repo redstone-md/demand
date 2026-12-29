@@ -16,6 +16,7 @@ use crate::bridges::Bridges;
 use crate::clouds::Clouds;
 use crate::domains::Domains;
 use crate::games::Games;
+use crate::lifecycle::Lifecycle;
 use crate::lifecycle::domain::Stage;
 use crate::machines::Machines;
 use crate::machines::application::{Hold, MachineService};
@@ -134,6 +135,10 @@ impl ReleaseSteps for Live {
 
     async fn backup(&self, server: &Server, machine_id: &str, guard: Hold) -> Result<()> {
         let storage = self.app.state::<Storage>().service()?;
+        // New ones are refused by now, and each of these ends with its answer or its deadline.
+        while self.machines().changing(&server.id) {
+            tokio::time::sleep(POLL).await;
+        }
         let again = self.machines().hold(machine_id);
         storage.backup_and_wait(&Self::backup_server(server), guard).await?;
         // One that was under way when the server stopped holds the files as they were while it ran.
@@ -148,7 +153,8 @@ impl ReleaseSteps for Live {
     }
 
     async fn untouched(&self, server: &Server, machine_id: &str) -> Result<bool> {
-        if !self.app.state::<Storage>().service()?.holds_all(&server.id).await {
+        let outlives = self.app.state::<Lifecycle>().ondemand.backup_outlives(server).await?;
+        if !outlives || !self.app.state::<Storage>().service()?.holds_all(&server.id).await {
             return Ok(false);
         }
         let run = self.machines().live().server_run(machine_id, &server.id).flatten();

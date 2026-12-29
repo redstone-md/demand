@@ -27,7 +27,8 @@ Only the panel needs the update.
 ### Fixed
 
 - A cloud machine is not deleted when its server backs up to a folder on that machine, when the last backup began
-  while the server still ran, or when its files changed after the backup. The panel changes no files during a release.
+  while the server still ran, or when its files changed after the backup. A release first waits for running
+  downloads, and until it ends the panel changes neither the files nor the backup storage.
 
 ## [0.2.1] - 2026-12-28
 

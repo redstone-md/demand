@@ -18,6 +18,8 @@ const LATE: &str = "The machine did not answer in time; try again.";
 
 struct Waiting {
     machine_id: String,
+    /// The server whose files the request changes; `None` for one that only reads.
+    changes: Option<String>,
     answer: oneshot::Sender<FileReply>,
 }
 
@@ -41,10 +43,11 @@ impl Drop for Ticket<'_> {
 }
 
 impl Requests {
-    fn open(&self, machine_id: &str) -> (Ticket<'_>, oneshot::Receiver<FileReply>) {
+    fn open(&self, machine_id: &str, changes: Option<&str>) -> (Ticket<'_>, oneshot::Receiver<FileReply>) {
         let id = self.next.fetch_add(1, Ordering::Relaxed);
         let (answer, receiver) = oneshot::channel();
-        self.lock().insert(id, Waiting { machine_id: machine_id.to_owned(), answer });
+        let waiting = Waiting { machine_id: machine_id.to_owned(), changes: changes.map(str::to_owned), answer };
+        self.lock().insert(id, waiting);
         (Ticket { requests: self, id }, receiver)
     }
 
@@ -62,6 +65,10 @@ impl Requests {
     /// Fails every request to a machine whose connection ended; their answers cannot come any more.
     pub(super) fn abandon(&self, machine_id: &str) {
         self.lock().retain(|_, request| request.machine_id != machine_id);
+    }
+
+    fn changing(&self, server_id: &str) -> bool {
+        self.lock().values().any(|request| request.changes.as_deref() == Some(server_id))
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<u64, Waiting>> {
@@ -98,14 +105,19 @@ impl MachineService {
                 | file_request::Op::Teamspeak(_)
         );
         if reads {
-            return self.ask(machine_id, server_id, op, timeout).await;
+            return self.ask(machine_id, server_id, op, false, timeout).await;
         }
         self.may_change(server_id)?;
         // Told on both sides of the change: a snapshot that began in between may have missed it.
         self.touched(server_id);
-        let answer = self.ask(machine_id, server_id, op, timeout).await;
+        let answer = self.ask(machine_id, server_id, op, true, timeout).await;
         self.touched(server_id);
         answer
+    }
+
+    /// Whether a change of the server's files is still under way on its machine.
+    pub fn changing(&self, server_id: &str) -> bool {
+        self.requests.changing(server_id)
     }
 
     async fn ask(
@@ -113,10 +125,11 @@ impl MachineService {
         machine_id: &str,
         server_id: &str,
         op: file_request::Op,
+        changes: bool,
         timeout: Duration,
     ) -> Result<file_reply::Result> {
         let outbound = self.live.outbound(machine_id).ok_or_else(|| Error::bad_request(OFFLINE))?;
-        let (ticket, answer) = self.requests.open(machine_id);
+        let (ticket, answer) = self.requests.open(machine_id, changes.then_some(server_id));
         let request = FileRequest { request_id: ticket.id, server_id: server_id.to_owned(), op: Some(op) };
         let message = ControlMessage { body: Some(control_message::Body::FileRequest(request)) };
         outbound.send(Ok(message)).await.map_err(|_| Error::bad_request(OFFLINE))?;
@@ -141,19 +154,24 @@ mod tests {
     #[tokio::test]
     async fn answers_reach_only_the_request_of_their_machine() {
         let requests = Requests::default();
-        let (ticket, answer) = requests.open("m1");
+        let (ticket, answer) = requests.open("m1", None);
         let reply = FileReply { request_id: ticket.id, result: Some(file_reply::Result::Done(true)) };
         requests.answer("m2", reply.clone());
         assert_eq!(requests.lock().len(), 1);
         requests.answer("m1", reply.clone());
         assert_eq!(answer.await.unwrap(), reply);
 
-        let (ticket, answer) = requests.open("m1");
+        let (ticket, answer) = requests.open("m1", None);
         requests.abandon("m1");
         assert!(answer.await.is_err());
         drop(ticket);
-        let (ticket, _answer) = requests.open("m1");
+        let (ticket, _answer) = requests.open("m1", None);
         drop(ticket);
         assert!(requests.lock().is_empty());
+
+        let (ticket, _answer) = requests.open("m1", Some("s1"));
+        assert!(requests.changing("s1") && !requests.changing("s2"));
+        drop(ticket);
+        assert!(!requests.changing("s1"));
     }
 }

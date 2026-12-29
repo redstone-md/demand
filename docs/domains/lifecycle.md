@@ -303,6 +303,10 @@ too, or its disk would be billed until the next game. On an own machine, and wit
    machine stays. Own machines are never deleted.
 5. Clear the server's machine, so the next start places it again.
 
+The backup first waits for file changes already under way, such as a download, and
+the backup storage cannot be changed until the release ends. The machine stays if
+the last backup misses a change or the storage would be deleted with it.
+
 Each step is written to the server's console as a `release` event and shown,
 timed, in the On demand tile of the server page. If the backup fails (drive
 full, token refused, network), nothing is deleted: the machine is kept and
