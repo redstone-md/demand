@@ -11,7 +11,7 @@ use super::live::Live;
 use super::release::ReleaseSteps;
 use super::wake::Placed;
 use crate::clouds::Clouds;
-use crate::clouds::application::{Placement, Quote, choose};
+use crate::clouds::application::{OVERHEAD_MB, Placement, Quote, choose};
 use crate::clouds::domain::Market;
 use crate::lifecycle::domain::Stage;
 use crate::machines::domain::{MachineOrder, OwnMachine, best};
@@ -254,11 +254,12 @@ impl Live {
     async fn no_room(&self, server: &Server, home: &Home) -> Result<Error> {
         let needed = container_memory_mb(server.memory_mb);
         if server.auto_cloud {
+            let needed = needed.saturating_add(OVERHEAD_MB);
             return Ok(Error::new(
                 StatusCode::CONFLICT,
                 format!(
-                    "This server runs only in the cloud, and no machine type in the owner's clouds has the {needed} MiB \
-                     it needs. Connect a cloud, or lower the server's memory."
+                    "This server runs only in the cloud, and none of the owner's clouds with credits left has a machine \
+                     with the {needed} MiB it needs. Connect a cloud, check its credits, or lower the server's memory."
                 ),
             ));
         }

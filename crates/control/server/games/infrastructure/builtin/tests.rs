@@ -3,7 +3,9 @@ use std::collections::HashSet;
 use demand_eggs::Variable;
 
 use super::*;
+use crate::games::application::disk_gb;
 use crate::games::domain::{SettingControl, Words};
+use crate::machines::domain::{AUTO_DISK_GB, STEAM_DISK_GB};
 
 #[test]
 fn every_built_in_egg_parses_under_its_own_id() {
@@ -13,6 +15,15 @@ fn every_built_in_egg_parses_under_its_own_id() {
         assert!(ids.insert(egg.id), "{} shares its id with another egg", egg.name);
         assert!(!egg.images.is_empty(), "{} has no runtime image", egg.name);
     }
+}
+
+#[test]
+fn a_game_steam_installs_gets_the_larger_disk_even_without_its_marker() {
+    let disk = |name: &str| {
+        let eggs = BUILTIN_EGGS.iter().map(|source| Egg::parse(source).unwrap());
+        disk_gb(&eggs.into_iter().find(|egg| egg.name.contains(name)).unwrap())
+    };
+    assert_eq!((disk("Rust"), disk("HumanitZ"), disk("TeamSpeak")), (STEAM_DISK_GB, STEAM_DISK_GB, AUTO_DISK_GB));
 }
 
 /// Lists everything at once, so a new game is written in one go.

@@ -27,7 +27,7 @@ export function ServerPreview({ egg, machines, cloud, initial }: ServerPreviewPr
   const idle = Number(values.idleAfter) || 0;
   const facts = [
     { icon: MemoryStick, label: t("detail.memory"), value: memory ? formatMemory(memory) : "—" },
-    { icon: Cpu, label: t("detail.place"), value: machine ?? t("detail.placeAuto") },
+    { icon: Cpu, label: t("detail.place"), value: machine ?? t(values.machine === "cloud" ? "form.cloudOnly" : "detail.placeAuto") },
     ...(egg.countsPlayers ? [{ icon: Moon, label: t("detail.sleep"), value: idle ? t("detail.sleepAfter", { minutes: idle }) : t("detail.never") }] : []),
   ];
   return (

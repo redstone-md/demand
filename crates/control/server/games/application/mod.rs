@@ -195,7 +195,8 @@ impl GameDirectory for CatalogService {
 
 /// The disk a machine created for a server of `egg` needs, in GB.
 pub fn disk_gb(egg: &Egg) -> u32 {
-    let steam = egg.features.iter().any(|feature| feature == "steam_disk_space");
+    // The `steam_disk_space` feature is missing from some of them.
+    let steam = egg.install.as_ref().is_some_and(|install| install.script.to_lowercase().contains("steamcmd"));
     if steam { STEAM_DISK_GB } else { AUTO_DISK_GB }
 }
 

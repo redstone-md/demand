@@ -88,7 +88,7 @@ export function ActionForm<Input, Output>({
               <div className={cn("grid items-start gap-x-4 gap-y-5", count !== undefined && count > 1 && "@md:grid-cols-2", count === 3 && "@4xl:grid-cols-3")}>{own.map(field)}</div>
             </FormSection>
           ))}
-          {children && <div className={cn("grid gap-4 empty:hidden", only && "pt-5")}>{children}</div>}
+          {children && <div className={"grid gap-4 pt-5 empty:hidden"}>{children}</div>}
         </div>
       )}
       {columns === 2 ? (

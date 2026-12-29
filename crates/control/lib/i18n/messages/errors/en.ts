@@ -119,7 +119,7 @@ export const errorsEn = {
     joinOff: "Players no longer start the server.",
     joinMachineOffline: "This machine is offline: start its agent first",
     noCloudRight: "None of the owner's machines has room now, and only the owner, or someone managing their clouds, can create one.",
-    cloudOnlyNoType: "This server runs only in the cloud, and no machine type in the owner's clouds has the {memory} MiB it needs. Connect a cloud, or lower the server's memory.",
+    cloudOnlyNoType: "This server runs only in the cloud, and none of the owner's clouds with credits left has a machine with the {memory} MiB it needs. Connect a cloud, check its credits, or lower the server's memory.",
     cloudOnlyNoBackup: "The files of this server are on {machine}. Choose a storage under Backups, so it can take them to the cloud.",
     placing: "Preparing a machine; the server starts as soon as it is ready.",
     homeOnlyCopy: "{machine} is offline and holds the only copy of this server. Connect it again. With a second machine or a storage under Backups, Demand keeps a copy to start from.",
