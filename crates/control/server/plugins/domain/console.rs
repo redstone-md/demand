@@ -13,6 +13,9 @@ static OXIDE_ERROR: LazyLock<Regex> = LazyLock::new(|| pattern(r"Error while com
 static CARBON_ERROR: LazyLock<Regex> = LazyLock::new(|| pattern(r"Failed compiling '(\w+)\.cs'"));
 /// Carbon numbers the reasons on the lines after.
 static CARBON_REASON: LazyLock<Regex> = LazyLock::new(|| pattern(r"^\s*1\. (.+)"));
+/// Carbon itself failed, not the plugin's code; most often loading it again helps.
+static CARBON_CRASH: LazyLock<Regex> =
+    LazyLock::new(|| pattern(r"Threading compilation failed for '(?:[^']*/)?(\w+)\.cs' \[[^\]]*\] \((.+)\)"));
 static CARBON_NEEDS: LazyLock<Regex> =
     LazyLock::new(|| pattern(r"Couldn't find required plugin '([^']+)' for '(\w+)'"));
 static COMPILED: LazyLock<Regex> =
@@ -26,6 +29,8 @@ pub fn load_problems<'a>(lines: impl IntoIterator<Item = &'a str>) -> HashMap<St
     for line in lines {
         if let Some(found) = OXIDE_ERROR.captures(line) {
             problems.insert(found[1].to_owned(), found[2].trim().to_owned());
+        } else if let Some(found) = CARBON_CRASH.captures(line) {
+            problems.insert(found[1].to_owned(), found[2].to_owned());
         } else if let Some(found) = CARBON_ERROR.captures(line) {
             failed = Some(found[1].to_owned());
         } else if let Some(found) = CARBON_REASON.captures(line) {
@@ -92,9 +97,11 @@ mod tests {
             "Failed compiling 'Kits.cs':",
             "  1. ; expected [CS1002]",
             "Requested 'Kits' for compilation",
+            "Threading compilation failed for '/home/container/carbon/plugins/Vanish.cs' [Thread Pool Worker|26] (Circularity when resolving exported type: 'System.Object')",
         ];
         let problems = load_problems(carbon);
-        assert_eq!(problems.len(), 2);
+        assert_eq!(problems.len(), 3);
+        assert_eq!(problems["Vanish"], "Circularity when resolving exported type: 'System.Object'");
         assert_eq!(problems["Broken"], "The name 'Foo' does not exist in the current context [CS0103]");
         assert_eq!(problems["Needy"], "Missing dependency: NoSuchThing");
     }

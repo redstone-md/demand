@@ -39,6 +39,7 @@ export const pluginsRu: typeof pluginsEn = {
     enable: "Включить",
     disable: "Выключить",
     settings: "Настройки и права",
+    reload: "Загрузить заново",
     open: "Настройки {name}",
     remove: "Удалить",
     actions: "Действия с {name}",

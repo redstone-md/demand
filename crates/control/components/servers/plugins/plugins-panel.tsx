@@ -116,6 +116,7 @@ function Panel({ serverId, serverName, platform, maxUpload, maxPart, online }: P
             onToggle={(item) => void actions.toggle(item)}
             onRemove={actions.askRemove}
             onOpen={platform.live ? setOpened : undefined}
+            onReload={platform.live && online ? (item) => void actions.reload(item) : undefined}
             onOpenCatalog={() => setTab("catalog")}
           />
         </TabsContent>

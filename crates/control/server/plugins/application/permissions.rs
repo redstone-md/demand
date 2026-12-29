@@ -88,9 +88,12 @@ impl Framework<'_> {
             return Err(Error::bad_request("Choose a group."));
         }
         let verb = if allowed { "grant" } else { "revoke" };
-        self.send(&format!("{verb} group {group} {permission}")).await?;
-        if self.group(group).await?.contains(&permission) == allowed {
-            return Ok(());
+        // Carbon was seen to pass over the first change after its start without a word.
+        for _ in 0..2 {
+            self.send(&format!("{verb} group {group} {permission}")).await?;
+            if self.group(group).await?.contains(&permission) == allowed {
+                return Ok(());
+            }
         }
         Err(Error::bad_request("The game did not take the change. Check that the plugin is loaded."))
     }

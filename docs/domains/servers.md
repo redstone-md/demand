@@ -28,7 +28,7 @@ there through the agent.
 | `/servers/[id]/players` | who plays now; whitelist, operators and bans of Minecraft Java |
 | `/servers/[id]/files` | the server's files: browse, edit, upload, rename, delete |
 | `/servers/[id]/properties` | `server.properties` of a Minecraft Java server as typed settings |
-| `/servers/[id]/plugins` | plugins or mods: installed jars, Modrinth catalog, installs and updates |
+| `/servers/[id]/plugins` | plugins or mods: installed files, the Modrinth or uMod catalog, installs and updates |
 | `/servers/[id]/launcher` | the players' launcher, Minecraft Java only, see [launcher.md](launcher.md) |
 | `/servers/[id]/saves` | several worlds of one server and the map catalogue, see [saves.md](saves.md) |
 | `/servers/[id]/voice` | channels and people of a TeamSpeak 3 server, instead of players, mods and saves, see [voice.md](voice.md) |
@@ -364,7 +364,9 @@ install.
 | Forge | `mods/` | forge |
 | NeoForge | `mods/` | neoforge |
 
-Vanilla, proxies and other games show a "not supported" state with links to
+Rust servers have plugins from uMod instead: [rust-plugins.md](rust-plugins.md).
+
+Vanilla Minecraft, proxies and other games show a "not supported" state with links to
 the viewer's servers that are supported. The game version is the egg's
 `MINECRAFT_VERSION`, `MC_VERSION` or `VANILLA_VERSION` when it names a release;
 for `latest` on Paper, Purpur and Folia it is read from `version_history.json`

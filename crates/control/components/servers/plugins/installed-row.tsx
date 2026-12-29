@@ -1,5 +1,5 @@
 import type { InstalledItem } from "@volt/api";
-import { ArrowUpCircle, MoreHorizontal, Power, PowerOff, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowUpCircle, MoreHorizontal, Power, PowerOff, RotateCw, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { formatBytes } from "@/components/machines/format";
@@ -23,6 +23,8 @@ export interface RowActions {
   onRemove: (item: InstalledItem) => void;
   /** Opens the settings and permissions; only Rust plugins have them here. */
   onOpen?: (item: InstalledItem) => void;
+  /** Loads the plugin anew in the running game. */
+  onReload?: (item: InstalledItem) => void;
   /** Whether the row's project is being installed. */
   busy: (item: InstalledItem) => boolean;
 }
@@ -33,7 +35,7 @@ export function InstalledRow({ item, actions }: { item: InstalledItem; actions: 
   const locale = useLocale();
   const title = itemTitle(item);
   const busy = actions.busy(item);
-  const { onOpen } = actions;
+  const { onOpen, onReload } = actions;
   return (
     <TableRow className={cn(!item.enabled && "opacity-60")}>
       {/* The name takes what the other columns leave, so they carry no widths of their own. */}
@@ -101,6 +103,11 @@ export function InstalledRow({ item, actions }: { item: InstalledItem; actions: 
               {onOpen && (
                 <DropdownMenuItem onSelect={() => onOpen(item)}>
                   <SlidersHorizontal /> {t("settings")}
+                </DropdownMenuItem>
+              )}
+              {onReload && item.enabled && (
+                <DropdownMenuItem onSelect={() => onReload(item)}>
+                  <RotateCw /> {t("reload")}
                 </DropdownMenuItem>
               )}
               {item.project && (

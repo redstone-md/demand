@@ -111,6 +111,7 @@ agent's answer (see [Servers](domains/servers.md#files)). See [ADR 0001](adr/000
 | Agent → storage | direct, through OpenDAL | world data never passes through the control host |
 | Control → clouds | provider HTTP APIs | create, start, stop and delete VMs |
 | Control → Modrinth | HTTPS, API v2, with a User-Agent, the rate limit and an in-memory cache | plugin and mod catalog, identifying jars by hash |
+| Control → uMod | HTTPS, with a User-Agent and an in-memory cache | Rust plugins: the catalog, versions and the files, checked against their SHA-1 |
 | Control → Steam CDN | HTTPS, only the files listed in `eggs/art.json` | game icons, covers and banners, fetched once and served by the panel; off with `GAME_ART=off` |
 | Control → Mojang | HTTPS, only `api.mojang.com`, `sessionserver.mojang.com` and `textures.minecraft.net`, limited and cached on disk | heads of Minecraft players, served by the panel; off with `PLAYER_HEADS=off` |
 | Control → Telegram, Discord | HTTPS, only `api.telegram.org` and `discord.com`, no redirects | notifications to owners who connected a channel |

@@ -89,6 +89,13 @@ async fn save_plugin_settings(ctx: Ctx, input: SavePluginSettings) -> Result<Not
     place.applied(&ctx, &input.file, Live::Reload).await
 }
 
+/// Loads a plugin anew in the running game, such as after it failed to load.
+#[action(guard = signed_in)]
+async fn reload_plugin(ctx: Ctx, input: PluginFile) -> Result<Notice> {
+    let place = rust(&ctx, &input.id).await?;
+    place.applied(&ctx, &input.file, Live::Reload).await
+}
+
 /// Asks the running game, so it takes a moment.
 #[action(guard = signed_in)]
 async fn read_plugin_permissions(ctx: Ctx, input: PluginServer) -> Result<PluginPermissions> {

@@ -1,4 +1,4 @@
-import { removePlugin, togglePlugin, type CatalogHit, type InstalledItem, type PluginJob } from "@volt/api";
+import { reloadPlugin, removePlugin, togglePlugin, type CatalogHit, type InstalledItem, type Notice, type PluginJob } from "@volt/api";
 import { useCallback, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -59,15 +59,18 @@ export function usePluginActions(serverId: string, refresh: () => Promise<void>)
     }
   };
 
-  const toggle = async (item: InstalledItem) => {
+  const change = async (item: InstalledItem, send: () => Promise<Notice>) => {
     try {
-      const { message } = await togglePlugin({ id: serverId, file: item.fileName, enabled: !item.enabled });
+      const { message } = await send();
       notify({ title: itemTitle(item), description: serverText(message) });
     } catch (error) {
       notify({ title: actionMessage(error) ?? "", variant: "destructive" });
     }
     await refresh();
   };
+  const toggle = (item: InstalledItem) =>
+    change(item, () => togglePlugin({ id: serverId, file: item.fileName, enabled: !item.enabled }));
+  const reload = (item: InstalledItem) => change(item, () => reloadPlugin({ id: serverId, file: item.fileName }));
 
   const remove = async (item: InstalledItem) => {
     setRemovePending(true);
@@ -94,6 +97,7 @@ export function usePluginActions(serverId: string, refresh: () => Promise<void>)
     update,
     updateAll,
     toggle,
+    reload,
     removing,
     askRemove: (item: InstalledItem) => {
       setRemoveError(undefined);

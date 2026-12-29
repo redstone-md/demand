@@ -37,6 +37,7 @@ export const pluginsEn = {
     enable: "Enable",
     disable: "Disable",
     settings: "Settings and permissions",
+    reload: "Load again",
     open: "Settings of {name}",
     remove: "Remove",
     actions: "Actions for {name}",
