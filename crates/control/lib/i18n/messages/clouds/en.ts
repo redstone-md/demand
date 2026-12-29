@@ -129,6 +129,7 @@ export const cloudsEn = {
     specs: "{cpus} vCPU · {memory}",
     running: "{price} an hour while playing",
     sleeping: "{price} a month for the disk while it sleeps",
+    released: "Nothing between games: the disk goes with the machine",
     monthly: "About {price} a month at {hours} hours of play a day.",
     credits: "Your {credits} of credits last about {hours} hours of play.",
     only: "Every start creates or wakes a cloud machine at the owner's cost, whoever of the team starts it.",

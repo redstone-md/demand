@@ -2,11 +2,10 @@
 //! room, or a new cloud machine, with what runs at each.
 
 use demand_protocol::container_memory_mb;
-use voltrs::{Error, Result};
+use voltrs::Result;
 
 use super::live::LiveFleet;
 use crate::access::domain::Capability;
-use crate::lifecycle::application::files_stay;
 use crate::machines::domain::{OwnMachine, best, usable_mb};
 use crate::moves::Moves;
 use crate::room::domain::{Limit, Member, Site, Target};
@@ -35,7 +34,7 @@ impl LiveFleet {
             Home::Stays => Ok(vec![self.current(look).await?]),
             // Its files are on a machine that says nothing; the wake knows whether a backup may replace them.
             Home::Offline { .. } => Ok(vec![self.elsewhere(look, Target::Placed).await?]),
-            Home::Full { machine_id, name } => {
+            Home::Full { machine_id, .. } => {
                 // One that runs only in the cloud leaves even with room to spare.
                 let mut sites = if server.auto_cloud { Vec::new() } else { vec![self.current(look).await?] };
                 // A server takes its files along: straight to a machine that can receive them, or in a backup.
@@ -43,8 +42,8 @@ impl LiveFleet {
                 let backed_up = self.app.state::<Storage>().has_target(&server.id).await?;
                 let movable = backed_up || moves.can_carry(&machine_id, None);
                 if !movable && server.auto_cloud {
-                    // Said before another server is stopped for it.
-                    return Err(Error::bad_request(files_stay(&name)));
+                    // The wake refuses it and says why, so no other server is stopped for it.
+                    return Ok(vec![Site { target: Target::Placed, members: Vec::new(), memory: None }]);
                 }
                 if movable {
                     let mut own = self.candidates(server, Some(&machine_id)).await?;

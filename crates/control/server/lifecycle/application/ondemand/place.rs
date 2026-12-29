@@ -35,7 +35,7 @@ fn market(server: &Server) -> Market {
 }
 
 /// Why a server that runs only in the cloud cannot leave the own machine `name`.
-pub fn files_stay(name: &str) -> String {
+fn files_stay(name: &str) -> String {
     format!("The files of this server are on {name}. Choose a storage under Backups, so it can take them to the cloud.")
 }
 

@@ -17,6 +17,10 @@ Only the panel needs the update.
 
 ### Changed
 
+- What a server does between games is chosen with two cards under Sleep: keep the disk, which starts fast and shows
+  the disk's price, or start from the backup, which costs nothing between games. The price estimate follows the choice.
+- With the second one the Stop button also backs the server up and deletes its cloud machine; before, only the idle
+  stop did, and the disk stayed billed.
 - A cloud machine created for a game Steam installs, such as Rust or ARK, gets a 40 GB disk instead of 16 GB.
 
 ## [0.2.1] - 2026-12-28

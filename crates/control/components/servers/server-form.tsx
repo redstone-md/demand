@@ -13,6 +13,7 @@ import { IdCard, MemoryStick, Moon, RotateCcw, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
+import { cheapest } from "@/components/clouds/money";
 import { useMarketOptions } from "@/components/clouds/market";
 import { ActionForm, type FieldGroup } from "@/components/forms/action-form";
 import { joinField, joinShown } from "@/components/servers/join-start";
@@ -27,6 +28,8 @@ export interface ServerFormProps {
   cloud?: CloudPlan | null;
   server?: ServerView;
   bridge?: BridgePanel;
+  /** A backup target is set, so a cloud machine need not keep the disk. */
+  backsUp?: boolean;
 }
 
 /** The machine field's value: `auto`, `cloud`, a machine id, or empty for an older server never placed. A new server is
@@ -46,6 +49,7 @@ type Translate = ReturnType<typeof useTranslations<"servers">>;
 export function generalGroups(t: Translate, markets: MarketChoice[], props: ServerFormProps): FieldGroup[] {
   const { egg, memory, ports, idle, machines, cloud, server, bridge } = props;
   const extra = server?.extraPorts.join(", ");
+  const disk = server && cloud ? cheapest(cloud.quotes, server.memoryMb, cloud.overheadMb, market(server))?.diskPerMonth : undefined;
   const choose = egg.images.length > 1;
   const groups: FieldGroup[] = [
     {
@@ -153,7 +157,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
       title: t("sections.sleep.title"),
       description: t("sections.sleep.text"),
       icon: Moon,
-      columns: 2,
+      columns: 1,
       fields: [
         {
           name: "idleAfter",
@@ -173,11 +177,16 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
                 name: "idlePolicy",
                 label: t("form.idlePolicy"),
                 required: false,
+                type: "cards" as const,
                 hint: t("form.idlePolicyHint"),
                 options: [
-                  { value: "", label: t("form.idlePolicyDefault") },
-                  { value: "sleep", label: t("form.idlePolicySleep") },
-                  { value: "release", label: t("form.idlePolicyRelease") },
+                  { value: "", label: t("form.idlePolicyDefault"), hint: t("form.idlePolicyDefaultHint") },
+                  {
+                    value: "sleep",
+                    label: t("form.idlePolicySleep"),
+                    hint: disk ? t("form.idlePolicySleepPrice", { price: disk }) : t("form.idlePolicySleepHint"),
+                  },
+                  { value: "release", label: t("form.idlePolicyRelease"), hint: t("form.idlePolicyReleaseHint") },
                 ],
                 defaultValue: server.idlePolicy ?? "",
               },
@@ -226,7 +235,7 @@ export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: s
     >
       {/* An automatic server starts where it last ran, so only the choice of the cloud brings a new quote. */}
       {props.cloud && props.only === "placement" && (
-        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} placed={server.autoPlaced && Boolean(server.machineId)} />
+        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} placed={server.autoPlaced && Boolean(server.machineId)} idlePolicy={server.idlePolicy ?? ""} backsUp={props.backsUp} />
       )}
     </ActionForm>
   );

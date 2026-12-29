@@ -18,13 +18,16 @@ interface CloudQuoteProps {
   market: Market;
   /** An automatic server that has a machine already: only the choice of the cloud changes what it costs. */
   placed?: boolean;
+  /** The idle policy the form starts with, and whether the server has a backup to start from. */
+  idlePolicy?: string;
+  backsUp?: boolean;
 }
 
 /** Inside a server form: the machine automatic placement picks for the memory typed, and what it costs. */
-export function CloudQuote({ plan, memory, machine, market, placed = false }: CloudQuoteProps) {
+export function CloudQuote({ plan, memory, machine, market, placed = false, idlePolicy = "", backsUp = false }: CloudQuoteProps) {
   const t = useTranslations("clouds.quote");
   const locale = useLocale();
-  const [anchor, values] = useFormValues({ memory, machine, market });
+  const [anchor, values] = useFormValues({ memory, machine, market, idlePolicy });
   const spot = values.market === "spot";
   const memoryMb = Number(values.memory) || 0;
   const only = values.machine === "cloud";
@@ -35,8 +38,11 @@ export function CloudQuote({ plan, memory, machine, market, placed = false }: Cl
   const spotPrice = quote && perHour(quote, "spot");
   const hourly = (spot ? spotPrice : null) ?? quote?.runningPerHour ?? 0;
   const usd = (value: number) => formatUsd(value, locale);
-  const monthly = quote ? hourly * HOURS_A_DAY * DAYS_A_MONTH + quote.diskPerMonth : 0;
-  // The disk bills while the machine sleeps too, so each hour of play carries its share.
+  const released = backsUp && values.idlePolicy !== "sleep";
+  // A released machine goes with its disk, which then bills only while the server runs.
+  const disk = quote ? quote.diskPerMonth * (released ? HOURS_A_DAY / 24 : 1) : 0;
+  const monthly = quote ? hourly * HOURS_A_DAY * DAYS_A_MONTH + disk : 0;
+  // A kept disk bills while the machine sleeps too, so each hour of play carries its share.
   const perPlayHour = monthly / (HOURS_A_DAY * DAYS_A_MONTH);
   return (
     <div ref={anchor}>
@@ -69,7 +75,7 @@ export function CloudQuote({ plan, memory, machine, market, placed = false }: Cl
                 {spotPrice == null
                   ? spot && <li>{t("spotUnknown")}</li>
                   : <li className="text-muted-foreground">{t(spot ? "insteadOnDemand" : "insteadSpot", { price: usd(spot ? quote.runningPerHour : spotPrice) })}</li>}
-                <li>{t("sleeping", { price: usd(quote.diskPerMonth) })}</li>
+                <li>{released ? t("released") : t("sleeping", { price: usd(quote.diskPerMonth) })}</li>
               </ul>
               <p className="text-sm text-muted-foreground">
                 {t("monthly", { price: usd(monthly), hours: HOURS_A_DAY })}

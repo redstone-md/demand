@@ -275,15 +275,16 @@ Each server has an idle policy, set in its settings under Sleep:
 
 | Policy | After `idle_after` without players | Default for |
 |---|---|---|
-| `sleep` | stop; a cloud machine sleeps (`warm`), its disk is billed | servers on an own or a chosen machine, or without a backup target |
-| `release` | stop, back up, verify, then delete the cloud machine and its disk (`cold`) | automatic servers with a backup target that run in a cloud |
+| `sleep`, "Keep the disk" | stop; a cloud machine sleeps (`warm`), its disk is billed | servers on an own or a chosen machine, or without a backup target |
+| `release`, "Start from the backup" | stop, back up, verify, then delete the cloud machine and its disk (`cold`) | automatic servers with a backup target that run in a cloud |
 
 `release` is refused without a backup target and for a server on a chosen
 machine, whose start does not place it again; a server whose target is
 removed, or that moves to a chosen machine, falls back to `sleep`. A released
 server moved to a chosen machine is marked `restore_pending`, so its next
-start restores the backup there before the game runs. The Stop button always means `sleep`: release
-happens only when the idle clock stops the server.
+start restores the backup there before the game runs. The Stop button follows the
+policy on a cloud machine made for the server alone: with `release` it backs the server up and deletes the machine
+too, or its disk would be billed until the next game. On an own machine, and with Kill, the files stay where they are.
 
 ### Release
 

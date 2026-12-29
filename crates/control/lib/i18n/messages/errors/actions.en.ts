@@ -139,6 +139,7 @@ export const actionErrorsEn = {
   releaseNeedsAuto: "Release needs automatic placement: a chosen machine is not placed again at the next start",
   releaseNeedsStorage: "Choose a storage on the Backups tab first: release deletes the machine",
   listChoose: "Choose a list",
+  stoppingReleases: "Stopping. After the backup its cloud machine is deleted.",
   stoppingAnother: "Stopping another server, then starting {name}.",
   storageGone: "The storage was removed.",
   managedGone: "Demand storage is not offered on this instance any more. Choose another storage.",

@@ -18,7 +18,7 @@ use voltrs::{AppHandle, Error, Result, log};
 
 use journal::Journal;
 use live::Live;
-pub use place::{NO_CLOUD_RIGHT, files_stay};
+pub use place::NO_CLOUD_RIGHT;
 
 use crate::auth::Auth;
 use crate::games::Games;
@@ -26,7 +26,7 @@ use crate::jobs::Jobs;
 use crate::jobs::domain::{Job, JobKind};
 use crate::lifecycle::domain::Activity;
 use crate::machines::Machines;
-use crate::machines::domain::ConsoleEvent;
+use crate::machines::domain::{ConsoleEvent, RunPhase};
 use crate::room::application::Starter;
 use crate::servers::Servers;
 use crate::servers::application::{WakeClaims, check_eula};
@@ -80,7 +80,7 @@ impl OnDemandService {
         self.journal.wake_times(server_id, needs_placement)
     }
 
-    /// What an idle stop does to this server: `IdlePolicy::effective` with its backup settings.
+    /// What a stop does to this server: `IdlePolicy::effective` with its backup settings.
     pub async fn policy(&self, server: &Server) -> Result<IdlePolicy> {
         let has_target = self.app()?.state::<Storage>().has_target(&server.id).await?;
         let on_own_machine = match server.machine_id.as_deref() {
@@ -88,6 +88,18 @@ impl OnDemandService {
             None => false,
         };
         Ok(IdlePolicy::effective(server.idle_policy, server.auto_placed, on_own_machine, has_target))
+    }
+
+    /// Whether the Stop button releases the server: it runs on a cloud machine whose disk its policy does not
+    /// keep. An own machine costs nothing asleep, so it keeps the files.
+    pub async fn gives_back(&self, server: &Server) -> Result<bool> {
+        let app = self.app()?;
+        let machines = &app.state::<Machines>().service;
+        let Some(machine_id) = server.machine_id.as_deref() else { return Ok(false) };
+        let run = app.state::<Servers>().service.run(server, machines).await?;
+        Ok(run.is_some_and(|run| matches!(run.phase, RunPhase::Online | RunPhase::Starting))
+            && self.policy(server).await? == IdlePolicy::Release
+            && app.state::<Servers>().service.owns_machine(server, machine_id, machines).await?)
     }
 
     /// Refuses a start while the server is being released: its machine may be deleted under it.
