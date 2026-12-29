@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-29
+
+Only the panel needs the update.
+
 ### Added
 
 - A server can run only in the cloud: choose it as its machine, and it never uses your own machines
