@@ -24,6 +24,9 @@ export function SettingsEditor({ settings }: { settings: ReturnType<typeof usePl
   const all = useMemo(() => sections(fields ?? []), [fields]);
   const shown = useMemo(() => matching(all, query), [all, query]);
   const count = all.reduce((sum, section) => sum + section.fields.length, 0);
+  const reload = () => {
+    if (changes === 0 || window.confirm(t("discard"))) void settings.load();
+  };
   const error = settings.error && (
     <p role="alert" className="text-sm text-danger">
       {serverText(settings.error)}
@@ -95,7 +98,8 @@ export function SettingsEditor({ settings }: { settings: ReturnType<typeof usePl
           </div>
         )}
       </div>
-      <div className="@container min-h-0 flex-1 overflow-y-auto px-5">
+      {/* What is typed during a save would be lost when the saved file is loaded. */}
+      <fieldset disabled={settings.saving} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto px-5">
         {!fields && <p className="pt-4 text-sm text-muted-foreground">{t("onlyText")}</p>}
         {mode === "text" ? (
           <Textarea
@@ -112,7 +116,7 @@ export function SettingsEditor({ settings }: { settings: ReturnType<typeof usePl
             <section key={section.key} className="pt-5 pb-2">
               {(section.path.length > 0 || all.length > 1) && (
                 <h3 className="border-b pb-2 text-sm font-semibold break-words">
-                  {section.path.length > 0 ? section.path.map(keyLabel).join(" › ") : t("general")}
+                  {section.path.length > 0 ? section.labels.join(" › ") : t("general")}
                 </h3>
               )}
               <div className="divide-y">
@@ -120,6 +124,7 @@ export function SettingsEditor({ settings }: { settings: ReturnType<typeof usePl
                   <SettingRow
                     key={field.path.join("\n")}
                     field={field}
+                    label={keyLabel(field.path[field.path.length - 1], section.rows)}
                     value={settings.valueOf(field.path, field.value)}
                     onChange={(value) => settings.set(field.path, value, field.value)}
                   />
@@ -128,7 +133,7 @@ export function SettingsEditor({ settings }: { settings: ReturnType<typeof usePl
             </section>
           ))
         )}
-      </div>
+      </fieldset>
       {(changes > 0 || error) && (
         <footer className="flex flex-col gap-2 border-t bg-card px-5 py-3">
           {error}
@@ -136,6 +141,11 @@ export function SettingsEditor({ settings }: { settings: ReturnType<typeof usePl
             <p role="status" className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
               {changes > 0 && (mode === "text" ? t("textChanged") : t("changed", { count: changes }))}
             </p>
+            {error && (
+              <Button variant="outline" size="sm" disabled={settings.saving || settings.loading} onClick={reload}>
+                {settings.loading && <CubeSpinner />} {t("reload")}
+              </Button>
+            )}
             <Button variant="ghost" size="sm" disabled={settings.saving} onClick={settings.reset}>
               {t("reset")}
             </Button>

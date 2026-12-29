@@ -62,7 +62,12 @@ async fn list_plugins(ctx: Ctx, input: PluginServer) -> Result<InstalledView> {
     let place = place_of(&ctx, &input.id).await?;
     let list = ctx.state::<Plugins>().service.installed(&place.target, &ctx.state::<Machines>().service).await?;
     let software = place.target.platform.software;
-    let problems = if software.is_rust() { place.framework(&ctx).problems() } else { HashMap::new() };
+    let titles: Vec<_> = list
+        .items
+        .iter()
+        .filter_map(|item| Some((software.stem(&item.file_name)?, item.source.as_deref()?.title.as_str())))
+        .collect();
+    let problems = if software.is_rust() { place.framework(&ctx).problems(&titles) } else { HashMap::new() };
     Ok(InstalledView::new(&list, software, &problems))
 }
 
@@ -103,11 +108,11 @@ async fn toggle_plugin(ctx: Ctx, input: TogglePlugin) -> Result<Notice> {
 #[action(guard = signed_in)]
 async fn remove_plugin(ctx: Ctx, input: PluginFile) -> Result<Notice> {
     let place = place_of(&ctx, &input.id).await?;
-    ctx.state::<Plugins>().service.remove(&place.target, &ctx.state::<Machines>().service, &input.file).await?;
     if place.target.platform.software.is_rust() {
-        // Without its file the plugin would run on until the next start.
+        // First, so it can be tried again: without its file the plugin would run on until the next start.
         place.framework(&ctx).apply(&input.file, Live::Unload).await?;
     }
+    ctx.state::<Plugins>().service.remove(&place.target, &ctx.state::<Machines>().service, &input.file).await?;
     Ok(Notice { message: "Removed.".into() })
 }
 

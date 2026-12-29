@@ -407,10 +407,13 @@ message ReadFile {
   uint64 offset = 3;
 }
 
-// Creates or replaces a file; the game's user owns it afterwards.
+// Creates or replaces a file; the game's user owns it afterwards. The new content is written beside it first, so a
+// failed write leaves the old file as it was. Agents before 0.2.2 write in place and ignore `expected_sha256`.
 message WriteFile {
   string path = 1;
   bytes content = 2;
+  // When set, refuse unless the file there now has this SHA-256, in hex.
+  string expected_sha256 = 3;
 }
 
 message MakeFolder {

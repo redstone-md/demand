@@ -16,6 +16,7 @@ use crate::plugins::Plugins;
 use crate::plugins::application::{Group, Live, SettingsEdit};
 use crate::plugins::domain::{FRAMEWORK, SettingChange, SettingField, framework};
 use crate::servers::Servers;
+use crate::servers::application::owner_editable;
 use crate::servers::presentation::access::{audit, server_for};
 
 const NOT_RUST: &str = "Only plugins of Rust servers have this.";
@@ -86,7 +87,9 @@ async fn save_plugin_settings(ctx: Ctx, input: SavePluginSettings) -> Result<Not
     let machines = &ctx.state::<Machines>().service;
     let edit = input.text.map_or(SettingsEdit::Values(input.changes), SettingsEdit::Text);
     ctx.state::<Plugins>().service.save_settings(&place.target, machines, &input.file, &input.hash, edit).await?;
-    place.applied(&ctx, &input.file, Live::Reload).await
+    // The file is saved, so this is no failure to save.
+    let untold = |_| Notice { message: "Saved, but the game could not be told. Load the plugin again.".into() };
+    Ok(place.applied(&ctx, &input.file, Live::Reload).await.unwrap_or_else(untold))
 }
 
 /// Loads a plugin anew in the running game, such as after it failed to load.
@@ -120,6 +123,10 @@ async fn set_framework(ctx: Ctx, input: SetFramework) -> Result<Notice> {
         return Err(Error::bad_request(NOT_RUST));
     }
     let egg = ctx.state::<Games>().catalog.egg(&server.egg_id).await?;
+    if !egg.iter().flat_map(|egg| &egg.variables).any(|variable| variable.env == FRAMEWORK && owner_editable(variable))
+    {
+        return Err(Error::bad_request("The template of this server does not let its framework be changed."));
+    }
     // The form takes a missing field for an emptied one.
     let mut fields: BTreeMap<String, String> =
         server.variables.iter().map(|variable| (format!("var.{}", variable.env), variable.value.clone())).collect();

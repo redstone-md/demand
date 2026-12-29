@@ -27,5 +27,5 @@ export function versionBadges(versions: string[], shown = 3): { badges: string[]
 
 /** What to call an installed file: its project's title, what its source says, or its name without the ending. */
 export function itemTitle(item: InstalledItem): string {
-  return item.project?.title ?? item.source?.title ?? item.fileName.replace(/\.(jar|cs)(\.disabled)?$/, "");
+  return item.project?.title || item.source?.title || item.fileName.replace(/\.(jar|cs)(\.disabled)?$/, "");
 }

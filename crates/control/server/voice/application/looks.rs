@@ -57,7 +57,8 @@ impl Line<'_> {
             find(room, *id)?;
             // TeamSpeak finds its icons by the names of these files; its own upload does the same.
             let path = format!("files/virtualserver_{}/internal/icons/icon_{}", room.id, icon.id());
-            let write = file_request::Op::Write(WriteFile { path, content: icon.content.to_vec() });
+            let write =
+                file_request::Op::Write(WriteFile { path, content: icon.content.to_vec(), ..WriteFile::default() });
             self.machines.file(self.machine_id, &self.server.id, write).await?;
             commands.push(
                 Command::new("channeladdperm").with("cid", id).with("permsid", ICON).with("permvalue", icon.id()),

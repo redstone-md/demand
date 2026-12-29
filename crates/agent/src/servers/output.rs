@@ -9,8 +9,11 @@ use super::{Supervisor, lock};
 
 /// Lines kept per server.
 const KEPT: usize = 500;
-/// Longer lines are cut, so one runaway line cannot fill a message.
-const LINE_CHARS: usize = 1000;
+/// Longer lines are cut, so one runaway line cannot fill a message. A Rust server prints every permission of a group
+/// in one line.
+const LINE_CHARS: usize = 16_000;
+/// Bytes kept per server: a new session gets them in one message.
+const KEPT_BYTES: usize = 1 << 20;
 
 #[derive(Default)]
 pub struct Output {
@@ -20,6 +23,8 @@ pub struct Output {
 #[derive(Default)]
 struct Server {
     lines: VecDeque<String>,
+    /// The size of `lines`.
+    bytes: usize,
     /// The end of the last chunk when it did not end a line.
     partial: String,
     /// Lines printed since the agent runs; kept ones are the last of them.
@@ -35,10 +40,11 @@ impl Server {
         }
         self.printed += lines.len() as u64;
         for line in &lines {
-            if self.lines.len() == KEPT {
-                self.lines.pop_front();
-            }
             self.lines.push_back(shown(line));
+            self.bytes += self.lines.back().map_or(0, String::len);
+            while self.lines.len() > KEPT || self.bytes > KEPT_BYTES {
+                self.bytes -= self.lines.pop_front().map_or(0, |old| old.len());
+            }
         }
         lines
     }

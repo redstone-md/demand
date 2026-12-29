@@ -35,8 +35,9 @@ once more without a restart.
 The catalog is `umod.org/plugins/search.json`, limited to Rust, sorted by downloads,
 update, publication or name. uMod has only the newest version of a plugin and no
 changelogs. An install downloads the file to the control plane, checks it against the
-SHA-1 uMod lists, installs the plugins it requires first, and writes the files through
-the agent. Plugins it only works together with are shown, not installed.
+SHA-1 uMod lists (a plugin without one is refused), installs the plugins it requires
+first, and writes the files through the agent. A required plugin that the server has
+disabled is only enabled, never replaced. Plugins it only works together with are shown, not installed.
 
 uMod is called only from the control plane, over HTTPS, with a User-Agent, a timeout and
 a cache. Uploads take `.cs` files.
@@ -55,7 +56,7 @@ form: every value under its group, with a switch, a number, a text or a list by 
 A saved form changes only those values and keeps the order of the file and its other
 values; a value of another type is refused, because a plugin drops its whole file over
 one. The file can also be edited as text. Both are refused when the file changed since it
-was opened.
+was opened: the agent compares its SHA-256 as it writes, and replaces the file in one step.
 
 Settings can hold passwords and webhooks, so through [MCP](../api.md#mcp) reading them needs a
 token that may see secrets.
@@ -65,4 +66,6 @@ token that may see secrets.
 The game keeps permissions in memory and writes them out by itself, so Demand reads and
 changes them through the console of the running server: for the groups `default`
 (every player) and `admin`, and only permissions the plugin registers. A change counts
-when the game confirms it.
+when the game confirms it. The game prints all permissions of a group in one line. Agents
+before 0.2.2 cut it at 1,000 characters; Demand then asks to update the agent instead of
+showing a part of the list.

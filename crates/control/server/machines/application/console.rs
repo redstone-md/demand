@@ -9,12 +9,16 @@ use crate::machines::domain::ConsoleLine;
 const KEPT: usize = 500;
 /// Lines taken from one agent message, the newest.
 const MAX_BATCH: usize = 500;
-/// Characters kept of one line.
-const LINE_CHARS: usize = 1000;
+/// Characters kept of one line, as many as the agent sends.
+pub const LINE_CHARS: usize = 16_000;
+/// Bytes kept per server.
+const KEPT_BYTES: usize = 1 << 20;
 
 #[derive(Default)]
 pub struct ConsoleLog {
     lines: VecDeque<ConsoleLine>,
+    /// The size of their texts.
+    bytes: usize,
     /// The number of the line after the last one.
     next: u64,
 }
@@ -46,13 +50,14 @@ impl ConsoleLog {
 
     /// Adds one line, dropping the oldest when the log is full.
     pub fn push(&mut self, mut line: ConsoleLine) {
-        if self.lines.len() == KEPT {
-            self.lines.pop_front();
-        }
         if line.text.chars().nth(LINE_CHARS).is_some() {
             line.text = line.text.chars().take(LINE_CHARS).collect();
         }
+        self.bytes += line.text.len();
         self.lines.push_back(line);
+        while self.lines.len() > KEPT || self.bytes > KEPT_BYTES {
+            self.bytes -= self.lines.pop_front().map_or(0, |old| old.text.len());
+        }
         self.next += 1;
     }
 

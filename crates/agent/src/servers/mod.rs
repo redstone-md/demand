@@ -28,6 +28,7 @@ mod status;
 mod stopping;
 mod trees;
 mod watch;
+mod write;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};

@@ -66,7 +66,12 @@ impl PluginService {
         if content.len() > MAX_TEXT {
             return Err(Error::bad_request("The file is too large."));
         }
-        let op = file_request::Op::Write(WriteFile { path: join(folder, &name), content: content.into_bytes() });
+        // The agent compares once more as it writes: the game may save its settings in between.
+        let op = file_request::Op::Write(WriteFile {
+            path: join(folder, &name),
+            content: content.into_bytes(),
+            expected_sha256: loaded.to_owned(),
+        });
         done(target.ask(machines, op).await?)
     }
 }

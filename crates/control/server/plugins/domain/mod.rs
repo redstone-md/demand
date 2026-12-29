@@ -12,7 +12,7 @@ pub use catalog::{
     CATEGORIES, Project, SORTS, SearchHit, SearchPage, Version, default_version, is_update, safe_file_name,
     search_facets,
 };
-pub use console::{group_permissions, load_problems};
+pub use console::{group_line, load_problems, permissions_in};
 pub use settings::{SettingChange, SettingField, fields, patched};
 pub use software::{ContentKind, FRAMEWORK, Platform, Software, exact_game_version, framework, version_from_history};
 pub use source::{PluginSource, permission_of};

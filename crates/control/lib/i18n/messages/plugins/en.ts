@@ -147,6 +147,8 @@ export const pluginsEn = {
     start: "Start",
   },
   sheet: {
+    discard: "Load the file again and drop your changes?",
+    fieldChanged: "changed",
     settings: "Settings",
     permissions: "Permissions",
     requires: "Needs {names}",

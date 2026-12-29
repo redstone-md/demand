@@ -29,6 +29,7 @@ they cannot be joined, except through an entrance on the same machine.
 - With the second one the Stop button also backs the server up and deletes the cloud machine made for it alone; before,
   only the idle stop did, and the disk stayed billed.
 - Settings saved by an API client without `idleAfter` or `idlePolicy` keep them.
+- The agent passes on console lines of up to 16,000 characters instead of 1,000. Its server log keeps 1 MiB at most.
 
 ### Fixed
 
@@ -37,6 +38,7 @@ they cannot be joined, except through an entrance on the same machine.
   Podman accepted connections to the game's ports and passed none on.
 - An automatic start on an AWS account with the free plan passes over the machine types the plan refuses and takes
   the cheapest it allows, such as `m7i-flex.large` in place of `t3.large`.
+- A file saved in the panel replaces the old one as a whole: a full disk or a lost connection no longer leaves it empty.
 - A cloud machine is not deleted when its server backs up to a folder on that machine, when the last backup began
   while the server still ran, or when its files changed after the backup. A release first waits for running
   downloads, and until it ends the panel changes neither the files nor the backup storage.

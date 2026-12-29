@@ -19,6 +19,18 @@ test("a value after a nested group stays with its own parent", () => {
   assert.deepEqual(matching(all, "kits").map(({ path }) => path), [["Chat"]]);
 });
 
+test("only places in a list are counted: a Steam id is a key as it is", () => {
+  const id = "76561198000000001";
+  const all = sections([
+    field(["Kits"], "rows"),
+    field(["Kits", "0"], "group"),
+    field(["Kits", "0", "Name"], "text"),
+    field([id], "group"),
+    field([id, "Name"], "text"),
+  ]);
+  assert.deepEqual(all.map(({ labels }) => labels), [["Kits", "#1"], [id]]);
+});
+
 test("keys read as words", () => {
-  assert.deepEqual([keyLabel("0"), keyLabel("MaxPlayers"), keyLabel("Use UI (true/false)")], ["#1", "Max Players", "Use UI (true/false)"]);
+  assert.deepEqual([keyLabel("0", true), keyLabel("MaxPlayers", false), keyLabel("Use UI (true/false)", false)], ["#1", "Max Players", "Use UI (true/false)"]);
 });

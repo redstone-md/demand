@@ -27,7 +27,7 @@ use voltrs::{Error, Result};
 
 pub use authority::{Authority, sha256_hex};
 use backups::BackupStreams;
-pub use console::ConsoleSlice;
+pub use console::{ConsoleSlice, LINE_CHARS};
 pub use copies::CopyStream;
 use copies::CopyStreams;
 pub use crashes::CrashObserver;

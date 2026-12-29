@@ -149,6 +149,8 @@ export const pluginsRu: typeof pluginsEn = {
     start: "Запустить",
   },
   sheet: {
+    discard: "Загрузить файл заново и потерять ваши изменения?",
+    fieldChanged: "изменено",
     settings: "Настройки",
     permissions: "Права",
     requires: "Нужны: {names}",

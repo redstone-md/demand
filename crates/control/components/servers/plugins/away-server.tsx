@@ -9,7 +9,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 /** Shown while a server without a machine of its own sleeps: there are no files to list. */
 export function AwayServer({ server }: { server: ServerView }) {
   const t = useTranslations("plugins.away");
-  const { restart } = useRestart(server);
+  const { restart, error } = useRestart(server);
   return (
     <Empty className="rounded-2xl border bg-card py-12">
       <EmptyHeader>
@@ -24,6 +24,11 @@ export function AwayServer({ server }: { server: ServerView }) {
           <Button onClick={() => void restart()}>
             <Play /> {t("start")}
           </Button>
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
         </EmptyContent>
       )}
     </Empty>

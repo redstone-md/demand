@@ -14,6 +14,8 @@ const MAX_DEPTH: usize = 12;
 pub enum SettingKind {
     /// Holds the fields whose path starts with its own.
     Group,
+    /// As a group, but a list: the keys in it are places from 0.
+    Rows,
     Switch,
     /// A whole number: a plugin that expects one drops its settings over a fraction.
     Integer,
@@ -94,7 +96,7 @@ fn collect(path: &mut Vec<String>, value: &Value, found: &mut Vec<SettingField>)
     };
     match value {
         Value::Object(map) => map.iter().for_each(|(key, value)| inside(key.clone(), value)),
-        Value::Array(items) if kind == SettingKind::Group => {
+        Value::Array(items) if kind == SettingKind::Rows => {
             items.iter().enumerate().for_each(|(index, value)| inside(index.to_string(), value));
         }
         _ => {}
@@ -113,7 +115,7 @@ fn kind_of(value: &Value) -> SettingKind {
             };
             let numbers = items.iter().filter(|item| item.is_number()).count();
             let same = numbers == 0 || numbers == items.len();
-            if same && items.iter().all(line) { SettingKind::List } else { SettingKind::Group }
+            if same && items.iter().all(line) { SettingKind::List } else { SettingKind::Rows }
         }
         Value::Bool(_) => SettingKind::Switch,
         Value::Number(number) if number.is_f64() => SettingKind::Number,
@@ -133,17 +135,21 @@ fn plain(value: &Value) -> String {
 /// `text` as a value of the same type as `old`.
 fn changed(old: &Value, text: &str) -> Option<Value> {
     match kind_of(old) {
-        SettingKind::Group => None,
+        SettingKind::Group | SettingKind::Rows => None,
         SettingKind::Switch => text.parse().ok().map(Value::Bool),
         SettingKind::Integer | SettingKind::Number => number(old, text),
         SettingKind::Text => Some(Value::String(text.to_owned())),
         SettingKind::List => {
-            let lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
+            let lines = text.lines().filter(|line| !line.trim().is_empty());
             let Value::Array(items) = old else { return None };
-            // One fraction makes it a list of fractions, though its other numbers are written without a point.
-            match items.iter().find(|item| item.is_f64()).or(items.first()) {
-                Some(like @ Value::Number(_)) => lines.map(|line| number(like, line)).collect::<Option<_>>(),
-                _ => Some(lines.map(|line| Value::String(line.to_owned())).collect()),
+            // A list may hold both: a whole number stays whole, for a Steam id does not fit a fraction.
+            let whole = items.iter().find(|item| item.is_number() && !item.is_f64());
+            let fraction = items.iter().find(|item| item.is_f64());
+            if whole.or(fraction).is_none() {
+                Some(lines.map(|line| Value::String(line.to_owned())).collect())
+            } else {
+                let like = |old: Option<&Value>, line: &str| old.and_then(|old| number(old, line));
+                lines.map(|line| like(whole, line).or_else(|| like(fraction, line))).collect::<Option<_>>()
             }
             .map(Value::Array)
         }
@@ -203,11 +209,18 @@ mod tests {
     }
 
     #[test]
+    fn a_list_keeps_what_was_not_changed_in_it() {
+        let file = r#"{"Mixed":[76561198000000001,0.5],"Texts":["  [Kits] "]}"#;
+        let changes = [change(&["Mixed"], "76561198000000001\n0.6"), change(&["Texts"], "  [Kits] \nWelcome")];
+        let saved: Value = serde_json::from_str(&patched(file, &changes).unwrap()).unwrap();
+        assert_eq!(saved.to_string(), r#"{"Mixed":[76561198000000001,0.6],"Texts":["  [Kits] ","Welcome"]}"#);
+    }
+
+    #[test]
     fn a_value_of_another_type_is_refused() {
         for (path, value) in [(&["Kits", "0", "Cooldown"][..], "1.5"), (&["UI", "Enabled"], "yes"), (&["UI"], "x")] {
             assert!(patched(FILE, &[change(path, value)]).is_err(), "{path:?} took {value}");
         }
-        assert!(patched(r#"{"Rates": [1, 2.5]}"#, &[change(&["Rates"], "1\n2.5\n3")]).is_ok());
         assert!(patched(FILE, &[change(&["Gone"], "1")]).is_err());
         assert!(fields("[1]").is_none() && fields("{ // note\n }").is_none());
     }

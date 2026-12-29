@@ -2,7 +2,6 @@ import type { SettingField } from "@volt/api";
 import { useId } from "react";
 import { useTranslations } from "use-intl";
 
-import { keyLabel } from "@/components/servers/plugins/settings/sections";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -15,11 +14,12 @@ const SHORT = 24;
 interface SettingRowProps {
   field: SettingField;
   value: string;
+  label: string;
   onChange: (value: string) => void;
 }
 
 /** One value of a plugin's settings with the control that fits its kind. */
-export function SettingRow({ field, value, onChange }: SettingRowProps) {
+export function SettingRow({ field, value, label, onChange }: SettingRowProps) {
   const t = useTranslations("plugins.sheet");
   const id = useId();
   const numeric = field.kind === "integer" || field.kind === "number";
@@ -29,8 +29,12 @@ export function SettingRow({ field, value, onChange }: SettingRowProps) {
     <div className={cn("flex gap-x-6 gap-y-2 py-3", wide ? "flex-col" : "items-center justify-between")}>
       <div className="min-w-0 flex-1">
         <Label htmlFor={id} className="block leading-snug font-medium break-words">
-          {keyLabel(field.path[field.path.length - 1])}
-          {changed && <span aria-hidden="true" className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" />}
+          {label}
+          {changed && (
+            <span className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle">
+              <span className="sr-only">{t("fieldChanged")}</span>
+            </span>
+          )}
         </Label>
         {field.kind === "list" && <p className="text-xs text-muted-foreground">{t("list")}</p>}
       </div>

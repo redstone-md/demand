@@ -57,7 +57,7 @@ impl PluginService {
         if !name.ends_with(ending) {
             return Err(Error::validation([("file", format!("Only {ending} files can be uploaded here"))]));
         }
-        let op = file_request::Op::Write(WriteFile { path: target.path(&name), content });
+        let op = file_request::Op::Write(WriteFile { path: target.path(&name), content, ..WriteFile::default() });
         done(target.ask(machines, op).await?)
     }
 

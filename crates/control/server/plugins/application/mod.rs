@@ -8,6 +8,7 @@ mod jobs;
 mod manage;
 mod permissions;
 mod rust;
+mod rust_install;
 mod settings;
 mod target;
 

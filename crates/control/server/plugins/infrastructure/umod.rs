@@ -97,8 +97,10 @@ impl Umod {
                 return Err(Error::bad_request("This file is too large to install here."));
             }
         }
-        let digest = hex::encode(Sha1::digest(&bytes));
-        if plugin.latest_release_version_checksum.as_ref().is_some_and(|sum| !sum.eq_ignore_ascii_case(&digest)) {
+        let Some(listed) = &plugin.latest_release_version_checksum else {
+            return Err(Error::bad_request("uMod lists no checksum for this plugin. Upload its file instead."));
+        };
+        if !listed.eq_ignore_ascii_case(&hex::encode(Sha1::digest(&bytes))) {
             // A version published since the record was cached; the next try asks for the record again.
             self.plugins.invalidate(&plugin.name.to_lowercase());
             return Err(Error::bad_request("uMod sent another file than it lists; try again in a minute."));

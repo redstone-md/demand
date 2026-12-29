@@ -8,9 +8,9 @@ use tokio::time::{Instant, sleep};
 use voltrs::{Error, Result};
 
 use super::manage::plugin_file;
-use crate::machines::application::MachineService;
+use crate::machines::application::{LINE_CHARS, MachineService};
 use crate::machines::domain::{ConsoleLine, RunPhase};
-use crate::plugins::domain::{Software, group_permissions, load_problems, permission_of};
+use crate::plugins::domain::{Software, group_line, load_problems, permission_of, permissions_in};
 use crate::servers::application::ServerService;
 use crate::servers::domain::Server;
 
@@ -18,6 +18,10 @@ use crate::servers::domain::Server;
 pub const GROUPS: [&str; 2] = ["default", "admin"];
 const PATIENCE: Duration = Duration::from_secs(6);
 const PAUSE: Duration = Duration::from_millis(150);
+/// Where agents before 0.2.2 cut a line of the console.
+const OLD_LINE_CHARS: usize = 1000;
+const BUSY: &str = "The game did not answer. It may be busy; try again in a minute.";
+const CUT: &str = "The list of permissions is too long for the console. Update the agent of this server's machine.";
 
 /// What is granted to one group.
 pub struct Group {
@@ -51,8 +55,9 @@ impl Framework<'_> {
     }
 
     /// Why plugins did not load, by class name, as far as the console still shows it.
-    pub fn problems(&self) -> HashMap<String, String> {
-        load_problems(self.printed(None).iter().map(String::as_str))
+    /// `titles` has the class name and title of the installed ones.
+    pub fn problems(&self, titles: &[(&str, &str)]) -> HashMap<String, String> {
+        load_problems(self.printed(None).0.iter().map(String::as_str), titles)
     }
 
     /// Tells the running game about a change to the plugin in `file`; whether it was there to be told.
@@ -99,16 +104,35 @@ impl Framework<'_> {
     }
 
     async fn group(&self, name: &str) -> Result<Vec<String>> {
+        for _ in 0..2 {
+            if let Some(line) = self.answer(name).await? {
+                // A part of the list would show what is granted as not granted.
+                let length = line.chars().count();
+                if length == OLD_LINE_CHARS || length >= LINE_CHARS {
+                    return Err(Error::bad_request(CUT));
+                }
+                return Ok(permissions_in(&line));
+            }
+        }
+        Err(Error::bad_request(BUSY))
+    }
+
+    /// The line with the group's permissions; `None` when the console started over meanwhile: its kept lines may have
+    /// an older answer.
+    async fn answer(&self, group: &str) -> Result<Option<String>> {
         let after = self.servers.console(self.server, self.machines, None).map(|slice| (slice.session, slice.next));
-        self.send(&format!("show group {name}")).await?;
+        self.send(&format!("show group {group}")).await?;
         let deadline = Instant::now() + PATIENCE;
         loop {
-            let lines = self.printed(after);
-            if let Some(permissions) = group_permissions(name, lines.iter().map(String::as_str)) {
-                return Ok(permissions);
+            let (lines, reset) = self.printed(after);
+            if reset {
+                return Ok(None);
+            }
+            if let Some(line) = group_line(group, lines.iter().map(String::as_str)) {
+                return Ok(Some(line.to_owned()));
             }
             if Instant::now() >= deadline {
-                return Err(Error::bad_request("The game did not answer. It may be busy; try again in a minute."));
+                return Err(Error::bad_request(BUSY));
             }
             sleep(PAUSE).await;
         }
@@ -119,9 +143,9 @@ impl Framework<'_> {
         self.servers.command(self.server, &command, self.actor, self.machines).await
     }
 
-    fn printed(&self, after: Option<(u64, u64)>) -> Vec<String> {
-        let slice = self.servers.console(self.server, self.machines, after);
-        let lines = slice.map(|slice| slice.lines).unwrap_or_default();
-        lines.into_iter().filter(ConsoleLine::is_output).map(|line| line.text).collect()
+    /// What the game printed after `after`, and whether these are the kept lines instead.
+    fn printed(&self, after: Option<(u64, u64)>) -> (Vec<String>, bool) {
+        let slice = self.servers.console(self.server, self.machines, after).unwrap_or_default();
+        (slice.lines.into_iter().filter(ConsoleLine::is_output).map(|line| line.text).collect(), slice.reset)
     }
 }

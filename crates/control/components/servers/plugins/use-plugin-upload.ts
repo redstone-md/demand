@@ -19,6 +19,12 @@ interface UploadTarget {
   maxPart: number;
 }
 
+/** `Kits.CS` as `Kits.cs`: games on Linux look for the ending in lower case. */
+function withExtension(file: File, extension: string): File {
+  if (file.name.endsWith(extension)) return file;
+  return new File([file], file.name.slice(0, -extension.length) + extension, { type: file.type, lastModified: file.lastModified });
+}
+
 /** Uploads plugins or mods one by one with one progress toast, and the page-wide drop target that feeds it. */
 export function usePluginUpload({ serverId, folder, extension, maxUpload, maxPart }: UploadTarget, onUploaded: () => void) {
   const actionMessage = useActionMessage();
@@ -29,7 +35,7 @@ export function usePluginUpload({ serverId, folder, extension, maxUpload, maxPar
 
   const send = useCallback(
     async (picked: File[]) => {
-      const files = picked.filter((file) => file.name.toLowerCase().endsWith(extension));
+      const files = picked.filter((file) => file.name.toLowerCase().endsWith(extension)).map((file) => withExtension(file, extension));
       if (files.length === 0) {
         if (picked.length > 0) notify({ title: t("notJar", { extension }), variant: "destructive" });
         return;
