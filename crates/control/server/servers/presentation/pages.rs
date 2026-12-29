@@ -170,7 +170,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
     let machines = if settings { machine_choices(ctx, &server.owner_id).await? } else { Vec::new() };
     let fleet = &ctx.state::<Machines>().service;
     let run = service.run(&server, fleet).await?;
-    let cloud = if settings { plan(ctx, &server.owner_id).await? } else { None };
+    let cloud = if settings { plan(ctx, &server.owner_id, service.disk_gb(&server).await?).await? } else { None };
     let players = PlayersView::of(&server, fleet, &ctx.state::<Lifecycle>().idle);
     let bridge = BridgePanel::of(ctx, &server).await?;
     let ondemand = &ctx.state::<Lifecycle>().ondemand;

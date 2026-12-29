@@ -143,6 +143,7 @@ fn server(id: &str) -> Server {
         machine_id: Some("m".into()),
         auto_placed: false,
         auto_spot: false,
+        auto_cloud: false,
         port: 25565,
         idle_after: 10,
         idle_policy: None,

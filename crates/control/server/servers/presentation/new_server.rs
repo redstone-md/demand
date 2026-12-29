@@ -17,7 +17,7 @@ use crate::games::{Games, guide};
 use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::application::DEFAULT_PORT;
-use crate::servers::domain::{ServerVariable, free_port, suggest_ports};
+use crate::servers::domain::{GameDirectory, ServerVariable, free_port, suggest_ports};
 
 #[model]
 struct GamePickerPage {
@@ -78,7 +78,7 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let owner = owner_for(&ctx, &actor, page_query(&ctx, "owner").as_deref(), Capability::ServerCreateDelete).await?;
     let machines = machine_choices(&ctx, &owner.id).await?;
     let (egg, port) = new_form(&ctx, &owner.id, &id).await?;
-    let cloud = plan(&ctx, &owner.id).await?;
+    let cloud = plan(&ctx, &owner.id, ctx.state::<Games>().catalog.disk_gb(&id).await?).await?;
     let owners = owner_choices(&ctx, &actor, Capability::ServerCreateDelete).await?;
     let viewer = actor.user;
     Ok(NewServerPage {

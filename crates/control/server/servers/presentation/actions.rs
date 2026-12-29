@@ -8,7 +8,7 @@ use demand_eggs::Egg;
 use voltrs::prelude::*;
 
 use super::access::{audit, server_for};
-use crate::access::domain::Capability;
+use crate::access::domain::{Actor, Capability};
 use crate::access::presentation::owners::owner_for;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, signed_in};
@@ -20,7 +20,7 @@ use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::moves::Moves;
 use crate::servers::Servers;
-use crate::servers::application::{AUTO_MACHINE, GeneralDraft, ServerDraft};
+use crate::servers::application::{AUTO_MACHINE, CLOUD_MACHINE, GeneralDraft, ServerDraft};
 use crate::servers::domain::{IdlePolicy, Server};
 use crate::storage::Storage;
 
@@ -108,6 +108,9 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
 pub async fn create(ctx: &Ctx, input: CreateServer) -> Result<Server> {
     let actor = current_actor(ctx)?;
     let owner = owner_for(ctx, &actor, Some(&input.owner), Capability::ServerCreateDelete).await?;
+    if input.machine.trim() == CLOUD_MACHINE {
+        may_keep_in_cloud(&actor, &owner.id)?;
+    }
     let egg = ctx.state::<Games>().catalog.egg(&input.egg).await?.ok_or_else(Error::not_found)?;
     let waits = input.wake_on_join == "on" && input.idle_after.trim() != "0";
     let service = &ctx.state::<Servers>().service;
@@ -158,7 +161,7 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         auto_restart: input.auto_restart.unwrap_or_default(),
     };
     if draft.idle_policy.trim() == IdlePolicy::Release.as_str() {
-        if draft.machine.trim() != AUTO_MACHINE {
+        if ![AUTO_MACHINE, CLOUD_MACHINE].contains(&draft.machine.trim()) {
             return Err(Error::validation([(
                 "idlePolicy",
                 "Release needs automatic placement: a chosen machine is not placed again at the next start",
@@ -172,6 +175,9 @@ async fn update_server(ctx: Ctx, input: UpdateServer) -> Result<Notice> {
         }
     }
     let machines = &ctx.state::<Machines>().service;
+    if draft.machine.trim() == CLOUD_MACHINE && !server.auto_cloud {
+        may_keep_in_cloud(&current_actor(&ctx)?, &server.owner_id)?;
+    }
     let previous_host = server.machine_id.clone();
     let before = server.clone();
     let server = ctx.state::<Servers>().service.update_general(server, egg.as_ref(), draft, machines).await?;
@@ -198,6 +204,15 @@ async fn update_server_variables(ctx: Ctx, input: UpdateServerVariables) -> Resu
     ctx.state::<Bridges>().service.server_changed(&server.id, None).await?;
     audit(&ctx, &server, ConsoleEvent::Settings, "variables");
     saved(&ctx, &server)
+}
+
+/// Whoever may start a server kept in the cloud creates its machine at the owner's cost, so only the owner or
+/// someone managing their clouds puts one there.
+fn may_keep_in_cloud(actor: &Actor, owner_id: &str) -> Result<()> {
+    if actor.can(owner_id, Capability::CloudsManage, None) {
+        return Ok(());
+    }
+    Err(Error::validation([("machine", "Only the owner, or someone managing their clouds, can choose the cloud")]))
 }
 
 async fn has_backup_target(ctx: &Ctx, server_id: &str) -> Result<bool> {

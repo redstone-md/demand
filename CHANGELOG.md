@@ -5,6 +5,16 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A server can run only in the cloud: choose it as its machine, and it never uses your own machines
+  ([servers.md](docs/domains/servers.md#automatic-placement)).
+- AWS machines with 16 and 32 GB: `r7i.large`, `m7i-flex.xlarge` and `r7i.xlarge`.
+
+### Changed
+
+- A cloud machine created for a game Steam installs, such as Rust or ARK, gets a 40 GB disk instead of 16 GB.
+
 ## [0.2.1] - 2026-12-28
 
 Only the panel needs the update: agents from 0.1.0 on take the larger uploads.

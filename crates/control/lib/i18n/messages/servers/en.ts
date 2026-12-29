@@ -60,6 +60,8 @@ export const serversEn = {
     marketNext: "Applies to the next machine Demand creates; the current one stays as it was bought.",
     auto: "Pick automatically",
     autoHint: "Where it last ran if there is room, else another machine of yours, else the cheapest cloud.",
+    cloudOnly: "Only in the cloud",
+    cloudOnlyHint: "Never on your own machines. Every start creates or wakes a cloud machine at your cost, whoever of your team starts it.",
     keepOn: "Keep on {name}",
     noMachine: "Not placed yet",
     offline: "{name} (offline)",

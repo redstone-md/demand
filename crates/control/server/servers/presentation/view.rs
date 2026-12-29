@@ -30,6 +30,8 @@ pub struct ServerView {
     pub auto_placed: bool,
     /// That machine is bought as spot.
     pub auto_spot: bool,
+    /// It runs only on machines Demand creates in a cloud.
+    pub auto_cloud: bool,
     pub port: u16,
     /// What the game uses beside `port`; a firewall in front of the machine has to let them in too.
     pub extra_ports: Vec<u16>,
@@ -163,6 +165,7 @@ impl ServerView {
             machine_id: server.machine_id,
             auto_placed: server.auto_placed,
             auto_spot: server.auto_spot,
+            auto_cloud: server.auto_cloud,
             port: server.port,
             extra_ports,
             address: None,

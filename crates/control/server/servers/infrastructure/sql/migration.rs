@@ -235,3 +235,28 @@ impl MigrationTrait for AddAutoRestart {
         manager.alter_table(drop).await
     }
 }
+
+/// Adds whether an automatic server runs only in the cloud.
+pub struct AddAutoCloud;
+
+impl MigrationName for AddAutoCloud {
+    fn name(&self) -> &str {
+        "m20270106_000001_add_server_auto_cloud"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddAutoCloud {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column("servers", "auto_cloud").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("auto_cloud")).boolean().not_null().default(false).to_owned();
+        manager.alter_table(Table::alter().table(Alias::new("servers")).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new("servers")).drop_column(Alias::new("auto_cloud")).to_owned();
+        manager.alter_table(drop).await
+    }
+}

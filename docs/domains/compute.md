@@ -58,8 +58,8 @@ Order of adapters: see [roadmap.md](../roadmap.md).
   protocol's rule only when the group has none for it, so narrowed rules stay.
 - The root disk is gp3 and is deleted with the instance; IMDSv2 is required;
   tags are `Name` and `demand:machine`.
-- Offers: `t3.micro`–`t3.large`, `c7i-flex.large`, `m7i-flex.large`,
-  `t4g.small`–`t4g.large`.
+- Offers: `t3.micro`–`t3.large`, `c7i-flex.large`, `m7i-flex.large`, `m7i-flex.xlarge`,
+  `r7i.large`, `r7i.xlarge`, `t4g.small`–`t4g.large`.
 
 `AWS_ENDPOINT_URL_EC2` points the adapter at another endpoint, such as
 LocalStack. The ignored test `crates/providers/tests/ec2.rs` creates, stops

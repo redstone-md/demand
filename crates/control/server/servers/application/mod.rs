@@ -27,8 +27,8 @@ use players::fill_password;
 pub use players::{CountGap, ListEntry, PlayerChange, PlayerList, PlayerSource, count_gap, player_source, probe};
 pub use properties::{IconChange, PropertiesChanges, java_properties};
 pub use settings::{
-    AUTO_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER, MAX_MEMORY_MB,
-    MIN_MEMORY_MB, ServerDraft, owner_editable, variable_field,
+    AUTO_MACHINE, CLOUD_MACHINE, DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, GeneralDraft, MAX_IDLE_AFTER,
+    MAX_MEMORY_MB, MIN_MEMORY_MB, ServerDraft, owner_editable, variable_field,
 };
 pub use uploads::{MAX_PART, MAX_UPLOAD, upload_path};
 
@@ -102,6 +102,7 @@ impl ServerService {
             machine_id: general.machine_id,
             auto_placed: general.auto_placed,
             auto_spot: general.auto_spot,
+            auto_cloud: general.auto_cloud,
             port: general.port,
             idle_after: general.idle_after,
             idle_policy: general.idle_policy,
@@ -158,6 +159,7 @@ impl ServerService {
             machine_id,
             auto_placed: general.auto_placed,
             auto_spot: general.auto_spot,
+            auto_cloud: general.auto_cloud,
             port: general.port,
             idle_after: general.idle_after,
             idle_policy: general.idle_policy,

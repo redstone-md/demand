@@ -17,7 +17,7 @@ use crate::domains::presentation::views::ZoneView;
 use crate::games::Games;
 use crate::games::domain::{EditionKind, GameEntry};
 use crate::machines::Machines;
-use crate::machines::domain::RunPhase;
+use crate::machines::domain::{AUTO_DISK_GB, RunPhase};
 use crate::machines::presentation::view::MachineView;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
@@ -120,7 +120,7 @@ pub async fn wizard(ctx: &Ctx, actor: Actor, step: SetupStep) -> Result<WizardVi
         machines: machines.owned_by(&owner).await?.into_iter().map(MachineView::from).collect(),
         joining: !machines.pending(&actor).await?.is_empty(),
         clouds,
-        cloud: if accounts.is_empty() { None } else { plan(ctx, &owner).await? },
+        cloud: if accounts.is_empty() { None } else { plan(ctx, &owner, AUTO_DISK_GB).await? },
         cloud_accounts: accounts.into_iter().map(AccountView::from).collect(),
         targets: targets.into_iter().map(TargetView::from).collect(),
         drives,

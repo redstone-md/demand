@@ -11,10 +11,10 @@ use super::live::Live;
 use super::release::ReleaseSteps;
 use super::wake::Placed;
 use crate::clouds::Clouds;
-use crate::clouds::application::{Placement, Quote, choose};
+use crate::clouds::application::{OVERHEAD_MB, Placement, Quote, choose};
 use crate::clouds::domain::Market;
 use crate::lifecycle::domain::Stage;
-use crate::machines::domain::{OwnMachine, best};
+use crate::machines::domain::{MachineOrder, OwnMachine, best};
 use crate::moves::application::MoveService;
 use crate::servers::application::Home;
 use crate::servers::domain::Server;
@@ -37,9 +37,7 @@ fn market(server: &Server) -> Market {
 impl Live {
     pub(super) async fn find_place(&self, server: &Server, enter: &(dyn Fn(Stage) + Send + Sync)) -> Result<Placed> {
         // A wake cut short by a restart, or a server whose owner chose another machine: its data goes there.
-        if let Some(machine_id) = server.machine_id.as_deref().filter(|_| server.restore_pending)
-            && self.machines().exists(machine_id).await?
-        {
+        if let Some(machine_id) = self.servers().bound(server, self.machines()).await? {
             let from = self.moves().home(&server.id).await?.origin;
             if let Some(from) = &from {
                 self.moves().ready_to_leave(from).await?;
@@ -48,6 +46,7 @@ impl Live {
             self.machines().rouse(machine_id).await?;
             return Ok(Placed { created, carry: from.is_some(), from, ..Placed::kept(machine_id, true) });
         }
+        let server = &self.moves().turn_back(server).await?;
         let home = self.servers().home(server, self.machines()).await?;
         if matches!(home, Home::Offline { .. })
             && let Some(offer) = self.moves().offer(server).await?
@@ -112,8 +111,13 @@ impl Live {
                     quote.account_name,
                     quote.region
                 ));
-                let (owner, spot) = (&self.owner.id, server.auto_spot);
-                let machine_id = self.machines().provision(owner, &server.name, server.memory_mb, spot).await?;
+                let order = MachineOrder {
+                    name: server.name.clone(),
+                    memory_mb: server.memory_mb,
+                    disk_gb: self.servers().disk_gb(server).await?,
+                    spot: server.auto_spot,
+                };
+                let machine_id = self.machines().provision(&self.owner.id, order).await?;
                 new(machine_id, true)
             }
             None => return Err(self.no_room(server, &home).await?),
@@ -156,6 +160,10 @@ impl Live {
                 Home::Offline { name, .. } => format!(
                     "{name} is offline and holds the only copy of this server. Connect it again. With a second machine or \
                      a storage under Backups, Demand keeps a copy to start from."
+                ),
+                Home::Full { name, .. } if server.auto_cloud => format!(
+                    "The files of this server are on {name}. Choose a storage under Backups, so it can take them to \
+                     the cloud."
                 ),
                 _ => format!(
                     "{} is busy with other servers. Stop one of them, or update the agents of your machines so this \
@@ -245,6 +253,16 @@ impl Live {
     /// Why no place was found for a server that has to leave `home`, or has none.
     async fn no_room(&self, server: &Server, home: &Home) -> Result<Error> {
         let needed = container_memory_mb(server.memory_mb);
+        if server.auto_cloud {
+            let needed = needed.saturating_add(OVERHEAD_MB);
+            return Ok(Error::new(
+                StatusCode::CONFLICT,
+                format!(
+                    "This server runs only in the cloud, and none of the owner's clouds with credits left has a machine \
+                     with the {needed} MiB it needs. Connect a cloud, check its credits, or lower the server's memory."
+                ),
+            ));
+        }
         let mut any_port = self.servers().own_capacity(&server.owner_id, None, self.machines()).await?;
         if let Some(reason) = self.unfit(server).await? {
             return Ok(Error::new(StatusCode::CONFLICT, reason));

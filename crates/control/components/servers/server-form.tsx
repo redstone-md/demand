@@ -29,9 +29,10 @@ export interface ServerFormProps {
   bridge?: BridgePanel;
 }
 
-/** The machine field's value: `auto`, a machine id, or empty for an older server never placed. A new server is
+/** The machine field's value: `auto`, `cloud`, a machine id, or empty for an older server never placed. A new server is
  * always placed automatically unless the owner picks a machine. */
 export function placement({ server }: Pick<ServerFormProps, "server">): string {
+  if (server?.autoCloud) return "cloud";
   if (!server || server.autoPlaced) return "auto";
   return server.machineId ?? "";
 }
@@ -112,6 +113,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
           required: false,
           options: [
             { value: "auto", label: t("form.auto"), hint: t("form.autoHint") },
+            ...(cloud?.quotes.length || server?.autoCloud ? [{ value: "cloud", label: t("form.cloudOnly"), hint: t("form.cloudOnlyHint") }] : []),
             ...machines.map((machine) => ({
               value: machine.id,
               label: t("form.keepOn", { name: machine.online ? machine.name : t("form.offline", { name: machine.name }) }),
@@ -222,9 +224,9 @@ export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: s
       submit={t("form.save")}
       note={t("detail.settingsNote")}
     >
-      {/* An automatic server starts where it last ran, so a new quote would not apply. */}
-      {props.cloud && props.only === "placement" && !(server.autoPlaced && server.machineId) && (
-        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} />
+      {/* An automatic server starts where it last ran, so only the choice of the cloud brings a new quote. */}
+      {props.cloud && props.only === "placement" && (
+        <CloudQuote plan={props.cloud} memory={String(server.memoryMb)} machine={placement(props)} market={market(server)} placed={server.autoPlaced && Boolean(server.machineId)} />
       )}
     </ActionForm>
   );

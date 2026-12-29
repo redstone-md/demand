@@ -39,7 +39,7 @@ pub struct QuoteView {
 }
 
 impl QuoteView {
-    fn new(quote: Quote, credits_left: Option<f64>) -> Self {
+    fn new(quote: Quote, disk_gb: u32, credits_left: Option<f64>) -> Self {
         Self {
             account_name: quote.account_name,
             provider: quote.provider,
@@ -49,7 +49,7 @@ impl QuoteView {
             memory_mb: quote.memory_mb,
             running_per_hour: quote.running_per_hour,
             spot_per_hour: quote.spot_per_hour,
-            disk_per_month: quote.disk_per_month,
+            disk_per_month: quote.disk_gb_per_month * f64::from(disk_gb),
             credits_left,
         }
     }
@@ -66,8 +66,8 @@ pub struct CloudPlan {
     pub overhead_mb: u32,
 }
 
-/// The owner's automatic placement options, or `None` with neither an own machine offered nor a cloud.
-pub async fn plan(ctx: &Ctx, owner_id: &str) -> Result<Option<CloudPlan>> {
+/// The owner's automatic placement options for a server that needs a disk of `disk_gb`, or `None` with neither an own machine offered nor a cloud.
+pub async fn plan(ctx: &Ctx, owner_id: &str, disk_gb: u32) -> Result<Option<CloudPlan>> {
     let fleet = &ctx.state::<Machines>().service;
     let own: Vec<OwnMachineView> = ctx
         .state::<Servers>()
@@ -103,7 +103,7 @@ pub async fn plan(ctx: &Ctx, owner_id: &str) -> Result<Option<CloudPlan>> {
             .into_iter()
             .map(|quote| {
                 let credits_left = left(&quote.account_id);
-                QuoteView::new(quote, credits_left)
+                QuoteView::new(quote, disk_gb, credits_left)
             })
             .collect(),
         overhead_mb: OVERHEAD_MB,

@@ -27,6 +27,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(migration::AddEula),
         Box::new(migration::AddAutoSpot),
         Box::new(migration::AddAutoRestart),
+        Box::new(migration::AddAutoCloud),
     ]
 }
 
@@ -70,6 +71,7 @@ impl From<entity::Model> for Server {
             port: u16::try_from(row.port).unwrap_or_default(),
             auto_placed: row.auto_placed,
             auto_spot: row.auto_spot,
+            auto_cloud: row.auto_cloud,
             idle_after: u32::try_from(row.idle_after).unwrap_or_default(),
             idle_policy: IdlePolicy::parse(&row.idle_policy),
             restore_pending: row.restore_pending,
@@ -98,6 +100,7 @@ impl ServerRepository for SqlServers {
             port: Set(i32::from(server.port)),
             auto_placed: Set(server.auto_placed),
             auto_spot: Set(server.auto_spot),
+            auto_cloud: Set(server.auto_cloud),
             idle_after: Set(idle_after(server)),
             idle_policy: Set(idle_policy(server)),
             restore_pending: Set(server.restore_pending),
@@ -126,6 +129,7 @@ impl ServerRepository for SqlServers {
                 .col_expr(entity::Column::Port, Expr::value(i32::from(server.port)))
                 .col_expr(entity::Column::AutoPlaced, Expr::value(server.auto_placed))
                 .col_expr(entity::Column::AutoSpot, Expr::value(server.auto_spot))
+                .col_expr(entity::Column::AutoCloud, Expr::value(server.auto_cloud))
                 .col_expr(entity::Column::IdleAfter, Expr::value(idle_after(server)))
                 .col_expr(entity::Column::IdlePolicy, Expr::value(idle_policy(server)))
                 .col_expr(entity::Column::RestorePending, Expr::value(server.restore_pending))

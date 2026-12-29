@@ -8,12 +8,10 @@ use voltrs::{Error, Result};
 
 use super::{CloudService, MachineDraft};
 use crate::clouds::domain::{CloudProvider, Market};
-use crate::machines::domain::{OwnMachine, Provisioner, best};
+use crate::machines::domain::{MachineOrder, OwnMachine, Provisioner, best};
 
 /// Memory the system, Docker and the agent need beside the game.
 pub const OVERHEAD_MB: u32 = 512;
-/// The disk of an automatic machine: Ubuntu, Docker, a Java image and a large world.
-pub const AUTO_DISK_GB: u32 = 16;
 
 /// A machine type in one of the owner's accounts, with its estimated price.
 #[derive(Clone, Debug)]
@@ -29,8 +27,8 @@ pub struct Quote {
     pub running_per_hour: f64,
     /// While a spot machine runs; `None` when its price is not known.
     pub spot_per_hour: Option<f64>,
-    /// The disk of an automatic machine, per month, billed while it sleeps too.
-    pub disk_per_month: f64,
+    /// Its disk, per GB and month, billed while it sleeps too.
+    pub disk_gb_per_month: f64,
 }
 
 impl Quote {
@@ -85,7 +83,7 @@ impl CloudService {
                     memory_mb: offer.memory_mb,
                     running_per_hour: price.running_per_hour,
                     spot_per_hour,
-                    disk_per_month: price.disk_gb_per_month * f64::from(AUTO_DISK_GB),
+                    disk_gb_per_month: price.disk_gb_per_month,
                 });
             }
         }
@@ -100,10 +98,11 @@ impl Provisioner for CloudService {
         Ok(!self.accounts.list(owner_id).await?.is_empty())
     }
 
-    async fn provision(&self, owner_id: &str, name: &str, memory_mb: u32, spot: bool) -> Result<String> {
-        let created = self.create_for(owner_id, name, memory_mb, spot).await;
+    async fn provision(&self, owner_id: &str, order: MachineOrder) -> Result<String> {
+        let name = order.name.clone();
+        let created = self.create_for(owner_id, order).await;
         // It has no id yet; the owner's keeps servers of the same name apart.
-        created.inspect_err(|error| self.tell_failed(owner_id, &format!("{owner_id}:{name}"), name, error))
+        created.inspect_err(|error| self.tell_failed(owner_id, &format!("{owner_id}:{name}"), &name, error))
     }
 
     async fn release(&self, machine_id: &str) -> Result<()> {
@@ -113,7 +112,8 @@ impl Provisioner for CloudService {
 
 impl CloudService {
     /// Creates the cheapest machine that fits a server.
-    async fn create_for(&self, owner_id: &str, name: &str, memory_mb: u32, spot: bool) -> Result<String> {
+    async fn create_for(&self, owner_id: &str, order: MachineOrder) -> Result<String> {
+        let MachineOrder { name, memory_mb, disk_gb, spot } = order;
         let market = if spot { Market::Spot } else { Market::OnDemand };
         let quotes = self.affordable(owner_id).await?;
         let quote = cheapest(&quotes, memory_mb, market).ok_or_else(|| {
@@ -123,9 +123,9 @@ impl CloudService {
         })?;
         let draft = MachineDraft {
             account_id: quote.account_id.clone(),
-            name: name.to_owned(),
+            name,
             machine_type: quote.machine_type.to_owned(),
-            disk_gb: AUTO_DISK_GB,
+            disk_gb,
             market,
         };
         let account = self.accounts.get(&draft.account_id).await?.ok_or_else(Error::not_found)?;
@@ -152,7 +152,7 @@ mod tests {
             memory_mb,
             running_per_hour,
             spot_per_hour: None,
-            disk_per_month: 0.0,
+            disk_gb_per_month: 0.0,
         }
     }
 
@@ -165,6 +165,16 @@ mod tests {
         assert_eq!(cheapest(&quotes, 1536, Market::OnDemand).unwrap().machine_type, "medium");
         assert_eq!(cheapest(&quotes, 2048, Market::OnDemand).unwrap().machine_type, "medium");
         assert!(cheapest(&quotes, 8192, Market::OnDemand).is_none());
+    }
+
+    #[test]
+    fn aws_has_a_machine_for_a_server_of_12_gib() {
+        let aws = CloudProvider::Aws.catalog();
+        let quotes: Vec<Quote> = aws
+            .priced("eu-north-1")
+            .map(|(offer, price)| quote(offer.name, offer.memory_mb, price.running_per_hour))
+            .collect();
+        assert_eq!(cheapest(&quotes, 12_288, Market::OnDemand).unwrap().machine_type, "r7i.large");
     }
 
     #[test]

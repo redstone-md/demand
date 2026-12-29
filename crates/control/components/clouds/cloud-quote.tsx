@@ -11,14 +11,25 @@ const HOURS_A_DAY = 3;
 const DAYS_A_MONTH = 30;
 const MIB = 1024 * 1024;
 
+interface CloudQuoteProps {
+  plan: CloudPlan;
+  memory: string;
+  machine: string;
+  market: Market;
+  /** An automatic server that has a machine already: only the choice of the cloud changes what it costs. */
+  placed?: boolean;
+}
+
 /** Inside a server form: the machine automatic placement picks for the memory typed, and what it costs. */
-export function CloudQuote({ plan, memory, machine, market }: { plan: CloudPlan; memory: string; machine: string; market: Market }) {
+export function CloudQuote({ plan, memory, machine, market, placed = false }: CloudQuoteProps) {
   const t = useTranslations("clouds.quote");
   const locale = useLocale();
   const [anchor, values] = useFormValues({ memory, machine, market });
   const spot = values.market === "spot";
   const memoryMb = Number(values.memory) || 0;
-  const own = bestOwn(plan.own, memoryMb);
+  const only = values.machine === "cloud";
+  const picks = values.machine === "auto" && !placed;
+  const own = picks ? bestOwn(plan.own, memoryMb) : undefined;
   const quote = cheapest(plan.quotes, memoryMb, plan.overheadMb, spot ? "spot" : "ondemand");
   // Spot may turn out unpriced; the estimate then stays on the safe, on-demand side.
   const spotPrice = quote && perHour(quote, "spot");
@@ -29,7 +40,7 @@ export function CloudQuote({ plan, memory, machine, market }: { plan: CloudPlan;
   const perPlayHour = monthly / (HOURS_A_DAY * DAYS_A_MONTH);
   return (
     <div ref={anchor}>
-      {values.machine === "auto" && own && (
+      {own && (
         <section className="grid gap-1 rounded-xl border border-primary/40 bg-primary/10 p-4">
           <h3 className="flex items-center gap-2 font-semibold">
             <Server className="size-4" aria-hidden="true" /> {t("own", { name: own.name })}
@@ -39,11 +50,12 @@ export function CloudQuote({ plan, memory, machine, market }: { plan: CloudPlan;
           </p>
         </section>
       )}
-      {values.machine === "auto" && !own && (
+      {(only || (picks && !own)) && (
         <section className="grid gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4">
           <h3 className="flex items-center gap-2 font-semibold">
             <Cloud className="size-4" aria-hidden="true" /> {t("title")}
           </h3>
+          {only && <p className="text-sm">{t("only")}</p>}
           {quote ? (
             <>
               <div className="grid gap-0.5">

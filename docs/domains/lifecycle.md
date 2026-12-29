@@ -342,6 +342,9 @@ the machine just created is deleted (an own machine is only unassigned, a
 machine that was already the server's sleeps), a server that was moving is back
 on the machine it was leaving, and the error is shown.
 
+A server kept [only in the cloud](servers.md#automatic-placement) skips the own machines, and whoever may start it
+creates its machine.
+
 The planner is provider-agnostic: it compares quotes from every connected
 cloud adapter, so another provider joins without changes here.
 

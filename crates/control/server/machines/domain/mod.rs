@@ -8,7 +8,7 @@ mod history;
 use async_trait::async_trait;
 use voltrs::prelude::*;
 
-pub use backing::{InterruptionNotice, Provisioner, SpotMachine, Waker};
+pub use backing::{AUTO_DISK_GB, InterruptionNotice, MachineOrder, Provisioner, STEAM_DISK_GB, SpotMachine, Waker};
 pub use capacity::{Load, OwnMachine, best, stays, system_mb, usable_mb};
 pub use console::{ConsoleEvent, ConsoleLine};
 pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
