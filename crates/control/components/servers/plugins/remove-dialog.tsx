@@ -2,7 +2,7 @@ import type { InstalledItem } from "@volt/api";
 import { useTranslations } from "use-intl";
 
 import { CubeSpinner } from "@/components/motion/cube-loader";
-import { jarTitle } from "@/components/servers/plugins/format";
+import { itemTitle } from "@/components/servers/plugins/format";
 import { ProjectIcon } from "@/components/servers/plugins/project-icon";
 import {
   AlertDialog,
@@ -23,10 +23,10 @@ interface RemoveDialogProps {
   onConfirm: (item: InstalledItem) => void;
 }
 
-/** Confirms removing a jar, naming the project, its version and the file. */
+/** Confirms removing a file, naming the project, its version and the file. */
 export function RemoveDialog({ item, pending, error, onClose, onConfirm }: RemoveDialogProps) {
   const t = useTranslations("plugins.remove");
-  const title = item ? (item.project?.title ?? jarTitle(item.fileName)) : "";
+  const title = item ? itemTitle(item) : "";
   return (
     <AlertDialog open={item !== null} onOpenChange={(open) => !open && !pending && onClose()}>
       <AlertDialogContent>

@@ -151,7 +151,7 @@ impl ServerView {
     }
 
     pub fn new(server: Server, run: Option<ServerRun>, players: Option<PlayersView>, art: ArtView) -> Self {
-        let content = Software::detect(&server.egg_name).map(Software::kind);
+        let content = Software::of(&server).map(Software::kind);
         let extra_ports = server.extra_ports().into_iter().collect();
         Self {
             id: server.id,

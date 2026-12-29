@@ -13,12 +13,14 @@ interface UploadTarget {
   serverId: string;
   /** The plugins or mods folder. */
   folder: string;
+  /** What a file must end with, such as `.jar`. */
+  extension: string;
   maxUpload: number;
   maxPart: number;
 }
 
-/** Uploads jars one by one with one progress toast, and the page-wide drop target that feeds it. */
-export function usePluginUpload({ serverId, folder, maxUpload, maxPart }: UploadTarget, onUploaded: () => void) {
+/** Uploads plugins or mods one by one with one progress toast, and the page-wide drop target that feeds it. */
+export function usePluginUpload({ serverId, folder, extension, maxUpload, maxPart }: UploadTarget, onUploaded: () => void) {
   const actionMessage = useActionMessage();
   const t = useTranslations("plugins.uploads");
   const notify = useNotify();
@@ -27,9 +29,9 @@ export function usePluginUpload({ serverId, folder, maxUpload, maxPart }: Upload
 
   const send = useCallback(
     async (picked: File[]) => {
-      const files = picked.filter((file) => file.name.toLowerCase().endsWith(".jar"));
+      const files = picked.filter((file) => file.name.toLowerCase().endsWith(extension));
       if (files.length === 0) {
-        if (picked.length > 0) notify({ title: t("notJar"), variant: "destructive" });
+        if (picked.length > 0) notify({ title: t("notJar", { extension }), variant: "destructive" });
         return;
       }
       setBusy(true);
@@ -64,7 +66,7 @@ export function usePluginUpload({ serverId, folder, maxUpload, maxPart }: Upload
       setBusy(false);
       onUploaded();
     },
-    [folder, maxUpload, notify, onUploaded, sendTo, t],
+    [extension, folder, maxUpload, notify, onUploaded, sendTo, t],
   );
 
   // Files dropped during an upload wait for it: one upload at a time reaches the server.

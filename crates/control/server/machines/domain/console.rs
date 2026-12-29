@@ -89,6 +89,10 @@ pub struct ConsoleLine {
 }
 
 impl ConsoleLine {
+    pub fn is_output(&self) -> bool {
+        self.kind == LineKind::Output
+    }
+
     pub fn output(at: i64, text: String) -> Self {
         Self { at, kind: LineKind::Output, text, event: None, actor: None }
     }

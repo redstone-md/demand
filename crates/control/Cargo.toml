@@ -45,7 +45,9 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "3.1"
-serde_json = "1"
+regex = "1"
+# Settings files of plugins keep the order their authors gave them.
+serde_json = { version = "1", features = ["preserve_order"] }
 rand = "0.10"
 rsa = { version = "0.10", features = ["pkcs1v15"] }
 sha1 = "0.11"

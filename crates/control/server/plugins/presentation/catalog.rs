@@ -3,12 +3,11 @@
 use voltrs::prelude::*;
 
 use super::page::target_of;
-use super::views::{
-    CatalogHit, CatalogResults, DependencyView, ProjectSummary, ProjectVersions, VersionDetail, VersionSummary,
-};
+use super::views::{CatalogHit, CatalogResults, DependencyView, ProjectSummary, ProjectVersions, VersionDetail};
 use crate::auth::presentation::guards::signed_in;
 use crate::machines::Machines;
 use crate::plugins::Plugins;
+use crate::plugins::application::page;
 use crate::plugins::domain::{CATEGORIES, SORTS, default_version, search_facets};
 
 /// Cards per page; Modrinth allows up to 100.
@@ -50,23 +49,37 @@ async fn search_plugins(ctx: Ctx, input: SearchPlugins) -> Result<CatalogResults
     let target = target_of(&ctx, &input.id).await?;
     let query: String = input.query.trim().chars().take(MAX_QUERY).collect();
     let category = input.category.as_deref().filter(|category| CATEGORIES.contains(category));
+    let service = &ctx.state::<Plugins>().service;
+    if target.platform.software.is_rust() {
+        let sort = input.sort.as_deref().unwrap_or_default();
+        let found = service.umod().search(&query, sort, input.page.min(MAX_OFFSET)).await?;
+        return Ok(CatalogResults {
+            hits: found.data.iter().map(|plugin| CatalogHit::new(plugin.clone().hit(), &target.platform)).collect(),
+            total: found.total,
+        });
+    }
     let sort = input.sort.as_deref().filter(|sort| SORTS.contains(sort)).unwrap_or("relevance");
     let offset = input.page.saturating_mul(PAGE_SIZE).min(MAX_OFFSET);
     let facets = search_facets(&target.platform, category, input.incompatible);
-    let catalog = ctx.state::<Plugins>().service.catalog();
-    let page = catalog.search(&query, &facets, sort, offset, PAGE_SIZE).await?;
+    let page = service.catalog().search(&query, &facets, sort, offset, PAGE_SIZE).await?;
     Ok(CatalogResults {
         hits: page.hits.into_iter().map(|hit| CatalogHit::new(hit, &target.platform)).collect(),
         total: page.total_hits,
-        offset: page.offset,
-        limit: page.limit,
     })
 }
 
 #[action(guard = signed_in)]
 async fn plugin_versions(ctx: Ctx, input: ProjectRef) -> Result<ProjectVersions> {
     let target = target_of(&ctx, &input.id).await?;
-    let catalog = ctx.state::<Plugins>().service.catalog();
+    let service = &ctx.state::<Plugins>().service;
+    if target.platform.software.is_rust() {
+        let plugin = service.umod().plugin(&input.project).await?.ok_or_else(Error::not_found)?;
+        let (project, versions) = page(&plugin);
+        let selected = versions.first().map(|version| version.id.clone());
+        let versions = versions.iter().map(|version| VersionDetail::new(version, true)).collect();
+        return Ok(ProjectVersions { project: ProjectSummary::from(&project), versions, selected });
+    }
+    let catalog = service.catalog();
     let project = catalog.project(&input.project).await?;
     // Every version for the server's loaders, whatever its game version: the dialog marks compatibility.
     let versions = catalog.versions(&project.id, target.platform.software.loaders()).await?;
@@ -74,11 +87,7 @@ async fn plugin_versions(ctx: Ctx, input: ProjectRef) -> Result<ProjectVersions>
         default_version(&versions, input.preferred.as_deref(), &target.platform).map(|version| version.id.clone());
     let versions = versions
         .iter()
-        .map(|version| VersionDetail {
-            summary: VersionSummary::from(version),
-            changelog: version.changelog.clone().unwrap_or_default(),
-            compatible: target.platform.fits(&version.game_versions),
-        })
+        .map(|version| VersionDetail::new(version, target.platform.fits(&version.game_versions)))
         .collect();
     Ok(ProjectVersions { project: ProjectSummary::from(&project), versions, selected })
 }

@@ -27,7 +27,6 @@ pub const SORTS: &[&str] = &["relevance", "downloads", "follows", "newest", "upd
 pub struct SearchPage {
     pub hits: Vec<SearchHit>,
     pub offset: u64,
-    pub limit: u64,
     pub total_hits: u64,
 }
 

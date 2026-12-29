@@ -2,7 +2,7 @@
 //! never slips into a connection that may only view.
 
 /// Tools a connection that may only view gets, besides the two for pages.
-const VIEW: [&str; 25] = [
+const VIEW: [&str; 26] = [
     "first_server_options",
     "launcher_mods",
     "list_plugins",
@@ -20,6 +20,7 @@ const VIEW: [&str; 25] = [
     "read_console",
     "read_pack",
     "read_player_lists",
+    "read_plugin_permissions",
     "read_properties",
     "read_voice",
     "save_job",
@@ -30,9 +31,10 @@ const VIEW: [&str; 25] = [
     "server_deletion",
 ];
 
-/// Tools that change nothing either, but give away what opens other doors: any file of a server, the password of
+/// Tools that change nothing either, but give away what opens other doors: any file of a server, the settings of a plugin with its keys, the password of
 /// its backups, invite codes of the launcher.
-const REVEALING: [&str; 4] = ["launcher_state", "launcher_studio", "read_file", "server_backup_password"];
+const REVEALING: [&str; 5] =
+    ["launcher_state", "launcher_studio", "read_file", "read_plugin_settings", "server_backup_password"];
 
 pub fn viewable(name: &str) -> bool {
     VIEW.contains(&name)

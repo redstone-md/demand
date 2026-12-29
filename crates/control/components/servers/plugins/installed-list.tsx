@@ -1,8 +1,9 @@
-import type { ContentKind, InstalledItem, InstalledView } from "@volt/api";
+import type { InstalledItem, InstalledView, PlatformView } from "@volt/api";
 import { ArrowUpCircle, PackageOpen, Search, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { itemTitle } from "@/components/servers/plugins/format";
 import { InstalledRow, type RowActions } from "@/components/servers/plugins/installed-row";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -12,17 +13,18 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { cn } from "@/lib/utils";
 import { useServerText } from "@/lib/i18n/server-text";
 
-type Filter = "all" | "updates" | "manual" | "disabled";
+type Filter = "all" | "problems" | "updates" | "manual" | "disabled";
 
 const FILTERS: Record<Filter, (item: InstalledItem) => boolean> = {
   all: () => true,
+  problems: (item) => Boolean(item.problem),
   updates: (item) => Boolean(item.update),
   manual: (item) => !item.project,
   disabled: (item) => !item.enabled,
 };
 
 interface InstalledListProps extends RowActions {
-  kind: ContentKind;
+  platform: PlatformView;
   view?: InstalledView;
   loading: boolean;
   error?: string;
@@ -30,9 +32,10 @@ interface InstalledListProps extends RowActions {
   onOpenCatalog: () => void;
 }
 
-/** The jars of the content folder with update banner, search, filters and row actions. */
-export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenCatalog, ...actions }: InstalledListProps) {
+/** The files of the content folder with update banner, search, filters and row actions. */
+export function InstalledList({ platform, view, loading, error, onUpdateAll, onOpenCatalog, ...actions }: InstalledListProps) {
   const t = useTranslations("plugins.installed");
+  const { kind, extension, live } = platform;
   const serverText = useServerText();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -43,7 +46,7 @@ export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenC
     return items.filter(
       (item) =>
         FILTERS[filter](item) &&
-        (!needle || item.fileName.toLowerCase().includes(needle) || item.project?.title.toLowerCase().includes(needle)),
+        (!needle || item.fileName.toLowerCase().includes(needle) || itemTitle(item).toLowerCase().includes(needle)),
     );
   }, [items, filter, query]);
 
@@ -83,7 +86,7 @@ export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenC
             <PackageOpen />
           </EmptyMedia>
           <EmptyTitle>{t("emptyTitle", { kind })}</EmptyTitle>
-          <EmptyDescription>{t("emptyText", { kind })}</EmptyDescription>
+          <EmptyDescription>{t("emptyText", { kind, extension })}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button onClick={onOpenCatalog}>{t("openCatalog")}</Button>
@@ -102,7 +105,7 @@ export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenC
             <span className="truncate">
               {t("banner", {
                 count: updates.length,
-                names: updates.slice(0, 3).map((item) => item.project?.title ?? item.fileName).join(", "),
+                names: updates.slice(0, 3).map((item) => itemTitle(item)).join(", "),
               })}
             </span>
           </p>
@@ -130,7 +133,7 @@ export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenC
           />
         </div>
         <div role="group" aria-label={t("filters")} className="flex flex-wrap gap-1">
-          {(Object.keys(FILTERS) as Filter[]).map((name) => (
+          {(Object.keys(FILTERS) as Filter[]).filter((name) => name !== "problems" || filter === name || count(name) > 0).map((name) => (
             <button
               key={name}
               type="button"
@@ -171,7 +174,7 @@ export function InstalledList({ kind, view, loading, error, onUpdateAll, onOpenC
         </Table>
       )}
       <p className="border-t px-4 py-3 text-xs text-muted-foreground">
-        {t("count", { count: items.length, folder: view.folder })} · {t("hint")}
+        {t("count", { count: items.length, folder: view.folder })} · {t("hint", { live: String(live) })}
       </p>
     </div>
   );

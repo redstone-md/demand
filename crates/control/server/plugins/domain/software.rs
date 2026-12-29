@@ -4,6 +4,8 @@
 
 use voltrs::prelude::*;
 
+use crate::servers::domain::Server;
+
 /// Plugins for a Bukkit-family server, or mods for a mod loader.
 #[model]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -25,9 +27,25 @@ pub enum Software {
     Quilt,
     Forge,
     NeoForge,
+    /// Rust with uMod's Oxide.
+    Oxide,
+    /// Rust with Carbon, which runs Oxide plugins too.
+    Carbon,
 }
 
+/// The variable of Rust eggs that picks the plugin framework: `vanilla`, `oxide` or `carbon`.
+pub const FRAMEWORK: &str = "FRAMEWORK";
+
 impl Software {
+    /// The software of a server: its egg names it, or for Rust the framework its settings choose.
+    pub fn of(server: &Server) -> Option<Self> {
+        Self::detect(&server.egg_name).or_else(|| match framework(server)? {
+            "oxide" => Some(Self::Oxide),
+            "carbon" => Some(Self::Carbon),
+            _ => None,
+        })
+    }
+
     /// The software named by an egg, from the words of its name ("Paper", "Forge Minecraft"). Vanilla,
     /// proxies and other games are `None`.
     pub fn detect(egg_name: &str) -> Option<Self> {
@@ -66,12 +84,15 @@ impl Software {
             Self::Quilt => "Quilt",
             Self::Forge => "Forge",
             Self::NeoForge => "NeoForge",
+            Self::Oxide => "Oxide",
+            Self::Carbon => "Carbon",
         }
     }
 
     pub fn kind(self) -> ContentKind {
         match self {
             Self::Paper | Self::Purpur | Self::Spigot | Self::Bukkit | Self::Folia => ContentKind::Plugins,
+            Self::Oxide | Self::Carbon => ContentKind::Plugins,
             Self::Fabric | Self::Quilt | Self::Forge | Self::NeoForge => ContentKind::Mods,
         }
     }
@@ -89,8 +110,61 @@ impl Software {
             Self::Quilt => &["quilt", "fabric"],
             Self::Forge => &["forge"],
             Self::NeoForge => &["neoforge"],
+            Self::Oxide | Self::Carbon => &["oxide"],
         }
     }
+
+    /// Where its plugins come from: uMod for Rust, Modrinth for Minecraft.
+    pub fn is_rust(self) -> bool {
+        matches!(self, Self::Oxide | Self::Carbon)
+    }
+
+    /// The folder of its plugins or mods below the data directory.
+    pub fn folder(self) -> &'static str {
+        match self {
+            Self::Oxide => "oxide/plugins",
+            Self::Carbon => "carbon/plugins",
+            other => other.kind().folder(),
+        }
+    }
+
+    /// The folder of its plugins' settings, one `<plugin>.json` each; `None` when every plugin does as it likes.
+    pub fn settings_folder(self) -> Option<&'static str> {
+        match self {
+            Self::Oxide => Some("oxide/config"),
+            Self::Carbon => Some("carbon/configs"),
+            _ => None,
+        }
+    }
+
+    /// What starts its console commands, such as `oxide.reload`.
+    pub fn console(self) -> &'static str {
+        if self == Self::Carbon { "c" } else { "oxide" }
+    }
+
+    /// The ending of a plugin's file; a disabled one has `.disabled` after it.
+    pub fn extension(self) -> &'static str {
+        if self.is_rust() { ".cs" } else { ".jar" }
+    }
+
+    /// Whether `name` is a plugin or mod, enabled or disabled.
+    pub fn is_file(self, name: &str) -> bool {
+        self.stem(name).is_some()
+    }
+
+    /// `name` without its ending; `None` for other files.
+    pub fn stem(self, name: &str) -> Option<&str> {
+        name.strip_suffix(".disabled").unwrap_or(name).strip_suffix(self.extension())
+    }
+}
+
+/// The framework a Rust server is set to; `None` for every other game. "Rust" is also a language, so the egg must
+/// have the variable too.
+pub fn framework(server: &Server) -> Option<&str> {
+    let rust =
+        server.egg_name.split(|c: char| !c.is_ascii_alphanumeric()).any(|word| word.eq_ignore_ascii_case("rust"));
+    let variable = server.variables.iter().find(|variable| variable.env == FRAMEWORK)?;
+    rust.then_some(variable.value.as_str())
 }
 
 impl ContentKind {
@@ -169,6 +243,8 @@ mod tests {
         assert!(spigot.accepts(&["paper", "bukkit"]));
         let quilt = Platform { software: Software::Quilt, game_version: Some("1.21.4".into()) };
         assert!(quilt.accepts(&["fabric"]) && !quilt.accepts(&["paper"]));
+        assert_eq!(Software::Carbon.stem("Kits.cs.disabled"), Some("Kits"));
+        assert!(!Software::Carbon.is_file("Kits.jar") && Software::Paper.is_file("a.jar"));
         assert!(quilt.fits(&["1.21.4"]) && !quilt.fits(&["1.21.3"]));
     }
 

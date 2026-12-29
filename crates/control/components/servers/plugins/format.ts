@@ -1,3 +1,5 @@
+import type { InstalledItem } from "@volt/api";
+
 /** `1532000` → `1.5M` in the locale's compact notation. */
 export function compactNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
@@ -23,9 +25,7 @@ export function versionBadges(versions: string[], shown = 3): { badges: string[]
   return { badges: newest.slice(0, shown), more: Math.max(0, newest.length - shown) };
 }
 
-/** A jar's name without `.jar` or `.jar.disabled`, for files Modrinth does not know. */
-export function jarTitle(fileName: string): string {
-  return fileName.replace(/\.jar(\.disabled)?$/, "");
+/** What to call an installed file: its project's title, what its source says, or its name without the ending. */
+export function itemTitle(item: InstalledItem): string {
+  return item.project?.title ?? item.source?.title ?? item.fileName.replace(/\.(jar|cs)(\.disabled)?$/, "");
 }
-
-export const MODRINTH = "https://modrinth.com";

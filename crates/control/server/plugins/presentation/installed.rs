@@ -1,15 +1,17 @@
-//! Actions on the installed jars: the list, installs and their jobs, enable and disable, remove, upload.
+//! Actions on the installed files: the list, installs and their jobs, enable and disable, remove, upload.
 //! They need the server's files capability.
+
+use std::collections::HashMap;
 
 use voltrs::prelude::*;
 
-use super::page::target_of;
+use super::page::{place_of, target_of};
 use super::views::InstalledView;
 use crate::app::Notice;
 use crate::auth::presentation::guards::signed_in;
 use crate::machines::Machines;
 use crate::plugins::Plugins;
-use crate::plugins::application::{InstallRequest, PluginJob};
+use crate::plugins::application::{InstallRequest, Live, PluginJob};
 use crate::servers::application::MAX_PART;
 
 #[model]
@@ -57,9 +59,11 @@ pub struct PluginJobs {
 
 #[action(guard = signed_in)]
 async fn list_plugins(ctx: Ctx, input: PluginServer) -> Result<InstalledView> {
-    let target = target_of(&ctx, &input.id).await?;
-    let list = ctx.state::<Plugins>().service.installed(&target, &ctx.state::<Machines>().service).await?;
-    Ok(InstalledView::new(&list, target.folder()))
+    let place = place_of(&ctx, &input.id).await?;
+    let list = ctx.state::<Plugins>().service.installed(&place.target, &ctx.state::<Machines>().service).await?;
+    let software = place.target.platform.software;
+    let problems = if software.is_rust() { place.framework(&ctx).problems() } else { HashMap::new() };
+    Ok(InstalledView::new(&list, software, &problems))
 }
 
 /// Starts an install or update as a background job; the page follows it with `plugin_jobs`.
@@ -90,16 +94,20 @@ async fn plugin_jobs(ctx: Ctx, input: PluginServer) -> Result<PluginJobs> {
 
 #[action(guard = signed_in)]
 async fn toggle_plugin(ctx: Ctx, input: TogglePlugin) -> Result<Notice> {
-    let target = target_of(&ctx, &input.id).await?;
+    let place = place_of(&ctx, &input.id).await?;
     let machines = &ctx.state::<Machines>().service;
-    ctx.state::<Plugins>().service.set_enabled(&target, machines, &input.file, input.enabled).await?;
-    Ok(Notice { message: "Saved; restart the server to apply.".into() })
+    ctx.state::<Plugins>().service.set_enabled(&place.target, machines, &input.file, input.enabled).await?;
+    place.applied(&ctx, &input.file, if input.enabled { Live::Load } else { Live::Unload }).await
 }
 
 #[action(guard = signed_in)]
 async fn remove_plugin(ctx: Ctx, input: PluginFile) -> Result<Notice> {
-    let target = target_of(&ctx, &input.id).await?;
-    ctx.state::<Plugins>().service.remove(&target, &ctx.state::<Machines>().service, &input.file).await?;
+    let place = place_of(&ctx, &input.id).await?;
+    ctx.state::<Plugins>().service.remove(&place.target, &ctx.state::<Machines>().service, &input.file).await?;
+    if place.target.platform.software.is_rust() {
+        // Without its file the plugin would run on until the next start.
+        place.framework(&ctx).apply(&input.file, Live::Unload).await?;
+    }
     Ok(Notice { message: "Removed.".into() })
 }
 

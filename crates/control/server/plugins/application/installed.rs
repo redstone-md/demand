@@ -1,15 +1,19 @@
-//! The jars in a server's content folder, identified on Modrinth by their SHA-1, with available updates.
+//! The plugins and mods in a server's content folder with their available updates: jars are identified on Modrinth
+//! by their SHA-1, Rust plugins on uMod by their class name.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use demand_protocol::v1::{FileEntry, FileKind, HashFiles, ListFiles, file_reply, file_request};
 use voltrs::{Error, Result, log};
 
 use super::{PluginService, Target};
 use crate::machines::application::MachineService;
-use crate::plugins::domain::{Project, Version, is_update};
+use crate::plugins::domain::{PluginSource, Project, Version, is_update};
+use crate::servers::application::join;
 
-pub const ENABLED: &str = ".jar";
+/// What a disabled file's name ends with, after its usual ending.
+pub const OFF: &str = ".disabled";
 pub const DISABLED: &str = ".jar.disabled";
 
 /// One jar of the content folder.
@@ -25,6 +29,8 @@ pub struct Installed {
     pub project: Option<Project>,
     /// A newer version for this server, if there is one.
     pub update: Option<Version>,
+    /// What a Rust plugin's source tells.
+    pub source: Option<Arc<PluginSource>>,
 }
 
 pub struct InstalledList {
@@ -40,11 +46,6 @@ impl InstalledList {
     }
 }
 
-/// Whether a file name is a jar this tab manages.
-pub fn is_jar(name: &str) -> bool {
-    name.ends_with(ENABLED) || name.ends_with(DISABLED)
-}
-
 impl PluginService {
     /// The jars of the content folder, by name; enabled and disabled alike.
     pub async fn installed(&self, target: &Target, machines: &MachineService) -> Result<InstalledList> {
@@ -53,7 +54,7 @@ impl PluginService {
         let mut items: Vec<Installed> = jars
             .into_iter()
             .map(|entry| Installed {
-                enabled: entry.name.ends_with(ENABLED),
+                enabled: !entry.name.ends_with(OFF),
                 sha1: digests.get(&entry.name).cloned(),
                 file_name: entry.name,
                 size: entry.size,
@@ -61,23 +62,37 @@ impl PluginService {
                 version: None,
                 project: None,
                 update: None,
+                source: None,
             })
             .collect();
-        let catalog_error = self.describe(target, &mut items).await.err().map(|error| error.message().to_owned());
+        let described = match target.platform.software.is_rust() {
+            true => self.describe_rust(target, machines, &mut items).await,
+            false => self.describe(target, &mut items).await,
+        };
+        let catalog_error = described.err().map(|error| error.message().to_owned());
         items.sort_by_key(|item| item.file_name.to_lowercase());
         Ok(InstalledList { items, catalog_error })
     }
 
     /// Lists the content folder; a folder that does not exist yet is empty.
     pub async fn jars(&self, target: &Target, machines: &MachineService) -> Result<Vec<FileEntry>> {
-        let root = target.ask(machines, file_request::Op::List(ListFiles { path: String::new() })).await?;
-        let file_reply::Result::List(root) = root else { return Err(unexpected()) };
-        if !root.entries.iter().any(|entry| entry.name == target.folder() && entry.kind() == FileKind::Folder) {
-            return Ok(Vec::new());
+        let mut parent = String::new();
+        for name in target.folder().split('/') {
+            let op = file_request::Op::List(ListFiles { path: parent.clone() });
+            let file_reply::Result::List(list) = target.ask(machines, op).await? else { return Err(unexpected()) };
+            if !list.entries.iter().any(|entry| entry.name == name && entry.kind() == FileKind::Folder) {
+                return Ok(Vec::new());
+            }
+            parent = join(&parent, name);
         }
         let op = file_request::Op::List(ListFiles { path: target.folder().into() });
         let file_reply::Result::List(list) = target.ask(machines, op).await? else { return Err(unexpected()) };
-        Ok(list.entries.into_iter().filter(|entry| entry.kind() == FileKind::File && is_jar(&entry.name)).collect())
+        let software = target.platform.software;
+        Ok(list
+            .entries
+            .into_iter()
+            .filter(|entry| entry.kind() == FileKind::File && software.is_file(&entry.name))
+            .collect())
     }
 
     /// SHA-1 by file name; only files changed since the last look are hashed by the agent.

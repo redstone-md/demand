@@ -16,6 +16,7 @@ const VERSION_HISTORY: &str = "version_history.json";
 const VERSIONS: &str = "versions";
 const UNSUPPORTED: &str = "This server's software does not load plugins or mods.";
 const NO_MACHINE: &str = "Choose a machine for this server in its settings first.";
+const NOT_THERE: &str = "This server has no machine right now. Start it, then manage its plugins while it runs.";
 
 /// A server with extensions, placed on a machine.
 #[derive(Clone, Debug)]
@@ -28,7 +29,7 @@ pub struct Target {
 impl Target {
     /// The content folder below the data directory.
     pub fn folder(&self) -> &'static str {
-        self.platform.kind().folder()
+        self.platform.software.folder()
     }
 
     /// A file of the content folder.
@@ -54,7 +55,7 @@ impl PluginService {
     /// What the server runs; `None` for software without plugins or mods. The game version comes from the
     /// egg variables, else from the server's own files, and stays unknown when neither names one.
     pub async fn platform(&self, server: &Server, machines: &MachineService) -> Option<Platform> {
-        let software = Software::detect(&server.egg_name)?;
+        let software = Software::of(server)?;
         let game_version = match configured_version(server) {
             Some(version) => Some(version),
             None => self.recorded_version(server, software, machines).await,
@@ -65,7 +66,10 @@ impl PluginService {
     /// The server as a target of plugin operations.
     pub async fn target(&self, server: &Server, machines: &MachineService) -> Result<Target> {
         let platform = self.platform(server, machines).await.ok_or_else(|| Error::bad_request(UNSUPPORTED))?;
-        let machine_id = server.machine_id.clone().ok_or_else(|| Error::bad_request(NO_MACHINE))?;
+        let machine_id = server.machine_id.clone().ok_or_else(|| {
+            // Such a server has files only while it runs.
+            Error::bad_request(if server.auto_placed { NOT_THERE } else { NO_MACHINE })
+        })?;
         Ok(Target { machine_id, server_id: server.id.clone(), platform })
     }
 

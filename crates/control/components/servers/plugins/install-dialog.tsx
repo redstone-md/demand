@@ -1,10 +1,10 @@
-import { pluginDependencies, pluginVersions, type DependencyView, type PlatformView, type ProjectVersions } from "@volt/api";
+import { pluginDependencies, pluginVersions, type DependencyItem, type DependencyView, type PlatformView, type ProjectVersions } from "@volt/api";
 import { CheckCircle2, ExternalLink, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { CubeSpinner } from "@/components/motion/cube-loader";
-import { MODRINTH, newestGameVersion } from "@/components/servers/plugins/format";
+import { newestGameVersion } from "@/components/servers/plugins/format";
 import { ProjectIcon } from "@/components/servers/plugins/project-icon";
 import { VersionList } from "@/components/servers/plugins/version-list";
 import { Button } from "@/components/ui/button";
@@ -73,7 +73,7 @@ export function InstallDialog({ serverId, platform, target, onClose, onSubmit }:
     let live = true;
     pluginDependencies({ id: serverId, version: selected })
       .then((result) => live && setDependencies(result))
-      .catch(() => live && setDependencies({ items: [], manual: [], conflicts: [] }));
+      .catch(() => live && setDependencies({ items: [], manual: [], conflicts: [], worksWith: [] }));
     return () => {
       live = false;
     };
@@ -116,7 +116,9 @@ export function InstallDialog({ serverId, platform, target, onClose, onSubmit }:
               {version && (
                 <p className={`flex items-start gap-2 text-sm ${version.compatible ? "text-link" : "text-chart-4"}`}>
                   {version.compatible ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <TriangleAlert className="mt-0.5 size-4 shrink-0" />}
-                  {!platform.gameVersion
+                  {platform.live
+                    ? t("live", { software: platform.software })
+                    : !platform.gameVersion
                     ? t("loaderOnly", { software: platform.software })
                     : version.compatible
                       ? t("compatible", { software: platform.software, version: platform.gameVersion })
@@ -140,15 +142,7 @@ export function InstallDialog({ serverId, platform, target, onClose, onSubmit }:
                         {t("withDependencies", { count: missing })}
                       </Label>
                     )}
-                    <ul className="flex flex-col gap-2">
-                      {dependencies.items.map(({ project, installed }) => (
-                        <li key={project.id} className="flex items-center gap-3 text-sm">
-                          <ProjectIcon title={project.title} iconUrl={project.iconUrl} color={project.color} className="size-7" />
-                          <span className="min-w-0 flex-1 truncate">{project.title}</span>
-                          {installed && <span className="text-xs text-muted-foreground">{t("alreadyInstalled")}</span>}
-                        </li>
-                      ))}
-                    </ul>
+                    <Projects items={dependencies.items} />
                   </>
                 )}
                 {dependencies && dependencies.manual.length > 0 && (
@@ -158,24 +152,33 @@ export function InstallDialog({ serverId, platform, target, onClose, onSubmit }:
                   <p className="text-sm text-chart-4">{t("conflicts", { names: dependencies.conflicts.join(", ") })}</p>
                 )}
               </section>
-              <section className="flex flex-col gap-2">
-                <h3 className="text-sm font-medium">{t("changelog")}</h3>
-                <pre className="max-h-48 overflow-auto rounded-lg border bg-muted/30 p-3 font-sans text-xs whitespace-pre-wrap text-muted-foreground">
-                  {version?.changelog.trim() || t("noChangelog")}
-                </pre>
-              </section>
+              {dependencies && dependencies.worksWith.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium">{t("worksWith")}</h3>
+                  <Projects items={dependencies.worksWith} />
+                </section>
+              )}
+              {/* uMod keeps no changelogs. */}
+              {!platform.live && (
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium">{t("changelog")}</h3>
+                  <pre className="max-h-48 overflow-auto rounded-lg border bg-muted/30 p-3 font-sans text-xs whitespace-pre-wrap text-muted-foreground">
+                    {version?.changelog.trim() || t("noChangelog")}
+                  </pre>
+                </section>
+              )}
             </>
           )}
         </div>
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           {data ? (
             <a
-              href={`${MODRINTH}/${platform.projectType}/${data.project.slug}`}
+              href={`${platform.projectUrl}${data.project.slug}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 text-sm text-link hover:underline"
             >
-              {t("view")} <ExternalLink className="size-3.5" aria-hidden="true" />
+              {t("view", { catalog: platform.catalog })} <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
           ) : (
             <span />
@@ -191,5 +194,20 @@ export function InstallDialog({ serverId, platform, target, onClose, onSubmit }:
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Projects({ items }: { items: DependencyItem[] }) {
+  const t = useTranslations("plugins.dialog");
+  return (
+    <ul className="flex flex-col gap-2">
+      {items.map(({ project, installed }) => (
+        <li key={project.id} className="flex items-center gap-3 text-sm">
+          <ProjectIcon title={project.title} iconUrl={project.iconUrl} color={project.color} className="size-7" />
+          <span className="min-w-0 flex-1 truncate">{project.title}</span>
+          {installed && <span className="text-xs text-muted-foreground">{t("alreadyInstalled")}</span>}
+        </li>
+      ))}
+    </ul>
   );
 }

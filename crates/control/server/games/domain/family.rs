@@ -133,6 +133,7 @@ fn java(name: &str) -> Option<(&'static str, EditionKind)> {
         Software::Quilt => "quilt",
         Software::Forge => "forge",
         Software::NeoForge => "neoforge",
+        Software::Oxide | Software::Carbon => return None,
     };
     Some((id, if software.kind() == ContentKind::Plugins { Plugins } else { Mods }))
 }
