@@ -33,11 +33,18 @@ interface SettingsPanesProps {
 
 /** Settings as a list of sections with one of them open beside it, instead of one long page. `#id` opens a section. */
 export function SettingsPanes({ label, name, panes, tools, bare, onOpen, children }: SettingsPanesProps) {
-  const [open, setOpen] = useState(panes[0].id);
+  const [chosen, setOpen] = useState(panes[0].id);
+  // A saved change can take the open section away.
+  const open = panes.some((pane) => pane.id === chosen) ? chosen : panes[0].id;
   const list = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const before = useRef(0);
   const marker = useGlide(list, name, open);
+  useEffect(() => {
+    if (open === chosen) return;
+    setOpen(open);
+    window.history.replaceState(window.history.state, "", `#${open}`);
+  }, [open, chosen]);
   const index = panes.findIndex((pane) => pane.id === open);
 
   const show = useCallback((id: string) => {

@@ -1,5 +1,6 @@
 import type { ServerDetailPage } from "@volt/api";
 import {
+  CloudCog,
   CopyCheck,
   Globe,
   IdCard,
@@ -24,6 +25,7 @@ import { PackInvite } from "@/components/packs/pack-invite";
 import { ServerPack } from "@/components/packs/server-pack";
 import { BridgeSettingsForm } from "@/components/servers/bridge-form";
 import { EntranceSection } from "@/components/servers/entrance-section";
+import { JoinCloud, joinCloudShown } from "@/components/servers/join-cloud";
 import { DeleteServerForm } from "@/components/servers/delete-server-form";
 import { WaitingRoom } from "@/components/servers/waiting-room";
 import { WakeList } from "@/components/servers/wake-list";
@@ -41,6 +43,7 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
   const form = egg && { egg, memory: data.memory, ports: data.ports, idle: data.idle, machines: data.machines, cloud: data.cloud ?? null, server, bridge: data.bridge, backsUp: data.onDemand.hasBackupTarget };
   const groups = form ? generalGroups(t, markets, form).map((group) => group.id) : ["general"];
   const removable = server.capabilities.includes("server.create_delete");
+  const joinCloud = joinCloudShown(data);
   const panes: PaneMark[] = [
     ...groups.map((id) => ({
       id,
@@ -51,6 +54,7 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
     ...(data.domain ? [{ id: "domain", label: t("sections.domain"), icon: Globe }] : []),
     { id: "bridge", label: t("sections.bridge"), icon: Network },
     ...(data.bridge.wakeList ? [{ id: "wakers", label: t("wakeList.title"), icon: UserRoundCheck }] : []),
+    ...(joinCloud ? [{ id: "cloud", label: t("joinCloud.title"), icon: CloudCog }] : []),
     ...(data.bridge.waitingRoom ? [{ id: "waiting", label: t("waiting.title"), icon: Palmtree }] : []),
     { id: "safety", label: t("safety.title"), icon: CopyCheck },
     ...(removable ? [{ id: "danger", label: t("sections.danger.title"), icon: TriangleAlert, danger: true }] : []),
@@ -94,6 +98,11 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
           {data.bridge.wakeList && (
             <Pane open={open === "wakers"}>
               <WakeList server={server} panel={data.bridge.wakeList} />
+            </Pane>
+          )}
+          {joinCloud && (
+            <Pane open={open === "cloud"}>
+              <JoinCloud data={data} />
             </Pane>
           )}
           {data.bridge.waitingRoom && (

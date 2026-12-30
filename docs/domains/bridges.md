@@ -321,7 +321,8 @@ A knock starts an automatic server on the owner's own machines whenever one has
 room ([lifecycle.md](lifecycle.md#where-a-server-starts)). When none has, the
 server needs a new cloud machine, which costs money. The bridge creates one only
 when **Create a machine when a player connects** is on in the
-server's Bridge settings. It is off by default, and it is the single opt-in
+server's settings under **Start in the cloud**, for a bridge set up by hand and an
+address at the entrance alike. It is off by default, and it is the single opt-in
 that lets anyone who knows the address spend the owner's cloud credits.
 
 With it on, a knock runs the same wake as the owner's Start button
