@@ -2,6 +2,7 @@ import { artEn } from "./art.en";
 import { bridgeEn } from "./bridge.en";
 import { entranceEn } from "./entrance.en";
 import { waitingEn } from "./waiting.en";
+import { joinCloudEn } from "./join-cloud.en";
 import { wakeListEn } from "./wake-list.en";
 import { safetyEn } from "./safety.en";
 import { joinEn } from "./join.en";
@@ -177,6 +178,7 @@ export const serversEn = {
   entrance: entranceEn,
   waiting: waitingEn,
   wakeList: wakeListEn,
+  joinCloud: joinCloudEn,
   safety: safetyEn,
   join: joinEn,
   players: playersEn,

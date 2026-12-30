@@ -2,9 +2,10 @@
 
 use voltrs::prelude::*;
 
+use super::join_cloud::may_spend;
 use crate::access::domain::Capability;
 use crate::app::Notice;
-use crate::auth::presentation::guards::{current_actor, signed_in};
+use crate::auth::presentation::guards::signed_in;
 use crate::bridges::Bridges;
 use crate::bridges::application::BridgeDraft;
 use crate::machines::domain::ConsoleEvent;
@@ -27,9 +28,9 @@ pub struct UpdateServerBridge {
     pub proxy_protocol: String,
     #[serde(default)]
     pub public_host: String,
-    /// "on" or empty.
+    /// "on" or empty; left out, it stays as it is.
     #[serde(default)]
-    pub create_machine: String,
+    pub create_machine: Option<String>,
     /// `en` or `ru`; empty keeps the bridge's language.
     #[serde(default)]
     pub language: String,
@@ -38,13 +39,10 @@ pub struct UpdateServerBridge {
 #[action(guard = signed_in)]
 async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Notice> {
     let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
-    // A knock then creates a machine billed to the owner's clouds: the same rule as Start on such a server.
     let was_on = ctx.state::<Bridges>().service.get(&server.id).await?.is_some_and(|bridge| bridge.create_machine);
-    let turning_on = input.create_machine == "on" && !was_on;
-    if turning_on && !current_actor(&ctx)?.can(&server.owner_id, Capability::CloudsManage, None) {
-        return Err(Error::forbidden(
-            "Only the owner, or someone managing their clouds, can let a knock create this server's machine.",
-        ));
+    let create_machine = input.create_machine.map_or(was_on, |on| on == "on");
+    if create_machine && !was_on {
+        may_spend(&ctx, &server)?;
     }
     let draft = BridgeDraft {
         machine: input.machine,
@@ -52,7 +50,7 @@ async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Not
         transport: input.transport,
         links: input.links,
         proxy_protocol: input.proxy_protocol == "on",
-        create_machine: input.create_machine == "on",
+        create_machine,
         public_host: input.public_host,
         language: input.language,
     };

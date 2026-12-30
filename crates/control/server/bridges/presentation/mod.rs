@@ -3,6 +3,7 @@
 mod actions;
 pub mod entrance;
 pub mod join;
+mod join_cloud;
 pub mod view;
 mod waiting_room;
 mod wake_list;

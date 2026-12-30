@@ -8,4 +8,6 @@ export const wakeErrorsRu: typeof wakeErrorsEn = {
   wakersEmpty: "Добавьте хотя бы одного игрока",
   wakersMost: "Не больше {max} игроков",
   wakersSteam: "Нужен SteamID64: 17 цифр, первые 7656119",
+  joinCloudOn: "Теперь вход игрока может создать машину.",
+  joinCloudOff: "Вход игрока больше не создаёт машину.",
 };
