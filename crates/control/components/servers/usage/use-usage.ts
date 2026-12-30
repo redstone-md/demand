@@ -33,7 +33,7 @@ export function useUsage(serverId: string, active: boolean): UsageView | null {
           if (stopped) return;
           // Old figures would read as current ones.
           points = [];
-          setUsage(EMPTY);
+          setUsage((last) => (last?.outdated ? last : EMPTY));
           wait = RETRY_MS;
         }
       }

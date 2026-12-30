@@ -10,6 +10,8 @@ use crate::machines::domain::{RunPhase, ServerUsage, UsagePoint};
 
 /// Ten minutes at one measurement every three seconds.
 const KEPT: usize = 200;
+/// Without a measurement for this long the figures are not current any more: the container engine may not answer.
+const STALE_MS: i64 = 15_000;
 
 #[derive(Default)]
 pub(super) struct UsageLog {
@@ -57,8 +59,14 @@ impl Live {
 
     /// What a server on machine `id` used after `after`, the time of the last point the caller has.
     pub fn usage(&self, id: &str, server_id: &str, after: Option<i64>) -> ServerUsage {
+        self.usage_at(now_ms(), id, server_id, after)
+    }
+
+    fn usage_at(&self, now: i64, id: &str, server_id: &str, after: Option<i64>) -> ServerUsage {
         let entries = self.lock();
-        let Some(log) = entries.get(id).and_then(|entry| entry.usage.get(server_id)) else {
+        let log = entries.get(id).and_then(|entry| entry.usage.get(server_id));
+        let current = |log: &&UsageLog| log.points.back().is_some_and(|last| now - last.at < STALE_MS);
+        let Some(log) = log.filter(current) else {
             return ServerUsage { reset: true, ..ServerUsage::default() };
         };
         let after = after.filter(|after| log.points.iter().any(|point| point.at == *after));
@@ -108,6 +116,9 @@ mod tests {
         }
         let later = live.usage("m", "s", Some(all.points[0].at));
         assert_eq!((later.reset, later.points.len()), (true, KEPT), "the caller's last point is forgotten");
+        let last = later.points[KEPT - 1].at;
+        let stale = live.usage_at(last + STALE_MS, "m", "s", Some(last));
+        assert_eq!((stale.reset, stale.points.len()), (true, 0), "old figures do not pass for current ones");
 
         phase(RunPhase::Offline);
         assert!(live.usage("m", "s", None).points.is_empty());

@@ -68,6 +68,8 @@ pub struct LauncherPlayerView {
     pub created_at: i64,
     pub seen_at: Option<i64>,
     pub skin_url: Option<String>,
+    /// The skin was chosen for the player; otherwise it is the one of the Minecraft account with this name, or Steve's.
+    pub own_skin: bool,
     /// The skin has thin arms.
     pub slim: bool,
     pub cape_url: Option<String>,
@@ -180,8 +182,9 @@ impl LauncherPlayerView {
         let (skin, cape) = (on(SkinPart::Skin), on(SkinPart::Cape));
         let picture = |texture: &Texture| format!("/api/yggdrasil/textures/{}", texture.sha256);
         let (skin_url, slim, cape_url) = (skin.map(picture), skin.is_some_and(|skin| skin.slim), cape.map(picture));
+        let own_skin = skin.is_some_and(|skin| skin.own);
         let Player { id, name, blocked, created_at, seen_at, .. } = player;
-        Self { id, name, blocked, created_at, seen_at, skin_url, slim, cape_url }
+        Self { id, name, blocked, created_at, seen_at, skin_url, own_skin, slim, cape_url }
     }
 }
 

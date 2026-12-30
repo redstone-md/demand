@@ -218,7 +218,7 @@ async fn attempt(ctx: &Ctx, name: &str) -> Result<()> {
 
 /// The player as the launcher knows them.
 pub(super) async fn account(ctx: &Ctx, player: &Player) -> Result<Value> {
-    let worn = service(ctx).worn(std::slice::from_ref(&player.id)).await?;
+    let worn = service(ctx).worn(std::slice::from_ref(player)).await?;
     let on = |part: SkinPart| worn.iter().find(|texture| texture.part == part);
     let (skin, cape) = (on(SkinPart::Skin), on(SkinPart::Cape));
     Ok(json!({

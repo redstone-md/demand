@@ -24,9 +24,9 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
   const actionMessage = useActionMessage();
   const picker = useRef<HTMLInputElement>(null);
   const choosing = useRef<SkinPart>("skin");
-  /** The choice for a skin that is not there yet; a stored one has its own. */
-  const [chosen, setChosen] = useState(false);
-  const slim = player.skinUrl ? player.slim : chosen;
+  /** The choice for a skin that is not there yet, at first as on the default one; a stored one has its own. */
+  const [chosen, setChosen] = useState(player.slim);
+  const slim = player.ownSkin ? player.slim : chosen;
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   const worn = { skin: player.skinUrl, cape: player.capeUrl };
@@ -46,7 +46,7 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
   /** The arms are a mark of the stored skin, so the same picture is put on again. */
   const thinner = async (thin: boolean) => {
     const url = worn.skin;
-    if (!url) return setChosen(thin);
+    if (!url || !player.ownSkin) return setChosen(thin);
     const same = async () => new File([await (await fetch(url)).blob()], "skin.png", { type: "image/png" });
     await dress("skin", same, thin);
   };
@@ -60,16 +60,16 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
         </DialogHeader>
         <div className="grid items-center gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <div className="grid h-48 place-items-center rounded-2xl border bg-background/60">
-            {worn.skin || worn.cape ? <SkinFigure skin={worn.skin} slim={player.slim} cape={worn.cape} /> : <Shirt className="size-10 text-muted-foreground" aria-hidden="true" />}
+            {worn.skin || worn.cape ? <SkinFigure skin={worn.skin} slim={slim} cape={worn.cape} /> : <Shirt className="size-10 text-muted-foreground" aria-hidden="true" />}
           </div>
           <div className="grid gap-4">
             {(["skin", "cape"] as const).map((part) => (
               <div key={part} className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{t(part)}</p>
-                  <p className="text-xs text-muted-foreground">{t(`${part}Hint`)}</p>
+                  <p className="text-xs text-muted-foreground">{part === "skin" && !player.ownSkin ? t("skinDefault") : t(`${part}Hint`)}</p>
                 </div>
-                {worn[part] && (
+                {(part === "skin" ? player.ownSkin : worn.cape) && (
                   <Button type="button" size="icon" variant="ghost" disabled={pending} aria-label={t(`${part}Off`)} title={t(`${part}Off`)} onClick={() => void dress(part, null)}>
                     <X />
                   </Button>

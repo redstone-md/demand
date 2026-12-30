@@ -99,7 +99,7 @@ export function UsageStrip({ server, machine }: { server: ServerView; machine: s
         <Figure value={disk === undefined ? undefined : formatSize(disk)} />
         <div className="mt-auto grid gap-1.5 pb-1">
           {disk !== undefined && free !== undefined && <UsageBar label={t("disk")} percent={(disk / Math.max(1, disk + free)) * 100} />}
-          <p className="truncate text-xs text-muted-foreground tabular-nums">{disk === undefined ? t("measuring") : free === undefined ? null : t("free", { free: formatBytes(free) })}</p>
+          <p className="truncate text-xs text-muted-foreground tabular-nums">{disk !== undefined ? free !== undefined && t("free", { free: formatBytes(free) }) : point && t("measuring")}</p>
         </div>
       </Tile>
       <Tile icon={ArrowDownUp} label={t("io")}>
