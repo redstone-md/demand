@@ -1,6 +1,6 @@
 [package]
 name = "demand-control"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2024"
 license = "AGPL-3.0-only"
 publish = false
@@ -64,7 +64,7 @@ redis = { version = "1", optional = true, default-features = false, features = [
 rcgen = { version = "0.14", default-features = false, features = ["pem", "ring", "x509-parser"] }
 tonic = { version = "0.14", default-features = false, features = ["server", "router", "codegen", "tls-ring"] }
 tokio-stream = "0.1"
-demand-protocol = { version = "0.2.6", path = "../protocol" }
+demand-protocol = { version = "0.2.7", path = "../protocol" }
 time = "0.3"
 rustls-pki-types = "1"
 ammonia = "4"

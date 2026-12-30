@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-31
+
+Only the panel needs the update.
+
 ### Changed
 
 - A new server gets its game's usual port, such as 28015 for Rust, instead of 25565 or the next free one. One that only

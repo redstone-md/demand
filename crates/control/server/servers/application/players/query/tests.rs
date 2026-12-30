@@ -67,6 +67,8 @@ fn built_in_games_are_asked_on_the_port_they_answer() {
         ("Rust", 28015, &[("QUERY_PORT", "28020")], a2s(&[28020])),
         ("V Rising", 9876, &[], a2s(&[9877])),
         ("Valheim", 2456, &[("ENABLE_CROSSPLAY", "0")], a2s(&[2457])),
+        ("Enshrouded", 15637, &[], a2s(&[15637])),
+        ("Enshrouded", 15636, &[("QUERY_PORT", "15637")], a2s(&[15637, 15636])),
         ("7 Days To Die", 26900, &[], a2s(&[26901, 26900])),
         ("Mumble Server", 64738, &[], own(PlayerQuery::Mumble)),
         ("Factorio", 34197, &[], own(PlayerQuery::FactorioConsole)),
@@ -76,7 +78,6 @@ fn built_in_games_are_asked_on_the_port_they_answer() {
         ("Don't Starve Together", 10999, &[], own(PlayerQuery::DontStarveConsole)),
         // No query, or none that is known to count: the server must never look empty.
         ("Valheim", 2456, &[], unknown()),
-        ("Enshrouded", 15637, &[], a2s(&[15637])),
         ("Rust", 28015, &[("QUERY_PORT", "none")], unknown()),
         ("Velocity", 25577, &[], unknown()),
     ] {
