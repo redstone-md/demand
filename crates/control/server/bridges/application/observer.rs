@@ -64,13 +64,17 @@ impl AgentObserver for BridgeService {
         let took = self.track(machine_id, server_id);
         let hold = self.hold_for_knock(machine_id, server_id);
         let id = server_id.to_owned();
+        let phase =
+            self.machines().ok().and_then(|it| it.live().server_run(machine_id, server_id)?.map(|run| run.phase));
+        let settled = matches!(phase, Some(RunPhase::Online | RunPhase::Stopping | RunPhase::Offline));
         self.spawn(format!("server {id}"), move |me| async move {
             if let Some(seconds) = took {
                 me.bridges.start_took(&id, seconds).await?;
             }
             me.server_moved_on(&id).await?;
             drop(hold);
-            Ok(())
+            // The whitelist is there to read from the start on, and until a stopped server is put away.
+            if settled { me.whitelist_changed(&id).await } else { Ok(()) }
         });
     }
 

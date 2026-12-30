@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Server,
   TriangleAlert,
+  UserRoundCheck,
 } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -25,6 +26,7 @@ import { BridgeSettingsForm } from "@/components/servers/bridge-form";
 import { EntranceSection } from "@/components/servers/entrance-section";
 import { DeleteServerForm } from "@/components/servers/delete-server-form";
 import { WaitingRoom } from "@/components/servers/waiting-room";
+import { WakeList } from "@/components/servers/wake-list";
 import { SafetySettings } from "@/components/servers/safety-settings";
 import { GeneralSettingsForm, generalGroups } from "@/components/servers/server-form";
 
@@ -48,6 +50,7 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
     ...(data.pack || data.takesPacks ? [{ id: "pack", label: t("sections.pack.title"), icon: Package }] : []),
     ...(data.domain ? [{ id: "domain", label: t("sections.domain"), icon: Globe }] : []),
     { id: "bridge", label: t("sections.bridge"), icon: Network },
+    ...(data.bridge.wakeList ? [{ id: "wakers", label: t("wakeList.title"), icon: UserRoundCheck }] : []),
     ...(data.bridge.waitingRoom ? [{ id: "waiting", label: t("waiting.title"), icon: Palmtree }] : []),
     { id: "safety", label: t("safety.title"), icon: CopyCheck },
     ...(removable ? [{ id: "danger", label: t("sections.danger.title"), icon: TriangleAlert, danger: true }] : []),
@@ -88,6 +91,11 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
               </details>
             )}
           </Pane>
+          {data.bridge.wakeList && (
+            <Pane open={open === "wakers"}>
+              <WakeList server={server} panel={data.bridge.wakeList} />
+            </Pane>
+          )}
           {data.bridge.waitingRoom && (
             <Pane open={open === "waiting"}>
               <WaitingRoom server={server} panel={data.bridge.waitingRoom} />

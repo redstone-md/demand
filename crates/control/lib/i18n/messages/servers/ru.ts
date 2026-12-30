@@ -2,6 +2,7 @@ import { artRu } from "./art.ru";
 import { bridgeRu } from "./bridge.ru";
 import { entranceRu } from "./entrance.ru";
 import { waitingRu } from "./waiting.ru";
+import { wakeListRu } from "./wake-list.ru";
 import { safetyRu } from "./safety.ru";
 import { joinRu } from "./join.ru";
 import { consoleRu } from "./console.ru";
@@ -176,6 +177,7 @@ export const serversRu: typeof serversEn = {
   bridge: bridgeRu,
   entrance: entranceRu,
   waiting: waitingRu,
+  wakeList: wakeListRu,
   safety: safetyRu,
   join: joinRu,
   players: playersRu,

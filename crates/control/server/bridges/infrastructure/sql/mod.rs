@@ -4,6 +4,7 @@ mod entity;
 mod entrance;
 mod migration;
 mod waiting_room;
+mod wake_list;
 
 use async_trait::async_trait;
 use sea_orm::sea_query::{Expr, OnConflict};
@@ -12,7 +13,7 @@ use voltrs::Result;
 
 use crate::app::ResultExt;
 use crate::bridges::domain::{
-    Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, Island, MAX_LINKS, WaitingRoom,
+    Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, Island, MAX_LINKS, WaitingRoom, WakeList,
 };
 use crate::mail::Lang;
 
@@ -29,6 +30,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(migration::AddPlayerTexts),
         Box::new(migration::AddEntrances),
         Box::new(waiting_room::AddWaitingRoom),
+        Box::new(wake_list::AddWakeList),
     ]
 }
 
@@ -65,6 +67,7 @@ impl From<entity::Model> for Bridge {
                 title: row.waiting_title,
                 hint: row.waiting_hint,
             },
+            wake_list: wake_list::read(&row.wakers, row.wake_listed.as_deref(), row.wake_whitelist.as_deref()),
             updated_at: row.updated_at,
         }
     }
@@ -95,6 +98,9 @@ impl BridgeRepository for SqlBridges {
             island: Set(bridge.waiting_room.island.as_str().into()),
             waiting_title: Set(bridge.waiting_room.title.clone()),
             waiting_hint: Set(bridge.waiting_room.hint.clone()),
+            wakers: Set(bridge.wake_list.wakers.as_str().into()),
+            wake_listed: Set(wake_list::written(&bridge.wake_list.listed)),
+            wake_whitelist: Set(wake_list::written(&bridge.wake_list.whitelist)),
             updated_at: Set(bridge.updated_at),
         };
         let columns = [
@@ -135,6 +141,18 @@ impl BridgeRepository for SqlBridges {
             .exec(&self.db)
             .await
             .or_internal("cannot save the waiting room")?;
+        Ok(())
+    }
+
+    async fn choose_wakers(&self, server_id: &str, list: &WakeList) -> Result<()> {
+        entity::Entity::update_many()
+            .col_expr(entity::Column::Wakers, Expr::value(list.wakers.as_str()))
+            .col_expr(entity::Column::WakeListed, Expr::value(wake_list::written(&list.listed)))
+            .col_expr(entity::Column::WakeWhitelist, Expr::value(wake_list::written(&list.whitelist)))
+            .filter(entity::Column::ServerId.eq(server_id))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot save who starts the server")?;
         Ok(())
     }
 

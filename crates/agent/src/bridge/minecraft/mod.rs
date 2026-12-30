@@ -20,6 +20,8 @@ pub use packets::{Handshake, Intent, read_handshake};
 
 /// A client that stops talking mid-handshake is dropped after this long.
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
+/// How soon a packet that came in parts is looked at again.
+const PEEK_AGAIN: Duration = Duration::from_millis(20);
 /// The version name shown before the bridge has seen the real server answer.
 const UNKNOWN_VERSION: &str = "Demand";
 /// The longest status a client reads, in UTF-16 units; the icon goes first when it would be longer.
@@ -105,6 +107,24 @@ pub async fn handshake<S: AsyncRead + Unpin>(stream: &mut S) -> io::Result<Hands
 pub async fn is_ancient(stream: &tokio::net::TcpStream) -> bool {
     let mut first = [0];
     timed(stream.peek(&mut first)).await.is_ok() && first == [0xfe]
+}
+
+/// The name of a player whose handshake was read and who now logs in. Nothing is taken from the stream, so
+/// whoever keeps or relays the player reads the packet itself. Nobody has checked yet that the name is theirs.
+pub async fn peek_name(stream: &tokio::net::TcpStream) -> io::Result<String> {
+    timed(async {
+        let mut start = [0; packets::NAME_WITHIN];
+        loop {
+            let read = stream.peek(&mut start).await?;
+            match packets::login_name(&start[..read]) {
+                Ok(name) => return Ok(name),
+                Err(error) if read == 0 || read == start.len() => return Err(error),
+                // The rest of the packet is on its way; a peek does not wait for it.
+                Err(_) => tokio::time::sleep(PEEK_AGAIN).await,
+            }
+        }
+    })
+    .await
 }
 
 async fn timed<T>(future: impl Future<Output = io::Result<T>>) -> io::Result<T> {

@@ -196,6 +196,44 @@ server.
   players**). The switch takes the language of the page it is turned on from;
   bridges made before this setting stay English.
 
+### Who may wake it
+
+By default every join starts the server, and for games other than Minecraft every
+packet does, a scanner's or a server browser's included. **Settings → Who starts
+it** limits that:
+
+| Choice | Who starts the server | Games |
+|---|---|---|
+| Anyone | every knock | all |
+| Whitelist | players on `whitelist.json` and in `ops.json` | Minecraft Java |
+| My list | the players the owner writes down, up to 200 | Minecraft Java by name, Rust and Valheim by SteamID64 |
+
+The section is there once a join starts the server at all, and for the Steam games
+if their bridge carries UDP. Anybody else leaves the server asleep; once it runs,
+only the game decides who gets in.
+
+- **Whitelist.** Control reads both files when the owner chooses this, whenever the
+  server comes online or stops, and after a change on the Players page, and keeps the
+  names: a sleeping server's files may be in a backup. Without a list read before,
+  the server has to be started once.
+- **Minecraft.** The bridge looks at the login's first packet, which has the name in
+  every version, without taking it from the connection. Others see "Sleeping —
+  starts for players on its list" and are told so when they join.
+- **Rust** connects over RakNet. The bridge accepts the connection itself, asks who
+  the player is as the server would, reads the SteamID from the answer and ends the
+  connection with a message their game shows: how long the start takes, or that they are not on
+  the list. With `-swnet` in the start line it connects through Steam's sockets instead.
+- **Valheim**, and Rust with `-swnet`, use Steam's sockets (SteamNetworkingSockets
+  over UDP). The bridge answers the client's challenge request; the reply carries the
+  client's certificate with the SteamID. Players read nothing there: they time out and
+  join again once the server runs. With crossplay on, Valheim connects through
+  PlayFab, not through the port, and cannot be woken.
+- **What it does not prove.** The bridge takes a name or a SteamID as it is told.
+  Somebody who knows a listed one can wake the server with it, but not play: the game
+  still checks its players. The list saves machine hours; it is not access control.
+- The agent of the bridge's machine has to know lists (`FEATURE_WAKE_LIST`). An
+  older one takes every knock, and the section says so.
+
 The packets (handshake, status request and response, ping and pong, login
 disconnect) are implemented in `crates/agent/src/bridge/minecraft`, with tests
 of the exact bytes and JSON; no crate covers the server side of these alone.
@@ -355,6 +393,7 @@ only:
 | minutes until a start ends, for agents that know no seconds | control → bridge machine | `BridgeSpec.starting_minutes = 9` |
 | seconds since the start began, and seconds it is expected to take | control → bridge machine | `BridgeSpec.start_elapsed_seconds = 10`, `start_seconds = 11` |
 | server name and language of the texts | control → bridge machine | `BridgeSpec.name = 12`, `language = 13` |
+| whose knocks count; absent for everybody's | control → bridge machine | `BridgeSpec.wake_list = 47` |
 | the world is being saved, and a start waits for that | control → bridge machine | `BridgeSpec.saving = 14`, `start_queued = 15` |
 
 `BridgeSpec.upstream` is `tunnel = 5` (over links) or `loopback = 8` (same
@@ -371,7 +410,8 @@ In the database, `server_bridges` gains `links` (default 2) and
 `tunnel`; rows saved as `direct` are rewritten to `tunnel` by the migration.
 `create_machine` (default false) holds the toggle above. `language` (default
 `en`) and `start_seconds` (default 0) hold the texts' language and the length of
-the last start.
+the last start. `wakers` (default `anyone`), `wake_listed` and `wake_whitelist` hold
+who may wake the server.
 
 An older agent ignores the new fields: it shows its fixed English texts with
 minutes, and "Sleeping" while the world is saved, but its knocks are remembered
@@ -385,6 +425,7 @@ times.
 | Settings, sets, wake, address | `crates/control/server/bridges/` |
 | Public address of a server | `ServerService::public_address` in `crates/control/server/servers/application/address.rs` |
 | Listeners, UDP flows, Minecraft answers | `crates/agent/src/bridge/` |
+| Who knocks over UDP: RakNet, Steam's sockets | `crates/agent/src/bridge/doorman.rs`, `raknet.rs`, `steam.rs` |
 | Limbo | `crates/agent/src/bridge/minecraft/limbo/`, `crates/agent/tools/` |
 | Links: hub, game machine side, wire format | `crates/agent/src/bridge/link/` |
 | PROXY protocol v2 | `crates/agent/src/bridge/proxy/` |

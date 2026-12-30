@@ -90,6 +90,7 @@ impl BridgeService {
             island: bridge.waiting_room.island as u32,
             waiting_title: bridge.waiting_room.title.clone(),
             waiting_hint: bridge.waiting_room.hint.clone(),
+            wake_list: self.wake_list(server, bridge).await?,
             moving_percent: moving.map(|progress| progress.percent().unwrap_or_default()),
         })
     }

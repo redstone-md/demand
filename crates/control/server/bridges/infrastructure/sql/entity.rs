@@ -26,6 +26,12 @@ pub struct Model {
     pub island: String,
     pub waiting_title: String,
     pub waiting_hint: String,
+    /// Whose join starts the server, the players the owner wrote down, and the whitelist as last read.
+    pub wakers: String,
+    #[sea_orm(column_type = "Text", nullable)]
+    pub wake_listed: Option<String>,
+    #[sea_orm(column_type = "Text", nullable)]
+    pub wake_whitelist: Option<String>,
     pub updated_at: i64,
 }
 

@@ -8,6 +8,7 @@ use super::view::PlayersView;
 use crate::access::domain::Capability;
 use crate::app::Notice;
 use crate::auth::presentation::guards::{current_actor, current_user, signed_in};
+use crate::bridges::Bridges;
 use crate::games::Games;
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
@@ -132,6 +133,9 @@ async fn manage_player(ctx: Ctx, input: ManagePlayer) -> Result<Notice> {
             actor.require(&server.owner_id, Capability::ServerConsole, Some(&server.id))?;
             service.command_player(&server, machines, &input.name, change, &current_user(&ctx)?.name).await?;
         }
+    }
+    if let Err(error) = ctx.state::<Bridges>().service.whitelist_changed(&server.id).await {
+        voltrs::log::warn(&format!("server {}: whitelist not read again: {}", server.id, error.message()));
     }
     Ok(Notice { message: "Saved.".into() })
 }

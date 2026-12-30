@@ -5,6 +5,7 @@ use voltrs::prelude::*;
 use super::entrance::EntranceOffer;
 use super::join::java;
 use super::waiting_room::WaitingRoomPanel;
+use super::wake_list::WakeListPanel;
 use crate::bridges::Bridges;
 use crate::bridges::application::JoinStart;
 use crate::bridges::domain::{Bridge, BridgeTransport, MAX_LINKS};
@@ -62,6 +63,8 @@ pub struct BridgePanel {
     pub started_by_join: bool,
     /// `None` when nobody waits for the server.
     pub waiting_room: Option<WaitingRoomPanel>,
+    /// `None` when no join starts the server, or its game does not say who joins.
+    pub wake_list: Option<WakeListPanel>,
 }
 
 impl BridgePanel {
@@ -85,6 +88,7 @@ impl BridgePanel {
             join_port,
             started_by_join: service.started_by_join(&server.id),
             waiting_room: WaitingRoomPanel::of(ctx, server).await?,
+            wake_list: WakeListPanel::of(ctx, server).await?,
         })
     }
 }

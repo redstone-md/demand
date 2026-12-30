@@ -11,6 +11,9 @@ pub const MAX_PACKET: usize = 1024;
 /// The handshake's address field is at most 255 characters, each up to 4 bytes.
 const MAX_ADDRESS: usize = 255 * 4;
 
+/// A login starts with the length, the id and the name, which is at most 16 characters of up to 4 bytes.
+pub const NAME_WITHIN: usize = 5 + 1 + 5 + 16 * 4;
+
 /// What the client wants after the handshake.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Intent {
@@ -130,6 +133,16 @@ pub async fn read_handshake<R: AsyncRead + Unpin>(reader: &mut R) -> io::Result<
         _ => return Err(invalid("unknown next state")),
     };
     Ok(Handshake { protocol, intent, address, port, data })
+}
+
+/// The player's name from the start of a login start packet, whatever a version puts after it.
+pub fn login_name(start: &[u8]) -> io::Result<String> {
+    let mut cursor = Cursor::new(start);
+    let (_length, id) = (cursor.varint()?, cursor.varint()?);
+    if id != 0 {
+        return Err(invalid("expected the start of a login"));
+    }
+    String::from_utf8(cursor.prefixed()?.to_vec()).map_err(|_| invalid("a name that is not UTF-8"))
 }
 
 /// A packet with `id` and `data`, framed with its length.

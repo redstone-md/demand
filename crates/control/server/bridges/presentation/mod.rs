@@ -5,3 +5,4 @@ pub mod entrance;
 pub mod join;
 pub mod view;
 mod waiting_room;
+mod wake_list;

@@ -37,6 +37,8 @@ pub enum Moment {
     },
     /// Asleep, and only its owner starts it.
     Off,
+    /// Asleep, and only the players on its list start it.
+    Listed,
     Starting {
         elapsed: u32,
         expected: u32,
@@ -77,6 +79,10 @@ impl Notice {
                 line
             }
             Moment::Off => vec![part(say("Offline", "Выключен"), "gray")],
+            Moment::Listed => vec![
+                part(say("Sleeping", "Спит"), "gray"),
+                part(say(" \u{2014} starts for players on its list", " \u{2014} запускают игроки из списка"), "green"),
+            ],
             Moment::Starting { elapsed, expected } => {
                 let starting = part(say("Starting ", "Запуск "), "yellow");
                 if expected == 0 {
@@ -126,6 +132,14 @@ impl Notice {
                 "gray",
                 say("Ask its owner to start it.", "Попросите владельца его запустить."),
             ),
+            Moment::Listed => (
+                say("The server is asleep.", "Сервер спит."),
+                "gray",
+                say(
+                    "Only players on its list can start it. Join once one of them has.",
+                    "Запустить его могут только игроки из списка. Зайдите, когда кто-то из них это сделает.",
+                ),
+            ),
             Moment::Starting { elapsed, expected } if elapsed >= expected => (
                 say("Almost ready.", "Почти готово."),
                 "green",
@@ -151,6 +165,12 @@ impl Notice {
             ),
         };
         vec![part(headline, color), part(format!("\n\n{advice}"), "gray")]
+    }
+
+    /// The same in one line, for games that show no colours.
+    pub fn plain(self) -> String {
+        let parts = self.disconnect();
+        parts.iter().filter_map(|part| part["text"].as_str()).map(str::trim).collect::<Vec<_>>().join(" ")
     }
 
     fn wait(self, left: u32) -> (String, &'static str, String) {

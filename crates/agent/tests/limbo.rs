@@ -5,7 +5,8 @@ use std::time::Duration;
 use demand_agent::bridge::Bridges;
 use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_protocol::v1::{
-    BridgeGame, BridgeSet, BridgeSpec, BridgeState, BridgeTransport, BridgeWaiting, LoopbackUpstream, bridge_spec,
+    BridgeGame, BridgeSet, BridgeSpec, BridgeState, BridgeTransport, BridgeWaiting, LoopbackUpstream, WakeList,
+    bridge_spec,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -23,16 +24,21 @@ struct Asleep {
     game: TcpListener,
     port: u16,
     waiting: BridgeWaiting,
+    wake_list: Option<WakeList>,
 }
 
 impl Asleep {
     async fn new(waiting: BridgeWaiting) -> Self {
+        Self::listing(waiting, None).await
+    }
+
+    async fn listing(waiting: BridgeWaiting, wake_list: Option<WakeList>) -> Self {
         let game = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
         let games: demand_agent::bridge::Games =
             std::sync::Arc::new(|_| Box::pin(async { Err(std::io::ErrorKind::Unsupported.into()) }));
         let (bridges, wakes) = Bridges::new(String::new(), ProxiedPorts::default(), None, games);
-        let asleep = Self { bridges, wakes, game, port, waiting };
+        let asleep = Self { bridges, wakes, game, port, waiting, wake_list };
         asleep.is(BridgeState::Sleeping).await;
         asleep
     }
@@ -56,6 +62,7 @@ impl Asleep {
             game: BridgeGame::MinecraftJava.into(),
             waiting: self.waiting.into(),
             keeps_players,
+            wake_list: self.wake_list.clone(),
             ..Default::default()
         };
         self.bridges.apply(BridgeSet { bridges: vec![spec], ..Default::default() }).await;
@@ -222,4 +229,29 @@ async fn a_player_with_mods_sees_a_window_instead_of_a_world() {
         }
     };
     assert_eq!(&destination[..10], b"\x09localhost");
+}
+
+#[tokio::test]
+async fn only_a_listed_name_wakes_the_server_and_its_player_gets_in() {
+    let list = |name: &str| Some(WakeList { names: vec![name.into()], steam_ids: Vec::new() });
+    let mut server = Asleep::listing(BridgeWaiting::Login, list("Boris")).await;
+    let mut stranger = server.join(2).await;
+    let (id, reason) = packet(&mut stranger).await;
+    assert_eq!(id, 0, "turned away");
+    assert!(String::from_utf8_lossy(&reason).contains("Only players on its list can start it."));
+    assert!(server.wakes.try_recv().is_err());
+
+    server.wake_list = list("ANDY");
+    server.is(BridgeState::Sleeping).await;
+    let mut player = TcpStream::connect(("127.0.0.1", server.port)).await.unwrap();
+    // The name arrives in two parts.
+    let login = [hello(server.port, 2), start()].concat();
+    let (first, rest) = login.split_at(hello(server.port, 2).len() + 4);
+    player.write_all(first).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    player.write_all(rest).await.unwrap();
+    assert_eq!(packet(&mut player).await.0, 4, "kept while the server starts");
+    server.wakes_up().await;
+    player.write_all(&[3, 2, 0, 0]).await.unwrap();
+    login_seen_by(&server.game, server.port, 2).await;
 }

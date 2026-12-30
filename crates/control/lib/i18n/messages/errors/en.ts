@@ -1,6 +1,7 @@
 import { connectionErrorsEn } from "./connections.en";
 import { actionErrorsEn } from "./actions.en";
 import { checkErrorsEn } from "./checks.en";
+import { wakeErrorsEn } from "./wake.en";
 import { launcherErrorsEn } from "./launcher.en";
 import { savesErrorsEn } from "./saves.en";
 import { valueErrorsEn } from "./values.en";
@@ -172,6 +173,7 @@ export const errorsEn = {
     ...valueErrorsEn,
     ...launcherErrorsEn,
     ...checkErrorsEn,
+    ...wakeErrorsEn,
     ...packErrorsEn,
     ...notificationErrorsEn,
   },

@@ -1,6 +1,7 @@
 import { connectionErrorsRu } from "./connections.ru";
 import { actionErrorsRu } from "./actions.ru";
 import { checkErrorsRu } from "./checks.ru";
+import { wakeErrorsRu } from "./wake.ru";
 import { launcherErrorsRu } from "./launcher.ru";
 import { savesErrorsRu } from "./saves.ru";
 import { valueErrorsRu } from "./values.ru";
@@ -169,6 +170,7 @@ export const errorsRu: typeof errorsEn = {
     ...valueErrorsRu,
     ...launcherErrorsRu,
     ...checkErrorsRu,
+    ...wakeErrorsRu,
     ...packErrorsRu,
     ...notificationErrorsRu,
   },

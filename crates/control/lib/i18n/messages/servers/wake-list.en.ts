@@ -1,0 +1,21 @@
+/** English texts of who may start a sleeping server by joining it. */
+export const wakeListEn = {
+  title: "Who starts it",
+  text: "Whose join wakes the sleeping server. Others read that it is asleep and can join once it runs, if the game lets them in.",
+  textSteam: "Whose join wakes the sleeping server. Others, scanners and server lists leave it asleep.",
+  who: "Wakes for",
+  anyone: "Anyone",
+  anyoneHint: "Every join starts the server, a scanner's too.",
+  whitelist: "Whitelist",
+  whitelistHint: "Players on the server's whitelist and its operators. Changes to it count by themselves.",
+  whitelistKnown: "{count, plural, =0 {Nobody is on it yet, so nobody starts the server.} one {# player, operators included.} other {# players, operators included.}} Changes count by themselves.",
+  listed: "My list",
+  listedHint: "Only the players you write down here.",
+  listedSteamHint: "Only the Steam accounts you write down here.",
+  names: "Players",
+  namesHint: "Minecraft names, one per line.",
+  steamIds: "Steam accounts",
+  steamIdsHint: "SteamID64 (17 digits) or links like steamcommunity.com/profiles/7656…, one per line.",
+  outdated: "The agent on the bridge's machine is too old for this: everybody starts the server until you update it on the Machines page.",
+  save: "Save",
+};

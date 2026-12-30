@@ -105,6 +105,8 @@ enum Feature {
   FEATURE_TEAMSPEAK = 18;
   // Sends ServerUsages.
   FEATURE_SERVER_USAGE = 19;
+  // Honours BridgeSpec.wake_list.
+  FEATURE_WAKE_LIST = 20;
 }
 
 // What does not change while the agent runs.
