@@ -24,9 +24,9 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
   const actionMessage = useActionMessage();
   const picker = useRef<HTMLInputElement>(null);
   const choosing = useRef<SkinPart>("skin");
-  /** The choice for a skin that is not there yet, at first as on the default one; a stored one has its own. */
-  const [chosen, setChosen] = useState(player.slim);
-  const slim = player.ownSkin ? player.slim : chosen;
+  /** The arms for a skin yet to be chosen; until then as on the one worn. A stored skin has its own. */
+  const [chosen, setChosen] = useState<boolean>();
+  const slim = player.ownSkin ? player.slim : (chosen ?? player.slim);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   const worn = { skin: player.skinUrl, cape: player.capeUrl };
@@ -36,6 +36,7 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
     setFailure(undefined);
     try {
       await dressLauncherPlayer({ id: player.id, part, file: typeof file === "function" ? await file() : file, slim: thin });
+      if (part === "skin") setChosen(undefined);
       await onChanged();
     } catch (error) {
       setFailure(error);

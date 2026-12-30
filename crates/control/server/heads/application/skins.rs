@@ -67,15 +67,27 @@ impl HeadService {
         Some((Some(self.whole(&record).await?), known && age < FRESH_HEAD))
     }
 
-    async fn steve(&self) -> Option<Worn> {
-        if let Some((record, _)) = self.shelf.get(STEVE).await
-            && let Some(kept) = self.whole(&record).await
-        {
+    async fn steve(self: &Arc<Self>) -> Option<Worn> {
+        if let Some(kept) = self.kept_steve().await {
             return Some(kept);
         }
-        let asked = self.gate.pass(self.skins.as_ref()?.steve());
-        let png = tokio::time::timeout(PATIENCE, asked).await.ok()??;
-        self.keep_skin(STEVE, Some(&Skin { png, slim: false })).await
+        let service = self.clone();
+        // In a task of its own: a download slower than a caller's patience is still kept for the next one.
+        let fetched = tokio::spawn(async move {
+            let _alone = service.steve.lock().await;
+            if let Some(kept) = service.kept_steve().await {
+                return Some(kept);
+            }
+            let _slot = service.slots.acquire().await.ok()?;
+            let png = service.gate.pass(service.skins.as_ref()?.steve()).await?;
+            service.keep_skin(STEVE, Some(&Skin { png, slim: false })).await
+        });
+        tokio::time::timeout(PATIENCE, fetched).await.ok()?.ok()?
+    }
+
+    async fn kept_steve(&self) -> Option<Worn> {
+        let (record, _) = self.shelf.get(STEVE).await?;
+        self.whole(&record).await
     }
 
     /// Reads a record; `None` when its file is gone.
@@ -93,7 +105,10 @@ impl HeadService {
             return None;
         };
         let sha256 = hex::encode(Sha256::digest(&png));
-        self.keep(&file_key(&sha256), &png).await;
+        // Games are sent to this file, so without it there is no skin.
+        if !self.keep(&file_key(&sha256), &png).await {
+            return None;
+        }
         let arms = if skin.slim { SLIM } else { "classic" };
         self.keep(key, format!("{sha256} {arms}").as_bytes()).await;
         Some(Worn { sha256, slim: skin.slim })

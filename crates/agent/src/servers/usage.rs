@@ -57,6 +57,8 @@ impl Supervisor {
                 }
                 Err(error) => {
                     before = None;
+                    // One still waiting for the gateway would arrive as a current one.
+                    self.unmeter(id);
                     // Logged once per outage; the panel sees that no samples come.
                     if !failing {
                         log(&format!("server {id}: cannot measure what it uses: {error:#}"));
