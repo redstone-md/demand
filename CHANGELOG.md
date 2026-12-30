@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-30
+
 Update the panel, then the agent on the machines whose bridges are to wake servers only for some players.
 
 ### Added

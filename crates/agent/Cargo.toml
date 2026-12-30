@@ -1,6 +1,6 @@
 [package]
 name = "demand-agent"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2024"
 license = "AGPL-3.0-only"
 description = "Runs Demand game servers on a machine and keeps it connected to the control plane."
