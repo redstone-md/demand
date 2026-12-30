@@ -164,6 +164,9 @@ async fn session(
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::PlayerCount(count)) })) => {
                     service.players_reported(&id, attached.serial, count);
                 }
+                Ok(Some(AgentMessage { body: Some(agent_message::Body::ServerUsages(usages)) })) => {
+                    service.live().used(&id, attached.serial, usages.servers);
+                }
                 Ok(Some(AgentMessage { body: Some(agent_message::Body::FileReply(reply)) })) => {
                     service.file_answered(&id, reply);
                 }

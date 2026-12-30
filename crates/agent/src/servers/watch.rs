@@ -34,12 +34,13 @@ impl Supervisor {
     }
 
     /// Follows the console until one of the `done` lines of a server just started, then waits for the process
-    /// to exit; counts players meanwhile. `started` is `None` for a server adopted while it ran.
+    /// to exit; counts players and measures the server meanwhile. `started` is `None` for a server adopted while it ran.
     pub(super) fn watch(&self, id: String, started: Option<Started>, probe: Option<Probe>) {
         let supervisor = self.clone();
         tokio::spawn(async move {
             let Some(runtime) = &supervisor.inner.runtime else { return };
             let poller = probe.map(|probe| tokio::spawn(supervisor.clone().poll_players(id.clone(), probe)));
+            let meter = tokio::spawn(supervisor.clone().meter(id.clone()));
             let console = runtime.console(&id, started.is_some());
             let exited = runtime.exited(&id);
             tokio::pin!(console, exited);
@@ -61,6 +62,8 @@ impl Supervisor {
                     Some(chunk) = console.next() => take(supervisor.print(&id, |output| output.push(&id, &chunk))),
                 }
             };
+            meter.abort();
+            supervisor.unmeter(&id);
             // The log stream ends soon after the process; its last lines often say why it stopped.
             while let Ok(Some(chunk)) = tokio::time::timeout(DRAIN, console.next()).await {
                 take(supervisor.print(&id, |output| output.push(&id, &chunk)));

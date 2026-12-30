@@ -70,7 +70,5 @@ export const consoleEn = {
     uptime: "Uptime",
     freshness: "Last report",
     secondsAgo: "{seconds} s ago",
-    buffered: "Buffered lines",
-    bufferedValue: "{count} / {limit}",
   },
 };

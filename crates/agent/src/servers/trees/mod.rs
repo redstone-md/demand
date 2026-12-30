@@ -16,7 +16,7 @@ mod unpack;
 
 pub use append::append;
 pub use copy::copy;
-pub use measure::measure;
+pub use measure::{Measure, add, measure};
 pub use moves::move_all;
 pub use pack::pack;
 pub use unpack::unpack;

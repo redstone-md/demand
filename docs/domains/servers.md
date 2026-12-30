@@ -99,6 +99,24 @@ Every tab of a server reloads every 3 seconds while the server installs, starts 
 stops, and every 30 seconds otherwise. A failed start shows the exit code and
 the last console line. Its address is shown as the machine's name and the port.
 
+### Load
+
+While a server runs, its overview shows what it uses, with the last ten minutes of each measure, and the console's
+rail shows the current figures (`components/servers/usage/`):
+
+| Figure | Meaning |
+|---|---|
+| CPU | 100% is one whole CPU, as in Pterodactyl; the total is that of the machine |
+| Memory | without the file cache, against the limit where the kernel kills the server; red from 95% on |
+| Disk | the size of the server's files, and what is free on the machine's disk |
+| Disk I/O, Network | bytes per second in each direction |
+
+The agent measures every 3 s ([compute.md](compute.md#container-runtimes)). The control plane keeps the last 200
+measurements of a running server in memory (`machines/application/live/usage.rs`), so they are gone after a restart of
+either side. The browser polls `read_usage` every 3 s while the tab is visible and sends the time of its last point
+to get only newer ones; whoever may see the server may read it. An agent without `FEATURE_SERVER_USAGE` sends
+nothing, and the overview asks to update it.
+
 ### Crashes
 
 When a server fails, a notice above its overview says the reason in plain
@@ -223,7 +241,7 @@ The browser keeps up to 5000 lines per open server
 | Scrolling | stays at the end within 32 px of it; after scrolling up a button counts the new lines |
 | History | 20 commands per server in local storage, newest first, without duplicates; the arrow keys walk it |
 | Suggestions | history that starts with the input, players whose name starts with the last word, then common commands; Enter or Tab takes one without sending |
-| Rail | address (machine name and port), version (the egg's version variable), players, status, uptime since the control plane saw the server come online, age of the machine's last message (green under 15 s, amber under 45 s), buffered lines |
+| Rail | address (machine name and port), version (the egg's version variable), players, status, uptime since the control plane saw the server come online, age of the machine's last message (green under 15 s, amber under 45 s), and [what the server uses](#load) |
 
 The rail shows the agent's player count when it has one (see
 [Sleep on idle](#sleep-on-idle)); otherwise it reads players from the console:

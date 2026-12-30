@@ -6,6 +6,7 @@
 
 mod engine;
 mod inspect;
+mod stats;
 #[cfg(test)]
 mod tests;
 
@@ -29,6 +30,7 @@ use tokio::io::AsyncWriteExt;
 
 pub use engine::Engine;
 pub use inspect::Ending;
+pub use stats::Counters;
 
 use super::java_agent::Prepared;
 use super::players::Probe;

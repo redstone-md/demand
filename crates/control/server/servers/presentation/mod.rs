@@ -13,4 +13,5 @@ mod players;
 mod power;
 mod properties;
 mod uploads;
+mod usage;
 pub(crate) mod view;

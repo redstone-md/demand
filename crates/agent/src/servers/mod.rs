@@ -27,18 +27,20 @@ mod saving;
 mod status;
 mod stopping;
 mod trees;
+pub mod usage;
 mod watch;
 mod write;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
 use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_agent::transfer::{Homes, Vault};
-use demand_protocol::v1::{ConsoleOutput, HomePlace, ServerPhase, ServerSpec, ServerStatus, agent_message};
+use demand_protocol::v1::{
+    ConsoleOutput, HomePlace, ServerPhase, ServerSpec, ServerStatus, ServerUsage, agent_message,
+};
 use tokio::sync::mpsc;
 
 use crate::session::log;
@@ -90,13 +92,14 @@ struct Inner {
     vault: Vault,
     /// Where each server lives, as control last said.
     homes: Homes,
-    /// Servers whose start is under way; a backup cannot claim them until it ends.
-    /// Counted, since a second start of a server ends before the first.
+    /// How many starts of each server are under way; a backup cannot claim it until they all end.
     launching: Mutex<HashMap<String, usize>>,
     /// Running backup workers by request id, for fresh drive tokens from the gateway.
     tokens: Mutex<HashMap<u64, mpsc::UnboundedSender<String>>>,
     output: Mutex<Output>,
     crashes: Mutex<Crashes>,
+    /// The newest measurement of each running server, until the gateway session takes it.
+    usages: Mutex<HashMap<String, ServerUsage>>,
     /// Statuses for the gateway session.
     updates: mpsc::UnboundedSender<agent_message::Body>,
     /// Console lines; bounded, since a new session gets the kept lines instead of a backlog.
@@ -134,6 +137,7 @@ impl Inner {
             tokens: Mutex::default(),
             output: Mutex::default(),
             crashes: Mutex::default(),
+            usages: Mutex::default(),
             updates,
             console,
             proxied,
