@@ -46,7 +46,7 @@ for months of evenings with friends. Run it yourself on any Linux box or NAS.
 
 ## Status
 
-The current version is 0.2.3. Until 1.0 a minor version may change
+The current version is 0.2.4. Until 1.0 a minor version may change
 settings or the API. Spot machines on AWS and everything
 on Google Cloud have not been tried on a real account yet. More clouds, SFTP
 storage and a hosted version are on the [roadmap](docs/roadmap.md). Changes are
