@@ -2,7 +2,7 @@
 export const wakeListEn = {
   title: "Who starts it",
   text: "Whose join wakes the sleeping server. Others read that it is asleep and can join once it runs, if the game lets them in.",
-  textSteam: "Whose join wakes the sleeping server. Others, scanners and server lists leave it asleep.",
+  textSteam: "Whose join wakes the sleeping server. With a list of your own, others, scanners and server browsers leave it asleep.",
   who: "Wakes for",
   anyone: "Anyone",
   anyoneHint: "Every join starts the server, a scanner's too.",

@@ -57,7 +57,7 @@ impl BridgeService {
         if whitelist == bridge.wake_list.whitelist {
             return Ok(());
         }
-        self.bridges.choose_wakers(server_id, &WakeList { whitelist, ..bridge.wake_list }).await?;
+        self.bridges.keep_whitelist(server_id, &whitelist).await?;
         self.push_bridges(&bridge.machine_id).await;
         Ok(())
     }

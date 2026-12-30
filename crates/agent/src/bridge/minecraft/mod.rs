@@ -95,7 +95,10 @@ where
         }
     }
     stream.flush().await?;
-    stream.shutdown().await
+    stream.shutdown().await?;
+    // Closed with the login unread, the connection would be reset, and the client might lose the message.
+    let _ = timed(tokio::io::copy(stream, &mut tokio::io::sink())).await;
+    Ok(())
 }
 
 /// Reads the handshake within the read timeout.

@@ -78,6 +78,10 @@ fn connected(from: SocketAddr, rest: &[u8]) -> Option<Said> {
     let (number, frames) = rest.split_first_chunk::<3>()?;
     let mut answers = Vec::new();
     for message in Messages(frames) {
+        // A client has no reason to ask for more at once.
+        if answers.len() == 2 {
+            break;
+        }
         match message.split_first()? {
             (&CONNECTION_REQUEST, body) => {
                 let asked_at = body.get(8..16)?;

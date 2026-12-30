@@ -13,7 +13,7 @@ use voltrs::Result;
 
 use crate::app::ResultExt;
 use crate::bridges::domain::{
-    Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, Island, MAX_LINKS, WaitingRoom, WakeList,
+    Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, Island, MAX_LINKS, WaitingRoom, WakeList, Wakers,
 };
 use crate::mail::Lang;
 
@@ -153,6 +153,17 @@ impl BridgeRepository for SqlBridges {
             .exec(&self.db)
             .await
             .or_internal("cannot save who starts the server")?;
+        Ok(())
+    }
+
+    async fn keep_whitelist(&self, server_id: &str, whitelist: &[String]) -> Result<()> {
+        entity::Entity::update_many()
+            .col_expr(entity::Column::WakeWhitelist, Expr::value(wake_list::written(whitelist)))
+            .filter(entity::Column::ServerId.eq(server_id))
+            .filter(entity::Column::Wakers.eq(Wakers::Whitelist.as_str()))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot save the whitelist")?;
         Ok(())
     }
 

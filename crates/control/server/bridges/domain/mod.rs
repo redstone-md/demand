@@ -106,6 +106,8 @@ pub trait BridgeRepository: Send + Sync {
     async fn furnish(&self, server_id: &str, room: &WaitingRoom) -> Result<()>;
     /// Changes whose join starts the server; nothing without a bridge.
     async fn choose_wakers(&self, server_id: &str, list: &WakeList) -> Result<()>;
+    /// Keeps the whitelist just read, if the server still follows it; the owner's choice may have changed since.
+    async fn keep_whitelist(&self, server_id: &str, whitelist: &[String]) -> Result<()>;
     async fn delete(&self, server_id: &str) -> Result<()>;
     /// Bridges that listen on `machine_id`.
     async fn on_machine(&self, machine_id: &str) -> Result<Vec<Bridge>>;
