@@ -66,12 +66,21 @@ pub struct HeadService {
     /// Lookups on their way, so a player shown twice is asked for once.
     open: Mutex<HashMap<Lookup, Arc<OnceCell<Option<Found>>>>>,
     slots: Semaphore,
+    /// Held while Steve's skin is downloaded, so it is downloaded once.
+    steve: tokio::sync::Mutex<()>,
     gate: Gate,
 }
 
 impl HeadService {
     pub fn new(skins: Option<Arc<dyn Skins>>, shelf: Shelf) -> Self {
-        Self { skins, shelf, open: Mutex::default(), slots: Semaphore::new(AT_ONCE), gate: Gate::default() }
+        Self {
+            skins,
+            shelf,
+            open: Mutex::default(),
+            slots: Semaphore::new(AT_ONCE),
+            steve: tokio::sync::Mutex::default(),
+            gate: Gate::default(),
+        }
     }
 
     pub async fn head(self: &Arc<Self>, name: &str, id: Option<Uuid>) -> Head {
@@ -153,10 +162,10 @@ impl HeadService {
         Some(head)
     }
 
-    async fn keep(&self, key: &str, bytes: &[u8]) {
-        if let Err(error) = self.shelf.put(key, bytes).await {
-            log::warn(&format!("a player's head is not kept: {error}"));
-        }
+    /// Whether it was kept.
+    async fn keep(&self, key: &str, bytes: &[u8]) -> bool {
+        let kept = self.shelf.put(key, bytes).await;
+        kept.inspect_err(|error| log::warn(&format!("a player's head or skin is not kept: {error}"))).is_ok()
     }
 }
 

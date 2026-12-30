@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-30
+
 Update the panel, then the agent on every machine: load figures need both.
 
 ### Added
