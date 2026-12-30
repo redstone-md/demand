@@ -3,6 +3,7 @@
 //! multiplexes every player connection and UDP flow over them as yamux streams. One link carries any
 //! number of servers: each stream starts with a header naming its server. See `docs/domains/bridges.md`.
 
+mod exit;
 mod host;
 mod hub;
 mod metered;
@@ -16,6 +17,7 @@ use std::time::Duration;
 use tokio::task::AbortHandle;
 use tokio_yamux::Config;
 
+pub use exit::STEAM;
 pub use host::Links;
 pub use hub::{LinkHub, LinkStream};
 pub use tls::{Credentials, acceptor, sha256_hex};

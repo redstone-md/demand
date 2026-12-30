@@ -35,6 +35,12 @@ impl DockerRuntime {
         Ok(env.iter().find_map(|pair| pair.strip_prefix(name)?.strip_prefix('=')).map(str::to_owned))
     }
 
+    /// The first process of the server's running container, as this machine numbers it.
+    pub async fn process(&self, id: &str) -> Result<i64> {
+        let state = self.inspect(id).await?.state;
+        state.and_then(|state| state.pid).filter(|pid| *pid > 0).context("the server's container does not run")
+    }
+
     /// How the server's ended container is recorded, read before `discard` deletes it.
     pub async fn ending(&self, id: &str) -> Ending {
         let Some(state) = self.inspect(id).await.ok().and_then(|inspected| inspected.state) else {

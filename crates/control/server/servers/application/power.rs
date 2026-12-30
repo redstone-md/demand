@@ -6,6 +6,7 @@ use demand_protocol::v1::{ControlMessage, Feature, Pack, StartServer, StopServer
 use std::sync::Arc;
 use voltrs::{Error, Result};
 
+use super::players::binds_tickets;
 use super::{NO_MACHINE, ServerService, launch, present};
 use crate::machines::application::{MachineService, OFFLINE};
 use crate::machines::domain::{RunPhase, ServerRun};
@@ -62,6 +63,7 @@ impl ServerService {
         }
         spec.epoch = self.epoch(&server.id).await?;
         spec.fronted_ports = self.fronted_ports(server).await?;
+        spec.steam_through_bridge = binds_tickets(egg) && self.leaves_through_bridge(server).await?;
         let start = StartServer { spec: Some(spec) };
         machines.send(machine_id, ControlMessage { body: Some(control_message::Body::StartServer(start)) }).await
     }

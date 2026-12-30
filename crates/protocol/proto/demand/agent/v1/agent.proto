@@ -107,6 +107,8 @@ enum Feature {
   FEATURE_SERVER_USAGE = 19;
   // Honours BridgeSpec.wake_list.
   FEATURE_WAKE_LIST = 20;
+  // As a bridge: connects a game machine's streams for Steam to Steam.
+  FEATURE_STEAM_EXIT = 21;
 }
 
 // What does not change while the agent runs.
@@ -244,6 +246,9 @@ message ServerSpec {
   repeated uint32 fronted_ports = 41;
   // Loaded into the server's Java, though not into its installer's; absent for none. Needs FEATURE_JAVA_AGENT.
   JavaAgent java_agent = 43;
+  // Signs in to Steam through the bridge on another machine, so that Steam knows the server by the address
+  // players join. Set only when the bridge has FEATURE_STEAM_EXIT.
+  bool steam_through_bridge = 44;
 }
 
 enum PlayerQuery {

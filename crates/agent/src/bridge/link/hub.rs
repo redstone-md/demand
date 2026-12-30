@@ -19,7 +19,7 @@ use tokio_yamux::{Control, Session, StreamHandle};
 use super::metered::{Metered, Traffic};
 use super::tls::sha256_hex;
 use super::wire::{self, ACCEPTED, HELLO, Opening};
-use super::{MAX_LINKS, drain, session_config};
+use super::{MAX_LINKS, drain, exit, session_config};
 use crate::log;
 
 /// How long a player waits for a link to come up, such as right after the game machine's agent started.
@@ -105,7 +105,7 @@ impl LinkHub {
                     }
                 };
                 let mut stream = Metered::new(stream, self.traffic.clone(), on_link);
-                match tokio::time::timeout(OPEN_TIMEOUT, wire::open(&mut stream, opening)).await {
+                match tokio::time::timeout(OPEN_TIMEOUT, wire::open(&mut stream, &opening.encode())).await {
                     Ok(Ok(())) => return Ok(stream),
                     // The game machine answered: the game is not there, and another link would say the same.
                     Ok(Err(error)) if error.kind() == io::ErrorKind::ConnectionRefused => return Err(error),
@@ -121,6 +121,11 @@ impl LinkHub {
                 return Err(io::Error::new(io::ErrorKind::NotConnected, "the game machine has no link up"));
             }
         }
+    }
+
+    /// Whether the game machine with this certificate serves the server here.
+    pub(super) fn serves(&self, host_sha256: &str, server_id: &str) -> bool {
+        self.lock().allowed.get(host_sha256).is_some_and(|servers| servers.contains(server_id))
     }
 
     /// The machine's links, least loaded first; an error if it may not serve the server.
@@ -186,10 +191,10 @@ impl LinkHub {
             state.serial += 1;
             let serial = state.serial;
             let (hub, id) = (self.clone(), sha.clone());
-            // The driver moves the session's frames; streams the game machine opens are not part of the protocol.
+            // The driver moves the session's frames; a stream the game machine opens leads to Steam.
             let driver = tokio::spawn(async move {
                 while let Some(Ok(stream)) = session.next().await {
-                    drop(stream);
+                    tokio::spawn(exit::serve(stream, hub.clone(), id.clone()));
                 }
                 hub.forget(&id, serial);
             });

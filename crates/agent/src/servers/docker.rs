@@ -35,6 +35,7 @@ pub use stats::Counters;
 use super::java_agent::Prepared;
 use super::players::Probe;
 use super::publish::published;
+use super::steam_door;
 
 /// The user Pterodactyl images run as; the data directory belongs to it.
 pub const CONTAINER_USER: u32 = 988;
@@ -155,6 +156,7 @@ impl DockerRuntime {
         self.remove(&name).await?;
         let ports = published(spec, self.engine);
         let mut env = environment(spec);
+        steam_door::show(spec, &mut env);
         let mut binds =
             vec![format!("{}:/home/container", data.display()), format!("{}:/etc/passwd:ro", passwd.display())];
         if let Some(agent) = agent {

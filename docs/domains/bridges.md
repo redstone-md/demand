@@ -124,6 +124,25 @@ When the bridge and the game run on the same machine, there is no link and no
 TLS: the bridge connects to `127.0.0.1:<server port>` itself. The bridge port
 must then differ from the server's port.
 
+### The way out to Steam
+
+A Rust player's Steam ticket names the address they joined. Behind a bridge that is the bridge's address, but Steam
+sees the server at the game machine's, so the server kicks everybody with "Steam Auth Error:
+NetworkIdentityFailure". A Rust server whose bridge is on another machine therefore signs in to Steam from the
+bridge:
+
+- Control sets `ServerSpec.steam_through_bridge` when the bridge's agent has `FEATURE_STEAM_EXIT`. The agent then
+  starts the container with `https_proxy=http://127.0.0.1:41808`, which Steam's library follows, and listens on that
+  port inside the container's own network, so nothing else reaches it. A proxy the owner set stays instead.
+- A connection to `*.steamserver.net`, where Steam's game servers sign in, becomes a stream that the game machine
+  opens on a link: byte 3, the length and text of the server id, the length and text of the host, and two bytes of
+  port. The bridge checks that the machine serves this server and that the host is Steam's, connects over IPv4 and
+  answers `1`, or `0`. Every other connection, such as a plugin's or a download, leaves from the game machine.
+- While no link is up, the sign-in fails and Steam tries again; it never falls back to the wrong address.
+
+Update the agents of both machines, then restart the server. An agent that runs in a container of its own cannot
+open the port; players of such a server have to join the game machine's address.
+
 ### PROXY protocol v2
 
 The bridge builds a PROXY protocol v2 header (`ppp` crate) for every stream:
