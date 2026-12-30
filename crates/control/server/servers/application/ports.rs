@@ -126,7 +126,7 @@ mod tests {
     #[test]
     fn a_port_the_game_uses_inside_its_container_is_not_suggested() {
         let egg = |name: &str| BUILTIN_EGGS.iter().filter_map(|e| Egg::parse(e).ok()).find(|e| e.name == name).unwrap();
-        assert_eq!(NewPorts::of(&egg("Risk of Rain 2"), &HashSet::from([27015])).port, 27017);
+        assert_eq!(NewPorts::of(&egg("Risk of Rain 2"), &HashSet::from([27015])).port, 27018);
         assert_eq!(NewPorts::of(&egg("Don't Starve Together"), &HashSet::from([10999])).port, 11002);
     }
 

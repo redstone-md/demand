@@ -80,7 +80,7 @@ settings that never reached a config file do now, and the default server name is
   longer be turned off; the seed is checked.
 - `enshrouded`: The template's public passwords are replaced: every server gets its own admin password, the join
   password is a setting and the group Guest is removed; text and voice chat added; 16 slots by default instead of 24;
-  the setting SAVE_NAME did nothing and is gone.
+  the setting SAVE_NAME did nothing and is gone; the port players join, queryPort, is the server's own port.
 - `et-legacy`: The installer finds the download on the changed etlegacy.com page again; name, slots, passwords and
   game mode added; no reserved slots.
 - `euro-truck-simulator-2`: Description, greeting, password, slots, list visibility, friends only, traffic, damage,

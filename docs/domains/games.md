@@ -322,12 +322,12 @@ the start command runs:
 
 | Program in the start command | Query port, tried in order |
 |---|---|
-| `srcds_run`, `hlds_run`, `srcds.exe`, Contagion, Sven Co-op, Counter-Strike 2, Project Zomboid | the server's port |
+| `srcds_run`, `hlds_run`, `srcds.exe`, Contagion, Sven Co-op, Counter-Strike 2, Project Zomboid, Enshrouded | the server's port |
 | Unturned | the server's port, then the next one |
 | 7 Days to Die | the next port, then the server's |
 | Arma 3, Natural Selection 2 | the next port |
 | Valheim | the next port; none while `ENABLE_CROSSPLAY` is on, since the game then answers no queries |
-| Rust, ARK: Survival Evolved, Enshrouded, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad, Conan Exiles and its Legacy version, Day of Dragons, EXFIL, ICARUS, Survive the Nights, Tower Unite, Hytale | the egg variable `QUERY_PORT` |
+| Rust, ARK: Survival Evolved, DayZ, Insurgency: Sandstorm, Killing Floor 2, Squad, Conan Exiles and its Legacy version, Day of Dragons, EXFIL, ICARUS, Survive the Nights, Tower Unite, Hytale | the egg variable `QUERY_PORT` |
 | V Rising | the egg variable `VR_QUERY_PORT`, or `QUERY_PORT` with BepInEx |
 
 The other protocols belong to the games of the first table, also known by their
