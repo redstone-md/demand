@@ -1,10 +1,12 @@
 import type { PlayersView } from "@volt/api";
-import { Database, Globe, Radio, Tag, Timer, Users } from "lucide-react";
+import { Globe, Radio, Tag, Timer, Users } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CopyButton } from "@/components/app/copy-button";
 import { LiveDot } from "@/components/motion/live-dot";
 import type { RunLabel } from "@/components/servers/run-badge";
+import { isMeasured } from "@/components/servers/usage/format";
+import { UsageFacts } from "@/components/servers/usage/usage-facts";
 import { cn } from "@/lib/utils";
 
 import { formatUptime } from "./format";
@@ -16,9 +18,8 @@ import { useNow } from "./use-now";
 const freshnessTone = (seconds: number | null): Tone =>
   seconds === null ? "muted" : seconds < 15 ? "good" : seconds < 45 ? "warn" : "bad";
 
-const bufferTone = (share: number): Tone => (share >= 1 ? "bad" : share >= 0.8 ? "warn" : "info");
-
 interface ConsoleRailProps {
+  serverId: string;
   /** `host:port`; `null` while the server has no machine. */
   address: string | null;
   version: string | null;
@@ -28,20 +29,17 @@ interface ConsoleRailProps {
   players?: PlayersView | null;
   onlineSince?: number | null;
   contactAt?: number | null;
-  buffered: number;
-  limit: number;
   onCommand: (command: string) => void;
 }
 
-/** The facts beside the console: where to connect, what runs, who plays, and how fresh it all is. */
+/** The facts beside the console: where to connect, what runs and what it uses, who plays. */
 export function ConsoleRail(props: ConsoleRailProps) {
-  const { address, version, status, roster, players, onlineSince, contactAt, buffered, limit, onCommand } = props;
+  const { serverId, address, version, status, roster, players, onlineSince, contactAt, onCommand } = props;
   const t = useTranslations("servers.console.rail");
   const now = useNow();
   const running = status === "online";
   const age = now !== null && contactAt ? Math.max(0, Math.round((now - contactAt) / 1000)) : null;
   const fresh = freshnessTone(age);
-  const share = buffered / limit;
 
   const online = running ? (players?.online ?? roster.names.length) : null;
   const max = players?.max ?? roster.max;
@@ -63,6 +61,7 @@ export function ConsoleRail(props: ConsoleRailProps) {
         <RailFact icon={Timer} label={t("uptime")}>
           <span className="tabular-nums">{running && onlineSince && now !== null ? formatUptime(now - onlineSince) : "—"}</span>
         </RailFact>
+        <UsageFacts serverId={serverId} running={isMeasured(status)} />
         <RailFact icon={Tag} label={t("version")}>
           <span className="truncate">{version || "—"}</span>
         </RailFact>
@@ -70,11 +69,6 @@ export function ConsoleRail(props: ConsoleRailProps) {
           <span className={cn("flex items-center gap-2 tabular-nums", TONE_TEXT[fresh])}>
             <LiveDot pulse={fresh === "good"} className="bg-current [--dot:currentColor]" />
             {age === null ? "—" : t("secondsAgo", { seconds: age })}
-          </span>
-        </RailFact>
-        <RailFact icon={Database} label={t("buffered")}>
-          <span className={cn("tabular-nums", share >= 0.8 && TONE_TEXT[bufferTone(share)])}>
-            {t("bufferedValue", { count: buffered, limit })}
           </span>
         </RailFact>
       </dl>

@@ -5,10 +5,19 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Update the panel, then the agent on every machine: load figures need both.
+
 ### Added
 
+- A running server's overview shows its CPU, memory, disk, disk I/O and network use live, with a chart of the last ten
+  minutes, and the console shows the current figures beside the log
+  ([servers.md](docs/domains/servers.md#load)). API clients read them with `read_usage`.
 - Launcher players who chose no skin wear the one of the Minecraft account with their name, or Steve's when there is
   none ([launcher.md](docs/domains/launcher.md#skins-and-capes)).
+
+### Removed
+
+- The number of buffered lines in the console's side rail; the line count stays above the log.
 
 ## [0.2.2] - 2026-12-29
 

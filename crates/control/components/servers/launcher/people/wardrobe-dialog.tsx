@@ -24,8 +24,8 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
   const actionMessage = useActionMessage();
   const picker = useRef<HTMLInputElement>(null);
   const choosing = useRef<SkinPart>("skin");
-  /** The choice for a skin that is not there yet; a stored one has its own. */
-  const [chosen, setChosen] = useState(false);
+  /** The choice for a skin that is not there yet, at first as on the default one; a stored one has its own. */
+  const [chosen, setChosen] = useState(player.slim);
   const slim = player.ownSkin ? player.slim : chosen;
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<unknown>();
@@ -60,7 +60,7 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
         </DialogHeader>
         <div className="grid items-center gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <div className="grid h-48 place-items-center rounded-2xl border bg-background/60">
-            {worn.skin || worn.cape ? <SkinFigure skin={worn.skin} slim={player.slim} cape={worn.cape} /> : <Shirt className="size-10 text-muted-foreground" aria-hidden="true" />}
+            {worn.skin || worn.cape ? <SkinFigure skin={worn.skin} slim={slim} cape={worn.cape} /> : <Shirt className="size-10 text-muted-foreground" aria-hidden="true" />}
           </div>
           <div className="grid gap-4">
             {(["skin", "cape"] as const).map((part) => (

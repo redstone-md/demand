@@ -1,10 +1,13 @@
 //! Machines connected to this process's gateway, with their latest heartbeat. Kept in memory: a
 //! connection exists only while its stream is open.
 
+mod console;
 mod features;
 mod players;
+mod usage;
 
 pub use players::OnlineServer;
+use usage::UsageLog;
 
 use std::collections::HashMap;
 use std::net::IpAddr;
@@ -16,7 +19,7 @@ use tokio::sync::{mpsc, oneshot};
 use tonic::Status;
 
 use crate::app::now_ms;
-use crate::machines::application::console::{ConsoleLog, ConsoleSlice};
+use crate::machines::application::console::ConsoleLog;
 use crate::machines::domain::{
     BridgeTraffic, ConsoleEvent, ConsoleLine, MachineFacts, Players, ProcessUsage, RunPhase, Sample, ServerRun,
 };
@@ -40,6 +43,7 @@ pub struct Heartbeat {
 pub struct LiveStatus {
     /// Unix seconds when this connection opened.
     pub since: i64,
+    cpus: u32,
     memory_total: u64,
     disk_total: u64,
     /// `None` until the first heartbeat of this connection.
@@ -50,6 +54,10 @@ pub struct LiveStatus {
 }
 
 impl LiveStatus {
+    pub fn cpus(&self) -> u32 {
+        self.cpus
+    }
+
     /// The machine's memory, as its agent reported when it connected.
     pub fn memory_total(&self) -> u64 {
         self.memory_total
@@ -86,6 +94,8 @@ struct Entry {
     online_since: HashMap<String, i64>,
     /// Who plays on each online server, as the agent last counted.
     players: HashMap<String, Players>,
+    /// What each running server used lately.
+    usage: HashMap<String, UsageLog>,
     /// The player queries this agent can run; empty for one too old to say.
     player_queries: Vec<PlayerQuery>,
     /// Unix milliseconds of the agent's last message on this connection.
@@ -122,7 +132,7 @@ impl Live {
         let serial = self.serials.fetch_add(1, Ordering::Relaxed);
         let (kick, kicked) = oneshot::channel();
         let (memory_total, disk_total) = (facts.memory_bytes, facts.disk_bytes);
-        let status = LiveStatus { since, memory_total, disk_total, last: None, address };
+        let status = LiveStatus { since, cpus: facts.cpus, memory_total, disk_total, last: None, address };
         let old = self.lock().insert(
             id.to_owned(),
             Entry {
@@ -134,6 +144,7 @@ impl Live {
                 consoles: HashMap::new(),
                 online_since: HashMap::new(),
                 players: HashMap::new(),
+                usage: HashMap::new(),
                 player_queries: Vec::new(),
                 contact_at: None,
                 features: Vec::new(),
@@ -166,6 +177,7 @@ impl Live {
             entry.consoles.remove(server_id);
             entry.online_since.remove(server_id);
             entry.players.remove(server_id);
+            entry.usage.remove(server_id);
             return entry.servers.remove(server_id);
         };
         let was = entry.servers.get(server_id).map_or(RunPhase::Offline, |before| before.phase);
@@ -181,41 +193,10 @@ impl Live {
                 entry.players.remove(server_id);
             }
         }
+        if !usage::runs(run.phase) {
+            entry.usage.remove(server_id);
+        }
         entry.servers.insert(server_id.to_owned(), run)
-    }
-
-    /// Adds console lines of a server, sent on connection `serial`.
-    pub fn console_output(&self, id: &str, serial: u64, server_id: &str, lines: Vec<String>) {
-        let mut entries = self.lock();
-        // Only servers the agent reported, so an agent cannot make the control plane keep logs for any id.
-        if let Some(entry) =
-            entries.get_mut(id).filter(|entry| entry.serial == serial && entry.servers.contains_key(server_id))
-        {
-            let at = now_ms();
-            entry.contact_at = Some(at);
-            entry.consoles.entry(server_id.to_owned()).or_default().append(lines, at);
-        }
-    }
-
-    /// Writes a line of the panel's own into the server's console on machine `id`, while it is connected.
-    pub fn console_note(&self, id: &str, server_id: &str, line: ConsoleLine) {
-        if let Some(entry) = self.lock().get_mut(id) {
-            entry.consoles.entry(server_id.to_owned()).or_default().push(line);
-        }
-    }
-
-    /// The server's console lines after `after`, a session and line number from an earlier slice; `None`
-    /// while machine `id` is offline.
-    pub fn console(&self, id: &str, server_id: &str, after: Option<(u64, u64)>) -> Option<ConsoleSlice> {
-        let entries = self.lock();
-        let entry = entries.get(id)?;
-        let mut slice = match entry.consoles.get(server_id) {
-            Some(log) => log.since(entry.serial, after),
-            None => ConsoleLog::default().since(entry.serial, after),
-        };
-        slice.online_since = entry.online_since.get(server_id).copied();
-        slice.contact_at = entry.contact_at;
-        Some(slice)
     }
 
     /// The server's phase on machine `id`; `None` while the machine is offline. A connected machine that

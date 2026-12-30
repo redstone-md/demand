@@ -313,6 +313,7 @@ images work unchanged:
 | Stop | the stop command is written to the console, or the signal is sent; after 60 seconds the container is killed |
 | Exit | code 0 or an asked stop is `OFFLINE`; anything else is `FAILED` with the code and the last console line |
 | Players | while `ONLINE` with a player query, a Server List Ping to `127.0.0.1:<port>` every 30 s ([`craftping`](https://crates.io/crates/craftping)), sent as `PlayerCount`; the query is kept in the `demand.players` label, so adopted containers are counted too |
+| Load | the engine's statistics of every running container every 3 s, sent together as `ServerUsages`: rates since the previous sample, memory without the file cache. Podman's figure already leaves the cache out. Disk traffic is absent where the kernel does not count it by container. The size of the files is measured every minute, or less often when that takes over 3 s |
 
 The agent is the source of truth: on start it adopts containers labelled
 `demand.server`, and after every `Welcome` it sends the phase of every server
