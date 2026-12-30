@@ -11,6 +11,7 @@ use tokio::net::TcpStream;
 use super::link::wire::Opening;
 use super::minecraft::{Language, Moment, Notice};
 use super::proxy::{self, Transport};
+use super::wake_list::WakeList;
 use super::{Context, Games};
 
 /// A dial that takes longer than this is a game that is not there.
@@ -58,6 +59,8 @@ pub struct Route {
     pub start_queued: bool,
     /// A knock starts the server.
     pub wakes: bool,
+    /// Who has to knock for that; `None` for anybody.
+    pub wake_list: Option<WakeList>,
     /// How much of the world is at its new machine, while it moves there.
     pub moving: Option<u32>,
     /// Where Minecraft players stay until the server runs.
@@ -119,6 +122,7 @@ impl Route {
             saving: spec.saving,
             start_queued: spec.start_queued,
             wakes: !spec.no_wake && !spec.server_id.contains(':'),
+            wake_list: spec.wake_list.as_ref().map(WakeList::of),
             moving: spec.moving_percent.map(|percent| percent.min(100)),
             waiting: spec.waiting(),
             keeps_players: spec.keeps_players,
@@ -144,6 +148,11 @@ impl Route {
             _ => Moment::Sleeping { expected },
         };
         Notice { language: self.language, moment }
+    }
+
+    /// What somebody reads who cannot start the server because they are not on its list.
+    pub fn notice_to_strangers(&self) -> Notice {
+        Notice { language: self.language, moment: Moment::Listed }
     }
 
     /// Whether a start now outlasts the patience of a client held open, such as while a machine is created.

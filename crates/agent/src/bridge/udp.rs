@@ -16,6 +16,7 @@ use tokio_util::bytes::Bytes;
 use tokio_util::codec::{Framed, LengthDelimitedCodec};
 
 use super::Context;
+use super::doorman::{Doorman, Verdict};
 use super::link::wire::{self, Opening};
 use super::link::{FLOW_IDLE, LinkStream};
 use super::proxy::Transport;
@@ -35,14 +36,35 @@ pub async fn serve(socket: UdpSocket, routes: watch::Receiver<Route>, context: C
     let socket = Arc::new(socket);
     let Ok(bridge) = socket.local_addr() else { return };
     let flows: Flows = Arc::default();
+    let mut doorman = Doorman::default();
     let mut buffer = vec![0; BUFFER];
     loop {
         let Ok((length, player)) = socket.recv_from(&mut buffer).await else { continue };
         let route = routes.borrow().clone();
         if route.state != BridgeState::Running {
-            // The first packet starts the server; the game's own retries get through once it runs.
-            if route.state == BridgeState::Sleeping && route.wakes {
-                context.wake.request(&route.server_id);
+            let sleeps = route.state == BridgeState::Sleeping && route.wakes;
+            match &route.wake_list {
+                // The first packet starts the server; the game's own retries get through once it runs.
+                None if sleeps => context.wake.request(&route.server_id),
+                Some(list) if sleeps || route.state == BridgeState::Starting => {
+                    let answers = match doorman.meet(player, &buffer[..length]) {
+                        None => continue,
+                        Some(Verdict::Answer(answers)) => answers,
+                        Some(Verdict::Caller(caller)) => {
+                            let listed = list.has_steam_id(caller.steam_id);
+                            if listed && sleeps {
+                                context.wake.request(&route.server_id);
+                            }
+                            let stranger = sleeps && !listed && !route.start_queued;
+                            let notice = if stranger { route.notice_to_strangers() } else { route.notice() };
+                            caller.farewell(&notice.plain()).into_iter().collect()
+                        }
+                    };
+                    for answer in answers {
+                        let _ = socket.send_to(&answer, player).await;
+                    }
+                }
+                _ => {}
             }
             continue;
         }

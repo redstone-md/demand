@@ -37,7 +37,7 @@ pub fn bar(notice: Notice) -> (Value, f32) {
             say("Saving the world, the server starts right after", "Сохраняем мир, сервер запустится сразу после"),
             0.0,
         ),
-        Moment::Sleeping { .. } | Moment::Off => (say("Waking the server", "Будим сервер"), 0.0),
+        Moment::Sleeping { .. } | Moment::Off | Moment::Listed => (say("Waking the server", "Будим сервер"), 0.0),
     };
     (json!({ "text": text }), full)
 }

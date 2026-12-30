@@ -12,6 +12,7 @@ mod push;
 mod settings;
 mod specs;
 mod wake;
+mod wake_list;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock, Weak};

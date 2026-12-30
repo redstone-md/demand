@@ -7,7 +7,7 @@ mod tests;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use bytes::Bytes;
@@ -67,7 +67,8 @@ pub struct HeadService {
     open: Mutex<HashMap<Lookup, Arc<OnceCell<Option<Found>>>>>,
     slots: Semaphore,
     /// Held while Steve's skin is downloaded, so it is downloaded once.
-    steve: tokio::sync::Mutex<()>,
+    /// Held while Steve's skin is fetched; when that last failed, since those who waited must not try in turn.
+    steve: tokio::sync::Mutex<Option<Instant>>,
     gate: Gate,
 }
 

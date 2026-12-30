@@ -5,6 +5,20 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Update the panel, then the agent on the machines whose bridges are to wake servers only for some players.
+
+### Added
+
+- A sleeping server can start only for some players: those on the Minecraft whitelist, or a list of Minecraft names or,
+  for Rust and Valheim, of SteamIDs. Scanners, server browsers and strangers leave it asleep
+  ([bridges.md](docs/domains/bridges.md#who-may-wake-it)).
+- Rust players who wake a server with such a list read in the game how long the start takes.
+
+### Fixed
+
+- The launcher's skin dialog went back to the old arms for a moment after a skin was put on.
+- Many players without a skin no longer queue for Steve's while Mojang does not answer.
+
 ## [0.2.3] - 2026-12-30
 
 Update the panel, then the agent on every machine: load figures need both.

@@ -36,8 +36,9 @@ export function WardrobeDialog({ player, open, onClose, onChanged }: WardrobeDia
     setFailure(undefined);
     try {
       await dressLauncherPlayer({ id: player.id, part, file: typeof file === "function" ? await file() : file, slim: thin });
-      if (part === "skin") setChosen(undefined);
       await onChanged();
+      // Only now does the player carry the arms of the new skin.
+      if (part === "skin") setChosen(undefined);
     } catch (error) {
       setFailure(error);
     } finally {

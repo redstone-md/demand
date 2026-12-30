@@ -5,7 +5,7 @@ use voltrs::{Error, Result};
 
 use super::BridgeService;
 use crate::app::now;
-use crate::bridges::domain::{Bridge, BridgeTransport, DEFAULT_LINKS, MAX_LINKS, WaitingRoom};
+use crate::bridges::domain::{Bridge, BridgeTransport, DEFAULT_LINKS, MAX_LINKS, WaitingRoom, WakeList};
 use crate::mail::Lang;
 use crate::servers::domain::MIN_PORT;
 use crate::servers::domain::Server;
@@ -143,6 +143,7 @@ impl BridgeService {
             start_seconds: previous.map_or(0, |bridge| bridge.start_seconds),
             // A saved bridge keeps its own.
             waiting_room: WaitingRoom::default(),
+            wake_list: WakeList::default(),
             // A bridge set up by hand is the owner's own arrangement.
             entrance: false,
             wakes: true,

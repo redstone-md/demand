@@ -9,6 +9,7 @@ mod ports;
 mod state;
 mod waiting_room;
 mod wake;
+mod wake_list;
 
 use async_trait::async_trait;
 use voltrs::prelude::*;
@@ -22,6 +23,7 @@ pub use ports::{GAMES_FROM, PLAYERS_FROM, first_free};
 pub use state::bridge_state;
 pub use waiting_room::{Island, WaitingRoom};
 pub use wake::{Knock, WakeLimiter, knock};
+pub use wake_list::{PlayerIds, WakeList, Wakers};
 
 /// Links a game machine keeps to a bridge when the owner sets none.
 pub const DEFAULT_LINKS: u8 = 2;
@@ -86,6 +88,8 @@ pub struct Bridge {
     /// A player's join starts the server.
     pub wakes: bool,
     pub waiting_room: WaitingRoom,
+    /// Whose join counts, where `wakes`.
+    pub wake_list: WakeList,
     /// Unix seconds.
     pub updated_at: i64,
 }
@@ -93,13 +97,17 @@ pub struct Bridge {
 #[async_trait]
 pub trait BridgeRepository: Send + Sync {
     async fn get(&self, server_id: &str) -> Result<Option<Bridge>>;
-    /// Creates or replaces the bridge of `bridge.server_id`; a replaced one keeps its measured start and its
-    /// waiting room.
+    /// Creates or replaces the bridge of `bridge.server_id`; a replaced one keeps its measured start, its
+    /// waiting room and its wake list.
     async fn save(&self, bridge: &Bridge) -> Result<()>;
     /// Records how many seconds the server's last start took; nothing without a bridge.
     async fn start_took(&self, server_id: &str, seconds: u32) -> Result<()>;
     /// Changes what waiting players see; nothing without a bridge.
     async fn furnish(&self, server_id: &str, room: &WaitingRoom) -> Result<()>;
+    /// Changes whose join starts the server; nothing without a bridge.
+    async fn choose_wakers(&self, server_id: &str, list: &WakeList) -> Result<()>;
+    /// Keeps the whitelist just read, if the server still follows it; the owner's choice may have changed since.
+    async fn keep_whitelist(&self, server_id: &str, whitelist: &[String]) -> Result<()>;
     async fn delete(&self, server_id: &str) -> Result<()>;
     /// Bridges that listen on `machine_id`.
     async fn on_machine(&self, machine_id: &str) -> Result<Vec<Bridge>>;

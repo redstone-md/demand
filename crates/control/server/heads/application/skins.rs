@@ -2,6 +2,7 @@
 //! Steve's. Both come from Mojang and are kept beside the heads.
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use sha2::{Digest, Sha256};
@@ -13,6 +14,8 @@ use crate::launcher::domain::SkinPart;
 
 const STEVE: &str = "skin-steve";
 const SLIM: &str = "slim";
+/// How long nobody asks for Steve's skin again after it could not be fetched.
+const STEVE_AGAIN: Duration = Duration::from_secs(60);
 
 /// A kept skin.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -74,13 +77,21 @@ impl HeadService {
         let service = self.clone();
         // In a task of its own: a download slower than a caller's patience is still kept for the next one.
         let fetched = tokio::spawn(async move {
-            let _alone = service.steve.lock().await;
+            let mut failed = service.steve.lock().await;
             if let Some(kept) = service.kept_steve().await {
                 return Some(kept);
             }
+            if failed.is_some_and(|at| at.elapsed() < STEVE_AGAIN) {
+                return None;
+            }
             let _slot = service.slots.acquire().await.ok()?;
-            let png = service.gate.pass(service.skins.as_ref()?.steve()).await?;
-            service.keep_skin(STEVE, Some(&Skin { png, slim: false })).await
+            let fetched = service.gate.pass(service.skins.as_ref()?.steve()).await;
+            let kept = match fetched {
+                Some(png) => service.keep_skin(STEVE, Some(&Skin { png, slim: false })).await,
+                None => None,
+            };
+            *failed = kept.is_none().then(Instant::now);
+            kept
         });
         tokio::time::timeout(PATIENCE, fetched).await.ok()?.ok()?
     }

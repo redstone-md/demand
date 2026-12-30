@@ -9,7 +9,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
 
 use super::Context;
-use super::minecraft::{self, Absent, Intent};
+use super::minecraft::{self, Absent, Handshake, Intent};
 use super::route::{Peers, Route, START_WAIT};
 
 /// Accepts players until the task is aborted.
@@ -36,10 +36,18 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
         let Ok(handshake) = minecraft::handshake(&mut player).await else { return };
         // A status ping must not start the server: the multiplayer screen pings every saved server.
         let down = route.state != BridgeState::Starting && !route.keeps_players;
-        if handshake.intent == Intent::Login && down && route.wakes {
-            context.wake.request(&route.server_id);
-        }
         let learned = context.statuses.get(&route.server_id);
+        if down && route.wakes {
+            let stranger = is_stranger(&player, &handshake, &route).await;
+            if stranger && !route.start_queued {
+                let absent = Absent { name: route.name.clone(), learned, notice: route.notice_to_strangers() };
+                let _ = minecraft::answer(&mut player, &handshake, &absent).await;
+                return;
+            }
+            if handshake.intent == Intent::Login && !stranger {
+                context.wake.request(&route.server_id);
+            }
+        }
         if handshake.intent == Intent::Login
             && let Some(manner) = context.limbo.manner(&route, &handshake, learned.as_ref())
         {
@@ -52,7 +60,8 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
         return;
     }
     if route.state != BridgeState::Starting {
-        if !route.wakes {
+        // Nothing in a protocol the bridge does not know says who this is.
+        if !route.wakes || route.wake_list.is_some() {
             return;
         }
         context.wake.request(&route.server_id);
@@ -68,6 +77,16 @@ async fn handle(mut player: TcpStream, mut routes: watch::Receiver<Route>, conte
         _ => return,
     };
     forward(player, &route, routes, &context).await;
+}
+
+/// Whether the server starts only for some players, and nothing says that this is one of them. The multiplayer
+/// screen's ping never does.
+async fn is_stranger(player: &TcpStream, handshake: &Handshake, route: &Route) -> bool {
+    let Some(list) = &route.wake_list else { return false };
+    if handshake.intent == Intent::Status {
+        return !route.saving;
+    }
+    !minecraft::peek_name(player).await.is_ok_and(|name| list.has_name(&name))
 }
 
 /// Relays the player to the game until either side closes.

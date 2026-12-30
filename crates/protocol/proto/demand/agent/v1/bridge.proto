@@ -63,6 +63,9 @@ message BridgeSpec {
   // The owner's own words for waiting players; empty for the server's name and the bridge's hint.
   string waiting_title = 45;
   string waiting_hint = 46;
+  // Only these players wake the server; absent, anybody does. Needs FEATURE_WAKE_LIST: an older agent takes
+  // every knock.
+  optional WakeList wake_list = 47;
 }
 
 enum BridgeWaiting {
@@ -159,4 +162,12 @@ message BridgeTraffic {
 // the server's bridge, and at most once a minute.
 message WakeRequest {
   string server_id = 1;
+}
+
+// Players whose knock starts a server; nobody else's does.
+message WakeList {
+  // Minecraft Java names, in any case.
+  repeated string names = 1;
+  // SteamID64, for games whose players connect through Steam's sockets.
+  repeated fixed64 steam_ids = 2;
 }
