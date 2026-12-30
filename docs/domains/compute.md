@@ -396,6 +396,11 @@ the database keeps the reported facts and the last connect or disconnect. The
 agent reconnects with backoff from 1 s to 20 s and exits when the gateway
 answers that the machine was removed.
 
+For the first 20 s after the panel's start the gateway turns away a machine seen
+at the address of the container's own gateway, unless it runs beside the panel.
+Docker's proxy hides the real address of connections begun while the container was
+replaced, and bridges and DNS records would get the wrong one.
+
 ### Usage history
 
 Each heartbeat feeds two open periods per machine, kept in memory: a minute and

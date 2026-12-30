@@ -3,6 +3,7 @@
 
 mod files;
 mod session;
+mod settling;
 
 use std::net::SocketAddr;
 use std::sync::Arc;

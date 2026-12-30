@@ -14,6 +14,7 @@ use tokio_stream::{Stream, StreamExt};
 use tonic::{Request, Response, Status, Streaming};
 use voltrs::{StatusCode, log};
 
+use super::settling::Settling;
 use crate::machines::application::{Attached, HEARTBEAT_SECONDS, Heartbeat, MachineService, REMOVED, TransferSide};
 use crate::machines::domain::{BridgeTraffic, Machine, MachineFacts, MachineRuntime, ProcessUsage};
 
@@ -32,11 +33,12 @@ type Outbound = Pin<Box<dyn Stream<Item = Result<ControlMessage, Status>> + Send
 
 pub struct Gateway {
     service: Arc<MachineService>,
+    settling: Settling,
 }
 
 impl Gateway {
     pub fn new(service: Arc<MachineService>) -> Self {
-        Self { service }
+        Self { service, settling: Settling::start() }
     }
 }
 
@@ -63,6 +65,9 @@ impl gateway_server::Gateway for Gateway {
         let player_queries = hello.player_queries().collect();
         let features = hello.features;
         let facts = facts(hello.facts.unwrap_or_default(), hello.agent_version, hello.watches_preemption);
+        if !facts.beside_panel && self.settling.hides(address) {
+            return Err(Status::unavailable("the panel has just started and does not see your address yet; try again"));
+        }
         let (outbound, receiver) = mpsc::channel(16);
         let attached = self.service.connected(&machine.id, &facts, address, outbound.clone()).await.map_err(status)?;
         self.service.live().set_player_queries(&machine.id, attached.serial, player_queries);
