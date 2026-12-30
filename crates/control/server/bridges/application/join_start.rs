@@ -87,10 +87,10 @@ impl BridgeService {
 
     /// Whether a join may create a cloud machine for a server that has none. Counts from the next join on.
     pub async fn set_join_cloud(&self, server: &Server, on: bool) -> Result<()> {
-        let Some(bridge) = self.bridges.get(&server.id).await?.filter(|bridge| bridge.wakes) else {
+        if !self.bridges.get(&server.id).await?.is_some_and(|bridge| bridge.wakes) {
             return Err(Error::bad_request("Players do not start this server."));
-        };
-        self.bridges.save(&Bridge { create_machine: on, ..bridge }).await
+        }
+        self.bridges.let_spend(&server.id, on).await
     }
 
     /// The server moved from `previous` to another own machine: its switch goes with it, on the same port if
@@ -113,11 +113,8 @@ impl BridgeService {
         let taken = self.taken(machine_id).await?;
         let port = Some(bridge.port).filter(|port| !taken.contains(port)).or_else(|| first_free(PLAYERS_FROM, &taken));
         let port = port.ok_or_else(|| Error::bad_request(NO_PORT))?;
-        let draft = BridgeDraft {
-            proxy_protocol: bridge.proxy_protocol,
-            create_machine: bridge.create_machine,
-            ..BridgeDraft::on(machine_id, port, bridge.language)
-        };
+        let draft =
+            BridgeDraft { proxy_protocol: bridge.proxy_protocol, ..BridgeDraft::on(machine_id, port, bridge.language) };
         self.configure(server, draft).await.map(|_| ())
     }
 

@@ -444,7 +444,7 @@ more than a minute is left; the client retries.
 4. **Cloud.** Clouds → Connect account, choose AWS, enter the credits and their expiry.
 5. **Server.** Create a server with machine *Automatic* and the drive as its
    backup target. Its idle policy defaults to `release`. Under Bridge choose
-   the VPS and a public port, then under Start in the cloud turn on **Create a
+   the VPS and a public port and save, then under Start in the cloud turn on **Create a
    machine when a player connects**. Press Start once: a VM is created, the server installs.
 6. **Play.** Add plugins, invite friends to the bridge's address (or a domain
    pointing at it). The VM's own IP does not matter: players never see it.

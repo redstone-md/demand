@@ -98,8 +98,10 @@ pub struct Bridge {
 pub trait BridgeRepository: Send + Sync {
     async fn get(&self, server_id: &str) -> Result<Option<Bridge>>;
     /// Creates or replaces the bridge of `bridge.server_id`; a replaced one keeps its measured start, its
-    /// waiting room and its wake list.
+    /// waiting room, its wake list and whether a join may create a machine.
     async fn save(&self, bridge: &Bridge) -> Result<()>;
+    /// Changes whether a join may create a cloud machine; nothing without a bridge.
+    async fn let_spend(&self, server_id: &str, on: bool) -> Result<()>;
     /// Records how many seconds the server's last start took; nothing without a bridge.
     async fn start_took(&self, server_id: &str, seconds: u32) -> Result<()>;
     /// Changes what waiting players see; nothing without a bridge.

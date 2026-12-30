@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-30
+
+Only the panel needs the update.
+
 ### Changed
 
 - "Create a machine when a player connects" is a section of its own in a server's settings, "Start in the cloud", and

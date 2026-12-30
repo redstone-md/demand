@@ -110,7 +110,6 @@ impl BridgeRepository for SqlBridges {
             entity::Column::Mode,
             entity::Column::Links,
             entity::Column::ProxyProtocol,
-            entity::Column::CreateMachine,
             entity::Column::PublicHost,
             entity::Column::Language,
             entity::Column::Entrance,
@@ -119,6 +118,16 @@ impl BridgeRepository for SqlBridges {
         ];
         let upsert = OnConflict::column(entity::Column::ServerId).update_columns(columns).to_owned();
         entity::Entity::insert(row).on_conflict(upsert).exec(&self.db).await.or_internal("cannot save the bridge")?;
+        Ok(())
+    }
+
+    async fn let_spend(&self, server_id: &str, on: bool) -> Result<()> {
+        entity::Entity::update_many()
+            .col_expr(entity::Column::CreateMachine, Expr::value(on))
+            .filter(entity::Column::ServerId.eq(server_id))
+            .exec(&self.db)
+            .await
+            .or_internal("cannot save the bridge")?;
         Ok(())
     }
 

@@ -23,7 +23,7 @@ pub struct BridgeDraft {
     /// Empty takes the default.
     pub links: String,
     pub proxy_protocol: bool,
-    /// A knock on a server without a machine may create one.
+    /// A knock on a server without a machine may create one; only for a new bridge, a saved one keeps its own.
     pub create_machine: bool,
     pub public_host: String,
     /// `en` or `ru`; empty keeps the bridge's language.
