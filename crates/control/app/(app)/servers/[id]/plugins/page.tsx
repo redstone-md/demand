@@ -17,7 +17,7 @@ export default function ServerPluginsPage({ data }: PageProps<"/servers/[id]/plu
     <BentoTile>{detail.pack ? <ServerPack serverId={detail.server.id} pack={detail.pack} /> : <PackInvite serverId={detail.server.id} />}</BentoTile>
   );
   if (framework && !platform) {
-    return <FrameworkChoice serverId={detail.server.id} allowed={detail.server.capabilities.includes("server.settings")} />;
+    return <FrameworkChoice serverId={detail.server.id} current={framework} allowed={detail.server.capabilities.includes("server.settings")} />;
   }
   if (platform && away) {
     return (

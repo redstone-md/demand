@@ -76,11 +76,12 @@ settings:
   - env: FRAMEWORK
     group: updates
     label: { en: 'Mods', ru: 'Моды' }
-    hint: { en: 'Oxide and Carbon let you add plugins. They can need a day after a game update.', ru: 'Oxide и Carbon позволяют ставить плагины. После обновления игры им может понадобиться день.' }
+    hint: { en: 'Oxide and Carbon let you add plugins. They can need a day after a game update. The new engine is a public test without plugins; make a save before you try it.', ru: 'Oxide и Carbon позволяют ставить плагины. После обновления игры им может понадобиться день. Новый движок пока тестовый и без плагинов, перед пробой сделайте сохранение.' }
     options:
       - { value: "vanilla", label: { en: 'No mods', ru: 'Без модов' } }
       - { value: "oxide", label: { en: 'Oxide (uMod)', ru: 'Oxide (uMod)' } }
       - { value: "carbon", label: { en: 'Carbon', ru: 'Carbon' } }
+      - { value: "new-engine", label: { en: 'New engine, test, no plugins', ru: 'Новый движок, тест, без плагинов' } }
   - env: AUTO_UPDATE
     group: updates
     label: { en: 'Update on start', ru: 'Обновлять при запуске' }

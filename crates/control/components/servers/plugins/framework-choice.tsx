@@ -9,7 +9,7 @@ import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 const FRAMEWORKS = ["oxide", "carbon"] as const;
 
 /** A Rust server without plugins picks what loads them. */
-export function FrameworkChoice({ serverId, allowed }: { serverId: string; allowed: boolean }) {
+export function FrameworkChoice({ serverId, current, allowed }: { serverId: string; current: string; allowed: boolean }) {
   const t = useTranslations("plugins.framework");
   const actionMessage = useActionMessage();
   const [pending, setPending] = useState<string>();
@@ -29,7 +29,7 @@ export function FrameworkChoice({ serverId, allowed }: { serverId: string; allow
     <section className="flex flex-col gap-5 rounded-2xl border bg-card p-5">
       <header className="max-w-2xl">
         <h2 className="text-lg font-semibold">{t("title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("text")}</p>
+        <p className="text-sm text-muted-foreground">{t(current === "new-engine" ? "newEngine" : "text")}</p>
       </header>
       <div className="grid gap-3 @2xl:grid-cols-2">
         {FRAMEWORKS.map((name) => (

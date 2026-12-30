@@ -33,7 +33,8 @@ pub enum Software {
     Carbon,
 }
 
-/// The variable of Rust eggs that picks the plugin framework: `vanilla`, `oxide` or `carbon`.
+/// The variable of Rust eggs that picks the plugin framework: `vanilla`, `oxide` or `carbon`, or the
+/// game's `new-engine` test branch, which has none.
 pub const FRAMEWORK: &str = "FRAMEWORK";
 
 impl Software {

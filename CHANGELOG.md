@@ -5,6 +5,15 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A Rust server can try the game's new engine: Game → Version and mods → "New engine, test, no plugins". Choosing anything else
+  brings the usual version back ([rust-plugins.md](docs/domains/rust-plugins.md#new-engine)).
+
+### Changed
+
+- "Start in the cloud" says that a server placed only in the cloud gets a new machine even when your own have room.
+
 ## [0.2.5] - 2026-12-30
 
 Only the panel needs the update.

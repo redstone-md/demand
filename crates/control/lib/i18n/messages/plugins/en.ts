@@ -135,6 +135,7 @@ export const pluginsEn = {
   framework: {
     title: "Choose what loads plugins",
     text: "Rust itself has no plugins. The server installs your choice at its next start, and you can change it later.",
+    newEngine: "The new Rust engine runs without plugins for now. Choose Oxide or Carbon, and the next start brings the usual version of the game back.",
     oxide: "Oxide",
     oxideText: "Also called uMod. The oldest and the one plugin authors test with.",
     carbon: "Carbon",
