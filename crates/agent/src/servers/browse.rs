@@ -10,10 +10,10 @@ use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use cap_std::ambient_authority;
-use cap_std::fs::{Dir, Metadata};
+use cap_std::fs::{Dir, File, Metadata, OpenOptions, OpenOptionsExt};
 use demand_protocol::v1::{FileContent, FileEntry, FileKind, FileList, ReadFile, file_reply, file_request};
 
-use super::{digests, trees};
+use super::{digests, trees, write};
 
 /// Larger files cannot be opened in the browser's editor.
 pub const MAX_READ: u64 = 1 << 20;
@@ -46,7 +46,7 @@ fn apply(root: &Path, op: file_request::Op) -> Outcome {
     match op {
         Op::List(list) => self::list(&dir, &list.path),
         Op::Read(request) => read(&dir, &request),
-        Op::Write(write) => self::write(&dir, &write.path, &write.content),
+        Op::Write(write) => write::file(&dir, &write),
         Op::MakeFolder(folder) => make_folder(&dir, &folder.path),
         Op::Rename(rename) => self::rename(&dir, &rename.from, &rename.to),
         Op::Delete(delete) => self::delete(&dir, &delete.path),
@@ -111,11 +111,16 @@ fn list(dir: &Dir, path: &str) -> Outcome {
     Ok(file_reply::Result::List(FileList { entries, truncated }))
 }
 
+/// Opens a file to read it, without waiting for the other end when it is a pipe.
+pub fn open(dir: &Dir, path: &Path) -> io::Result<File> {
+    dir.open_with(path, OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK))
+}
+
 fn read(dir: &Dir, request: &ReadFile) -> Outcome {
     let path = request.path.as_str();
     let relative = entry(path)?;
     refuse_link(dir, &relative, path)?;
-    let mut file = dir.open(&relative).map_err(|error| explain(path, error))?;
+    let mut file = open(dir, &relative).map_err(|error| explain(path, error))?;
     let meta = file.metadata().map_err(|error| explain(path, error))?;
     if !meta.is_file() {
         return Err(format!("{path} is not a file"));
@@ -136,21 +141,6 @@ fn read(dir: &Dir, request: &ReadFile) -> Outcome {
         return Err(format!("{path} is larger than 1 MiB; download it another way"));
     }
     Ok(file_reply::Result::Content(FileContent { data }))
-}
-
-fn write(dir: &Dir, path: &str, content: &[u8]) -> Outcome {
-    let relative = entry(path)?;
-    if content.len() > MAX_WRITE {
-        return Err(format!("{path} is too large"));
-    }
-    refuse_link(dir, &relative, path)?;
-    if dir.symlink_metadata(&relative).is_ok_and(|meta| meta.is_dir()) {
-        return Err(format!("{path} is a folder"));
-    }
-    let mut file = dir.create(&relative).map_err(|error| explain(path, error))?;
-    io::Write::write_all(&mut file, content).map_err(|error| explain(path, error))?;
-    give_to_game(dir, &file.into_std()).map_err(|error| explain(path, error))?;
-    Ok(file_reply::Result::Done(true))
 }
 
 fn make_folder(dir: &Dir, path: &str) -> Outcome {
@@ -233,7 +223,7 @@ pub(super) fn explain(path: &str, error: io::Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use demand_protocol::v1::{ListFiles, ReadFile, WriteFile};
+    use demand_protocol::v1::{ListFiles, WriteFile};
 
     fn op(root: &Path, op: file_request::Op) -> file_reply::Result {
         run(root, op)
@@ -255,10 +245,14 @@ mod tests {
             let read = op(&root, file_request::Op::Read(ReadFile { path: path.into(), ..ReadFile::default() }));
             assert!(matches!(read, file_reply::Result::Error(_)), "{path} was readable");
         }
-        let escape = file_request::Op::Write(WriteFile { path: "up/secret".into(), content: b"game".to_vec() });
+        let escape = file_request::Op::Write(WriteFile {
+            path: "up/secret".into(),
+            content: b"game".to_vec(),
+            ..WriteFile::default()
+        });
         assert!(matches!(op(&root, escape), file_reply::Result::Error(_)));
         assert_eq!(std::fs::read_to_string(base.join("secret")).unwrap(), "host");
-        let through = file_request::Op::Write(WriteFile { path: "inner".into(), content: Vec::new() });
+        let through = file_request::Op::Write(WriteFile { path: "inner".into(), ..WriteFile::default() });
         assert!(matches!(op(&root, through), file_reply::Result::Error(_)));
         assert_eq!(std::fs::read_to_string(root.join("world/level")).unwrap(), "game");
 

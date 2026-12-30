@@ -1,9 +1,13 @@
-//! What the plugins tab receives: Modrinth's answers and the installed jars, shaped for the page.
+//! What the plugins tab receives: the catalog's answers and the installed files, shaped for the page.
+
+use std::collections::HashMap;
 
 use voltrs::prelude::*;
 
-use crate::plugins::application::{DependencyPreview, Installed, InstalledList};
-use crate::plugins::domain::{CATEGORIES, ContentKind, Platform, Project, SORTS, SearchHit, Version};
+use crate::plugins::application::{DependencyInfo, DependencyPreview, Installed, InstalledList};
+use crate::plugins::domain::{
+    CATEGORIES, ContentKind, Platform, PluginSource, Project, SORTS, SearchHit, Software, UMOD_SORTS, Version,
+};
 
 /// What the server loads, for the page's filters and texts.
 #[model]
@@ -16,22 +20,36 @@ pub struct PlatformView {
     pub loaders: Vec<String>,
     pub categories: Vec<String>,
     pub sorts: Vec<String>,
-    /// Modrinth's path segment of project pages: `plugin` or `mod`.
-    pub project_type: String,
+    /// The address of a project's page is this and the project's slug.
+    pub project_url: String,
+    /// The catalog's name.
+    pub catalog: String,
+    /// The ending of a plugin's file, such as `.jar`.
+    pub extension: String,
+    /// Rust: plugins load while the game runs, and have settings and permissions here.
+    pub live: bool,
 }
 
 impl From<&Platform> for PlatformView {
     fn from(platform: &Platform) -> Self {
         let list = |items: &[&str]| items.iter().map(|item| (*item).to_owned()).collect();
+        let software = platform.software;
+        let rust = software.is_rust();
         Self {
             kind: platform.kind(),
-            software: platform.software.label().to_owned(),
+            software: software.label().to_owned(),
             game_version: platform.game_version.clone(),
-            folder: platform.kind().folder().to_owned(),
-            loaders: list(platform.software.loaders()),
-            categories: list(CATEGORIES),
-            sorts: list(SORTS),
-            project_type: platform.kind().project_type().to_owned(),
+            folder: software.folder().to_owned(),
+            loaders: list(software.loaders()),
+            categories: if rust { Vec::new() } else { list(CATEGORIES) },
+            sorts: list(if rust { UMOD_SORTS } else { SORTS }),
+            project_url: match rust {
+                true => "https://umod.org/plugins/".into(),
+                false => format!("https://modrinth.com/{}/", platform.kind().project_type()),
+            },
+            catalog: if rust { "uMod" } else { "Modrinth" }.into(),
+            extension: software.extension().to_owned(),
+            live: rust,
         }
     }
 }
@@ -95,6 +113,26 @@ impl From<&Version> for VersionSummary {
     }
 }
 
+/// What the source of a Rust plugin tells.
+#[model]
+pub struct SourceView {
+    pub title: String,
+    pub author: String,
+    pub requires: Vec<String>,
+    pub permissions: Vec<String>,
+}
+
+impl From<&PluginSource> for SourceView {
+    fn from(source: &PluginSource) -> Self {
+        Self {
+            title: source.title.clone(),
+            author: source.author.clone(),
+            requires: source.requires.clone(),
+            permissions: source.permissions.clone(),
+        }
+    }
+}
+
 #[model]
 pub struct InstalledItem {
     pub file_name: String,
@@ -105,10 +143,13 @@ pub struct InstalledItem {
     pub project: Option<ProjectSummary>,
     pub version: Option<VersionSummary>,
     pub update: Option<VersionSummary>,
+    pub source: Option<SourceView>,
+    /// Why the running game did not load it, as the game said it.
+    pub problem: Option<String>,
 }
 
-impl From<&Installed> for InstalledItem {
-    fn from(item: &Installed) -> Self {
+impl InstalledItem {
+    fn new(item: &Installed, problem: Option<String>) -> Self {
         Self {
             file_name: item.file_name.clone(),
             enabled: item.enabled,
@@ -117,6 +158,8 @@ impl From<&Installed> for InstalledItem {
             project: item.project.as_ref().map(ProjectSummary::from),
             version: item.version.as_ref().map(VersionSummary::from),
             update: item.update.as_ref().map(VersionSummary::from),
+            source: item.source.as_deref().map(SourceView::from),
+            problem,
         }
     }
 }
@@ -130,11 +173,14 @@ pub struct InstalledView {
 }
 
 impl InstalledView {
-    pub fn new(list: &InstalledList, folder: &str) -> Self {
+    /// `problems` are what the game said about its plugins, by class name.
+    pub fn new(list: &InstalledList, software: Software, problems: &HashMap<String, String>) -> Self {
+        let problem =
+            |item: &Installed| problems.get(software.stem(&item.file_name)?).filter(|_| item.enabled).cloned();
         Self {
-            items: list.items.iter().map(InstalledItem::from).collect(),
+            items: list.items.iter().map(|item| InstalledItem::new(item, problem(item))).collect(),
             catalog_error: list.catalog_error.clone(),
-            folder: folder.to_owned(),
+            folder: software.folder().to_owned(),
         }
     }
 }
@@ -189,8 +235,6 @@ impl CatalogHit {
 pub struct CatalogResults {
     pub hits: Vec<CatalogHit>,
     pub total: u64,
-    pub offset: u64,
-    pub limit: u64,
 }
 
 /// One version in the install dialog.
@@ -200,6 +244,13 @@ pub struct VersionDetail {
     pub changelog: String,
     /// Made for the server's game version.
     pub compatible: bool,
+}
+
+impl VersionDetail {
+    pub fn new(version: &Version, compatible: bool) -> Self {
+        let changelog = version.changelog.clone().unwrap_or_default();
+        Self { summary: VersionSummary::from(version), changelog, compatible }
+    }
 }
 
 #[model]
@@ -221,16 +272,19 @@ pub struct DependencyView {
     pub items: Vec<DependencyItem>,
     pub manual: Vec<String>,
     pub conflicts: Vec<String>,
+    /// Plugins this one works together with; it runs without them.
+    pub works_with: Vec<DependencyItem>,
 }
 
 impl From<DependencyPreview> for DependencyView {
     fn from(preview: DependencyPreview) -> Self {
+        let item = |item: &DependencyInfo| DependencyItem {
+            project: ProjectSummary::from(&item.project),
+            installed: item.installed,
+        };
         Self {
-            items: preview
-                .items
-                .iter()
-                .map(|item| DependencyItem { project: ProjectSummary::from(&item.project), installed: item.installed })
-                .collect(),
+            items: preview.items.iter().map(item).collect(),
+            works_with: preview.works_with.iter().map(item).collect(),
             manual: preview.manual,
             conflicts: preview.conflicts,
         }

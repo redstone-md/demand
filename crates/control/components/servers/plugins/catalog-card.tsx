@@ -18,6 +18,8 @@ export interface HitState {
   selected: boolean;
   /** The server's game version, when known. */
   gameVersion?: string | null;
+  /** The catalog names no game versions. */
+  anyVersion: boolean;
 }
 
 export interface HitHandlers {
@@ -102,7 +104,7 @@ export function CatalogRow({ hit, state, ...handlers }: HitProps) {
         </div>
       </TableCell>
       <TableCell className="hidden text-muted-foreground tabular-nums @xl:table-cell">{compactNumber(hit.downloads, locale)}</TableCell>
-      <TableCell className="hidden @4xl:table-cell">
+      {!state.anyVersion && <TableCell className="hidden @4xl:table-cell">
         <span className="flex flex-wrap gap-1">
           {badges.map((version) => (
             <Badge key={version} variant="outline" className="font-mono font-normal">
@@ -111,7 +113,7 @@ export function CatalogRow({ hit, state, ...handlers }: HitProps) {
           ))}
           {more > 0 && <span className="text-xs text-muted-foreground">+{more}</span>}
         </span>
-      </TableCell>
+      </TableCell>}
       <TableCell className="hidden text-muted-foreground tabular-nums @3xl:table-cell">
         {hit.updated ? shortDate(hit.updated, locale) : "—"}
       </TableCell>

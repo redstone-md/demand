@@ -13,12 +13,20 @@ interface UploadTarget {
   serverId: string;
   /** The plugins or mods folder. */
   folder: string;
+  /** What a file must end with, such as `.jar`. */
+  extension: string;
   maxUpload: number;
   maxPart: number;
 }
 
-/** Uploads jars one by one with one progress toast, and the page-wide drop target that feeds it. */
-export function usePluginUpload({ serverId, folder, maxUpload, maxPart }: UploadTarget, onUploaded: () => void) {
+/** `Kits.CS` as `Kits.cs`: games on Linux look for the ending in lower case. */
+function withExtension(file: File, extension: string): File {
+  if (file.name.endsWith(extension)) return file;
+  return new File([file], file.name.slice(0, -extension.length) + extension, { type: file.type, lastModified: file.lastModified });
+}
+
+/** Uploads plugins or mods one by one with one progress toast, and the page-wide drop target that feeds it. */
+export function usePluginUpload({ serverId, folder, extension, maxUpload, maxPart }: UploadTarget, onUploaded: () => void) {
   const actionMessage = useActionMessage();
   const t = useTranslations("plugins.uploads");
   const notify = useNotify();
@@ -27,9 +35,9 @@ export function usePluginUpload({ serverId, folder, maxUpload, maxPart }: Upload
 
   const send = useCallback(
     async (picked: File[]) => {
-      const files = picked.filter((file) => file.name.toLowerCase().endsWith(".jar"));
+      const files = picked.filter((file) => file.name.toLowerCase().endsWith(extension)).map((file) => withExtension(file, extension));
       if (files.length === 0) {
-        if (picked.length > 0) notify({ title: t("notJar"), variant: "destructive" });
+        if (picked.length > 0) notify({ title: t("notJar", { extension }), variant: "destructive" });
         return;
       }
       setBusy(true);
@@ -64,7 +72,7 @@ export function usePluginUpload({ serverId, folder, maxUpload, maxPart }: Upload
       setBusy(false);
       onUploaded();
     },
-    [folder, maxUpload, notify, onUploaded, sendTo, t],
+    [extension, folder, maxUpload, notify, onUploaded, sendTo, t],
   );
 
   // Files dropped during an upload wait for it: one upload at a time reaches the server.

@@ -1,12 +1,12 @@
-//! Changes to single jars: enable, disable, remove and upload, and what a version needs before install.
+//! Changes to single files: enable, disable, remove and upload, and what a version needs before install.
 
 use demand_protocol::v1::{DeleteFile, RenameFile, WriteFile, file_reply, file_request};
 use voltrs::{Error, Result};
 
-use super::installed::{DISABLED, ENABLED, is_jar, unexpected};
+use super::installed::{OFF, unexpected};
 use super::{PluginService, Target};
 use crate::machines::application::MachineService;
-use crate::plugins::domain::Project;
+use crate::plugins::domain::{Project, Software};
 use crate::servers::application::clean_name;
 
 /// A required dependency of a version, as the install dialog shows it.
@@ -22,10 +22,12 @@ pub struct DependencyPreview {
     pub manual: Vec<String>,
     /// Installed projects this version declares incompatible.
     pub conflicts: Vec<String>,
+    /// Plugins of the catalog this one works together with when they are there; it runs without them.
+    pub works_with: Vec<DependencyInfo>,
 }
 
 impl PluginService {
-    /// Renames `X.jar` to `X.jar.disabled` or back. The server loads the change at its next start.
+    /// Renames `X.jar` to `X.jar.disabled` or back.
     pub async fn set_enabled(
         &self,
         target: &Target,
@@ -33,9 +35,9 @@ impl PluginService {
         file: &str,
         enabled: bool,
     ) -> Result<()> {
-        let name = jar_name(file)?;
-        let base = name.strip_suffix(DISABLED).or_else(|| name.strip_suffix(ENABLED)).unwrap_or(&name);
-        let to = if enabled { format!("{base}{ENABLED}") } else { format!("{base}{DISABLED}") };
+        let name = plugin_file(target.platform.software, file)?;
+        let base = name.strip_suffix(OFF).unwrap_or(&name);
+        let to = if enabled { base.to_owned() } else { format!("{base}{OFF}") };
         if to == name {
             return Ok(());
         }
@@ -44,17 +46,18 @@ impl PluginService {
     }
 
     pub async fn remove(&self, target: &Target, machines: &MachineService, file: &str) -> Result<()> {
-        let path = target.path(&jar_name(file)?);
+        let path = target.path(&plugin_file(target.platform.software, file)?);
         done(target.ask(machines, file_request::Op::Delete(DeleteFile { path })).await?)
     }
 
     /// Writes an uploaded jar into the content folder, replacing one of the same name.
     pub async fn upload(&self, target: &Target, machines: &MachineService, file: &str, content: Vec<u8>) -> Result<()> {
         let name = clean_name("file", file)?;
-        if !name.ends_with(ENABLED) {
-            return Err(Error::validation([("file", "Only .jar files can be uploaded here")]));
+        let ending = target.platform.software.extension();
+        if !name.ends_with(ending) {
+            return Err(Error::validation([("file", format!("Only {ending} files can be uploaded here"))]));
         }
-        let op = file_request::Op::Write(WriteFile { path: target.path(&name), content });
+        let op = file_request::Op::Write(WriteFile { path: target.path(&name), content, ..WriteFile::default() });
         done(target.ask(machines, op).await?)
     }
 
@@ -65,6 +68,9 @@ impl PluginService {
         machines: &MachineService,
         version: &str,
     ) -> Result<DependencyPreview> {
+        if target.platform.software.is_rust() {
+            return self.rust_dependencies(target, machines, version).await;
+        }
         let version = self.catalog.version(version).await?;
         let installed = self.installed(target, machines).await?;
         let mut ids: Vec<String> = version.required().filter_map(|dependency| dependency.project_id.clone()).collect();
@@ -86,20 +92,20 @@ impl PluginService {
             .filter_map(|dependency| installed.of_project(dependency.project_id.as_deref()?))
             .map(|item| item.project.as_ref().map_or_else(|| item.file_name.clone(), |project| project.title.clone()))
             .collect();
-        Ok(DependencyPreview { items, manual, conflicts })
+        Ok(DependencyPreview { items, manual, conflicts, works_with: Vec::new() })
     }
 }
 
-/// A jar of the content folder, by its plain name.
-fn jar_name(file: &str) -> Result<String> {
+/// A plugin or mod of the content folder, by its plain name.
+pub fn plugin_file(software: Software, file: &str) -> Result<String> {
     let name = clean_name("file", file)?;
-    if !is_jar(&name) {
-        return Err(Error::bad_request("Only .jar files are managed here."));
+    if !software.is_file(&name) {
+        return Err(Error::bad_request(format!("Only {} files are managed here.", software.extension())));
     }
     Ok(name)
 }
 
-fn done(result: file_reply::Result) -> Result<()> {
+pub fn done(result: file_reply::Result) -> Result<()> {
     match result {
         file_reply::Result::Done(_) => Ok(()),
         _ => Err(unexpected()),

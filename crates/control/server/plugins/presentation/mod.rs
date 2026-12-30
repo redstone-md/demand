@@ -3,4 +3,5 @@
 mod catalog;
 mod installed;
 mod page;
+mod rust;
 mod views;

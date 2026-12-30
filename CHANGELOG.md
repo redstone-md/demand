@@ -8,10 +8,15 @@ and [Semantic Versioning](https://semver.org/).
 ## [0.2.2] - 2026-12-29
 
 Update the panel, then the agent on machines with Podman, and stop and start the servers that run there: until then
-they cannot be joined.
+they cannot be joined, except through an entrance on the same machine.
 
 ### Added
 
+- Rust servers have a Plugins tab for Oxide and Carbon: the uMod catalog, installs with the plugins they require,
+  updates, uploads of `.cs` files, and the reason when a plugin did not load
+  ([rust-plugins.md](docs/domains/rust-plugins.md)).
+- A Rust plugin's settings open as a form with search, or as text, and its permissions as switches for everyone and
+  for admins. Changes reach the running server without a restart.
 - A server can run only in the cloud: choose it as its machine, and it never uses your own machines
   ([servers.md](docs/domains/servers.md#automatic-placement)).
 - AWS machines with 16 and 32 GB: `r7i.large`, `m7i-flex.xlarge` and `r7i.xlarge`.
@@ -24,13 +29,16 @@ they cannot be joined.
 - With the second one the Stop button also backs the server up and deletes the cloud machine made for it alone; before,
   only the idle stop did, and the disk stayed billed.
 - Settings saved by an API client without `idleAfter` or `idlePolicy` keep them.
+- The agent passes on console lines of up to 16,000 characters instead of 1,000. Its server log keeps 1 MiB at most.
 
 ### Fixed
 
+- A Rust server changed from Oxide to Carbon starts: the game's own files, which Oxide replaces, are restored first.
 - Servers on machines with Podman can be joined, also through a bridge. On Ubuntu 24.04, which new cloud machines run,
   Podman accepted connections to the game's ports and passed none on.
 - An automatic start on an AWS account with the free plan passes over the machine types the plan refuses and takes
   the cheapest it allows, such as `m7i-flex.large` in place of `t3.large`.
+- A file saved in the panel replaces the old one as a whole: a full disk or a lost connection no longer leaves it empty.
 - A cloud machine is not deleted when its server backs up to a folder on that machine, when the last backup began
   while the server still ran, or when its files changed after the backup. A release first waits for running
   downloads, and until it ends the panel changes neither the files nor the backup storage.

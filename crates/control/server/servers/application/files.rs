@@ -96,7 +96,7 @@ impl ServerService {
         if content.len() > limit {
             return Err(Error::bad_request("The file is too large."));
         }
-        self.done(server, machines, file_request::Op::Write(WriteFile { path, content })).await
+        self.done(server, machines, file_request::Op::Write(WriteFile { path, content, ..WriteFile::default() })).await
     }
 
     pub async fn make_folder(

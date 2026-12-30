@@ -15,6 +15,7 @@
 | [domains/games.md](domains/games.md) | eggs, overlays, player queries, voice servers |
 | [domains/servers.md](domains/servers.md) | servers, room on machines, limits |
 | [domains/saves.md](domains/saves.md) | several worlds of one server, imports, the map catalogue |
+| [domains/rust-plugins.md](domains/rust-plugins.md) | plugins of Rust servers: Oxide, Carbon, uMod, settings, permissions |
 | [domains/voice.md](domains/voice.md) | TeamSpeak channels, people, looks, bans |
 | [domains/launcher.md](domains/launcher.md) | players' launcher: accounts, files, sign-in to the game |
 | [domains/moves.md](domains/moves.md) | servers going from machine to machine, spare copies, the entrance |

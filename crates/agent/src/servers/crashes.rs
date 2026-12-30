@@ -8,12 +8,12 @@ use demand_protocol::v1::{CrashStage, ServerCrash, ServerPhase, agent_message};
 
 use super::console::last_line;
 use super::docker::{Ending, Exit};
-use super::output::{clean, shown};
+use super::output::clean;
 use super::{Supervisor, lock};
 
 /// Console lines a report carries.
 const LINES: usize = 40;
-/// A daemon's answer can quote a whole build log.
+/// Of one line; a daemon's answer can quote a whole build log.
 const ERROR_CHARS: usize = 1000;
 
 pub type Crashes = HashMap<String, ServerCrash>;
@@ -28,9 +28,13 @@ pub struct InstallFailed {
 
 impl InstallFailed {
     pub fn new(exit: Exit, output: &str) -> Self {
-        let lines = output.lines().map(|line| shown(&clean(line))).collect();
+        let lines = output.lines().map(|line| cut(&clean(line))).collect();
         Self { exit, lines: tail(lines), last: last_line(output) }
     }
+}
+
+fn cut(line: &str) -> String {
+    line.chars().take(ERROR_CHARS).collect()
 }
 
 impl std::fmt::Display for InstallFailed {
@@ -55,7 +59,7 @@ impl Supervisor {
             exit_code: Some(exit.code),
             oom_killed: ending.oom_killed,
             uptime_seconds: ending.uptime_seconds,
-            lines: lock(&self.inner.output).last(id, LINES),
+            lines: lock(&self.inner.output).last(id, LINES).iter().map(|line| cut(line)).collect(),
             ..ServerCrash::default()
         });
     }

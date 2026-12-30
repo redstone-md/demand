@@ -1,4 +1,4 @@
-import type { PlatformView, PluginJob } from "@volt/api";
+import type { InstalledItem, PlatformView, PluginJob } from "@volt/api";
 import { Info, RefreshCw, Upload, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -7,6 +7,7 @@ import { CubeSpinner } from "@/components/motion/cube-loader";
 import { SavePackDialog } from "@/components/packs/save-pack-dialog";
 import { CatalogPanel } from "@/components/servers/plugins/catalog-panel";
 import { InstallDialog } from "@/components/servers/plugins/install-dialog";
+import { PluginSheet } from "@/components/servers/plugins/settings/plugin-sheet";
 import { InstalledList } from "@/components/servers/plugins/installed-list";
 import { RemoveDialog } from "@/components/servers/plugins/remove-dialog";
 import { Toasts } from "@/components/servers/plugins/toasts";
@@ -23,9 +24,11 @@ interface PluginsPanelProps {
   platform: PlatformView;
   maxUpload: number;
   maxPart: number;
+  /** Whether the game runs now. */
+  online: boolean;
 }
 
-/** The Plugins (or Mods) tab of a server: installed jars and Modrinth's catalog. */
+/** The Plugins (or Mods) tab of a server: the installed files and the catalog. */
 export function PluginsPanel(props: PluginsPanelProps) {
   return (
     <Toasts>
@@ -34,12 +37,13 @@ export function PluginsPanel(props: PluginsPanelProps) {
   );
 }
 
-function Panel({ serverId, serverName, platform, maxUpload, maxPart }: PluginsPanelProps) {
+function Panel({ serverId, serverName, platform, maxUpload, maxPart, online }: PluginsPanelProps) {
   const t = useTranslations("plugins");
   const [tab, setTab] = useState("installed");
   const installed = useInstalled(serverId, true);
   const actions = usePluginActions(serverId, installed.refresh);
-  const uploads = usePluginUpload({ serverId, folder: platform.folder, maxUpload, maxPart }, () => void installed.refresh());
+  const uploads = usePluginUpload({ serverId, folder: platform.folder, extension: platform.extension, maxUpload, maxPart }, () => void installed.refresh());
+  const [opened, setOpened] = useState<InstalledItem | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const projects = new Set(
     (installed.view?.items ?? []).flatMap((item) => (item.project ? [item.project.id] : [])),
@@ -55,7 +59,7 @@ function Panel({ serverId, serverName, platform, maxUpload, maxPart }: PluginsPa
       <header className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-4">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">{t("title", { kind: platform.kind })}</h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">{t("lead", { kind: platform.kind, folder: platform.folder })}</p>
+          <p className="max-w-2xl text-sm text-muted-foreground">{t("lead", { kind: platform.kind, folder: platform.folder, catalog: platform.catalog, extension: platform.extension })}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => void installed.refresh()} disabled={installed.loading}>
@@ -68,7 +72,7 @@ function Panel({ serverId, serverName, platform, maxUpload, maxPart }: PluginsPa
           <input
             ref={picker}
             type="file"
-            accept=".jar"
+            accept={platform.extension}
             multiple
             className="hidden"
             tabIndex={-1}
@@ -82,7 +86,7 @@ function Panel({ serverId, serverName, platform, maxUpload, maxPart }: PluginsPa
           />
         </div>
       </header>
-      {!platform.gameVersion && (
+      {!platform.gameVersion && !platform.live && (
         <p className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
           <Info className="size-3.5 shrink-0" aria-hidden="true" /> {t("versionUnknown", { software: platform.software })}
         </p>
@@ -102,7 +106,7 @@ function Panel({ serverId, serverName, platform, maxUpload, maxPart }: PluginsPa
         </div>
         <TabsContent value="installed">
           <InstalledList
-            kind={platform.kind}
+            platform={platform}
             view={installed.view}
             loading={installed.loading}
             error={installed.error}
@@ -111,6 +115,8 @@ function Panel({ serverId, serverName, platform, maxUpload, maxPart }: PluginsPa
             onUpdateAll={(items) => void actions.updateAll(items)}
             onToggle={(item) => void actions.toggle(item)}
             onRemove={actions.askRemove}
+            onOpen={platform.live ? setOpened : undefined}
+            onReload={platform.live && online ? (item) => void actions.reload(item) : undefined}
             onOpenCatalog={() => setTab("catalog")}
           />
         </TabsContent>
@@ -129,7 +135,7 @@ function Panel({ serverId, serverName, platform, maxUpload, maxPart }: PluginsPa
       {uploads.dragging && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-background/90 text-center">
           <UploadCloud className="size-10 text-primary" aria-hidden="true" />
-          <p className="text-lg font-medium">{t("dropTitle", { folder: platform.folder })}</p>
+          <p className="text-lg font-medium">{t("dropTitle", { folder: platform.folder, extension: platform.extension })}</p>
           <p className="text-sm text-muted-foreground">{t("dropText", { server: serverName })}</p>
         </div>
       )}
@@ -140,6 +146,7 @@ function Panel({ serverId, serverName, platform, maxUpload, maxPart }: PluginsPa
         onClose={actions.closeDialog}
         onSubmit={actions.submitDialog}
       />
+      <PluginSheet serverId={serverId} item={opened} online={online} onClose={() => setOpened(null)} />
       <RemoveDialog
         item={actions.removing}
         pending={actions.removePending}

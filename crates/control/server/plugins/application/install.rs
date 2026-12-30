@@ -14,8 +14,9 @@ use crate::machines::application::MachineService;
 use crate::plugins::domain::{Platform, Project, Version, default_version, safe_file_name};
 
 /// Upper bound on dependencies resolved for one install, against cycles and runaway trees.
-const MAX_DEPENDENCIES: usize = 32;
+pub const MAX_DEPENDENCIES: usize = 32;
 
+pub const TOO_MANY: &str = "This project needs too many dependencies to install them automatically.";
 /// The largest file an install fetches.
 pub const MAX_DOWNLOAD: u64 = 256 << 20;
 /// How long the agent may take to fetch one file.
@@ -29,6 +30,15 @@ pub struct InstallRequest {
     pub version: Option<String>,
     /// Also install the version's required dependencies.
     pub dependencies: bool,
+}
+
+/// What a finished install says.
+pub fn outcome(title: &str, version: &str, added: usize) -> String {
+    match added {
+        0 => format!("Installed {title} {version}"),
+        1 => format!("Installed {title} {version} with 1 dependency"),
+        _ => format!("Installed {title} {version} with {added} dependencies"),
+    }
 }
 
 impl PluginService {
@@ -69,6 +79,9 @@ impl PluginService {
         let queue = self.queue(&target.server_id);
         let _turn = queue.lock().await;
         self.jobs.progress(job, 10, "Resolving versions");
+        if target.platform.software.is_rust() {
+            return self.run_rust(job, machines, target, request).await;
+        }
         let platform = &target.platform;
         let project = self.catalog.project(&request.project).await?;
         self.jobs.titled(job, &project.title);
@@ -94,12 +107,7 @@ impl PluginService {
             }
         }
         self.jobs.progress(job, 95, "Finishing");
-        let mut message = format!("Installed {} {}", project.title, chosen.version_number);
-        if added > 0 {
-            let noun = if added == 1 { "dependency" } else { "dependencies" };
-            message.push_str(&format!(" with {added} {noun}"));
-        }
-        Ok(message)
+        Ok(outcome(&project.title, &chosen.version_number, added))
     }
 
     /// The version to install: the one named, which must belong to the project, or the default pick.
@@ -149,9 +157,7 @@ impl PluginService {
                     continue;
                 }
                 if found.len() + next.len() >= MAX_DEPENDENCIES {
-                    return Err(Error::bad_request(
-                        "This project needs too many dependencies to install them automatically.",
-                    ));
+                    return Err(Error::bad_request(TOO_MANY));
                 }
                 let resolved = self.dependency_version(project_id, dependency.version_id.as_deref(), platform).await?;
                 next.push(resolved.ok_or_else(|| {

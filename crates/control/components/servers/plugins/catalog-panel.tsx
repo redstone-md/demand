@@ -29,13 +29,13 @@ interface CatalogPanelProps {
   onInstallMany: (hits: CatalogHit[]) => void;
 }
 
-/** Modrinth's catalog for this server: search, sort, categories, compatibility and infinite scroll. */
+/** The catalog of Modrinth or uMod for this server: search, sort, categories, compatibility and infinite scroll. */
 export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, onInstall, onDetails, onInstallMany }: CatalogPanelProps) {
   const t = useTranslations("plugins.catalog");
   const incompatibleId = useId();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
-  const [sort, setSort] = useState("relevance");
+  const [sort, setSort] = useState(platform.sorts[0] ?? "");
   const [incompatible, setIncompatible] = useState(false);
   const [layout, setLayout] = useState<Layout>("cards");
   const [selected, setSelected] = useState<Map<string, CatalogHit>>(new Map());
@@ -78,15 +78,16 @@ export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, on
     installing: isInstalling(hit.projectId, hit.slug),
     selected: selected.has(hit.projectId),
     gameVersion: platform.gameVersion,
+    anyVersion: platform.live,
   });
   const filtered = Boolean(platform.gameVersion) && !incompatible;
 
   return (
-    <section aria-label={t("label")} className="flex flex-col gap-4 p-4">
+    <section aria-label={t("label", { catalog: platform.catalog })} className="flex flex-col gap-4 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-56 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")} aria-label={t("search")} className="pl-8" />
+          <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search", { catalog: platform.catalog })} aria-label={t("search", { catalog: platform.catalog })} className="pl-8" />
         </div>
         <div className="w-48">
           <NativeSelect value={sort} onChange={(event) => setSort(event.target.value)} aria-label={t("sort")}>
@@ -120,7 +121,7 @@ export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, on
         </div>
       </div>
       <div className="flex flex-col gap-2">
-        <div role="group" aria-label={t("categoriesLabel")} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+        {platform.categories.length > 0 && <div role="group" aria-label={t("categoriesLabel")} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
           {[null, ...platform.categories].map((name) => (
             <button
               key={name ?? "all"}
@@ -135,7 +136,7 @@ export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, on
               {name ? categoryLabel(t, name) : t("categories.all")}
             </button>
           ))}
-        </div>
+        </div>}
         <p role="status" className="shrink-0 text-xs text-muted-foreground">
           {t("status", { total: search.total, shown: search.hits.length })}
           {filtered && ` · ${t("compatibleWith", { software: platform.software, version: platform.gameVersion ?? "" })}`}
@@ -167,7 +168,7 @@ export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, on
                 <TableHead className="w-10 pl-4" />
                 <TableHead>{t("project")}</TableHead>
                 <TableHead className="hidden w-28 @xl:table-cell">{t("downloads")}</TableHead>
-                <TableHead className="hidden w-40 @4xl:table-cell">{t("versions")}</TableHead>
+                {!platform.live && <TableHead className="hidden w-40 @4xl:table-cell">{t("versions")}</TableHead>}
                 <TableHead className="hidden w-32 @3xl:table-cell">{t("updated")}</TableHead>
                 <TableHead className="pr-4" />
               </TableRow>
