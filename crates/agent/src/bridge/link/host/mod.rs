@@ -6,6 +6,7 @@ mod leave;
 mod stream;
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 use demand_protocol::v1::{TunnelSet, TunnelSpec};
@@ -53,11 +54,13 @@ pub struct Links {
     credentials: Credentials,
     proxied: ProxiedPorts,
     bridges: Mutex<HashMap<Dial, Bridge>>,
+    /// Whether the control server has said which bridges there are.
+    told: AtomicBool,
 }
 
 impl Links {
     pub fn new(credentials: Credentials, proxied: ProxiedPorts) -> Self {
-        Self { credentials, proxied, bridges: Mutex::default() }
+        Self { credentials, proxied, bridges: Mutex::default(), told: AtomicBool::new(false) }
     }
 
     /// Keeps links to exactly the bridges in `set`. A bridge whose servers change keeps its links; links
@@ -93,6 +96,7 @@ impl Links {
                 bridge.keepers.push(stop);
             }
         }
+        self.told.store(true, Ordering::Release);
     }
 }
 

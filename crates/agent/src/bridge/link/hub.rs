@@ -11,7 +11,7 @@ use demand_protocol::v1::BridgeTraffic;
 use futures_util::StreamExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::Notify;
+use tokio::sync::{Notify, Semaphore};
 use tokio::task::AbortHandle;
 use tokio_rustls::TlsAcceptor;
 use tokio_yamux::{Control, Session, StreamHandle};
@@ -191,14 +191,21 @@ impl LinkHub {
             state.serial += 1;
             let serial = state.serial;
             let (hub, id) = (self.clone(), sha.clone());
+            let streams: Arc<AtomicUsize> = Arc::default();
+            let (on_link, exits) = (streams.clone(), Arc::new(Semaphore::new(exit::PER_LINK)));
             // The driver moves the session's frames; a stream the game machine opens leads to Steam.
             let driver = tokio::spawn(async move {
                 while let Some(Ok(stream)) = session.next().await {
-                    tokio::spawn(exit::serve(stream, hub.clone(), id.clone()));
+                    let Ok(permit) = exits.clone().try_acquire_owned() else { continue };
+                    let stream = Metered::new(stream, hub.traffic.clone(), on_link.clone());
+                    let (hub, id) = (hub.clone(), id.clone());
+                    tokio::spawn(async move {
+                        exit::serve(stream, hub, id).await;
+                        drop(permit);
+                    });
                 }
                 hub.forget(&id, serial);
             });
-            let streams = Arc::default();
             let links = state.links.entry(sha.clone()).or_default();
             links.push(Link { serial, control, driver: driver.abort_handle(), streams });
             // A machine reconnecting may still have half-open links here; the oldest go first.

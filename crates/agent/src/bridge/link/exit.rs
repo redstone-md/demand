@@ -8,17 +8,18 @@ use std::time::Duration;
 
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
-use tokio_yamux::StreamHandle;
 
-use super::hub::LinkHub;
+use super::hub::{LinkHub, LinkStream};
 use super::wire::{ACCEPTED, Leaving, REFUSED};
 
 /// The domain of the servers that Steam's clients and game servers sign in at.
 pub const STEAM: &str = ".steamserver.net";
+/// Connections to Steam at a time over one link; a server holds one or two.
+pub(super) const PER_LINK: usize = 64;
 const DIAL_TIMEOUT: Duration = Duration::from_secs(8);
 
 /// Serves one stream of the game machine with the certificate `host_sha256`.
-pub(super) async fn serve(mut stream: StreamHandle, hub: LinkHub, host_sha256: String) {
+pub(super) async fn serve(mut stream: LinkStream, hub: LinkHub, host_sha256: String) {
     let Ok(Ok(leaving)) = tokio::time::timeout(DIAL_TIMEOUT, Leaving::read(&mut stream)).await else { return };
     let allowed = hub.serves(&host_sha256, &leaving.server_id) && leaving.host.ends_with(STEAM);
     let dialled = match allowed {

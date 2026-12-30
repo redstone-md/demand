@@ -37,7 +37,7 @@ impl BridgeDirectory for BridgeService {
     async fn leads_out(&self, server: &Server) -> Result<bool> {
         let elsewhere = |bridge: &Bridge| server.machine_id.as_deref() != Some(&bridge.machine_id);
         let Some(bridge) = self.bridges.get(&server.id).await?.filter(elsewhere) else { return Ok(false) };
-        Ok(!self.machines()?.lacks(&bridge.machine_id, Feature::SteamExit))
+        Ok(self.machines()?.has(&bridge.machine_id, Feature::SteamExit))
     }
 }
 

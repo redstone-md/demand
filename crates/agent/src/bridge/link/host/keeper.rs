@@ -75,7 +75,7 @@ impl Keeper {
         let tls = self.connect().await?;
         log(&format!("bridge: link up to {}", self.dial.address));
         let mut session = Session::new_client(tls, session_config());
-        let _open = self.controls.add(session.control());
+        let mut open = Some(self.controls.add(session.control()));
         let active = Arc::new(AtomicUsize::new(0));
         let mut draining: Option<Instant> = None;
         loop {
@@ -97,6 +97,8 @@ impl Keeper {
                 changed = stop.changed(), if draining.is_none() => {
                     if changed.is_err() || *stop.borrow() {
                         draining = Some(Instant::now() + DRAIN);
+                        // Nothing leaves over it from now on. What does is not waited for: Steam signs in again.
+                        open.take();
                     }
                 }
                 () = tokio::time::sleep(DRAIN_CHECK), if draining.is_some() => {

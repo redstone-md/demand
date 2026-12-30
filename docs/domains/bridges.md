@@ -137,10 +137,12 @@ bridge:
 - A connection to `*.steamserver.net`, where Steam's game servers sign in, becomes a stream that the game machine
   opens on a link: byte 3, the length and text of the server id, the length and text of the host, and two bytes of
   port. The bridge checks that the machine serves this server and that the host is Steam's, connects over IPv4 and
-  answers `1`, or `0`. Every other connection, such as a plugin's or a download, leaves from the game machine.
-- While no link is up, the sign-in fails and Steam tries again; it never falls back to the wrong address.
+  answers `1`, or `0`. Every other connection, such as a plugin's or a download,
+  leaves from the game machine, made inside the container's own network: the port opens nothing new to the server.
+- While no link is up, the sign-in fails and Steam tries again. It leaves from the game machine only when the server
+  has no bridge on another machine any more, since players then join it there.
 
-Update the agents of both machines, then restart the server. An agent that runs in a container of its own cannot
+Update the agents of both machines, then restart the server while the bridge is connected. An agent that runs in a container of its own cannot
 open the port; players of such a server have to join the game machine's address.
 
 ### PROXY protocol v2
