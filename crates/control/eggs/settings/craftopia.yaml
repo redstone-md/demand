@@ -1,6 +1,6 @@
 about: { en: 'Survival, farming, automation and creatures to catch.', ru: 'Выживание, ферма, автоматизация и ловля существ.' }
 memory: 8192
-port: 27015
+port: 6587
 settings:
   - env: GAME_MODE
     group: main

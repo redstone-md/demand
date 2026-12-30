@@ -1,6 +1,6 @@
 about: { en: 'A fast 2D shooter with jetpacks and real guns, from the makers of Soldat.', ru: 'Быстрый двухмерный шутер с реактивными ранцами и настоящим оружием, продолжение Soldat.' }
 memory: 1024
-port: 23000
+port: 33073
 settings:
   - env: SERVER_NAME
     group: main

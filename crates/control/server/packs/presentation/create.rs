@@ -63,6 +63,7 @@ async fn create_pack_server(ctx: Ctx, input: CreatePackServer) -> Result<()> {
         machine: or(input.machine, AUTO_MACHINE.into()),
         market: input.market,
         port: ports.port.to_string(),
+        port_shown: String::new(),
         idle_after: String::new(),
         eula: input.eula.unwrap_or_default(),
         wake_on_join: input.wake_on_join.unwrap_or_default(),

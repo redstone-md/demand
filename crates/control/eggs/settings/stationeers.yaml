@@ -1,6 +1,6 @@
 about: { en: 'Build a station on a hostile planet and keep its air, power and food running.', ru: 'Постройте станцию на суровой планете и следите за воздухом, энергией и едой.' }
 memory: 8192
-port: 27500
+port: 27016
 settings:
   - env: STATION_NAME
     group: main

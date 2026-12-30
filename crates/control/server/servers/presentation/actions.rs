@@ -42,6 +42,10 @@ pub struct CreateServer {
     #[serde(default)]
     pub market: String,
     pub port: String,
+    /// The port the form proposed. When `port` differs, the owner chose it and it stays as it is; empty from a
+    /// client that shows none.
+    #[serde(default)]
+    pub port_shown: String,
     #[serde(default)]
     pub idle_after: String,
     /// `on` when the owner accepts the Minecraft EULA.
@@ -118,7 +122,8 @@ pub async fn create(ctx: &Ctx, mut input: CreateServer) -> Result<Server> {
     let machines = &ctx.state::<Machines>().service;
     if input.machine.trim() == CLOUD_MACHINE {
         // The form does not know yet where the server goes, so it shows ports that are free everywhere.
-        let shown = service.new_ports(&owner.id, &egg, machines, false).await?;
+        let mut shown = service.new_ports(&owner.id, &egg, machines, false).await?;
+        shown.port = input.port_shown.trim().parse().unwrap_or(shown.port);
         let cloud = service.new_ports(&owner.id, &egg, machines, true).await?;
         shown.replace(&cloud, &mut input.port, &mut input.fields);
     }
