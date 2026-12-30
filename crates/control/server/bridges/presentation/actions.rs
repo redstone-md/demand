@@ -39,9 +39,10 @@ pub struct UpdateServerBridge {
 #[action(guard = signed_in)]
 async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Notice> {
     let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
-    let was_on = ctx.state::<Bridges>().service.get(&server.id).await?.is_some_and(|bridge| bridge.create_machine);
-    let create_machine = input.create_machine.map_or(was_on, |on| on == "on");
-    if create_machine && !was_on {
+    let service = &ctx.state::<Bridges>().service;
+    let was_on = service.get(&server.id).await?.is_some_and(|bridge| bridge.create_machine);
+    let create_machine = input.create_machine.map(|on| on == "on");
+    if create_machine == Some(true) && !was_on {
         may_spend(&ctx, &server)?;
     }
     let draft = BridgeDraft {
@@ -50,11 +51,14 @@ async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Not
         transport: input.transport,
         links: input.links,
         proxy_protocol: input.proxy_protocol == "on",
-        create_machine,
+        create_machine: create_machine.unwrap_or_default(),
         public_host: input.public_host,
         language: input.language,
     };
-    let bridge = ctx.state::<Bridges>().service.configure(&server, draft).await?;
+    let bridge = service.configure(&server, draft).await?;
+    if let (Some(on), Some(_)) = (create_machine, &bridge) {
+        service.set_join_cloud(&server, on).await?;
+    }
     audit(&ctx, &server, ConsoleEvent::Settings, "bridge");
     // Players now reach the server at the bridge, or at its machine again: its DNS records follow.
     crate::domains::presentation::refresh_later(&ctx, &server.id);
