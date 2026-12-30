@@ -1,5 +1,6 @@
 about: { en: 'BeamNG.drive with friends through the KissMP mod. Every player needs the mod.', ru: 'BeamNG.drive с друзьями через мод KissMP. Мод нужен каждому игроку.' }
 memory: 512
+port: 3698
 settings:
   - env: SERVER_NAME
     group: main

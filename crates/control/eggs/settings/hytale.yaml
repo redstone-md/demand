@@ -1,5 +1,6 @@
 about: { en: 'An adventure in a world of blocks. On the first start open the link in the console and sign in with your Hytale account.', ru: 'Приключение в мире из блоков. При первом запуске откройте ссылку из консоли и войдите в свой аккаунт Hytale.' }
 memory: 6144
+port: 5520
 settings:
   - env: SERVER_NAME
     group: main

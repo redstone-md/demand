@@ -1,5 +1,6 @@
 about: { en: 'A server for musicians who play together over the internet.', ru: 'Сервер для музыкантов, которые играют вместе через интернет.' }
 memory: 256
+port: 22124
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Huge battles of the Napoleonic era with muskets, cannons and ships.', ru: 'Огромные сражения наполеоновской эпохи с мушкетами, пушками и кораблями.' }
 memory: 4096
+port: 20100
 settings:
   - env: SERVER_NAME
     group: main

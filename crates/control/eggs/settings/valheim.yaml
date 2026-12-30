@@ -1,5 +1,6 @@
 about: { en: 'A Viking survival game: friends build, sail and fight the bosses of a big world together.', ru: 'Выживание викингов: вы с друзьями строите, плаваете и побеждаете боссов большого мира.' }
 memory: 4096
+port: 2456
 settings:
   - env: SERVER_NAME
     group: main

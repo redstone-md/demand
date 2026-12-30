@@ -1,5 +1,6 @@
 about: { en: Grow up as a dinosaur among many other players., ru: Вырастите динозавра среди множества других игроков. }
 memory: 16384
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

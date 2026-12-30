@@ -1,5 +1,6 @@
 about: { en: 'Half-Life and Counter-Strike 1.6 on ReHLDS, a faster and safer server made by the community.', ru: 'Half-Life и Counter-Strike 1.6 на ReHLDS, более быстром и защищённом сервере от сообщества.' }
 memory: 1024
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

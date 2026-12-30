@@ -1,5 +1,6 @@
 about: { en: 'Dark Multiplayer: build rockets and fly them together in one solar system.', ru: 'Dark Multiplayer: стройте ракеты и летайте вместе в одной солнечной системе.' }
 memory: 1024
+port: 6702
 settings:
   - env: SERVERNAME
     group: main

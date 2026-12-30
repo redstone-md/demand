@@ -1,5 +1,6 @@
 about: { en: 'A free open-world adventure with voxel graphics: explore, fight, craft and trade with friends.', ru: 'Бесплатное приключение в открытом мире из вокселей: исследуйте, сражайтесь, мастерите и торгуйте с друзьями.' }
 memory: 2048
+port: 14004
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Survive a zombie apocalypse: loot, build a base and drive across a ruined island.', ru: 'Выживайте среди зомби: ищите припасы, стройте базу и ездите по разрушенному острову.' }
 memory: 4096
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Build ships and stations of blocks in space, mine, trade and fight.', ru: 'Стройте из блоков корабли и станции в космосе, добывайте, торгуйте и сражайтесь.' }
 memory: 4096
+port: 4242
 settings:
   - env: SERVER_NAME
     group: main

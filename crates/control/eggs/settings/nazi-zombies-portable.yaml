@@ -1,5 +1,6 @@
 about: { en: 'A free zombie shooter for PC, consoles and the browser, for up to four players.', ru: 'Бесплатный шутер про зомби для ПК, приставок и браузера, до четырёх игроков.' }
 memory: 1024
+port: 27500
 settings:
   - env: SERVER_NAME
     group: main

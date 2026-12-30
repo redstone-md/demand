@@ -1,5 +1,6 @@
 about: { en: 'The famous team shooter: competitive matches, casual play or your own maps.', ru: 'Знаменитый командный шутер: соревновательные матчи, обычная игра или свои карты.' }
 memory: 4096
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

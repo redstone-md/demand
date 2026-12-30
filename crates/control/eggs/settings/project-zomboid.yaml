@@ -1,5 +1,6 @@
 about: { en: 'Zombie survival with looting, building and crafting. How long will you last?', ru: 'Выживание среди зомби: поиск припасов, строительство и ремёсла. Сколько вы продержитесь?' }
 memory: 8192
+port: 16261
 settings:
   - env: PUBLIC_NAME
     group: main

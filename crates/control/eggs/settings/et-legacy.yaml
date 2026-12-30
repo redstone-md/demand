@@ -1,5 +1,6 @@
 about: { en: A free team shooter of the Second World War with classes and objectives., ru: Бесплатный командный шутер о Второй мировой с классами и заданиями. }
 memory: 1024
+port: 27960
 settings:
   - env: SERVER_NAME
     group: main

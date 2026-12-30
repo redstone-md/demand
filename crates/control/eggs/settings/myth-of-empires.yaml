@@ -1,5 +1,6 @@
 about: { en: 'Clans build, farm and storm castles in ancient China.', ru: 'Кланы строят, возделывают землю и штурмуют крепости в древнем Китае.' }
 memory: 12288
+port: 11888
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'A zombie survival game: scavenge, build a base and hold out alone or with friends.', ru: 'Выживание среди зомби: ищите припасы, стройте базу и держитесь в одиночку или с друзьями.' }
 memory: 6144
+port: 26900
 settings:
   - env: SERVER_NAME
     group: main

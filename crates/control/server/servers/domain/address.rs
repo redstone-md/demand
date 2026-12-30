@@ -1,5 +1,7 @@
 //! Where players connect to a server, and the bridges that can stand in front of it.
 
+use std::collections::HashSet;
+
 use async_trait::async_trait;
 use voltrs::prelude::*;
 
@@ -36,6 +38,8 @@ pub trait BridgeDirectory: Send + Sync {
     async fn bridge_address(&self, server: &Server) -> Result<Option<PublicAddress>>;
     /// The ports bridges hold at `machine_id`, without the ones `server` may share there.
     async fn bridge_ports(&self, machine_id: &str, server: Option<&Server>) -> Result<Vec<u16>>;
+    /// The ports in use at the owner's entrance, by addresses there and by games; none without one.
+    async fn entrance_ports(&self, owner_id: &str) -> Result<HashSet<u16>>;
     /// The ports of the server that a bridge on its own machine answers on, so its container must not.
     async fn fronted_ports(&self, server: &Server) -> Result<Vec<u16>>;
     /// Whether the server's bridge is on another machine and its agent can connect the server to Steam.

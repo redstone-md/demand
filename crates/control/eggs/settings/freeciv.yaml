@@ -1,5 +1,6 @@
 about: { en: 'A free strategy game in turns: lead a people from the stone age into space.', ru: 'Бесплатная пошаговая стратегия: проведите народ от каменного века до космоса.' }
 memory: 512
+port: 5556
 settings:
   - env: RULESET
     group: rules

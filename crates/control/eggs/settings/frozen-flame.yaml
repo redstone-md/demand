@@ -1,5 +1,6 @@
 about: { en: 'A fantasy survival world with flames, floating islands and co-op building.', ru: 'Фэнтезийное выживание с пламенем, парящими островами и совместной стройкой.' }
 memory: 6144
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

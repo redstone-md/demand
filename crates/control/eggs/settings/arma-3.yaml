@@ -1,5 +1,6 @@
 about: { en: 'Large battles with vehicles, missions and thousands of mods.', ru: 'Масштабные бои с техникой, миссиями и тысячами модов.' }
 memory: 6144
+port: 2302
 settings:
   - env: MAX_PLAYERS
     group: access

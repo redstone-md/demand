@@ -1,5 +1,6 @@
 about: { en: 'Dwarves return to Moria: dig, build and fight orcs together, up to 8 players.', ru: 'Гномы возвращаются в Морию: копайте, стройте и бейтесь с орками вместе, до 8 игроков.' }
 memory: 8192
+port: 7777
 settings:
   - env: SRV_NAME
     group: main

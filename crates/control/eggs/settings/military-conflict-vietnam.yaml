@@ -1,5 +1,6 @@
 about: { en: Battles of the Vietnam War in the style of classic shooters., ru: Сражения Вьетнамской войны в духе классических шутеров. }
 memory: 3072
+port: 27015
 settings:
   - env: SERVER_HOSTNAME
     group: main

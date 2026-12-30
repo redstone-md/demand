@@ -1,5 +1,6 @@
 about: { en: 'Valheim with the ValheimPlus mod, which adds many rules and comforts. Every player needs the same mod.', ru: 'Valheim с модом ValheimPlus: много новых правил и удобств. Такой же мод нужен каждому игроку.' }
 memory: 4096
+port: 2456
 settings:
   - env: SERVER_NAME
     group: main

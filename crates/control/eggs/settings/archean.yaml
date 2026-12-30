@@ -1,5 +1,6 @@
 about: { en: Build ships and machines and explore planets together., ru: Постройка кораблей и машин и исследование планет вместе с друзьями. }
 memory: 4096
+port: 8881
 settings:
   - env: SERVER_NAME
     group: main

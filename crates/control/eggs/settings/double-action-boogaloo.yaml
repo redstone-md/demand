@@ -1,5 +1,6 @@
 about: { en: 'A shooter like an action film: dives, slides and slow motion.', ru: 'Шутер в духе боевика: прыжки, подкаты и замедление времени.' }
 memory: 1024
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

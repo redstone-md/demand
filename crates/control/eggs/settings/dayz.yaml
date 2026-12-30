@@ -1,5 +1,6 @@
 about: { en: Survive among the infected and other survivors in a huge open world., ru: Выживание среди заражённых и других выживших в огромном открытом мире. }
 memory: 8192
+port: 2302
 settings:
   - env: SERVER_HOSTNAME
     group: main

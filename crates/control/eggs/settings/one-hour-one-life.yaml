@@ -1,5 +1,6 @@
 about: { en: 'Live one life of an hour, be born to another player and build a civilisation over generations.', ru: 'Проживите жизнь длиной в час, родитесь у другого игрока и стройте цивилизацию поколениями.' }
 memory: 1024
+port: 8005
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Drive buses through Berlin together and run your own bus company.', ru: 'Водите вместе автобусы по Берлину и управляйте своей автобусной компанией.' }
 memory: 8192
+port: 7778
 settings:
   - env: ADMIN_PASSWORD
     group: access

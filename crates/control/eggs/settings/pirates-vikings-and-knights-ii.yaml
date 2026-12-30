@@ -1,5 +1,6 @@
 about: { en: 'A free three-way fight of pirates, Vikings and knights.', ru: 'Бесплатные бои трёх сторон: пираты, викинги и рыцари.' }
 memory: 2048
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

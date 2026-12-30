@@ -1,5 +1,6 @@
 about: { en: Deathmatch on the maps of the Half-Life remake., ru: Перестрелки на картах ремейка Half-Life. }
 memory: 2048
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

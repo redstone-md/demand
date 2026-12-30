@@ -1,5 +1,6 @@
 about: { en: 'Co-op survival in the world of RuneScape, for up to 6 players: gather, craft and slay dragons.', ru: 'Кооперативное выживание в мире RuneScape, до 6 игроков: добывайте, мастерите и побеждайте драконов.' }
 memory: 8192
+port: 7777
 settings:
   - env: OWNER_ID
     group: main

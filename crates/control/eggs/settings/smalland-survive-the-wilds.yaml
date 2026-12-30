@@ -1,5 +1,6 @@
 about: { en: 'Survival as a tiny person among insects and giant plants, for up to 10 players.', ru: 'Выживание крошечного человека среди насекомых и гигантских растений, до 10 игроков.' }
 memory: 6144
+port: 7777
 settings:
   - env: PASSWORD
     group: access

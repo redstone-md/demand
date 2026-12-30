@@ -1,5 +1,6 @@
 about: { en: 'Classic Grand Theft Auto with friends through the GTA Connected client.', ru: 'Классические части Grand Theft Auto с друзьями через клиент GTA Connected.' }
 memory: 512
+port: 22000
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,6 +1,7 @@
 //! A server's public address: its bridge's when it has one, else its machine's. Other modules, such as DNS
 //! records that follow a server, read it here instead of asking machines and bridges themselves.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use voltrs::Result;
@@ -52,6 +53,14 @@ impl ServerService {
         match self.bridges.get() {
             Some(bridges) => bridges.leads_out(server).await,
             None => Ok(false),
+        }
+    }
+
+    /// The ports in use at the owner's entrance; none without one.
+    pub(super) async fn entrance_ports(&self, owner_id: &str) -> Result<HashSet<u16>> {
+        match self.bridges.get() {
+            Some(bridges) => bridges.entrance_ports(owner_id).await,
+            None => Ok(HashSet::new()),
         }
     }
 

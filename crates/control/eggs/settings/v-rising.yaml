@@ -1,5 +1,6 @@
 about: { en: 'A vampire survival game: build a castle, hunt bosses and avoid the sun, together or against each other.', ru: 'Выживание вампиров: стройте замок, охотьтесь на боссов и прячьтесь от солнца, вместе или друг против друга.' }
 memory: 6144
+port: 9876
 settings:
   - env: VR_NAME
     group: main

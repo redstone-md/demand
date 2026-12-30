@@ -1,5 +1,6 @@
 about: { en: 'Survival and tribe building in a land of ancient masks.', ru: 'Выживание и развитие племени в краю древних масок.' }
 memory: 16384
+port: 7777
 settings:
   - env: MAP
     group: main

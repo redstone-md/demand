@@ -106,7 +106,7 @@ async fn create_server(ctx: Ctx, input: CreateServer) -> Result<()> {
 }
 
 /// Creates a server for the viewer, or for an account they may create servers in.
-pub async fn create(ctx: &Ctx, input: CreateServer) -> Result<Server> {
+pub async fn create(ctx: &Ctx, mut input: CreateServer) -> Result<Server> {
     let actor = current_actor(ctx)?;
     let owner = owner_for(ctx, &actor, Some(&input.owner), Capability::ServerCreateDelete).await?;
     if input.machine.trim() == CLOUD_MACHINE {
@@ -116,6 +116,12 @@ pub async fn create(ctx: &Ctx, input: CreateServer) -> Result<Server> {
     let waits = input.wake_on_join == "on" && input.idle_after.trim() != "0";
     let service = &ctx.state::<Servers>().service;
     let machines = &ctx.state::<Machines>().service;
+    if input.machine.trim() == CLOUD_MACHINE {
+        // The form does not know yet where the server goes, so it shows ports that are free everywhere.
+        let shown = service.new_ports(&owner.id, &egg, machines, false).await?;
+        let cloud = service.new_ports(&owner.id, &egg, machines, true).await?;
+        shown.replace(&cloud, &mut input.port, &mut input.fields);
+    }
     let place = join::Place { machine: &input.machine, memory: &input.memory, port: &input.port };
     // At the entrance its port is the one in the form, wherever it runs.
     let fronted = ctx.state::<Bridges>().service.entrance_of(&owner.id).await?.is_some();

@@ -1,5 +1,6 @@
 about: { en: 'Your own Among Us server, where friends make private rooms.', ru: 'Свой сервер Among Us, на котором друзья создают комнаты.' }
 memory: 512
+port: 22023
 settings:
   - env: PUBLIC_IP
     group: network

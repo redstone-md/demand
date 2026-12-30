@@ -1,5 +1,6 @@
 about: { en: 'Survive on an island: gather, build a base and defend it from other players.', ru: 'Выживание на острове: добывайте ресурсы, стройте базу и защищайте её от других игроков.' }
 memory: 12288
+port: 28015
 settings:
   - env: HOSTNAME
     group: main

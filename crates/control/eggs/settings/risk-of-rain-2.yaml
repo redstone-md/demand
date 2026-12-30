@@ -1,5 +1,6 @@
 about: { en: 'Co-op action: fight through waves of monsters and get stronger every run.', ru: 'Кооперативный боевик: пробивайтесь сквозь волны монстров и становитесь сильнее.' }
 memory: 2048
+port: 27015
 settings:
   - env: PLAYERS
     group: access

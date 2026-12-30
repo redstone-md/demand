@@ -1,5 +1,6 @@
 about: { en: 'Fast arena shooter by id Software, the online version of Quake III Arena.', ru: 'Быстрый аренный шутер id Software, сетевая версия Quake III Arena.' }
 memory: 1024
+port: 27960
 settings:
   - env: SERVER_TYPE
     group: access

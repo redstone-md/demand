@@ -1,5 +1,6 @@
 about: { en: 'Tactical battles of two large teams with vehicles, building and voice chat.', ru: 'Тактические бои двух больших команд с техникой, строительством и голосовой связью.' }
 memory: 12288
+port: 7787
 settings:
   - env: servername
     group: main

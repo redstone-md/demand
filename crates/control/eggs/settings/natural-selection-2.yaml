@@ -1,5 +1,6 @@
 about: { en: 'Marines against aliens, a shooter and a strategy game in one.', ru: 'Десантники против чужих: шутер и стратегия в одной игре.' }
 memory: 4096
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

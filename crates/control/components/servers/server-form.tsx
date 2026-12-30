@@ -135,7 +135,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
           hint:
             bridge?.joinStart === "on"
               ? t("join.gamePortHint", { port: String(bridge.bridge?.port ?? "") })
-              : [t("form.portHint", { min: ports.min }), extra && t("form.extraPorts", { ports: extra })].filter(Boolean).join(" "),
+              : [t("form.portHint", { min: ports.min }), ports.cloud && t("form.cloudPort", { port: String(ports.cloud) }), extra && t("form.extraPorts", { ports: extra })].filter(Boolean).join(" "),
           defaultValue: String(server?.port ?? ports.default),
         },
         ...(cloud?.quotes.length || server?.autoSpot

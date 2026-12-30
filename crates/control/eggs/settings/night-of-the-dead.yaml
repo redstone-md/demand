@@ -1,5 +1,6 @@
 about: { en: Build traps by day and hold out against crowds of zombies at night., ru: 'Днём стройте ловушки, а ночью отбивайтесь от толп зомби.' }
 memory: 8192
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

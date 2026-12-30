@@ -1,5 +1,6 @@
 about: { en: 'Deathmatch with the gravity gun, where any furniture is a weapon.', ru: 'Перестрелки с гравипушкой, где оружием становится любая мебель.' }
 memory: 1024
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

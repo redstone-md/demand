@@ -36,6 +36,7 @@ pub use claim::{WakeClaim, WakeClaims};
 pub use launch::{check_eula, needs_eula};
 pub use placement::Home;
 use players::PlayerQueues;
+pub use ports::NewPorts;
 use ports::{PortConflict, keep_private};
 use settings::Settings;
 pub use software::software_fields;
@@ -85,8 +86,10 @@ impl ServerService {
         machines: &MachineService,
     ) -> Result<Server> {
         // Ports the owner cannot set still have to be free.
+        let cloud = draft.general.machine.trim() == CLOUD_MACHINE;
+        let taken = self.taken_ports(&owner.id, machines, cloud).await?;
         let port = draft.general.port.trim().parse().unwrap_or(DEFAULT_PORT);
-        let suggested = suggest_ports(egg, port, &self.taken_ports(&owner.id, machines).await?);
+        let suggested = suggest_ports(egg, port, &taken);
         let Settings { general, mut variables } = draft.settle(egg, &suggested)?;
         fill_password(egg, &mut variables);
         let id = uuid::Uuid::now_v7().to_string();

@@ -1,5 +1,6 @@
 about: { en: 'Minecraft for phones, consoles and Windows with LeviLamina mods. Installing it accepts the Minecraft license (EULA).', ru: 'Minecraft для телефонов, приставок и Windows с модами LeviLamina. Устанавливая его, вы принимаете лицензию Minecraft (EULA).' }
 memory: 4096
+port: 19132
 settings:
   - env: SERVERNAME
     group: main

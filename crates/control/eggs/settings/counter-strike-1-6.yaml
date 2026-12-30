@@ -1,5 +1,6 @@
 about: { en: 'The classic round-based team shooter: Terrorists against Counter-Terrorists.', ru: 'Классический командный шутер по раундам: террористы против спецназа.' }
 memory: 512
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

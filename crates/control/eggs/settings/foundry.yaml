@@ -1,5 +1,6 @@
 about: { en: Build a huge automated factory in an endless world of blocks., ru: Стройте огромный автоматический завод в бесконечном мире из блоков. }
 memory: 6144
+port: 3724
 settings:
   - env: SERVER_NAME
     group: main

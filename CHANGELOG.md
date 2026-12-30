@@ -5,6 +5,17 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A new server gets its game's usual port, such as 28015 for Rust, instead of 25565 or the next free one. One that only
+  runs in the cloud gets it even when other servers use that port
+  ([servers.md](docs/domains/servers.md#ports)).
+
+### Fixed
+
+- After an update of the panel a machine could stay known by an address inside Docker until its agent reconnected, so
+  its bridges and domains failed ([compute.md](docs/domains/compute.md)).
+
 ## [0.2.6] - 2026-12-30
 
 Update the panel, then the agents on the machine that is a Rust server's bridge and on the one that runs the server,

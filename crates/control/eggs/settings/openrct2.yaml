@@ -1,5 +1,6 @@
 about: { en: 'Build an amusement park together in RollerCoaster Tycoon 2. Players need the original game.', ru: 'Стройте парк развлечений вместе в RollerCoaster Tycoon 2. Игрокам нужна оригинальная игра.' }
 memory: 1024
+port: 11753
 settings:
   - env: SERVER_NAME
     group: main

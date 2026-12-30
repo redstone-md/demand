@@ -1,5 +1,6 @@
 about: { en: Allies against Axis fight for the flags of a World War II town., ru: Союзники и страны Оси борются за флаги в городах Второй мировой. }
 memory: 512
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

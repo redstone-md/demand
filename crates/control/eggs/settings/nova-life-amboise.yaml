@@ -1,5 +1,6 @@
 about: { en: 'Roleplay in a French town with jobs, cars and flats.', ru: 'Ролевая игра во французском городке: работа, машины и жильё.' }
 memory: 8192
+port: 7777
 settings:
   - env: SERVER_LIST_NAME
     group: main

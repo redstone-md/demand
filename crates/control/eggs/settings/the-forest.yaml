@@ -1,5 +1,6 @@
 about: { en: 'Survive on an island of cannibals: build a camp, explore caves, look for your son.', ru: 'Выживайте на острове каннибалов: стройте лагерь, исследуйте пещеры, ищите сына.' }
 memory: 4096
+port: 27015
 settings:
   - env: INIT_TYPE
     group: main

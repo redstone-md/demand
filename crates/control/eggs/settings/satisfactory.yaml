@@ -1,5 +1,6 @@
 about: { en: 'Build a giant factory on an alien planet together. The server name and passwords are set in the game itself.', ru: 'Стройте вместе огромный завод на чужой планете. Название сервера и пароли задаются в самой игре.' }
 memory: 8192
+port: 7777
 settings:
   - env: MAX_PLAYERS
     group: access

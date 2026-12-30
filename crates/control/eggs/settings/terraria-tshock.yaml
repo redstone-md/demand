@@ -1,5 +1,6 @@
 about: { en: 'Terraria with TShock: accounts, player rights, bans and protected areas.', ru: 'Terraria с TShock: аккаунты, права игроков, баны и защищённые области.' }
 memory: 2048
+port: 7777
 settings:
   - env: WORLD_SIZE
     group: world

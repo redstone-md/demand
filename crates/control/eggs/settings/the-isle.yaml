@@ -1,5 +1,6 @@
 about: { en: 'Grow up as a dinosaur on an island where everyone is food for someone.', ru: 'Вырастите динозавром на острове, где каждый для кого-то еда.' }
 memory: 12288
+port: 7777
 settings:
   - env: PLAYER_COUNT
     group: access

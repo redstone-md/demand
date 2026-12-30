@@ -1,5 +1,6 @@
 about: { en: 'A slow, realistic tactical shooter for a team of friends.', ru: Неспешный реалистичный тактический шутер для команды друзей. }
 memory: 4096
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

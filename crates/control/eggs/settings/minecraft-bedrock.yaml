@@ -1,5 +1,6 @@
 about: { en: 'The official Minecraft server for phones, consoles and Windows (Bedrock Edition).', ru: 'Официальный сервер Minecraft для телефонов, консолей и Windows (Bedrock Edition).' }
 memory: 2048
+port: 19132
 settings:
   - env: SERVERNAME
     group: main

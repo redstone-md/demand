@@ -1,5 +1,6 @@
 about: { en: 'A cooperative platformer: players swing on hooks and help each other through the maps.', ru: 'Кооперативный платформер: игроки цепляются крюками и помогают друг другу пройти карту.' }
 memory: 512
+port: 8303
 settings:
   - env: SERVER_NAME
     group: main

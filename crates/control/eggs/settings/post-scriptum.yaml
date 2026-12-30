@@ -1,5 +1,6 @@
 about: { en: 'Large World War II battles between two teams. The game is now called Squad 44.', ru: 'Большие сражения Второй мировой между двумя командами. Теперь игра называется Squad 44.' }
 memory: 8192
+port: 10027
 settings:
   - env: hostname
     group: main

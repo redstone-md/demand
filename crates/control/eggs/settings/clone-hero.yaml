@@ -1,5 +1,6 @@
 about: { en: Play songs together on guitar controllers or a keyboard., ru: Совместная игра песен на гитарном контроллере или клавиатуре. }
 memory: 512
+port: 14242
 settings:
   - env: SERVER_DISPLAY_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Build and automate a factory on an alien planet, and defend it from the locals.', ru: Стройте и автоматизируйте завод на чужой планете и защищайте его от местных. }
 memory: 2048
+port: 34197
 settings:
   - env: SERVER_NAME
     group: main

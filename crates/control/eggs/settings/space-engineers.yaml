@@ -1,5 +1,6 @@
 about: { en: 'Build ships, stations and vehicles in space and on planets, together or against each other.', ru: 'Строительство кораблей, станций и техники в космосе и на планетах, вместе или друг против друга.' }
 memory: 8192
+port: 27016
 settings:
   - env: SERVER_MODE
     group: main

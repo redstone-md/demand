@@ -70,6 +70,7 @@ export const serversEn = {
     offline: "{name} (offline)",
     port: "Port",
     portHint: "Players connect to this port of the machine, TCP and UDP. {min} or higher.",
+    cloudPort: "Only in the cloud the server gets port {port}, unless you type another one here.",
     extraPorts: "The game also uses {ports}: open them in the firewall too.",
     idleAfter: "Sleep after, minutes",
     idleAfterHint: "Minutes without players before the server stops and its cloud machine sleeps. 0 means never. Up to {max}.",

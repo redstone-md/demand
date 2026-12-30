@@ -1,5 +1,6 @@
 about: { en: 'Sci-fi survival and exploration of planets in an open universe.', ru: 'Научная фантастика: выживание и исследование планет в открытой вселенной.' }
 memory: 8192
+port: 10000
 settings:
   - env: SESSION_NAME
     group: main

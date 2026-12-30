@@ -151,8 +151,8 @@ impl GameChoice {
 }
 
 pub async fn first_server_form(ctx: &Ctx, actor: &Actor, egg: &str) -> Result<FirstServerForm> {
-    let (egg, port) = new_form(ctx, actor.id(), egg).await?;
-    Ok(FirstServerForm { egg, memory: LIMITS, port })
+    let (egg, ports) = new_form(ctx, actor.id(), egg).await?;
+    Ok(FirstServerForm { egg, memory: LIMITS, port: ports.default })
 }
 
 /// Backs the first server up to the storage chosen a step before, unless its owner has set that already.

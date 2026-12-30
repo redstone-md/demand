@@ -1,5 +1,6 @@
 about: { en: 'A slow and careful survival game in a world of blocks, from stone tools to machines.', ru: 'Неспешное выживание в мире из блоков, от каменных орудий до механизмов.' }
 memory: 4096
+port: 42420
 settings:
   - env: SERVER_NAME
     group: main

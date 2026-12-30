@@ -1,5 +1,6 @@
 about: { en: 'Medieval battles with swords, axes and horses for up to 64 players.', ru: 'Средневековые битвы с мечами, топорами и лошадьми, до 64 игроков.' }
 memory: 4096
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

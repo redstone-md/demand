@@ -1,5 +1,6 @@
 about: { en: 'Survival horror on an island of cannibals, for up to 8 players.', ru: 'Хоррор с выживанием на острове каннибалов, до 8 игроков.' }
 memory: 8192
+port: 8766
 settings:
   - env: GAME_MODE
     group: main

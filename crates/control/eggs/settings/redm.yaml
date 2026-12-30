@@ -1,5 +1,6 @@
 about: { en: 'Multiplayer platform for Red Dead Redemption 2 with your own scripts and game modes.', ru: 'Мультиплеер для Red Dead Redemption 2 со своими скриптами и режимами.' }
 memory: 4096
+port: 30120
 settings:
   - env: SERVER_HOSTNAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Four survivors fight through crowds of zombies, or play against each other.', ru: Четверо выживших пробиваются сквозь толпы зомби или играют друг против друга. }
 memory: 2048
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

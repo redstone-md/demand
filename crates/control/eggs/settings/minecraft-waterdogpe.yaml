@@ -1,5 +1,6 @@
 about: { en: 'Joins several Minecraft Bedrock servers into one network. It has no world of its own.', ru: 'Объединяет несколько серверов Minecraft Bedrock в одну сеть. Своего мира у него нет.' }
 memory: 1024
+port: 19132
 settings:
   - env: SERVER_NAME
     group: main

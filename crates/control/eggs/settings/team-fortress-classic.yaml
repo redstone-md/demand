@@ -1,5 +1,6 @@
 about: { en: The team shooter with nine classes that Team Fortress 2 grew out of., ru: 'Командный шутер с девятью классами, из которого вырос Team Fortress 2.' }
 memory: 512
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

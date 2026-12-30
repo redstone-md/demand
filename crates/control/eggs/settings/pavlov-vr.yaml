@@ -1,5 +1,6 @@
 about: { en: A shooter for virtual reality with many modes and maps from players., ru: Шутер для виртуальной реальности со множеством режимов и карт от игроков. }
 memory: 4096
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'A cozy island where you fish, hunt, trade and build a camp.', ru: 'Уютный остров, где рыбачат, охотятся, торгуют и ставят лагерь.' }
 memory: 4096
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

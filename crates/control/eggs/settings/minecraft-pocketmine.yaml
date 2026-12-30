@@ -1,5 +1,6 @@
 about: { en: 'Minecraft for phones, consoles and Windows, made for minigames and building. No monsters without plugins.', ru: 'Minecraft для телефонов, приставок и Windows: мини-игры и стройка. Без плагинов здесь нет монстров.' }
 memory: 2048
+port: 19132
 settings:
   - env: SERVER_NAME
     group: main

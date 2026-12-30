@@ -1,5 +1,6 @@
 about: { en: Counter-Strike with the refreshed maps and models of 2004., ru: Counter-Strike с обновлёнными картами и моделями 2004 года. }
 memory: 512
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

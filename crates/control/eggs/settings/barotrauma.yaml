@@ -1,5 +1,6 @@
 about: { en: Run a submarine together in a dark ocean full of monsters under the ice of Europa., ru: Управляйте подводной лодкой вместе в тёмном океане с монстрами подо льдом Европы. }
 memory: 2048
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

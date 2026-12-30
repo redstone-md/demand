@@ -1,5 +1,6 @@
 about: { en: 'Conan Exiles as it was before Enhanced: the old engine, old mods and Isle of Siptah. Players need the conan-exiles-legacy branch in Steam.', ru: 'Conan Exiles до версии Enhanced: старый движок, старые моды и остров Сиптаха. Игрокам нужна ветка conan-exiles-legacy в Steam.' }
 memory: 8192
+port: 7777
 settings:
   - env: MAP
     group: main

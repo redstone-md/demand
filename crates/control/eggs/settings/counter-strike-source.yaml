@@ -1,5 +1,6 @@
 about: { en: 'The classic team shooter of 2004: terrorists against counter-terrorists with bombs and hostages.', ru: 'Классический командный шутер 2004 года: террористы против спецназа, бомбы и заложники.' }
 memory: 2048
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

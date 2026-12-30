@@ -1,5 +1,6 @@
 about: { en: 'Ice hockey with real puck physics, played online in teams.', ru: 'Хоккей с честной физикой шайбы, командная игра по сети.' }
 memory: 2048
+port: 7777
 settings:
   - env: PUBLIC
     group: access

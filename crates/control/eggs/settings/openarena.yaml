@@ -1,5 +1,6 @@
 about: { en: 'A free arena shooter in the style of Quake III.', ru: 'Бесплатная арена в духе Quake III.' }
 memory: 512
+port: 27960
 settings:
   - env: SERVER_NAME
     group: main

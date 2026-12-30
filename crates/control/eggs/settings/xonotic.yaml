@@ -1,5 +1,6 @@
 about: { en: 'A fast free shooter in the spirit of Quake, with many modes and bots.', ru: Быстрый бесплатный шутер в духе Quake с множеством режимов и ботами. }
 memory: 1024
+port: 26000
 settings:
   - env: SERVER_NAME
     group: main

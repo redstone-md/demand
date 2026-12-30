@@ -1,5 +1,6 @@
 about: { en: Survive in a voxel world where a horde of zombies attacks every seventh night., ru: 'Выживание в мире из блоков, где каждую седьмую ночь нападает орда зомби.' }
 memory: 8192
+port: 26900
 settings:
   - env: SERVER_NAME
     group: main

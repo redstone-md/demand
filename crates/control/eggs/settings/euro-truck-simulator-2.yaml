@@ -1,5 +1,6 @@
 about: { en: Drive trucks across Europe together in one convoy., ru: 'Ездите на грузовиках по Европе вместе, одной колонной.' }
 memory: 2048
+port: 27015
 settings:
   - env: LOBBY_NAME
     group: main

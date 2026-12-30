@@ -1,5 +1,6 @@
 about: { en: 'A free fast arena shooter with parkour, wall runs and kicks.', ru: 'Бесплатный быстрый шутер с паркуром, бегом по стенам и ударами ногой.' }
 memory: 256
+port: 28801
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Tactical World War II battles, against people or together against bots.', ru: 'Тактические бои Второй мировой, против людей или вместе против ботов.' }
 memory: 3072
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

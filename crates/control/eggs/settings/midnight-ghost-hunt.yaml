@@ -1,5 +1,6 @@
 about: { en: 'Hide and seek: ghosts hide in objects, hunters look for them until midnight.', ru: 'Прятки: призраки прячутся в предметах, а охотники ищут их до полуночи.' }
 memory: 4096
+port: 7777
 settings:
   - env: GAME_NAME
     group: main

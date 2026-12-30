@@ -1,5 +1,6 @@
 about: { en: 'Humans and aliens defend their bases in a free shooter with building.', ru: 'Люди и чужие защищают свои базы в бесплатном шутере со строительством.' }
 memory: 1024
+port: 27960
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'A free top-down shooter with the rules of Counter-Strike.', ru: 'Бесплатный шутер с видом сверху по правилам Counter-Strike.' }
 memory: 256
+port: 36963
 settings:
   - env: SERVER_NAME
     group: main

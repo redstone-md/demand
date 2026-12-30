@@ -1,5 +1,6 @@
 about: { en: 'Your own condo for friends, open around the clock.', ru: 'Собственные апартаменты для друзей, открытые круглые сутки.' }
 memory: 6144
+port: 7777
 settings:
   - env: SERVER_TITLE
     group: main

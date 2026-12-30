@@ -1,5 +1,6 @@
 about: { en: 'Catch Pals, build bases with their help and explore the islands together.', ru: 'Ловите палов, стройте с их помощью базы и исследуйте острова вместе.' }
 memory: 16384
+port: 8211
 settings:
   - env: SERVER_NAME
     group: main

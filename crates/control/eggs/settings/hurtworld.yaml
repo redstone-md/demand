@@ -1,5 +1,6 @@
 about: { en: 'Survival in a harsh world with shooting, building and vehicles.', ru: 'Выживание в суровом мире: перестрелки, постройки и машины.' }
 memory: 6144
+port: 12871
 settings:
   - env: HOSTNAME
     group: main

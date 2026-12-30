@@ -1,5 +1,6 @@
 about: { en: 'Build a civilization together without ruining nature: every action changes the ecosystem.', ru: 'Стройте цивилизацию вместе и не погубите природу: каждое действие меняет экосистему.' }
 memory: 4096
+port: 3000
 settings:
   - env: SRV_NAME
     group: main

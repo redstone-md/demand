@@ -1,5 +1,6 @@
 about: { en: 'A free tank battle in 3D with flags that give special powers.', ru: 'Бесплатные танковые бои в 3D с флагами, которые дают особые способности.' }
 memory: 256
+port: 5154
 settings:
   - env: MODE
     group: main

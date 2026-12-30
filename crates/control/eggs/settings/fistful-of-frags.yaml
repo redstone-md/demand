@@ -1,5 +1,6 @@
 about: { en: 'A free shooter in the Wild West with revolvers, bows and whiskey.', ru: 'Бесплатный шутер о Диком Западе с револьверами, луками и виски.' }
 memory: 2048
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

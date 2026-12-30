@@ -1,5 +1,6 @@
 about: { en: 'Air and ground battles of the near future, with nuclear weapons, against players and bots.', ru: 'Воздушные и наземные бои недалёкого будущего с ядерным оружием, против людей и ботов.' }
 memory: 4096
+port: 7777
 settings:
   - env: ROTATION
     group: main

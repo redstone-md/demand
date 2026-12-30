@@ -1,5 +1,6 @@
 about: { en: 'A free game of light cycles in 3D: make the others crash into your wall.', ru: 'Бесплатные 3D-гонки на светоциклах: заставьте соперников врезаться в вашу стену.' }
 memory: 256
+port: 4534
 settings:
   - env: SERVER_NAME
     group: main

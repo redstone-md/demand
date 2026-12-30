@@ -1,5 +1,6 @@
 about: { en: 'Mod for playing Skyrim together, best for 2 to 8 people.', ru: 'Мод для совместной игры в Skyrim, лучше всего от 2 до 8 человек.' }
 memory: 2048
+port: 10578
 settings:
   - env: CFG_SRV_NAME
     group: main

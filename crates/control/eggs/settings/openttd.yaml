@@ -1,5 +1,6 @@
 about: { en: 'Build railways, roads, ships and airlines and compete with other companies.', ru: 'Стройте железные дороги, шоссе, порты и авиалинии и соревнуйтесь с другими компаниями.' }
 memory: 1024
+port: 3979
 settings:
   - env: srv_name
     group: main

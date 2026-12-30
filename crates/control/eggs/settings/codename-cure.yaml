@@ -1,5 +1,6 @@
 about: { en: 'A free co-op shooter against the infected, for five.', ru: 'Бесплатный совместный шутер против заражённых, на пятерых.' }
 memory: 2048
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main
