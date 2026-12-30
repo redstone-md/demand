@@ -33,7 +33,7 @@ struct PluginsPage {
     detail: ServerDetailPage,
     /// `None` when the server's software loads no extensions.
     platform: Option<PlatformView>,
-    /// What a Rust server loads plugins with: `oxide`, `carbon` or `vanilla`; `None` for other games.
+    /// What a Rust server loads plugins with: `oxide`, `carbon`, or without plugins `vanilla` or `new-engine`; `None` for other games.
     framework: Option<String>,
     /// The server gets a machine only while it runs, and its files with it.
     away: bool,

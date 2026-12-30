@@ -16,6 +16,15 @@ A server with `FRAMEWORK` set to `vanilla` offers the choice between the two
 (`set_framework`). Moving from Oxide to Carbon makes the start command verify the
 game once, because Oxide replaces the game's own files.
 
+## New engine
+
+`FRAMEWORK` set to `new-engine` runs the public test of the game's own engine: the start command moves the
+installation to the Steam branch `new-engine`, and any other value moves it back. Steam downloads several gigabytes
+for each move and keeps the branch on later updates. The world, the console, the player count and the stop work as on
+the usual server (tried with build 27502332, both ways with one world). Plugins do not: Oxide and Carbon have separate
+builds for this engine, which Demand does not install yet. The switch replaces the game's files only, so a
+[save](saves.md) made before it is the way back if the world is damaged.
+
 ## Installed plugins
 
 A plugin is one `.cs` file named after its class. From its source Demand reads the
