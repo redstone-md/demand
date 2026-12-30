@@ -51,9 +51,8 @@ impl BridgeService {
             self.push_tunnels(host).await;
         }
         let hosted = self.hosted_on(machine_id).await?;
-        if hosted.iter().any(|bridge| bridge.machine_id != machine_id) {
-            self.push_tunnels(machine_id).await;
-        }
+        // Even an empty set: until it comes, the agent does not know whether its servers have bridges.
+        self.push_tunnels(machine_id).await;
         self.push_bridges_of(&hosted).await;
         Ok(())
     }

@@ -3,7 +3,16 @@
 use demand_eggs::Egg;
 
 use super::query::{CountGap, startup, value};
+
 use crate::servers::domain::Server;
+
+/// Games whose players' Steam tickets name the address they joined: Steam refuses them when it sees the server
+/// at another one, as behind a bridge.
+const BOUND_TICKETS: [&str; 1] = ["RustDedicated"];
+
+pub fn binds_tickets(egg: &Egg) -> bool {
+    BOUND_TICKETS.iter().any(|program| startup(egg).contains(program))
+}
 
 /// Where a Steam game answers queries, relative to the server's port.
 #[derive(Clone, Copy)]

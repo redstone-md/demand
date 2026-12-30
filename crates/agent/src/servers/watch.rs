@@ -9,7 +9,7 @@ use futures_util::StreamExt;
 use super::console::telling;
 use super::mend::Started;
 use super::players::Probe;
-use super::{Supervisor, lock};
+use super::{Supervisor, lock, steam_door};
 use crate::session::log;
 
 /// How long the console may keep printing after the process exited.
@@ -43,7 +43,11 @@ impl Supervisor {
             let meter = tokio::spawn(supervisor.clone().meter(id.clone()));
             let console = runtime.console(&id, started.is_some());
             let exited = runtime.exited(&id);
-            tokio::pin!(console, exited);
+            let door = async {
+                steam_door::keep(runtime, &id).await;
+                std::future::pending::<()>().await
+            };
+            tokio::pin!(console, exited, door);
             let mut last = String::new();
             let done: Vec<String> = started.iter().flat_map(|started| started.spec.done.clone()).collect();
             let mut take = |lines: Vec<String>| {
@@ -59,6 +63,7 @@ impl Supervisor {
             let exit = loop {
                 tokio::select! {
                     exit = &mut exited => break exit,
+                    () = &mut door => {}
                     Some(chunk) = console.next() => take(supervisor.print(&id, |output| output.push(&id, &chunk))),
                 }
             };

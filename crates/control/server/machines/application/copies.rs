@@ -63,7 +63,7 @@ impl CopyStreams {
 impl MachineService {
     /// Whether machine `id` is connected and its agent moves servers by itself.
     pub fn copies(&self, id: &str) -> bool {
-        self.live.features(id).is_some_and(|features| features.contains(&Feature::Copies.into()))
+        self.has(id, Feature::Copies)
     }
 
     /// Asks machine `machine_id`'s agent for one step on server `server_id`.

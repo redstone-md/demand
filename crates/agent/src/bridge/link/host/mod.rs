@@ -2,9 +2,10 @@
 //! open and connects every stream the bridge opens to the game it names.
 
 mod keeper;
+mod leave;
 mod stream;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, RwLock};
 
 use demand_protocol::v1::{TunnelSet, TunnelSpec};
@@ -13,6 +14,7 @@ use tokio::sync::watch;
 use super::tls::Credentials;
 use super::{DEFAULT_LINKS, MAX_LINKS};
 use crate::bridge::proxy::ProxiedPorts;
+use leave::Controls;
 
 /// What a bridge may reach on this machine, by server id. A stream for any other server is refused.
 pub(super) type Targets = Arc<RwLock<HashMap<String, Target>>>;
@@ -33,6 +35,7 @@ pub(super) struct Dial {
 /// The links to one bridge: one keeper task per link.
 struct Bridge {
     targets: Targets,
+    controls: Controls,
     keepers: Vec<watch::Sender<bool>>,
 }
 
@@ -50,11 +53,13 @@ pub struct Links {
     credentials: Credentials,
     proxied: ProxiedPorts,
     bridges: Mutex<HashMap<Dial, Bridge>>,
+    /// Servers whose bridge has no known address; `None` until the control server has said which bridges there are.
+    without_address: Mutex<Option<HashSet<String>>>,
 }
 
 impl Links {
     pub fn new(credentials: Credentials, proxied: ProxiedPorts) -> Self {
-        Self { credentials, proxied, bridges: Mutex::default() }
+        Self { credentials, proxied, bridges: Mutex::default(), without_address: Mutex::default() }
     }
 
     /// Keeps links to exactly the bridges in `set`. A bridge whose servers change keeps its links; links
@@ -71,9 +76,11 @@ impl Links {
             }
         }
         for (dial, (targets, count)) in wanted {
-            let bridge = bridges
-                .entry(dial.clone())
-                .or_insert_with(|| Bridge { targets: Targets::default(), keepers: Vec::new() });
+            let bridge = bridges.entry(dial.clone()).or_insert_with(|| Bridge {
+                targets: Targets::default(),
+                controls: Controls::default(),
+                keepers: Vec::new(),
+            });
             *bridge.targets.write().unwrap_or_else(std::sync::PoisonError::into_inner) = targets;
             while bridge.keepers.len() > count {
                 if let Some(extra) = bridge.keepers.pop() {
@@ -82,11 +89,14 @@ impl Links {
             }
             while bridge.keepers.len() < count {
                 let (stop, stopped) = watch::channel(false);
-                let keeper = keeper::Keeper::new(dial.clone(), bridge.targets.clone(), self.credentials.clone());
+                let (targets, controls) = (bridge.targets.clone(), bridge.controls.clone());
+                let keeper = keeper::Keeper::new(dial.clone(), targets, controls, self.credentials.clone());
                 tokio::spawn(keeper.run(stopped));
                 bridge.keepers.push(stop);
             }
         }
+        let mut without_address = self.without_address.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        *without_address = Some(set.without_address.into_iter().collect());
     }
 }
 

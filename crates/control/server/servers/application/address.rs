@@ -47,6 +47,14 @@ impl ServerService {
         Ok(bridges.fronted_ports(server).await?.into_iter().map(u32::from).collect())
     }
 
+    /// Whether the server can reach Steam from its bridge's address, on another machine.
+    pub(super) async fn leaves_through_bridge(&self, server: &Server) -> Result<bool> {
+        match self.bridges.get() {
+            Some(bridges) => bridges.leads_out(server).await,
+            None => Ok(false),
+        }
+    }
+
     /// The ports bridges hold on `machine_id`, without the ones `server` may share there.
     pub(super) async fn bridge_ports(&self, machine_id: &str, server: Option<&Server>) -> Result<Vec<u16>> {
         match self.bridges.get() {

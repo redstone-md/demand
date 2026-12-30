@@ -128,7 +128,10 @@ impl BridgeService {
             if server.machine_id.as_deref() != Some(host_id) {
                 continue;
             }
-            let Some(host) = self.bridge_host(&bridge).await? else { continue };
+            let Some(host) = self.bridge_host(&bridge).await? else {
+                set.without_address.push(server.id);
+                continue;
+            };
             let tunnel = TunnelSpec {
                 server_id: server.id.clone(),
                 bridge_address: join_host_port(&host, self.tunnel_port),

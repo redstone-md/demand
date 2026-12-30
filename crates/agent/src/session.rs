@@ -1,5 +1,6 @@
 //! `demand-agent run`: keeps one session with the gateway open, reconnecting with backoff.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Result, bail};
@@ -28,7 +29,7 @@ const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
 
-const FEATURES: [Feature; 17] = [
+const FEATURES: [Feature; 18] = [
     Feature::CrashReports,
     Feature::CrashSnapshots,
     Feature::DeleteRepository,
@@ -46,13 +47,14 @@ const FEATURES: [Feature; 17] = [
     Feature::Teamspeak,
     Feature::ServerUsage,
     Feature::WakeList,
+    Feature::SteamExit,
 ];
 
 /// Bridges this machine serves, links it keeps to bridges, and its watch for being taken back; all outlive
 /// gateway sessions.
 struct Relays {
     bridges: Bridges,
-    links: Links,
+    links: Arc<Links>,
     /// Servers a player knocked on through a bridge here, for control to start.
     wakes: mpsc::UnboundedReceiver<String>,
     preemption: Preemption,
@@ -77,7 +79,9 @@ impl Relays {
         };
         let (bridges, wakes) =
             Bridges::new(ca_pem, proxied.clone(), Some(state.path().join("bridge-statuses.json")), games);
-        Self { bridges, links: Links::new(credentials, proxied.clone()), wakes, preemption: Preemption::default() }
+        let links = Arc::new(Links::new(credentials, proxied.clone()));
+        crate::servers::steam_door::lead_to(links.clone());
+        Self { bridges, links, wakes, preemption: Preemption::default() }
     }
 }
 

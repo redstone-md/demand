@@ -25,6 +25,7 @@ mod removal;
 mod requests;
 mod saving;
 mod status;
+pub mod steam_door;
 mod stopping;
 mod trees;
 pub mod usage;
@@ -52,8 +53,7 @@ pub use fetch::reach as reach_gateway;
 use files::own;
 use mend::Started;
 use output::Output;
-use players::Probe;
-pub use players::queries;
+pub use players::{Probe, queries};
 
 /// Console messages waiting for the gateway session before new ones are dropped.
 const CONSOLE_BACKLOG: usize = 64;

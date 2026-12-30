@@ -18,7 +18,7 @@ use tokio_yamux::Session;
 use super::super::tls::{Credentials, connector};
 use super::super::wire::{ACCEPTED, HELLO};
 use super::super::{DRAIN, DRAIN_CHECK, session_config};
-use super::{Dial, Targets, stream};
+use super::{Controls, Dial, Targets, stream};
 use crate::log;
 
 const FIRST_RETRY: Duration = Duration::from_secs(1);
@@ -36,12 +36,13 @@ enum Ended {
 pub(super) struct Keeper {
     dial: Dial,
     targets: Targets,
+    controls: Controls,
     credentials: Credentials,
 }
 
 impl Keeper {
-    pub fn new(dial: Dial, targets: Targets, credentials: Credentials) -> Self {
-        Self { dial, targets, credentials }
+    pub fn new(dial: Dial, targets: Targets, controls: Controls, credentials: Credentials) -> Self {
+        Self { dial, targets, controls, credentials }
     }
 
     /// Keeps the link open until `stop` turns true or its sender is dropped.
@@ -74,6 +75,7 @@ impl Keeper {
         let tls = self.connect().await?;
         log(&format!("bridge: link up to {}", self.dial.address));
         let mut session = Session::new_client(tls, session_config());
+        let mut open = Some(self.controls.add(session.control()));
         let active = Arc::new(AtomicUsize::new(0));
         let mut draining: Option<Instant> = None;
         loop {
@@ -95,6 +97,8 @@ impl Keeper {
                 changed = stop.changed(), if draining.is_none() => {
                     if changed.is_err() || *stop.borrow() {
                         draining = Some(Instant::now() + DRAIN);
+                        // Nothing leaves over it from now on. What does is not waited for: Steam signs in again.
+                        open.take();
                     }
                 }
                 () = tokio::time::sleep(DRAIN_CHECK), if draining.is_some() => {

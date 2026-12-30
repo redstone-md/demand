@@ -5,10 +5,18 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Update the agents too: on the bridge's machine and on the server's.
+
+
 ### Added
 
 - A Rust server can try the game's new engine: Game → Version and mods → "New engine, test, no plugins". Choosing anything else
   brings the usual version back ([rust-plugins.md](docs/domains/rust-plugins.md#new-engine)).
+
+### Fixed
+
+- Players can join a Rust server through a bridge on another machine: it kicked them with "Steam Auth Failed"
+  ([bridges.md](docs/domains/bridges.md#the-way-out-to-steam)).
 
 ### Changed
 

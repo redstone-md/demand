@@ -30,4 +30,9 @@ impl MachineService {
     pub fn lacks(&self, id: &str, feature: Feature) -> bool {
         self.live.features(id).is_some_and(|features| !features.contains(&feature.into()))
     }
+
+    /// Whether machine `id` is connected and its agent has `feature`.
+    pub fn has(&self, id: &str, feature: Feature) -> bool {
+        self.live.features(id).is_some_and(|features| features.contains(&feature.into()))
+    }
 }

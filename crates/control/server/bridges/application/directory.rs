@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 
 use async_trait::async_trait;
+use demand_protocol::v1::Feature;
 use voltrs::Result;
 
 use super::BridgeService;
@@ -31,6 +32,12 @@ impl BridgeDirectory for BridgeService {
         let Some(bridge) = self.bridges.get(&server.id).await?.filter(here) else { return Ok(Vec::new()) };
         let carried = self.carried(&bridge, server).await?;
         Ok(std::iter::once(server.port).chain(carried).collect())
+    }
+
+    async fn leads_out(&self, server: &Server) -> Result<bool> {
+        let elsewhere = |bridge: &Bridge| server.machine_id.as_deref() != Some(&bridge.machine_id);
+        let Some(bridge) = self.bridges.get(&server.id).await?.filter(elsewhere) else { return Ok(false) };
+        Ok(self.machines()?.has(&bridge.machine_id, Feature::SteamExit))
     }
 }
 

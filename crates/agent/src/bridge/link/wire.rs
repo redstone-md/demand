@@ -16,6 +16,8 @@ pub const ACCEPTED: u8 = 1;
 pub const REFUSED: u8 = 0;
 /// Server ids are UUIDs; anything longer is not a Demand agent.
 const MAX_SERVER_ID: usize = 64;
+/// The first byte of a [`Leaving`]; an [`Opening`] starts with 1 or 2.
+const LEAVING: u8 = 3;
 /// No game datagram is larger than a UDP payload, so two length bytes are enough.
 const FRAME_LENGTH: usize = 2;
 
@@ -48,25 +50,60 @@ impl Opening {
             2 => Transport::Datagram,
             _ => return Err(invalid("unknown stream kind")),
         };
-        let length = usize::from(reader.read_u8().await?);
-        if length == 0 || length > MAX_SERVER_ID {
-            return Err(invalid("bad server id"));
-        }
-        let mut id = vec![0; length];
-        reader.read_exact(&mut id).await?;
-        let server_id = String::from_utf8(id).map_err(|_| invalid("bad server id"))?;
+        let server_id = text(reader, MAX_SERVER_ID).await?;
         let proxy_header = proxy::read(reader).await?;
         Ok(Self { transport, server_id, proxy_header })
     }
 }
 
-/// Writes the opening of a stream and waits for the game machine's answer.
-pub async fn open<S: AsyncRead + AsyncWrite + Unpin>(stream: &mut S, opening: &Opening) -> io::Result<()> {
-    stream.write_all(&opening.encode()).await?;
+/// The start of a stream the game machine opens: which server asks, and the host it wants to reach from the
+/// bridge's address.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Leaving {
+    pub server_id: String,
+    pub host: String,
+    pub port: u16,
+}
+
+impl Leaving {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut bytes = vec![LEAVING];
+        for text in [&self.server_id, &self.host] {
+            bytes.push(u8::try_from(text.len()).unwrap_or(0));
+            bytes.extend_from_slice(text.as_bytes());
+        }
+        bytes.extend_from_slice(&self.port.to_be_bytes());
+        bytes
+    }
+
+    pub async fn read<R: AsyncRead + Unpin>(reader: &mut R) -> io::Result<Self> {
+        if reader.read_u8().await? != LEAVING {
+            return Err(invalid("unknown stream kind"));
+        }
+        let server_id = text(reader, MAX_SERVER_ID).await?;
+        let host = text(reader, usize::from(u8::MAX)).await?;
+        Ok(Self { server_id, host, port: reader.read_u16().await? })
+    }
+}
+
+/// A short text with its length in front.
+async fn text<R: AsyncRead + Unpin>(reader: &mut R, longest: usize) -> io::Result<String> {
+    let length = usize::from(reader.read_u8().await?);
+    if length == 0 || length > longest {
+        return Err(invalid("bad name"));
+    }
+    let mut bytes = vec![0; length];
+    reader.read_exact(&mut bytes).await?;
+    String::from_utf8(bytes).map_err(|_| invalid("bad name"))
+}
+
+/// Writes the opening of a stream and waits for the other end's answer.
+pub async fn open<S: AsyncRead + AsyncWrite + Unpin>(stream: &mut S, opening: &[u8]) -> io::Result<()> {
+    stream.write_all(opening).await?;
     stream.flush().await?;
     match stream.read_u8().await? {
         ACCEPTED => Ok(()),
-        _ => Err(io::Error::new(io::ErrorKind::ConnectionRefused, "the game machine refused the stream")),
+        _ => Err(io::Error::new(io::ErrorKind::ConnectionRefused, "the other end refused the stream")),
     }
 }
 

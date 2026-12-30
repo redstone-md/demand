@@ -124,7 +124,7 @@ impl Bridged {
 pub struct Pair {
     pub bridges: Bridges,
     /// Held so the game machine keeps its links open.
-    _links: Links,
+    pub links: Links,
     pub host_sha256: String,
     bridge_set: BridgeSet,
 }
@@ -171,8 +171,9 @@ impl Pair {
                     proxy_protocol: server.proxy_protocol,
                 })
                 .collect(),
+            ..TunnelSet::default()
         });
-        let pair = Self { bridges, _links: links_kept, host_sha256, bridge_set };
+        let pair = Self { bridges, links: links_kept, host_sha256, bridge_set };
         assert!(pair.wait_for_links(links).await, "the links did not come up");
         pair
     }

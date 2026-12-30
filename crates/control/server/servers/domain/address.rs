@@ -38,4 +38,6 @@ pub trait BridgeDirectory: Send + Sync {
     async fn bridge_ports(&self, machine_id: &str, server: Option<&Server>) -> Result<Vec<u16>>;
     /// The ports of the server that a bridge on its own machine answers on, so its container must not.
     async fn fronted_ports(&self, server: &Server) -> Result<Vec<u16>>;
+    /// Whether the server's bridge is on another machine and its agent can connect the server to Steam.
+    async fn leads_out(&self, server: &Server) -> Result<bool>;
 }
