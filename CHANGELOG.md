@@ -15,6 +15,8 @@ and [Semantic Versioning](https://semver.org/).
 
 - After an update of the panel a machine could stay known by an address inside Docker until its agent reconnected, so
   its bridges and domains failed ([compute.md](docs/domains/compute.md)).
+- The address of an Enshrouded server names the port players join. An existing server takes them on the port in its
+  address from its next start.
 
 ## [0.2.6] - 2026-12-30
 

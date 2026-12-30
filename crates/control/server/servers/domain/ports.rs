@@ -50,8 +50,8 @@ const OFFSETS: [(&str, &[u16]); 18] = [
 ];
 
 /// Ports a game uses inside its container whatever the server's port is, by words of the egg's name in lower
-/// case: the caves of Don't Starve Together and their link, and the query port of Risk of Rain 2.
-const FIXED: [(&str, &[u16]); 2] = [("don't starve together", &[11000, 11001]), ("risk of rain 2", &[27016])];
+/// case: the caves of Don't Starve Together and their link, and the Steam ports of Risk of Rain 2.
+const FIXED: [(&str, &[u16]); 2] = [("don't starve together", &[11000, 11001]), ("risk of rain 2", &[27016, 27017])];
 
 /// Whether the egg variable `env` holds a port.
 fn is_port(env: &str) -> bool {

@@ -76,7 +76,7 @@ fn built_in_games_are_asked_on_the_port_they_answer() {
         ("Don't Starve Together", 10999, &[], own(PlayerQuery::DontStarveConsole)),
         // No query, or none that is known to count: the server must never look empty.
         ("Valheim", 2456, &[], unknown()),
-        ("Enshrouded", 15636, &[], unknown()),
+        ("Enshrouded", 15637, &[], a2s(&[15637])),
         ("Rust", 28015, &[("QUERY_PORT", "none")], unknown()),
         ("Velocity", 25577, &[], unknown()),
     ] {
@@ -140,7 +140,8 @@ fn a_missing_count_is_explained() {
     assert_eq!(gap("Rust", &new), CountGap::NoAnswer);
     assert_eq!(gap("Paper", &old), CountGap::NoAnswer);
     assert_eq!(gap("Valheim", &new), CountGap::Crossplay);
-    assert_eq!(gap("Enshrouded", &new), CountGap::QueryPort);
+    let (egg, server) = server("Rust", 7000, &[("QUERY_PORT", "none")]);
+    assert_eq!(count_gap(&egg, &server, &new), CountGap::QueryPort);
     assert_eq!(gap("Satisfactory", &new), CountGap::Token);
     assert_eq!(gap("Velocity", &new), CountGap::Unsupported);
 }
