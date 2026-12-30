@@ -2,9 +2,11 @@
 
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use bytes::Bytes;
+use futures_util::future::join_all;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -16,17 +18,35 @@ use crate::launcher::domain::{Player, SkinPart, Texture};
 
 const KEY: &str = "launcher_key";
 
+/// How players look who chose no skin.
+#[async_trait]
+pub trait DefaultSkins: Send + Sync {
+    /// The digest of the skin for this name, and whether it has thin arms; `None` when none can be had now.
+    async fn skin(&self, name: &str) -> Option<(String, bool)>;
+    async fn picture(&self, sha256: &str) -> Option<Bytes>;
+}
+
 impl LauncherService {
     /// What each of the players wears.
-    pub async fn worn(&self, player_ids: &[String]) -> Result<Vec<Texture>> {
-        self.textures.of(player_ids).await
+    pub async fn worn(&self, players: &[Player]) -> Result<Vec<Texture>> {
+        let ids: Vec<String> = players.iter().map(|player| player.id.clone()).collect();
+        let mut worn = self.textures.of(&ids).await?;
+        let Some(skins) = self.default_skins.get() else { return Ok(worn) };
+        let dressed = |id: &str| worn.iter().any(|texture| texture.player_id == id && texture.part == SkinPart::Skin);
+        let bare = players.iter().filter(|player| !dressed(&player.id)).map(|player| async {
+            let (sha256, slim) = skins.skin(&player.name).await?;
+            Some(Texture { player_id: player.id.clone(), part: SkinPart::Skin, sha256, slim, own: false })
+        });
+        let defaults = join_all(bare).await;
+        worn.extend(defaults.into_iter().flatten());
+        Ok(worn)
     }
 
     pub async fn wear(&self, player_id: &str, part: SkinPart, file: &[u8], slim: bool) -> Result<()> {
         let png = part.picture(file)?;
         let sha256 = hex::encode(Sha256::digest(&png));
         let slim = slim && part == SkinPart::Skin;
-        self.textures.put(&Texture { player_id: player_id.to_owned(), part, sha256, slim }, &png).await
+        self.textures.put(&Texture { player_id: player_id.to_owned(), part, sha256, slim, own: true }, &png).await
     }
 
     /// The owner dresses a player.
@@ -47,7 +67,11 @@ impl LauncherService {
     }
 
     pub async fn texture(&self, sha256: &str) -> Result<Option<Bytes>> {
-        self.textures.picture(sha256).await
+        if let Some(own) = self.textures.picture(sha256).await? {
+            return Ok(Some(own));
+        }
+        let Some(skins) = self.default_skins.get() else { return Ok(None) };
+        Ok(skins.picture(sha256).await)
     }
 
     /// The launcher player a server means by this name and id. Somebody with a Mojang account may bear the same
@@ -58,7 +82,7 @@ impl LauncherService {
     }
 
     pub async fn skin_of(&self, player: &Player) -> Result<Option<Bytes>> {
-        let worn = self.worn(std::slice::from_ref(&player.id)).await?;
+        let worn = self.worn(std::slice::from_ref(player)).await?;
         match worn.iter().find(|texture| texture.part == SkinPart::Skin) {
             Some(skin) => self.texture(&skin.sha256).await,
             None => Ok(None),
@@ -67,7 +91,7 @@ impl LauncherService {
 
     /// The player as games see them, skin and cape included and signed.
     pub async fn profile(&self, player: &Player) -> Result<Value> {
-        let mut worn = self.worn(std::slice::from_ref(&player.id)).await?;
+        let mut worn = self.worn(std::slice::from_ref(player)).await?;
         let signer = if worn.is_empty() { None } else { self.signer().await };
         if signer.is_none() {
             worn.clear();

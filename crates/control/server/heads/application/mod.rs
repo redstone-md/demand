@@ -1,6 +1,7 @@
 //! Finds a player's head: kept on this instance, else asked from Mojang once and with care, else drawn.
 
 mod gate;
+mod skins;
 #[cfg(test)]
 mod tests;
 
@@ -17,6 +18,7 @@ use voltrs::log;
 use super::domain::{Lookup, cut, draw};
 use super::infrastructure::Shelf;
 use gate::Gate;
+use skins::skin_key;
 
 const HOUR: Duration = Duration::from_secs(3600);
 /// How long a kept answer is taken as it is; an older one is still shown while it is asked again.
@@ -28,13 +30,23 @@ const FRESH_NOTHING: Duration = Duration::from_secs(12 * 3600);
 const PATIENCE: Duration = Duration::from_millis(1800);
 const AT_ONCE: usize = 4;
 
+/// A skin file as Mojang has it.
+#[derive(Clone, Debug)]
+pub struct Skin {
+    pub png: Bytes,
+    /// Thin arms.
+    pub slim: bool,
+}
+
 /// Mojang's records of players.
 #[async_trait]
 pub trait Skins: Send + Sync {
     /// The account called `name`; `None` when there is none.
     async fn account(&self, name: &str) -> Result<Option<Uuid>, String>;
     /// The skin file of an account; `None` when it uses one of the game's own.
-    async fn skin(&self, account: Uuid) -> Result<Option<Bytes>, String>;
+    async fn skin(&self, account: Uuid) -> Result<Option<Skin>, String>;
+    /// The file of Steve, the game's best-known skin of its own.
+    async fn steve(&self) -> Result<Bytes, String>;
 }
 
 /// A head to show, and how long a browser may keep it.
@@ -135,7 +147,8 @@ impl HeadService {
         };
         let Some(account) = account else { return Some(None) };
         let skin = self.gate.pass(skins.skin(account)).await?;
-        let head = skin.as_deref().and_then(cut);
+        let head = skin.as_ref().and_then(|skin| cut(&skin.png));
+        self.keep_skin(&skin_key(account), skin.as_ref()).await;
         self.keep(&head_key(account), head.as_deref().unwrap_or_default()).await;
         Some(head)
     }

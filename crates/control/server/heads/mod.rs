@@ -9,15 +9,30 @@ mod presentation;
 use std::path::Path;
 use std::sync::Arc;
 
+use bytes::Bytes;
 use voltrs::App;
 
 use crate::app::{Module, Services};
+use crate::launcher::Launcher;
+use crate::launcher::application::DefaultSkins;
 use application::HeadService;
 use infrastructure::{Mojang, Shelf};
 
 /// Registered as state: `ctx.state::<Heads>()`.
 pub struct Heads {
     pub(crate) service: Arc<HeadService>,
+}
+
+/// Players of the launcher look like the Minecraft account of the same name until they choose a skin.
+#[async_trait::async_trait]
+impl DefaultSkins for Heads {
+    async fn skin(&self, name: &str) -> Option<(String, bool)> {
+        self.service.skin(name).await.map(|skin| (skin.sha256, skin.slim))
+    }
+
+    async fn picture(&self, sha256: &str) -> Option<Bytes> {
+        self.service.skin_file(sha256).await
+    }
 }
 
 pub struct HeadsModule;
@@ -34,6 +49,14 @@ impl Module for HeadsModule {
             Arc::new(mojang) as Arc<dyn application::Skins>
         });
         let shelf = Shelf::new(Path::new(&config.art_cache_dir).join("heads"));
-        app.state(Heads { service: Arc::new(HeadService::new(mojang, shelf)) })
+        let service = Arc::new(HeadService::new(mojang, shelf));
+        let skins = Arc::new(Heads { service: service.clone() });
+        app.state(Heads { service }).on_start(move |app| {
+            let skins = skins.clone();
+            async move {
+                app.state::<Launcher>().service.set_default_skins(skins);
+                Ok(())
+            }
+        })
     }
 }

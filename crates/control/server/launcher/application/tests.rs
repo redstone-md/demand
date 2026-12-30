@@ -3,12 +3,14 @@
 use std::io::Cursor;
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use bytes::Bytes;
 use rsa::pkcs8::DecodePublicKey;
 use serde_json::{Value, json};
 
-use super::{LauncherService, NewInvite};
+use super::{DefaultSkins, LauncherService, NewInvite};
 use crate::app::Services;
 use crate::cache::Cache;
 use crate::clouds::application::Sealer;
@@ -23,6 +25,20 @@ const PASSWORD: &str = "correct horse";
 struct World {
     launcher: Arc<LauncherService>,
     _dir: tempfile::TempDir,
+}
+
+/// Gives every player a skin called like them.
+struct Defaults;
+
+#[async_trait]
+impl DefaultSkins for Defaults {
+    async fn skin(&self, name: &str) -> Option<(String, bool)> {
+        Some((name.to_owned(), false))
+    }
+
+    async fn picture(&self, _: &str) -> Option<Bytes> {
+        None
+    }
 }
 
 /// An instance somebody has set up.
@@ -126,6 +142,11 @@ async fn games_get_a_players_skin_signed_with_the_key_the_login_server_names() {
     world.join("Steve", &code).await.unwrap();
     let steve = world.launcher.verify("Steve", PASSWORD.into()).await.unwrap();
     assert_eq!(world.launcher.profile(&steve).await.unwrap()["properties"], json!([]));
+
+    world.launcher.set_default_skins(Arc::new(Defaults));
+    let property = world.launcher.profile(&steve).await.unwrap()["properties"][0].clone();
+    let shown: Value = serde_json::from_slice(&STANDARD.decode(property["value"].as_str().unwrap()).unwrap()).unwrap();
+    assert_eq!(shown["textures"]["SKIN"]["url"], "https://play.example.com/api/yggdrasil/textures/Steve");
 
     let mut png = Vec::new();
     image::RgbaImage::new(64, 64).write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png).unwrap();

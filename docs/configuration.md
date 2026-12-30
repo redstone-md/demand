@@ -23,7 +23,7 @@ The control plane reads environment variables. In development, copy
 | `MASTER_KEY` | unset | 32 bytes, base64, that seal cloud account secrets, storage secrets, notification channels and repository passwords; overrides the key file |
 | `MASTER_KEY_FILE` | `data/master.key` | Master key file, created with mode 0600 on first start when `MASTER_KEY` is unset |
 | `GAME_ART` | on | `off` stops the panel from fetching game icons, covers and banners from Steam; pages then draw their own. See [games](domains/games.md#artwork) |
-| `PLAYER_HEADS` | on | `off` stops the panel from asking Mojang for the skins of Minecraft players; every head is then drawn. See [servers](domains/servers.md#players) |
+| `PLAYER_HEADS` | on | `off` stops the panel from asking Mojang for the skins of Minecraft players; every head is then drawn, and launcher players without a skin get one of the game's own. See [servers](domains/servers.md#players) |
 | `ART_CACHE_DIR` | `data/art-cache` | Where fetched artwork and player heads are kept, about 20 MB with every known game. Safe to delete |
 | `LAUNCHER_DIR` | `data/launcher` | What players of the [launcher](domains/launcher.md) load from the panel: lists of files, packs' configuration, uploaded mods. Gathered again when deleted |
 | `PACKS_DIR` | `data/packs` | [Modpacks people uploaded](domains/modpacks.md#your-own-mrpack). Keep it with the database: a server made from one needs its file when it moves to another machine |

@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Launcher players who chose no skin wear the one of the Minecraft account with their name, or Steve's when there is
+  none ([launcher.md](docs/domains/launcher.md#skins-and-capes)).
+
 ## [0.2.2] - 2026-12-29
 
 Update the panel, then the agent on machines with Podman, and stop and start the servers that run there: until then

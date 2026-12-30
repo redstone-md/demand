@@ -187,6 +187,7 @@ export const launcherRu: typeof launcherEn = {
     text: "Скин игрок выбирает в лаунчере сам. Плащи выдаёте вы.",
     skin: "Скин",
     skinHint: "PNG, 64×64 или 64×32",
+    skinDefault: "Не выбран: как у лицензии с этим ником или Стив",
     skinOff: "Снять скин",
     cape: "Плащ",
     capeHint: "PNG, 64×32 или 22×17",

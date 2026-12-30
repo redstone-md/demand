@@ -185,6 +185,7 @@ export const launcherEn = {
     text: "Players choose the skin in the launcher themselves. Capes come from you.",
     skin: "Skin",
     skinHint: "PNG, 64 by 64 or 64 by 32",
+    skinDefault: "Not chosen: as on the Minecraft account with this name, or Steve",
     skinOff: "Take the skin off",
     cape: "Cape",
     capeHint: "PNG, 64 by 32 or 22 by 17",

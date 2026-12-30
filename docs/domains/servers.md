@@ -155,7 +155,7 @@ control plane (`server/heads`) looks a skin up like this:
 - Bedrock players (a leading dot, or an id that starts with zeros), players
   without an account and accounts without a skin get a drawn head that is the
   same for a name every time.
-- Heads are kept in `ART_CACHE_DIR/heads` (at most 8192 files) and asked for
+- Heads, and the skins they were cut from, are kept in `ART_CACHE_DIR/heads` (at most 8192 files) and asked for
   again after a day, names after 7 days, "no such player" after 12 hours. An
   old head is shown while the new one is fetched.
 - At most 4 lookups run at once, 120 in a burst and then 0.8 a second. After a

@@ -30,6 +30,7 @@ pub use accounts::NewInvite;
 pub use build::{BuildPhase, BuildState};
 pub use joins::Joins;
 pub use signer::Signer;
+pub use skins::DefaultSkins;
 
 /// Servers whose files are gathered at once.
 const BUILDS: usize = 2;
@@ -63,6 +64,7 @@ pub struct LauncherService {
     servers: Arc<dyn LauncherServerRepository>,
     digests: Arc<dyn DigestBook>,
     textures: Arc<dyn TextureRepository>,
+    default_skins: OnceLock<Arc<dyn DefaultSkins>>,
     settings: Arc<dyn SettingRepository>,
     /// `None` when the instance has no usable master key.
     sealer: Option<Sealer>,
@@ -99,6 +101,7 @@ impl LauncherService {
             servers: records.servers,
             digests: records.digests,
             textures: records.textures,
+            default_skins: OnceLock::new(),
             settings: records.settings,
             sealer,
             signer: OnceCell::new(),
@@ -118,6 +121,10 @@ impl LauncherService {
 
     pub fn attach(&self, app: AppHandle) {
         let _ = self.app.set(app);
+    }
+
+    pub fn set_default_skins(&self, skins: Arc<dyn DefaultSkins>) {
+        let _ = self.default_skins.set(skins);
     }
 
     fn app(&self) -> Result<&AppHandle> {

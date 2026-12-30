@@ -77,6 +77,8 @@ pub struct Texture {
     pub sha256: String,
     /// A skin with thin arms.
     pub slim: bool,
+    /// Chosen for this player; otherwise the skin of players who chose none.
+    pub own: bool,
 }
 
 #[async_trait]

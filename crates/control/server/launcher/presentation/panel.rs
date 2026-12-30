@@ -120,8 +120,7 @@ pub(super) async fn view(ctx: &Ctx, server: &Server) -> Result<LauncherView> {
 pub(super) async fn people(ctx: &Ctx) -> Result<PeopleView> {
     let service = service(ctx);
     let (players, invites) = (service.players().await?, service.invites().await?);
-    let ids: Vec<String> = players.iter().map(|player| player.id.clone()).collect();
-    let worn = service.worn(&ids).await?;
+    let worn = service.worn(&players).await?;
     Ok(PeopleView {
         players: players.into_iter().map(|player| LauncherPlayerView::new(player, &worn)).collect(),
         invites: invites.into_iter().map(Into::into).collect(),

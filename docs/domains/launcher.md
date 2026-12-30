@@ -57,6 +57,12 @@ too, under "Skin and cape" in a player's menu. A skin is a PNG of 64 by 64 or 64
 pixels, a cape of 64 by 32 or 22 by 17. Files are drawn anew before they are stored, so
 nothing but pixels reaches the games. Heads in the panel come from the same skin.
 
+A player who chose no skin wears the one of the Minecraft account with the same name,
+and Steve's when there is no such account or it has no skin. The panel gets both from
+Mojang with the lookups of [player heads](servers.md#players) and serves them itself;
+a skin changed at Mojang arrives within a day. With `PLAYER_HEADS=off`, or while Mojang
+cannot be reached and nothing is kept, the game picks one of its own skins.
+
 Games show only textures signed by their login server. Demand signs with an RSA key of
 its own, made at the first use and kept in the settings, sealed with the master key.
 With another master key players join without skins, and the panel's log says so, until

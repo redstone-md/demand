@@ -55,7 +55,7 @@ impl TextureRepository for SqlTextures {
                 .all(&self.db)
                 .await;
             found.extend(rows.or_internal(READ)?.into_iter().filter_map(|(player_id, part, sha256, slim)| {
-                Some(Texture { player_id, part: SkinPart::parse(&part)?, sha256, slim })
+                Some(Texture { player_id, part: SkinPart::parse(&part)?, sha256, slim, own: true })
             }));
         }
         Ok(found)
