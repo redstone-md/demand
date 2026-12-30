@@ -56,7 +56,9 @@ form: every value under its group, with a switch, a number, a text or a list by 
 A saved form changes only those values and keeps the order of the file and its other
 values; a value of another type is refused, because a plugin drops its whole file over
 one. The file can also be edited as text. Both are refused when the file changed since it
-was opened: the agent compares its SHA-256 as it writes, and replaces the file in one step.
+was opened: the agent compares its SHA-256 as it writes, and replaces the file in one step. Two limits stay: a write
+of the game itself in that same instant is lost, and an agent before 0.2.2 does not compare, so only changes made
+before the save are noticed.
 
 Settings can hold passwords and webhooks, so through [MCP](../api.md#mcp) reading them needs a
 token that may see secrets.

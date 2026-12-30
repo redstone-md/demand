@@ -98,7 +98,12 @@ impl PluginService {
                 if !item.enabled {
                     todo.push(Todo::Add(Step::Enable(item.file_name.clone())));
                 }
-                item.source.as_ref().map(|source| source.requires.clone()).unwrap_or_default()
+                let source = item.source.as_ref().ok_or_else(|| {
+                    Error::bad_request(format!(
+                        "Could not read what the installed plugin {name} needs. Try again, or install without dependencies."
+                    ))
+                })?;
+                source.requires.clone()
             } else {
                 downloads += 1;
                 if downloads > MAX_DEPENDENCIES {

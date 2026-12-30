@@ -98,8 +98,8 @@ export function SettingsEditor({ settings }: { settings: ReturnType<typeof usePl
           </div>
         )}
       </div>
-      {/* What is typed during a save would be lost when the saved file is loaded. */}
-      <fieldset disabled={settings.saving} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto px-5">
+      {/* What is typed meanwhile would be lost when the file is loaded. */}
+      <fieldset disabled={settings.saving || settings.loading} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto px-5">
         {!fields && <p className="pt-4 text-sm text-muted-foreground">{t("onlyText")}</p>}
         {mode === "text" ? (
           <Textarea
@@ -146,11 +146,11 @@ export function SettingsEditor({ settings }: { settings: ReturnType<typeof usePl
                 {settings.loading && <CubeSpinner />} {t("reload")}
               </Button>
             ) : (
-              <Button variant="ghost" size="sm" disabled={settings.saving} onClick={settings.reset}>
+              <Button variant="ghost" size="sm" disabled={settings.saving || settings.loading} onClick={settings.reset}>
                 {t("reset")}
               </Button>
             )}
-            <Button size="sm" disabled={settings.saving || changes === 0} onClick={() => void settings.save()}>
+            <Button size="sm" disabled={settings.saving || settings.loading || changes === 0} onClick={() => void settings.save()}>
               {settings.saving && <CubeSpinner />} {settings.saving ? t("saving") : t("save")}
             </Button>
           </div>

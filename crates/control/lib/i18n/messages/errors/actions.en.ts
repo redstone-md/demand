@@ -123,6 +123,7 @@ export const actionErrorsEn = {
   umodDown: "uMod cannot be reached right now; try again in a minute.",
   umodUnknown: "uMod has no such plugin for Rust.",
   umodOther: "uMod sent another file than it lists; try again in a minute.",
+  pluginUnread: "Could not read what the installed plugin {name} needs. Try again, or install without dependencies.",
   pluginNeeds: "It needs the plugin {name}, which uMod does not have. Upload it first.",
   pluginOtherAuthor: "{file} is on this server already, by another author. Remove it first.",
   groupChoose: "Choose a group.",

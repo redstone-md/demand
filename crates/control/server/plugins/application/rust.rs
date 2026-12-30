@@ -7,15 +7,17 @@ use futures_util::{FutureExt, StreamExt, stream};
 use sha1::{Digest, Sha1};
 use voltrs::{Error, Result, log};
 
-use super::installed::{Installed, InstalledList};
+use super::installed::{Installed, InstalledList, unexpected};
 use super::manage::{DependencyInfo, DependencyPreview};
 use super::{PluginService, Target};
 use crate::machines::application::MachineService;
 use crate::plugins::domain::{PluginSource, Project, UmodPlugin, Version, newer};
-use crate::plugins::infrastructure::Umod;
+use crate::plugins::infrastructure::{MAX_SOURCE, Umod};
 
 /// Questions to uMod and the agent at a time, for a server with many plugins.
 const AT_ONCE: usize = 8;
+/// What the agent reads of a file at once.
+const PART: usize = 1 << 20;
 
 /// The plugin that `installed` counts as: the class name of the file.
 fn stem<'a>(target: &Target, item: &'a Installed) -> &'a str {
@@ -77,14 +79,12 @@ impl PluginService {
         if let Some(known) = sha1.and_then(|sha1| self.sources.get(&key(sha1))) {
             return Some(known);
         }
-        let op = file_request::Op::Read(ReadFile { path: target.path(file), ..ReadFile::default() });
-        match target.ask(machines, op).await {
-            Ok(file_reply::Result::Content(content)) => {
-                let source = Arc::new(PluginSource::read(name, &String::from_utf8_lossy(&content.data)));
-                self.sources.insert(key(&hex::encode(Sha1::digest(&content.data))), source.clone());
+        match text(target, machines, file).await {
+            Ok(text) => {
+                let source = Arc::new(PluginSource::read(name, &String::from_utf8_lossy(&text)));
+                self.sources.insert(key(&hex::encode(Sha1::digest(&text))), source.clone());
                 Some(source)
             }
-            Ok(_) => None,
             Err(error) => {
                 log::warn(&format!("the source of {file} on server {}: {}", target.server_id, error.message()));
                 None
@@ -127,6 +127,20 @@ impl PluginService {
             names.iter().map(|name| async move { (name.clone(), self.umod.plugin(name).await) }.boxed()).collect();
         stream::iter(asked).buffered(AT_ONCE).collect().await
     }
+}
+
+/// An installed plugin's file, in the parts of 1 MiB the agent reads at once.
+async fn text(target: &Target, machines: &MachineService, file: &str) -> Result<Vec<u8>> {
+    let mut data = Vec::new();
+    while data.len() <= MAX_SOURCE {
+        let op = file_request::Op::Read(ReadFile { path: target.path(file), part: true, offset: data.len() as u64 });
+        let file_reply::Result::Content(part) = target.ask(machines, op).await? else { return Err(unexpected()) };
+        data.extend_from_slice(&part.data);
+        if part.data.len() < PART {
+            return Ok(data);
+        }
+    }
+    Err(Error::bad_request("The plugin's file is too large to read."))
 }
 
 fn info(target: &Target, installed: &InstalledList, plugin: &UmodPlugin) -> DependencyInfo {

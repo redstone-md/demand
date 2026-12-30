@@ -4,4 +4,4 @@ mod modrinth;
 mod umod;
 
 pub use modrinth::Modrinth;
-pub use umod::{Download, Umod};
+pub use umod::{Download, MAX_SOURCE, Umod};

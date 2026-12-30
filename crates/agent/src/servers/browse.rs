@@ -10,7 +10,7 @@ use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use cap_std::ambient_authority;
-use cap_std::fs::{Dir, Metadata};
+use cap_std::fs::{Dir, File, Metadata, OpenOptions, OpenOptionsExt};
 use demand_protocol::v1::{FileContent, FileEntry, FileKind, FileList, ReadFile, file_reply, file_request};
 
 use super::{digests, trees, write};
@@ -111,11 +111,16 @@ fn list(dir: &Dir, path: &str) -> Outcome {
     Ok(file_reply::Result::List(FileList { entries, truncated }))
 }
 
+/// Opens a file to read it, without waiting for the other end when it is a pipe.
+pub fn open(dir: &Dir, path: &Path) -> io::Result<File> {
+    dir.open_with(path, OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK))
+}
+
 fn read(dir: &Dir, request: &ReadFile) -> Outcome {
     let path = request.path.as_str();
     let relative = entry(path)?;
     refuse_link(dir, &relative, path)?;
-    let mut file = dir.open(&relative).map_err(|error| explain(path, error))?;
+    let mut file = open(dir, &relative).map_err(|error| explain(path, error))?;
     let meta = file.metadata().map_err(|error| explain(path, error))?;
     if !meta.is_file() {
         return Err(format!("{path} is not a file"));

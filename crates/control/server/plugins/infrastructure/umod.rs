@@ -16,7 +16,7 @@ const SITE: &str = "https://umod.org/plugins";
 const USER_AGENT: &str = concat!("redstone-md/demand/", env!("CARGO_PKG_VERSION"), " (github.com/redstone-md/demand)");
 const TIMEOUT: Duration = Duration::from_secs(15);
 /// The largest plugins are around 600 KiB; the agent takes files of this size in one message.
-const MAX_SOURCE: usize = 4 << 20;
+pub const MAX_SOURCE: usize = 4 << 20;
 const DOWN: &str = "uMod cannot be reached right now; try again in a minute.";
 
 pub struct Umod {

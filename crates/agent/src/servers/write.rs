@@ -8,8 +8,10 @@ use cap_std::fs::{Dir, Metadata};
 use demand_protocol::v1::{WriteFile, file_reply};
 use sha2::{Digest, Sha256};
 
-use super::browse::{MAX_WRITE, Outcome, entry, explain, give_to_game, refuse_link};
+use super::browse::{MAX_READ, MAX_WRITE, Outcome, entry, explain, give_to_game, open, refuse_link};
 
+/// Held only while a finished file takes its place. The game's own writes do not wait for it: one that lands between
+/// the check and the rename is lost, as with any editor.
 static TURN: Mutex<()> = Mutex::new(());
 
 pub fn file(dir: &Dir, request: &WriteFile) -> Outcome {
@@ -49,7 +51,17 @@ fn fill(dir: &Dir, temp: &Path, content: &[u8], old: Option<&Metadata>) -> io::R
 }
 
 fn holds(dir: &Dir, path: &Path, sha256: &str) -> bool {
-    dir.read(path).is_ok_and(|bytes| hex::encode(Sha256::digest(bytes)).eq_ignore_ascii_case(sha256))
+    // Only a file that could be read whole has a hash to expect, and it may have grown or become a pipe since.
+    let read = || -> io::Result<Option<Vec<u8>>> {
+        let file = open(dir, path)?;
+        if !file.metadata()?.is_file() {
+            return Ok(None);
+        }
+        let mut data = Vec::new();
+        io::Read::read_to_end(&mut io::Read::take(file, MAX_READ + 1), &mut data)?;
+        Ok(Some(data).filter(|data| data.len() as u64 <= MAX_READ))
+    };
+    matches!(read(), Ok(Some(data)) if hex::encode(Sha256::digest(&data)).eq_ignore_ascii_case(sha256))
 }
 
 #[cfg(test)]
@@ -77,6 +89,11 @@ mod tests {
         assert_eq!(std::fs::read_to_string(root.join("start.sh")).unwrap(), "new");
         assert_eq!(std::fs::metadata(root.join("start.sh")).unwrap().permissions().mode() & 0o777, 0o750);
         assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1, "a temporary file stayed");
+
+        // A pipe nobody writes to must not hold up the writes of other servers.
+        std::fs::remove_file(root.join("start.sh")).unwrap();
+        assert!(std::process::Command::new("mkfifo").arg(root.join("start.sh")).status().unwrap().success());
+        assert!(matches!(write(&hex::encode(Sha256::digest(""))), file_reply::Result::Error(_)));
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
