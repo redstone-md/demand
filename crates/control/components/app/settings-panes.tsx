@@ -40,6 +40,11 @@ export function SettingsPanes({ label, name, panes, tools, bare, onOpen, childre
   const body = useRef<HTMLDivElement>(null);
   const before = useRef(0);
   const marker = useGlide(list, name, open);
+  useEffect(() => {
+    if (open === chosen) return;
+    setOpen(open);
+    window.history.replaceState(window.history.state, "", `#${open}`);
+  }, [open, chosen]);
   const index = panes.findIndex((pane) => pane.id === open);
 
   const show = useCallback((id: string) => {

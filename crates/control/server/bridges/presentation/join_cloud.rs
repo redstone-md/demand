@@ -24,10 +24,12 @@ pub struct SetJoinCloud {
 async fn set_join_cloud(ctx: Ctx, input: SetJoinCloud) -> Result<Notice> {
     let server = server_for(&ctx, &input.id, Capability::ServerSettings).await?;
     let on = input.on == "on";
-    if on {
+    let service = &ctx.state::<Bridges>().service;
+    let was_on = service.get(&server.id).await?.is_some_and(|bridge| bridge.create_machine);
+    if on && !was_on {
         may_spend(&ctx, &server)?;
     }
-    ctx.state::<Bridges>().service.set_join_cloud(&server, on).await?;
+    service.set_join_cloud(&server, on).await?;
     audit(&ctx, &server, ConsoleEvent::Settings, "bridge");
     ctx.revalidate_path(&format!("/servers/{}/settings", server.id));
     let message = if on { "A join can create a machine now." } else { "A join no longer creates a machine." };

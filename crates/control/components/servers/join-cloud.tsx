@@ -18,13 +18,14 @@ export function JoinCloud({ data }: { data: ServerDetailPage }) {
   const t = useTranslations("servers.joinCloud");
   const { server, bridge } = data;
   const on = Boolean(bridge.bridge?.createMachine);
-  const anyone = bridge.wakeList ? bridge.wakeList.wakers === "anyone" || bridge.wakeList.outdated : true;
+  const { wakeList } = bridge;
+  const warning = !wakeList ? "anyoneAlways" : wakeList.outdated ? "outdated" : wakeList.wakers === "anyone" ? "anyone" : null;
   return (
     <ActionForm
       action={setJoinCloud}
       hidden={{ id: server.id }}
       submit={t("save")}
-      note={anyone ? t(bridge.wakeList ? "anyone" : "anyoneAlways") : undefined}
+      note={warning ? t(warning) : undefined}
       groups={[
         {
           id: "joinCloud",
