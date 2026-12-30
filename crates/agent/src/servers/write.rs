@@ -43,10 +43,11 @@ pub fn file(dir: &Dir, request: &WriteFile) -> Outcome {
 /// A new file with `content`, the game's own, with the permissions of the one it takes the place of.
 fn fill(dir: &Dir, temp: &Path, content: &[u8], old: Option<&Metadata>) -> io::Result<()> {
     let mut file = dir.create(temp)?;
-    io::Write::write_all(&mut file, content)?;
+    // Before the content: it may be a secret that only the game may read.
     if let Some(old) = old {
         file.set_permissions(old.permissions())?;
     }
+    io::Write::write_all(&mut file, content)?;
     give_to_game(dir, &file.into_std())
 }
 

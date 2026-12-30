@@ -132,15 +132,17 @@ impl PluginService {
 /// An installed plugin's file, in the parts of 1 MiB the agent reads at once.
 async fn text(target: &Target, machines: &MachineService, file: &str) -> Result<Vec<u8>> {
     let mut data = Vec::new();
-    while data.len() <= MAX_SOURCE {
+    loop {
         let op = file_request::Op::Read(ReadFile { path: target.path(file), part: true, offset: data.len() as u64 });
         let file_reply::Result::Content(part) = target.ask(machines, op).await? else { return Err(unexpected()) };
         data.extend_from_slice(&part.data);
+        if data.len() > MAX_SOURCE {
+            return Err(Error::bad_request("The plugin's file is too large to read."));
+        }
         if part.data.len() < PART {
             return Ok(data);
         }
     }
-    Err(Error::bad_request("The plugin's file is too large to read."))
 }
 
 fn info(target: &Target, installed: &InstalledList, plugin: &UmodPlugin) -> DependencyInfo {
