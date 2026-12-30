@@ -141,14 +141,15 @@ export function SettingsEditor({ settings }: { settings: ReturnType<typeof usePl
             <p role="status" className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
               {changes > 0 && (mode === "text" ? t("textChanged") : t("changed", { count: changes }))}
             </p>
-            {error && (
+            {error ? (
               <Button variant="outline" size="sm" disabled={settings.saving || settings.loading} onClick={reload}>
                 {settings.loading && <CubeSpinner />} {t("reload")}
               </Button>
+            ) : (
+              <Button variant="ghost" size="sm" disabled={settings.saving} onClick={settings.reset}>
+                {t("reset")}
+              </Button>
             )}
-            <Button variant="ghost" size="sm" disabled={settings.saving} onClick={settings.reset}>
-              {t("reset")}
-            </Button>
             <Button size="sm" disabled={settings.saving || changes === 0} onClick={() => void settings.save()}>
               {settings.saving && <CubeSpinner />} {settings.saving ? t("saving") : t("save")}
             </Button>
