@@ -31,9 +31,8 @@ impl BridgeService {
         let Some(choice) = self.wake_choice(server).await? else {
             return Err(Error::bad_request("Players do not start this server."));
         };
-        let (wakers, listed) = WakeList::check(choice.ids, wakers, players)?;
-        let mut list = WakeList { wakers, listed, ..choice.list };
-        if wakers == Wakers::Whitelist {
+        let mut list = choice.list.chosen(choice.ids, wakers, players)?;
+        if list.wakers == Wakers::Whitelist {
             match self.read_whitelist(server).await {
                 Ok(whitelist) => list.whitelist = whitelist,
                 // Asleep, with its files in a backup: what was read before still counts.
@@ -74,8 +73,8 @@ impl BridgeService {
             lists.whitelist.into_iter().chain(lists.operators).map(|entry| entry.name).collect();
         // What a mod or a hand wrote into the file must not break the list apart.
         names.retain(|name| !name.is_empty() && !name.contains(char::is_whitespace));
-        names.sort();
-        names.dedup();
+        names.sort_by_key(|name| name.to_lowercase());
+        names.dedup_by(|one, other| one.eq_ignore_ascii_case(other));
         Ok(names)
     }
 

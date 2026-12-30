@@ -56,7 +56,8 @@ pub fn read(from: SocketAddr, datagram: &[u8]) -> Option<Said> {
             // Never more than was sent: the address may be somebody else's.
             (reply.len() <= datagram.len()).then(|| Said::Asked(vec![reply]))
         }
-        OPEN_REQUEST_2 if rest.starts_with(&MAGIC) => {
+        // Whole ones only, so the answer is at most a byte longer.
+        OPEN_REQUEST_2 if rest.starts_with(&MAGIC) && datagram.len() >= OPEN_REQUEST_2_LEN => {
             // The address it dialled, the size of its datagrams, and its own id.
             let mtu = datagram.last_chunk::<10>()?.first_chunk::<2>()?;
             let reply = [&[OPEN_REPLY_2], &MAGIC[..], &SERVER, &address(from), mtu, &[0]].concat();
@@ -66,6 +67,8 @@ pub fn read(from: SocketAddr, datagram: &[u8]) -> Option<Said> {
         _ => None,
     }
 }
+
+const OPEN_REQUEST_2_LEN: usize = 1 + MAGIC.len() + 7 + 2 + 8;
 
 /// Any id serves; a client compares it only with what the same server says later.
 const SERVER: [u8; 8] = *b"\0\0demand";

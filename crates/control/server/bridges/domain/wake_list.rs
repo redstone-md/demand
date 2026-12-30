@@ -55,29 +55,17 @@ const MOST: usize = 200;
 const PEOPLE: std::ops::Range<u64> = 76_561_197_960_265_728..76_561_202_255_233_024;
 
 impl WakeList {
-    /// Checks what the owner chose; `text` has a player per line, or several with spaces or commas between.
-    pub fn check(ids: PlayerIds, wakers: &str, text: &str) -> Result<(Wakers, Vec<String>)> {
-        let mut errors: Vec<(&str, String)> = Vec::new();
-        let wakers = Wakers::parse(wakers).filter(|it| *it != Wakers::Whitelist || ids == PlayerIds::MinecraftNames);
-        if wakers.is_none() {
-            errors.push(("wakers", "Choose who starts the server".into()));
-        }
-        let mut seen = BTreeSet::new();
-        let written = text.split(|char: char| char.is_whitespace() || char == ',').filter(|word| !word.is_empty());
-        let read: Vec<_> = written.map(|word| ids.read(word).ok_or(word)).collect();
-        let listed: Vec<String> =
-            read.iter().flatten().filter(|player| seen.insert(player.to_lowercase())).cloned().collect();
-        if read.iter().any(Result::is_err) {
-            errors.push(("players", ids.advice().into()));
-        } else if listed.len() > MOST {
-            errors.push(("players", format!("Use at most {MOST} players")));
-        } else if listed.is_empty() && wakers == Some(Wakers::Listed) {
-            errors.push(("players", "Add at least one player".into()));
-        }
-        match wakers {
-            Some(wakers) if errors.is_empty() => Ok((wakers, listed)),
-            _ => Err(Error::validation(errors)),
-        }
+    /// The owner's choice; `text` has a player per line, or several with spaces or commas between. It counts only
+    /// for `Listed`: the page hides it otherwise, and what was written before is kept.
+    pub fn chosen(self, ids: PlayerIds, wakers: &str, text: &str) -> Result<Self> {
+        let wakers = Wakers::parse(wakers)
+            .filter(|it| *it != Wakers::Whitelist || ids == PlayerIds::MinecraftNames)
+            .ok_or_else(|| Error::validation([("wakers", "Choose who starts the server")]))?;
+        let listed = match wakers {
+            Wakers::Listed => ids.read_all(text).map_err(|message| Error::validation([("players", message)]))?,
+            _ => self.listed,
+        };
+        Ok(Self { wakers, listed, ..self })
     }
 
     /// Whose knocks count; `None` for everybody's.
@@ -91,6 +79,18 @@ impl WakeList {
 }
 
 impl PlayerIds {
+    fn read_all(self, text: &str) -> std::result::Result<Vec<String>, String> {
+        let written = text.split(|char: char| char.is_whitespace() || char == ',').filter(|word| !word.is_empty());
+        let mut listed = written.map(|word| self.read(word)).collect::<Option<Vec<_>>>().ok_or(self.advice())?;
+        let mut seen = BTreeSet::new();
+        listed.retain(|player| seen.insert(player.to_lowercase()));
+        match listed.len() {
+            0 => Err("Add at least one player".into()),
+            1..=MOST => Ok(listed),
+            _ => Err(format!("Use at most {MOST} players")),
+        }
+    }
+
     /// One player as the owner wrote them; a SteamID also as the address of a profile.
     fn read(self, word: &str) -> Option<String> {
         match self {
@@ -118,17 +118,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn players_are_read_from_what_an_owner_pastes() {
-        let steam = |text| WakeList::check(PlayerIds::SteamIds, "listed", text);
-        let (_, listed) =
-            steam("https://steamcommunity.com/profiles/76561197960287930/\n76561197960287930, 76561198000000001")
-                .unwrap();
-        assert_eq!(listed, ["76561197960287930", "76561198000000001"]);
+    fn players_are_read_from_what_an_owner_pastes_and_kept_while_others_count() {
+        let steam = |text| WakeList::default().chosen(PlayerIds::SteamIds, "listed", text);
+        let list =
+            steam("https://steamcommunity.com/profiles/76561197960287930/\n76561197960287930, 76561198000000001");
+        assert_eq!(list.unwrap().listed, ["76561197960287930", "76561198000000001"]);
         for wrong in ["https://steamcommunity.com/id/gaben", "12345", ""] {
             assert!(steam(wrong).unwrap_err().field_errors().unwrap().contains_key("players"), "{wrong}");
         }
-        let (_, names) = WakeList::check(PlayerIds::MinecraftNames, "listed", "w_zrd Andy\nandy").unwrap();
-        assert_eq!(names, ["w_zrd", "Andy"]);
-        assert!(WakeList::check(PlayerIds::SteamIds, "whitelist", "").is_err(), "these games have none");
+        let names = WakeList::default().chosen(PlayerIds::MinecraftNames, "listed", "w_zrd Andy\nandy").unwrap();
+        assert_eq!(names.listed, ["w_zrd", "Andy"]);
+        let anyone = names.clone().chosen(PlayerIds::MinecraftNames, "anyone", "not-a-name").unwrap();
+        assert_eq!((anyone.players(), &anyone.listed), (None, &names.listed));
+        assert!(names.chosen(PlayerIds::SteamIds, "whitelist", "").is_err(), "these games have none");
     }
 }

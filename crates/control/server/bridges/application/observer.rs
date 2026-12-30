@@ -66,7 +66,8 @@ impl AgentObserver for BridgeService {
         let id = server_id.to_owned();
         let phase =
             self.machines().ok().and_then(|it| it.live().server_run(machine_id, server_id)?.map(|run| run.phase));
-        let settled = matches!(phase, Some(RunPhase::Online | RunPhase::Stopping | RunPhase::Offline));
+        let settled =
+            matches!(phase, Some(RunPhase::Online | RunPhase::Stopping | RunPhase::Offline | RunPhase::Failed));
         self.spawn(format!("server {id}"), move |me| async move {
             if let Some(seconds) = took {
                 me.bridges.start_took(&id, seconds).await?;

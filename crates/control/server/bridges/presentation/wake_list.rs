@@ -42,7 +42,7 @@ pub struct SaveWakeList {
     pub id: String,
     /// `anyone`, `listed`, or `whitelist` for Minecraft Java.
     pub wakers: String,
-    /// Minecraft names or SteamID64, one per line.
+    /// Minecraft names or SteamID64, one per line; for `listed` only, the saved ones stay otherwise.
     #[serde(default)]
     pub players: String,
 }
