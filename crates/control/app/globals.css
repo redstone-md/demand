@@ -118,6 +118,9 @@
   --info: var(--chart-2);
   --warning: var(--chart-4);
   --event: var(--chart-3);
+  /* The two directions of a server's traffic, told apart by colour-blind readers in both themes. */
+  --traffic-in: #3b82f6;
+  --traffic-out: #d97706;
   --console: oklch(0.16 0 0);
   --console-foreground: oklch(0.9 0.01 255);
   --console-link: oklch(0.8 0.15 158);

@@ -4,6 +4,7 @@ mod backing;
 mod capacity;
 mod console;
 mod history;
+mod usage;
 
 use async_trait::async_trait;
 use voltrs::prelude::*;
@@ -12,6 +13,7 @@ pub use backing::{AUTO_DISK_GB, InterruptionNotice, MachineOrder, Provisioner, S
 pub use capacity::{Load, OwnMachine, best, stays, system_mb, usable_mb};
 pub use console::{ConsoleEvent, ConsoleLine};
 pub use history::{HistoryPoint, Sample, SampleRepository, Tier};
+pub use usage::{ServerUsage, UsagePoint};
 
 /// The container runtime an agent reported.
 #[model]

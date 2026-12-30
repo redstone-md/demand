@@ -52,10 +52,6 @@ export class ConsoleBuffer {
     return this.entries.length >= this.limit;
   }
 
-  get capacity(): number {
-    return this.limit;
-  }
-
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => {

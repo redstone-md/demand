@@ -120,6 +120,7 @@ export function LiveConsole({ server, egg }: LiveConsoleProps) {
         />
       </section>
       <ConsoleRail
+        serverId={server.id}
         address={server.address ?? null}
         version={gameVersion}
         status={label}
@@ -127,8 +128,6 @@ export function LiveConsole({ server, egg }: LiveConsoleProps) {
         players={feed.players}
         onlineSince={feed.onlineSince}
         contactAt={feed.contactAt}
-        buffered={buffer.entries.length}
-        limit={buffer.capacity}
         onCommand={setCommand}
       />
     </div>

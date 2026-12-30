@@ -5,11 +5,12 @@ import { FactsCard } from "@/components/servers/overview/facts-card";
 import { OverviewNotice } from "@/components/servers/overview/notice";
 import { PlayersCard } from "@/components/servers/overview/players-card";
 import { AsideNotice, ResumeNotice } from "@/components/servers/overview/safety-notice";
+import { UsageStrip } from "@/components/servers/usage/usage-strip";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Server" };
 
-/** A server at a glance, in one window: where to join, who plays, what the console says, and how it is set up. */
+/** A server at a glance, in one window: where to join, who plays, what it uses, what the console says, and how it is set up. */
 export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">) {
   const { server, egg, machines, onDemand, room, crashes, safety } = data;
   const console = server.capabilities.includes("server.console");
@@ -24,6 +25,7 @@ export default function ServerOverviewPage({ data }: PageProps<"/servers/[id]">)
         safety.asides.map((files) => <AsideNotice key={files.machineId} server={server} files={files} />)
       )}
       {!resumes && <OverviewNotice server={server} panel={onDemand} bridge={data.bridge} crashes={crashes} machine={machine} room={room} />}
+      <UsageStrip server={server} machine={machine} />
       <div className={cn("grid min-h-0 flex-1 gap-3.5 @max-4xl:flex-none", console && "@4xl:grid-cols-[minmax(0,1fr)_20rem]")}>
         {console && <ConsolePeek server={server} />}
         <div className={cn("flex min-h-0 min-w-0 flex-col gap-3.5", console && "@max-4xl:order-first", !console && "@2xl:flex-row")}>

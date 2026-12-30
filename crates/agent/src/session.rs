@@ -9,14 +9,14 @@ use demand_agent::bridge::{Bridges, Games};
 use demand_agent::preemption::Preemption;
 use demand_protocol::v1::gateway_client::GatewayClient;
 use demand_protocol::v1::{
-    AgentMessage, ControlMessage, Feature, Hello, Runtime, WakeRequest, agent_message, control_message,
+    AgentMessage, ControlMessage, Feature, Hello, Runtime, ServerUsages, WakeRequest, agent_message, control_message,
 };
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::Code;
 
 use crate::facts::Probe;
-use crate::servers::{Engine, Feeds, Supervisor, queries};
+use crate::servers::{Engine, Feeds, Supervisor, queries, usage};
 use crate::state::StateDir;
 use crate::tls::{self, Trust};
 
@@ -28,7 +28,7 @@ const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
 
-const FEATURES: [Feature; 15] = [
+const FEATURES: [Feature; 16] = [
     Feature::CrashReports,
     Feature::CrashSnapshots,
     Feature::DeleteRepository,
@@ -44,6 +44,7 @@ const FEATURES: [Feature; 15] = [
     Feature::PackSources,
     Feature::Archives,
     Feature::Teamspeak,
+    Feature::ServerUsage,
 ];
 
 /// Bridges this machine serves, links it keeps to bridges, and its watch for being taken back; all outlive
@@ -163,6 +164,8 @@ async fn session(
     supervisor.report_asides();
     let mut notices = relays.preemption.notices();
     let mut ticker = tokio::time::interval(Duration::from_secs(u64::from(heartbeat.max(1))));
+    let mut meter = tokio::time::interval(usage::EVERY);
+    meter.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         tokio::select! {
             _ = ticker.tick() => {
@@ -170,6 +173,16 @@ async fn session(
                 beat.bridge_traffic = relays.bridges.traffic();
                 let beat = AgentMessage { body: Some(agent_message::Body::Heartbeat(beat)) };
                 if outbound.send(beat).await.is_err() {
+                    return Ended::Lost("the session closed".into());
+                }
+            }
+            _ = meter.tick() => {
+                let servers = supervisor.usages();
+                if servers.is_empty() {
+                    continue;
+                }
+                let body = agent_message::Body::ServerUsages(ServerUsages { servers });
+                if outbound.send(AgentMessage { body: Some(body) }).await.is_err() {
                     return Ended::Lost("the session closed".into());
                 }
             }

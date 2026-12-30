@@ -72,7 +72,5 @@ export const consoleRu: typeof consoleEn = {
     uptime: "Работает",
     freshness: "Отчёт агента",
     secondsAgo: "{seconds} с назад",
-    buffered: "Строк в буфере",
-    bufferedValue: "{count} / {limit}",
   },
 };

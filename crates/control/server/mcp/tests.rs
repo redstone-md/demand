@@ -47,7 +47,7 @@ async fn a_view_only_connection_is_offered_nothing_that_changes_a_server() {
         tools.iter().map(|tool| tool["name"].as_str().unwrap().to_owned()).collect::<Vec<_>>()
     };
     let (view, all) = (names(Scope::View).await, names(Scope::Manage).await);
-    for name in ["read_console", "list_pages", "read_page"] {
+    for name in ["read_console", "read_usage", "list_pages", "read_page"] {
         assert!(view.contains(&name.to_owned()), "{name} is missing");
     }
     for name in ["power_server", "delete_server", "send_console", "save_file", "read_file", "server_backup_password"] {

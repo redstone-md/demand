@@ -2,7 +2,7 @@
 //! never slips into a connection that may only view.
 
 /// Tools a connection that may only view gets, besides the two for pages.
-const VIEW: [&str; 26] = [
+const VIEW: [&str; 27] = [
     "first_server_options",
     "launcher_mods",
     "list_plugins",
@@ -22,6 +22,7 @@ const VIEW: [&str; 26] = [
     "read_player_lists",
     "read_plugin_permissions",
     "read_properties",
+    "read_usage",
     "read_voice",
     "save_job",
     "search_maps",

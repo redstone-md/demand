@@ -51,6 +51,7 @@ message AgentMessage {
     WakeRequest wake_request = 8;
     Preempted preempted = 20;
     ServerCrash server_crash = 9;
+    ServerUsages server_usages = 10;
     CopyUpdate copy_update = 40;
     SetAside set_aside = 41;
   }
@@ -102,6 +103,8 @@ enum Feature {
   FEATURE_ARCHIVES = 17;
   // Answers AskTeamspeak.
   FEATURE_TEAMSPEAK = 18;
+  // Sends ServerUsages.
+  FEATURE_SERVER_USAGE = 19;
 }
 
 // What does not change while the agent runs.
@@ -353,6 +356,29 @@ message PlayerCount {
   optional uint32 max = 3;
   // Names the game lists, which can be fewer than `online`: Minecraft Java sends at most 12, Bedrock none.
   repeated string names = 4;
+}
+
+// What the running servers use, sent about every three seconds while any runs.
+message ServerUsages {
+  repeated ServerUsage servers = 1;
+}
+
+// Rates are averages since the server's previous sample.
+message ServerUsage {
+  string server_id = 1;
+  // Processor time per second: 1.5 is one and a half CPUs.
+  float cpus = 2;
+  // Without the file cache, which the kernel gives back when memory runs short.
+  uint64 memory_bytes = 3;
+  // Where the kernel kills the server.
+  uint64 memory_limit_bytes = 4;
+  uint64 received_per_second = 5;
+  uint64 sent_per_second = 6;
+  // Absent where the kernel does not count disk traffic by container.
+  optional uint64 read_per_second = 7;
+  optional uint64 written_per_second = 8;
+  // The size of the server's files, measured every minute or, when that takes long, less often; absent until the first measurement ends.
+  optional uint64 disk_bytes = 9;
 }
 
 // Lines a server printed, oldest first, without terminal colours. After Welcome the agent sends
