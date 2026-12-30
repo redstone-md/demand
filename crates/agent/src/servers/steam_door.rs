@@ -106,7 +106,8 @@ async fn inside<T: Send + 'static>(
 
 /// Connects as a process in the container would.
 async fn dial(network: &Arc<File>, host: &str, port: u16) -> io::Result<TcpStream> {
-    let addresses: Vec<SocketAddr> = lookup_host((host, port)).await?.collect();
+    let found = tokio::time::timeout(DIAL_TIMEOUT, lookup_host((host, port))).await??;
+    let addresses: Vec<SocketAddr> = found.collect();
     let stream = inside(network, move || connect(&addresses)).await?;
     stream.set_nonblocking(true)?;
     TcpStream::from_std(stream)

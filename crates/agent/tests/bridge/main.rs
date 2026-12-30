@@ -8,7 +8,7 @@ use std::time::Duration;
 use demand_agent::bridge::Bridges;
 use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_protocol::v1::{
-    BridgeGame, BridgeSet, BridgeSpec, BridgeState, BridgeTransport, LoopbackUpstream, bridge_spec,
+    BridgeGame, BridgeSet, BridgeSpec, BridgeState, BridgeTransport, LoopbackUpstream, TunnelSet, bridge_spec,
 };
 use ppp::v2::{Addresses, Header};
 use support::{Bridged, Pair, echo_game, free_port, no_containers, udp_echo_game};
@@ -180,4 +180,10 @@ async fn the_way_out_leads_to_steam_only() {
     let refused = pair.links.leave("s1", "127.0.0.1", game).await.expect("a bridge serves s1");
     assert_eq!(refused.unwrap_err().kind(), std::io::ErrorKind::ConnectionRefused);
     assert!(pair.links.leave("s2", "cm.steamserver.net", 443).await.is_none());
+
+    // A bridge whose machine is offline is still one; only a server without any leaves from the game machine.
+    pair.links.apply(TunnelSet { without_address: vec!["s1".into()], ..TunnelSet::default() });
+    assert!(pair.links.leave("s1", "cm.steamserver.net", 443).await.is_some_and(|left| left.is_err()));
+    pair.links.apply(TunnelSet::default());
+    assert!(pair.links.leave("s1", "cm.steamserver.net", 443).await.is_none());
 }

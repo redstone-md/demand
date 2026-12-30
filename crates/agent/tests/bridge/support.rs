@@ -171,6 +171,7 @@ impl Pair {
                     proxy_protocol: server.proxy_protocol,
                 })
                 .collect(),
+            ..TunnelSet::default()
         });
         let pair = Self { bridges, links: links_kept, host_sha256, bridge_set };
         assert!(pair.wait_for_links(links).await, "the links did not come up");

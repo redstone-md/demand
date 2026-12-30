@@ -130,6 +130,9 @@ message LoopbackUpstream {
 // replaces the previous set. Specs with the same bridge share that bridge's links.
 message TunnelSet {
   repeated TunnelSpec tunnels = 1;
+  // Ids of the servers whose bridge has no known address now, as while its machine is offline. They still have
+  // one, so they must not sign in to Steam from this machine.
+  repeated string without_address = 2;
 }
 
 // A server on this machine reached through a bridge elsewhere.

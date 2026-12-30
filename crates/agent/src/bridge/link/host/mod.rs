@@ -5,8 +5,7 @@ mod keeper;
 mod leave;
 mod stream;
 
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, RwLock};
 
 use demand_protocol::v1::{TunnelSet, TunnelSpec};
@@ -54,13 +53,13 @@ pub struct Links {
     credentials: Credentials,
     proxied: ProxiedPorts,
     bridges: Mutex<HashMap<Dial, Bridge>>,
-    /// Whether the control server has said which bridges there are.
-    told: AtomicBool,
+    /// Servers whose bridge has no known address; `None` until the control server has said which bridges there are.
+    without_address: Mutex<Option<HashSet<String>>>,
 }
 
 impl Links {
     pub fn new(credentials: Credentials, proxied: ProxiedPorts) -> Self {
-        Self { credentials, proxied, bridges: Mutex::default(), told: AtomicBool::new(false) }
+        Self { credentials, proxied, bridges: Mutex::default(), without_address: Mutex::default() }
     }
 
     /// Keeps links to exactly the bridges in `set`. A bridge whose servers change keeps its links; links
@@ -96,7 +95,8 @@ impl Links {
                 bridge.keepers.push(stop);
             }
         }
-        self.told.store(true, Ordering::Release);
+        let mut without_address = self.without_address.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        *without_address = Some(set.without_address.into_iter().collect());
     }
 }
 
