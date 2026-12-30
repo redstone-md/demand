@@ -5,22 +5,24 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Update the agents too: on the bridge's machine and on the server's.
+## [0.2.6] - 2026-12-30
 
+Update the panel, then the agents on the machine that is a Rust server's bridge and on the one that runs the server,
+then restart the server. Other machines can wait.
 
 ### Added
 
-- A Rust server can try the game's new engine: Game → Version and mods → "New engine, test, no plugins". Choosing anything else
-  brings the usual version back ([rust-plugins.md](docs/domains/rust-plugins.md#new-engine)).
+- A Rust server can try the game's new engine: Game → Version and mods → "New engine, test, no plugins". Choosing
+  anything else brings the usual version back ([rust-plugins.md](docs/domains/rust-plugins.md#new-engine)).
+
+### Changed
+
+- "Start in the cloud" says that a server placed only in the cloud gets a new machine even when your own have room.
 
 ### Fixed
 
 - Players can join a Rust server through a bridge on another machine: it kicked them with "Steam Auth Failed"
   ([bridges.md](docs/domains/bridges.md#the-way-out-to-steam)).
-
-### Changed
-
-- "Start in the cloud" says that a server placed only in the cloud gets a new machine even when your own have room.
 
 ## [0.2.5] - 2026-12-30
 
