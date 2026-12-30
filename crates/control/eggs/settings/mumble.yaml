@@ -1,5 +1,6 @@
 about: { en: 'A free voice server with clear sound and very little delay.', ru: 'Свободный голосовой сервер с чистым звуком и очень маленькой задержкой.' }
 memory: 256
+port: 64738
 settings:
   - env: SERVER_NAME
     group: main

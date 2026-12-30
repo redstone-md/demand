@@ -1,5 +1,6 @@
 about: { en: 'Build, craft and fight your way through a fog-covered fantasy world with friends.', ru: 'Стройте, создавайте вещи и сражайтесь с друзьями в фэнтезийном мире, укрытом туманом.' }
 memory: 8192
+port: 15636
 settings:
   - env: SRV_NAME
     group: main

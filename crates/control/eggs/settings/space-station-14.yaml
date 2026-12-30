@@ -1,5 +1,6 @@
 about: { en: 'A shift on a space station that always goes wrong: a role-playing game in short rounds.', ru: 'Смена на космической станции, где всё идёт не по плану: ролевая игра короткими раундами.' }
 memory: 3072
+port: 1212
 settings:
   - env: GAME_PRESET
     group: main

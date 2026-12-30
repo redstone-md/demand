@@ -1,5 +1,6 @@
 about: { en: 'Survival in a flooded world: dive into sunken cities, build a base on the water and fight pirates.', ru: 'Выживание в затопленном мире: ныряйте в ушедшие под воду города, стройте базу и отбивайтесь от пиратов.' }
 memory: 6144
+port: 29000
 settings:
   - env: SERVER_NAME
     group: main

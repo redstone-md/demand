@@ -1,5 +1,6 @@
 about: { en: The deathmatch of the first Half-Life on the Source engine., ru: Перестрелки из первой Half-Life на движке Source. }
 memory: 1024
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

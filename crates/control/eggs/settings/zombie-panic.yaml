@@ -1,5 +1,6 @@
 about: { en: Survivors against zombies that are players too; the dead join the horde., ru: 'Выжившие против зомби, за которых тоже играют люди: погибшие пополняют орду.' }
 memory: 512
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

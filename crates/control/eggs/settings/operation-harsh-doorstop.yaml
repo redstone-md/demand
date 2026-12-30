@@ -1,5 +1,6 @@
 about: { en: A free shooter with large battles and official tools for mods., ru: Бесплатный шутер с большими сражениями и официальными инструментами для модов. }
 memory: 4096
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

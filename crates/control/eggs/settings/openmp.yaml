@@ -1,5 +1,6 @@
 about: { en: 'The new server for San Andreas Multiplayer (SA-MP), it runs its old game modes too.', ru: 'Новый сервер для San Andreas Multiplayer (SA-MP), старые режимы тоже работают.' }
 memory: 512
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

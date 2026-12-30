@@ -1,5 +1,6 @@
 about: { en: Tactical co-op shooter in the sites of the SCP Foundation., ru: Тактический совместный шутер в комплексах Фонда SCP. }
 memory: 6144
+port: 7777
 settings:
   - env: SRCDS_MAP
     group: main

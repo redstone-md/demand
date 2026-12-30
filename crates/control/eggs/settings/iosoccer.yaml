@@ -1,5 +1,6 @@
 about: { en: 'Football for real people on every position, in third person.', ru: 'Футбол от третьего лица, где за каждого играет живой человек.' }
 memory: 2048
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

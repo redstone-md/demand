@@ -1,5 +1,6 @@
 about: { en: 'A free fast shooter where players can also build maps together.', ru: 'Бесплатный быстрый шутер, где можно ещё и вместе строить карты.' }
 memory: 256
+port: 28785
 settings:
   - env: CUBE_SERVERDESCRIPTION
     group: main

@@ -1,5 +1,6 @@
 about: { en: A free and very fast arena shooter., ru: Бесплатный и очень быстрый арена-шутер. }
 memory: 1024
+port: 44400
 settings:
   - env: GAME_TYPE
     group: main

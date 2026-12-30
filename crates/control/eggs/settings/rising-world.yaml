@@ -1,5 +1,6 @@
 about: { en: 'Open world of voxels to explore, build in and survive.', ru: 'Открытый мир из вокселей: исследуйте, стройте и выживайте.' }
 memory: 4096
+port: 4255
 settings:
   - env: GAME_MODE
     group: main

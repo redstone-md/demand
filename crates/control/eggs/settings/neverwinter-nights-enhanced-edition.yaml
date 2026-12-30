@@ -1,5 +1,6 @@
 about: { en: Dungeons and Dragons adventures and online worlds made by players., ru: 'Приключения по Dungeons and Dragons и сетевые миры, созданные игроками.' }
 memory: 2048
+port: 5121
 settings:
   - env: SERVER_NAME
     group: main

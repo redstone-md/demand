@@ -1,5 +1,6 @@
 about: { en: 'Fantasy survival role-playing game in an endless world that gets harder the further you go.', ru: 'Фэнтезийная ролевая игра с выживанием в бесконечном мире: чем дальше, тем сложнее.' }
 memory: 4096
+port: 27015
 settings:
   - env: ALLOW_ADMIN
     group: access

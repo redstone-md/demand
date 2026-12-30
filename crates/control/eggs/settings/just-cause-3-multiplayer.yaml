@@ -1,5 +1,6 @@
 about: { en: 'Free multiplayer mod for Just Cause 3: explosions and stunts on one big island.', ru: 'Бесплатный мод для игры в Just Cause 3 вместе: взрывы и трюки на одном большом острове.' }
 memory: 2048
+port: 4200
 settings:
   - env: SERVER_NAME
     group: main

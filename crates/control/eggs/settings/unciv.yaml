@@ -1,5 +1,6 @@
 about: { en: 'Keeps multiplayer games of Unciv, a free remake of Civilization V. Players type http:// and the server address in the options.', ru: 'Хранит партии Unciv, бесплатной переделки Civilization V. Игроки вводят в настройках http:// и адрес сервера.' }
 memory: 512
+port: 8080
 settings:
   - env: AUTH
     group: access

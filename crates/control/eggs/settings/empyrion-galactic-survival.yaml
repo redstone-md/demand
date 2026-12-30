@@ -1,5 +1,6 @@
 about: { en: 'Build ships and bases, explore planets and fight in space.', ru: 'Стройте корабли и базы, исследуйте планеты и сражайтесь в космосе.' }
 memory: 12288
+port: 30000
 settings:
   - env: SRV_NAME
     group: main

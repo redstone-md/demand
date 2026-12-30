@@ -1,5 +1,6 @@
 about: { en: Races and demolition derbies where crashing into others is the point., ru: 'Гонки и дерби на выживание, где главное удовольствие: врезаться в других.' }
 memory: 4096
+port: 30100
 settings:
   - env: SERVER_NAME
     group: main

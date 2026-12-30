@@ -1,5 +1,6 @@
 about: { en: GTA San Andreas with many players and game modes made by the community., ru: GTA San Andreas со множеством игроков и режимами от сообщества. }
 memory: 1024
+port: 22003
 settings:
   - env: SERVER_NAME
     group: main

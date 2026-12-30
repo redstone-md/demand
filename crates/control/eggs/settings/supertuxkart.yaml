@@ -1,5 +1,6 @@
 about: { en: 'A free kart racing game. Players open Online, then Enter server address.', ru: 'Бесплатные гонки на картах. Игроки открывают раздел «Онлайн» и вводят адрес сервера.' }
 memory: 1024
+port: 2759
 settings:
   - env: SERVER_NAME
     group: main

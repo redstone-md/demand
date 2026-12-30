@@ -1,5 +1,6 @@
 about: { en: 'Explore and reshape colourful planets, up to eight players at once.', ru: 'Исследование и переделка ярких планет, до восьми игроков сразу.' }
 memory: 4096
+port: 8777
 settings:
   - env: SERVER_NAME
     group: main

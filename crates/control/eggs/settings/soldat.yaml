@@ -1,5 +1,6 @@
 about: { en: 'Fast side-view shooter with jet packs for up to 32 players.', ru: 'Быстрый двумерный шутер с реактивными ранцами, до 32 игроков.' }
 memory: 1024
+port: 23073
 settings:
   - env: SRV_PWD
     group: access

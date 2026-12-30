@@ -1,5 +1,6 @@
 about: { en: 'A battlefield of the Cold War with large maps, vehicles and mods.', ru: 'Сражения времён холодной войны на больших картах, с техникой и модами.' }
 memory: 8192
+port: 2001
 settings:
   - env: SERVER_NAME
     group: main

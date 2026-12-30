@@ -1,5 +1,6 @@
 about: { en: 'Space Engineers with Torch, which adds plugins and tools for admins.', ru: 'Space Engineers с Torch, который добавляет плагины и инструменты для администраторов.' }
 memory: 6144
+port: 27016
 settings:
   - env: SERVER_MODE
     group: main

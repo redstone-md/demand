@@ -1,5 +1,6 @@
 about: { en: A sandbox where you build with physics and play countless game modes made by others., ru: 'Песочница с физикой, где можно строить что угодно и играть в режимы других игроков.' }
 memory: 4096
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

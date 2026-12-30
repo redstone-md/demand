@@ -1,5 +1,6 @@
 about: { en: 'A tactical shooter from 2014 with short rounds, against people or bots.', ru: 'Тактический шутер 2014 года с короткими раундами, против людей или ботов.' }
 memory: 2048
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: Fast deathmatch of the first Half-Life., ru: Быстрые перестрелки каждый за себя из первой Half-Life. }
 memory: 512
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

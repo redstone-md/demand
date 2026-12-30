@@ -1,5 +1,6 @@
 about: { en: A sandbox where players build anything from small bricks together., ru: 'Песочница, где игроки вместе строят что угодно из мелких кубиков.' }
 memory: 3072
+port: 7777
 settings:
   - env: WORLD_NAME
     group: world

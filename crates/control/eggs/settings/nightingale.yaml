@@ -1,5 +1,6 @@
 about: { en: Survival and crafting in magical realms joined by portals., ru: 'Выживание и ремесло в волшебных мирах, соединённых порталами.' }
 memory: 16384
+port: 7777
 settings:
   - env: DIFFICULTY
     group: main

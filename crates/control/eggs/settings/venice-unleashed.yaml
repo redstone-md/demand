@@ -1,5 +1,6 @@
 about: { en: Battlefield 3 on community servers with mods. You need your own copy of the game and a server key., ru: Battlefield 3 на серверах сообщества и с модами. Нужны своя копия игры и ключ сервера. }
 memory: 4096
+port: 25200
 settings:
   - env: SERVER_NAME
     group: main

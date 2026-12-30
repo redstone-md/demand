@@ -1,5 +1,6 @@
 about: { en: 'Stationeers with BepInEx and StationeersMods: build a station in space, with mods.', ru: 'Stationeers с BepInEx и StationeersMods: строительство станции в космосе, с модами.' }
 memory: 8192
+port: 27016
 settings:
   - env: WORLD_NAME
     group: main

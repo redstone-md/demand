@@ -1,5 +1,6 @@
 about: { en: 'A cosy adventure in an open world with quests, crafting and building.', ru: 'Уютное приключение в открытом мире с заданиями, ремеслом и строительством.' }
 memory: 4096
+port: 7777
 settings:
   - env: SNM_NAME
     group: main

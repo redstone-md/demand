@@ -1,5 +1,6 @@
 about: { en: 'Medieval survival with castles, sieges and sword fights.', ru: 'Средневековое выживание с замками, осадами и боями на мечах.' }
 memory: 10240
+port: 7777
 settings:
   - env: WELCOME_MESSAGE
     group: main

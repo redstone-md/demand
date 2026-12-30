@@ -1,5 +1,6 @@
 about: { en: 'A free real-time strategy game with tanks you design. When a match ends, the next one opens.', ru: 'Бесплатная стратегия с танками по вашим чертежам. После матча открывается следующий.' }
 memory: 1024
+port: 2100
 settings:
   - env: SERVER_NAME
     group: main

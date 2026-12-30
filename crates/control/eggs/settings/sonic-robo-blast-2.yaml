@@ -1,5 +1,6 @@
 about: { en: 'A free 3D Sonic fan game: co-op through the zones, races and battles.', ru: 'Бесплатная фанатская 3D-игра про Соника: совместное прохождение, гонки и бои.' }
 memory: 512
+port: 5029
 settings:
   - env: SERVER_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'GTA V multiplayer with your own rules, cars and scripts.', ru: 'Мультиплеер GTA V со своими правилами, машинами и скриптами.' }
 memory: 4096
+port: 30120
 settings:
   - env: SERVER_HOSTNAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: Survivors against zombies played by the dead., ru: 'Выжившие против зомби, за которых играют погибшие.' }
 memory: 2048
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

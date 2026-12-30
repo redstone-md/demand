@@ -1,5 +1,6 @@
 about: { en: 'A free co-op shooter seen from above: marines against alien swarms.', ru: 'Бесплатный совместный шутер с видом сверху: десантники против полчищ чужих.' }
 memory: 2048
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

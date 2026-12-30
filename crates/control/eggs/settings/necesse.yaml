@@ -1,5 +1,6 @@
 about: { en: 'A pixel world to explore, fight bosses and build a village.', ru: 'Пиксельный мир: исследуйте острова, побеждайте боссов и стройте деревню.' }
 memory: 2048
+port: 14159
 settings:
   - env: SAVE_NAME
     group: world

@@ -27,6 +27,13 @@ impl BridgeDirectory for BridgeService {
         Ok(self.ports_at(machine_id, own.map(|bridge| bridge.server_id).as_deref()).await?.into_iter().collect())
     }
 
+    async fn entrance_ports(&self, owner_id: &str) -> Result<HashSet<u16>> {
+        match self.entrance_of(owner_id).await? {
+            Some(entrance) => self.held(&entrance.id, None).await,
+            None => Ok(HashSet::new()),
+        }
+    }
+
     async fn fronted_ports(&self, server: &Server) -> Result<Vec<u16>> {
         let here = |bridge: &Bridge| bridge.entrance && server.machine_id.as_deref() == Some(&bridge.machine_id);
         let Some(bridge) = self.bridges.get(&server.id).await?.filter(here) else { return Ok(Vec::new()) };
@@ -62,9 +69,14 @@ impl BridgeService {
 
     /// Every port of the machine that something else than `server` holds.
     pub(super) async fn others(&self, server: &Server, machine_id: &str) -> Result<HashSet<u16>> {
-        let mut taken = self.ports_at(machine_id, Some(&server.id)).await?;
+        self.held(machine_id, Some(&server.id)).await
+    }
+
+    /// Every port of the machine in use, without those of server `except`.
+    async fn held(&self, machine_id: &str, except: Option<&str>) -> Result<HashSet<u16>> {
+        let mut taken = self.ports_at(machine_id, except).await?;
         for other in self.servers()?.placed_on(machine_id).await? {
-            if other.id != server.id {
+            if except != Some(other.id.as_str()) {
                 taken.extend(other.ports().into_keys());
             }
         }

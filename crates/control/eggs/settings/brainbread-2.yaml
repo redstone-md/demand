@@ -1,5 +1,6 @@
 about: { en: 'Co-op against zombies with levels, skills and quests.', ru: 'Совместная игра против зомби с уровнями, навыками и заданиями.' }
 memory: 1024
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

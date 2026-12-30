@@ -1,5 +1,6 @@
 about: { en: 'Zombie survival: loot by day, defend your house by night.', ru: 'Выживание среди зомби: днём добыча, ночью оборона дома.' }
 memory: 6144
+port: 7950
 settings:
   - env: WELCOME_MESSAGE
     group: main

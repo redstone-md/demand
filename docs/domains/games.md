@@ -143,6 +143,7 @@ each built-in egg to a player (`server/games/domain/guide.rs`):
 ```yaml
 about: { en: What the game is, ru: Что это за игра }
 memory: 4096          # MiB a new server for a few friends starts with
+port: 28015           # the game's usual port; left out where it is 25565 or not known
 settings:             # in the order the form shows them
   - env: DIFFICULTY
     group: rules      # main, access, world, rules, network, updates or advanced

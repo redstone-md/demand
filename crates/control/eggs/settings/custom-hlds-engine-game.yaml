@@ -1,5 +1,6 @@
 about: { en: 'A server for games of the first Half-Life engine, such as Counter-Strike 1.6.', ru: 'Сервер для игр на движке первой Half-Life, например Counter-Strike 1.6.' }
 memory: 1024
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

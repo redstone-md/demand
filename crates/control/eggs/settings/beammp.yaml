@@ -1,5 +1,6 @@
 about: { en: Drive and crash cars together in BeamNG.drive., ru: Совместная езда и аварии в BeamNG.drive. }
 memory: 1024
+port: 30814
 settings:
   - env: NAME
     group: main

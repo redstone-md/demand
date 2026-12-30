@@ -1,5 +1,6 @@
 about: { en: Realistic racing and practice laps with friends., ru: Реалистичные гонки и тренировочные заезды с друзьями. }
 memory: 1024
+port: 9600
 settings:
   - env: HOSTNAME
     group: main

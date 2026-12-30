@@ -1,5 +1,6 @@
 about: { en: 'Survival after a zombie outbreak with building, skills and vehicles.', ru: 'Выживание после нашествия зомби: постройки, навыки и машины.' }
 memory: 12288
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

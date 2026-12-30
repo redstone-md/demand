@@ -1,5 +1,6 @@
 about: { en: 'Survive in the ocean of an alien planet with friends through the Nitrox mod.', ru: 'Выживайте с друзьями в океане чужой планеты с модом Nitrox.' }
 memory: 4096
+port: 11000
 settings:
   - env: SERVER_MODE
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Survival with crafting and building, where you defend your base with traps, tanks and aircraft.', ru: 'Выживание с ремеслом и строительством, где базу защищают ловушками, танками и авиацией.' }
 memory: 12288
+port: 27015
 settings:
   - env: GAMEMODE
     group: main

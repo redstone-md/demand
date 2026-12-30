@@ -1,5 +1,6 @@
 about: { en: A server for any game on the Source engine that Steam offers a server for., ru: 'Сервер для любой игры на движке Source, если для неё есть сервер в Steam.' }
 memory: 2048
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

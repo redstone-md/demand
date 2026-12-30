@@ -1,5 +1,6 @@
 about: { en: 'Build a factory on a dangerous planet and survive its burning star, alone or with friends.', ru: 'Стройте завод на опасной планете и переживайте вспышки её звезды, в одиночку или с друзьями.' }
 memory: 10240
+port: 7777
 settings:
   - env: DSS_SERVER_NAME
     group: main

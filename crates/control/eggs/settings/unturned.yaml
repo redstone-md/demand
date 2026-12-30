@@ -1,5 +1,6 @@
 about: { en: 'Survive among zombies: gather, build and fight in a blocky world.', ru: 'Выживайте среди зомби: собирайте, стройте и сражайтесь в мире из блоков.' }
 memory: 4096
+port: 27015
 settings:
   - env: MAP
     group: main

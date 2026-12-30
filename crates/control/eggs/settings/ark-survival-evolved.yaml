@@ -1,5 +1,6 @@
 about: { en: 'Tame dinosaurs, build and survive on islands full of danger, the first version of ARK.', ru: 'Приручение динозавров, стройка и выживание на опасных островах, первая версия ARK.' }
 memory: 8192
+port: 7777
 settings:
   - env: SESSION_NAME
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Design boats, aircraft and vehicles and save people at sea in any storm.', ru: 'Конструируйте катера, самолёты и машины и спасайте людей в море в любой шторм.' }
 memory: 4096
+port: 25564
 settings:
   - env: SERVER_NAME
     group: main

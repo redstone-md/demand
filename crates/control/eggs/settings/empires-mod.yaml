@@ -1,5 +1,6 @@
 about: { en: 'A free shooter with base building, research and tanks.', ru: 'Бесплатный шутер с постройкой баз, исследованиями и танками.' }
 memory: 2048
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

@@ -1,5 +1,6 @@
 about: { en: Scientists survive together in a huge underground lab after a disaster., ru: Учёные вместе выживают в огромной подземной лаборатории после катастрофы. }
 memory: 6144
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

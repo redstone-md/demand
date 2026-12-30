@@ -1,5 +1,6 @@
 about: { en: 'Luanti (once Minetest) is a free game of blocks where every game and mod can be changed.', ru: 'Luanti (раньше Minetest) это свободная игра из блоков, где можно менять и игры, и моды.' }
 memory: 1024
+port: 30000
 settings:
   - env: SERVER_NAME
     group: main

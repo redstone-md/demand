@@ -1,5 +1,6 @@
 about: { en: 'Short races against the clock on tracks made by players.', ru: 'Короткие гонки на время по трассам, сделанным игроками.' }
 memory: 1024
+port: 2350
 settings:
   - env: MASTER_SERVER_LOGIN
     group: main

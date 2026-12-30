@@ -1,5 +1,6 @@
 about: { en: 'The classic strategy Dune 2000, remade for today.', ru: 'Классическая стратегия Dune 2000, обновлённая для наших дней.' }
 memory: 1024
+port: 1234
 settings:
   - env: SERVER_NAME
     group: main

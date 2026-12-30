@@ -1,5 +1,6 @@
 about: { en: 'Survival in the wild with bases, farming and hunters, for up to 32.', ru: 'Выживание в глуши: база, хозяйство и охотники, до 32 игроков.' }
 memory: 4096
+port: 7777
 settings:
   - env: SERVER_DESCRIPTION
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'Slow and merciless zombies, little ammo, up to eight players.', ru: 'Беспощадные зомби, мало патронов и до восьми игроков.' }
 memory: 2048
+port: 27015
 settings:
   - env: SERVER_NAME
     group: main

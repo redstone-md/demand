@@ -1,5 +1,6 @@
 about: { en: 'Doom with friends and modern mods. Comes with the free Freedoom.', ru: 'Doom с друзьями и современными модами. В комплекте бесплатный Freedoom.' }
 memory: 256
+port: 10666
 settings:
   - env: SERVER_NAME
     group: main

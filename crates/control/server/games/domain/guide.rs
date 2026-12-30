@@ -52,6 +52,8 @@ pub struct GameGuide {
     pub about: Option<Words>,
     /// The memory a new server for a few friends starts with, in MiB.
     pub memory: Option<u32>,
+    /// The port the game uses unless told otherwise; players need not type it where the game assumes it.
+    pub port: Option<u16>,
     #[serde(default)]
     pub settings: Vec<SettingGuide>,
 }

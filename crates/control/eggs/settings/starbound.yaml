@@ -1,5 +1,6 @@
 about: { en: 'Explore endless planets, build bases and fight in a two-dimensional universe.', ru: 'Исследуйте бесконечные планеты, стройте базы и сражайтесь в двухмерной вселенной.' }
 memory: 4096
+port: 21025
 settings:
   - env: STEAM_USER
     group: updates

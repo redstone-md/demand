@@ -1,5 +1,6 @@
 about: { en: 'A TeamSpeak 3 voice server for talking while you play. Free for up to 32 people.', ru: 'Голосовой сервер TeamSpeak 3 для общения во время игры. Бесплатно до 32 человек.' }
 memory: 512
+port: 9987
 settings:
   - env: SERVERADMIN_PASSWORD
     group: access

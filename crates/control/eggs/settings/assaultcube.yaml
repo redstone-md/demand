@@ -1,5 +1,6 @@
 about: { en: A small and fast free shooter that runs on almost any computer., ru: 'Небольшой быстрый бесплатный шутер, который идёт почти на любом компьютере.' }
 memory: 512
+port: 28763
 settings:
   - env: ASSAULT_SERVER_DESCRIPTION
     group: main

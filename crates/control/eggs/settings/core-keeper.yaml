@@ -1,5 +1,6 @@
 about: { en: 'Dig, build and fight giant bosses together in a cave world.', ru: 'Копайте, стройте и сражайтесь с огромными боссами в подземном мире.' }
 memory: 4096
+port: 27015
 settings:
   - env: WORLD_NAME
     group: main

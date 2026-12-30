@@ -16,8 +16,8 @@ use crate::games::domain::GameEntry;
 use crate::games::{Games, guide};
 use crate::machines::Machines;
 use crate::servers::Servers;
-use crate::servers::application::DEFAULT_PORT;
-use crate::servers::domain::{GameDirectory, ServerVariable, free_port, suggest_ports};
+use crate::servers::application::NewPorts;
+use crate::servers::domain::{GameDirectory, ServerVariable};
 
 #[model]
 struct GamePickerPage {
@@ -77,32 +77,23 @@ async fn new(ctx: Ctx) -> Result<NewServerPage> {
     let actor = current_actor(&ctx)?;
     let owner = owner_for(&ctx, &actor, page_query(&ctx, "owner").as_deref(), Capability::ServerCreateDelete).await?;
     let machines = machine_choices(&ctx, &owner.id).await?;
-    let (egg, port) = new_form(&ctx, &owner.id, &id).await?;
+    let (egg, ports) = new_form(&ctx, &owner.id, &id).await?;
     let cloud = plan(&ctx, &owner.id, ctx.state::<Games>().catalog.disk_gb(&id).await?).await?;
     let owners = owner_choices(&ctx, &actor, Capability::ServerCreateDelete).await?;
     let viewer = actor.user;
-    Ok(NewServerPage {
-        viewer,
-        owner: owner.id,
-        owners,
-        egg,
-        memory: LIMITS,
-        ports: PortLimits { default: port, ..PORTS },
-        idle: IDLE,
-        machines,
-        cloud,
-    })
+    Ok(NewServerPage { viewer, owner: owner.id, owners, egg, memory: LIMITS, ports, idle: IDLE, machines, cloud })
 }
 
 /// The form of a new server of egg `id`, with ports `owner_id` has free, and the port players get.
-pub(crate) async fn new_form(ctx: &Ctx, owner_id: &str, id: &str) -> Result<(EggForm, u16)> {
+pub(crate) async fn new_form(ctx: &Ctx, owner_id: &str, id: &str) -> Result<(EggForm, PortLimits)> {
     let egg = ctx.state::<Games>().catalog.egg(id).await?.ok_or_else(Error::not_found)?;
     let fleet = &ctx.state::<Machines>().service;
-    let taken = ctx.state::<Servers>().service.taken_ports(owner_id, fleet).await?;
-    let port = free_port(&egg, DEFAULT_PORT, &taken).unwrap_or(DEFAULT_PORT);
-    let mut suggested = suggest_ports(&egg, port, &taken);
+    let servers = &ctx.state::<Servers>().service;
+    let NewPorts { port, variables: mut suggested } = servers.new_ports(owner_id, &egg, fleet, false).await?;
+    let cloud = servers.new_ports(owner_id, &egg, fleet, true).await?.port;
+    let ports = PortLimits { default: port, cloud: Some(cloud).filter(|cloud| *cloud != port), ..PORTS };
     let invented = guide(id).generated(&egg).map(|(env, value)| ServerVariable { env, value }).collect::<Vec<_>>();
     suggested.extend(invented);
     let art = ctx.state::<Art>().service.view(Subject { server_id: None, egg_id: id, egg_name: &egg.name }).await?;
-    Ok((EggForm::new(&egg, &suggested, art), port))
+    Ok((EggForm::new(&egg, &suggested, art), ports))
 }

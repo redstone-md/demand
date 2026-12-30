@@ -1,5 +1,6 @@
 about: { en: 'Terraria with mods: dig, fight and build in worlds full of new things.', ru: 'Terraria с модами: копайте, сражайтесь и стройте в мирах, полных нового.' }
 memory: 4096
+port: 7777
 settings:
   - env: WORLD_SIZE
     group: world

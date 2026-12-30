@@ -70,9 +70,14 @@ Ports for administration (RCON, telnet, SSH, metrics, Palworld's REST API, TeamS
 stay inside the container, because their eggs often come with a known password.
 A published port with the same number is refused.
 
-- A new server gets numbers none of the owner's servers use: the form proposes
-  the egg's defaults, moved up where one is taken, and fills in a required port
-  the egg leaves empty.
+- A new server gets the game's usual port, `port` in `eggs/settings/<file>.yaml`
+  (25565 where that names none), and the egg's defaults for the others. Those that
+  one of the owner's servers uses are moved up, and a required port the egg leaves
+  empty is filled in. Never proposed are the panel's own 8080 and 8443, and numbers the game
+  uses inside its container.
+- A new server *Only in the cloud* has a machine of its own, so there only ports in
+  use at the entrance are moved up. The form names that port when it differs from
+  the one it proposes; ports the owner did not change follow it.
 - Saving a port that another server or a bridge on the machine uses is refused
   under the field that sets it. Automatic placement skips such a machine.
 - An extra port that another program on the machine holds is left out with a

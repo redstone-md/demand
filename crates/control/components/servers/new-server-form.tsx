@@ -80,7 +80,7 @@ export function NewServerForm(props: Omit<ServerFormProps, "server"> & { owner: 
       action={createServer}
       steps={steps}
       marks={marks}
-      hidden={{ egg: egg.id, image: fixedImage(egg), owner, ...Object.fromEntries(kept.map((variable) => [variable.field, variable.value])) }}
+      hidden={{ egg: egg.id, image: fixedImage(egg), owner, portShown: String(props.ports.default), ...Object.fromEntries(kept.map((variable) => [variable.field, variable.value])) }}
       submit={t("form.create")}
       skip={t("new.skip")}
       aside={<ServerPreview egg={egg} machines={machines} cloud={cloud} initial={{ name: egg.name, memory, machine: start, idleAfter: String(idle.default), market: market() }} />}

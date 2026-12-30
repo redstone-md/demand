@@ -1,5 +1,6 @@
 about: { en: Build a Viking village with friends and villagers of your own., ru: Стройте деревню викингов с друзьями и собственными жителями. }
 memory: 6144
+port: 7777
 settings:
   - env: STEAM_TOKEN
     group: access

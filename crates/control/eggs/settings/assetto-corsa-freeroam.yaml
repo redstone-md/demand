@@ -1,5 +1,6 @@
 about: { en: 'Free driving with friends and traffic on Assetto Corsa maps, run by AssettoServer.', ru: 'Свободная езда с друзьями и трафиком на картах Assetto Corsa, работает на AssettoServer.' }
 memory: 2048
+port: 9600
 settings:
   - env: SERVER_NAME
     group: main

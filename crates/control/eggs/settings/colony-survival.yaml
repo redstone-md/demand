@@ -1,5 +1,6 @@
 about: { en: 'Build a colony, give jobs to its people and defend it from monsters at night.', ru: 'Постройте колонию, раздайте жителям работу и защищайте её от монстров по ночам.' }
 memory: 2048
+port: 27004
 settings:
   - env: SERVER_NAME
     group: main

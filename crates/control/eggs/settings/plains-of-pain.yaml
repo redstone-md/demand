@@ -1,5 +1,6 @@
 about: { en: 'Open-world survival in a wasteland with bases, trade and faction outposts.', ru: 'Выживание в открытом мире пустоши: базы, торговля и аванпосты фракций.' }
 memory: 4096
+port: 7777
 settings:
   - env: DIFFICULTY
     group: rules

@@ -1,5 +1,6 @@
 about: { en: 'Build an automated space colony together, block by block.', ru: 'Совместная постройка автоматизированной космической колонии, блок за блоком.' }
 memory: 4096
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

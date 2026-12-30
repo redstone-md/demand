@@ -1,5 +1,6 @@
 about: { en: Tactical space battles between fleets of your own design., ru: Тактические космические сражения флотов вашей постройки. }
 memory: 4096
+port: 7777
 settings:
   - env: SCENARIO
     group: main

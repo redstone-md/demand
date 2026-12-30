@@ -1,5 +1,6 @@
 about: { en: 'Live as a dragon: hatch, grow, hunt and fight in an open world.', ru: 'Живите драконом: вылупитесь, растите, охотьтесь и сражайтесь.' }
 memory: 8192
+port: 7777
 settings:
   - env: WELCOME_MESSAGE
     group: main

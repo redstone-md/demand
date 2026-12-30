@@ -1,5 +1,6 @@
 about: { en: 'Play the Black Mesa campaign together. Needs about 30 GB of disk space.', ru: 'Проходите кампанию Black Mesa вместе. Нужно около 30 ГБ на диске.' }
 memory: 4096
+port: 27015
 settings:
   - env: STARTING_MAP
     group: main

@@ -1,5 +1,6 @@
 about: { en: 'SPT, a fan-made server for playing Escape from Tarkov without the official one.', ru: 'SPT, любительский сервер для игры в Escape from Tarkov без официального.' }
 memory: 2048
+port: 6969
 settings:
   - env: SPT_VERSION
     group: updates

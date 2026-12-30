@@ -1,5 +1,6 @@
 about: { en: 'A zombie shooter with few bullets: escape, rescue survivors or hold out. Whoever dies comes back as a zombie.', ru: 'Шутер про зомби, где мало патронов: бегите из города, спасайте выживших или держите оборону. Погибший возвращается зомби.' }
 memory: 3072
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

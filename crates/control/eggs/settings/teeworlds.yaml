@@ -1,5 +1,6 @@
 about: { en: 'A free cartoon shooter seen from the side, with grappling hooks.', ru: 'Бесплатная мультяшная стрелялка с видом сбоку и крюками.' }
 memory: 256
+port: 8303
 settings:
   - env: SERVER_NAME
     group: main

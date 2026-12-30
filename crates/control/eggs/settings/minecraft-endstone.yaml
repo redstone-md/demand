@@ -1,5 +1,6 @@
 about: { en: 'Mojang''s Minecraft server for phones, consoles and Windows, with Python and C++ plugins.', ru: 'Сервер Minecraft от Mojang для телефонов, приставок и Windows, но с плагинами на Python и C++.' }
 memory: 3072
+port: 19132
 settings:
   - env: SERVER_NAME
     group: main

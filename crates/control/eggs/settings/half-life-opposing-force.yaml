@@ -1,5 +1,6 @@
 about: { en: Deathmatch and capture the flag with the weapons of the Half-Life expansion., ru: Перестрелки и захват флага с оружием из дополнения к Half-Life. }
 memory: 512
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

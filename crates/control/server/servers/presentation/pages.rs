@@ -50,9 +50,11 @@ pub(crate) const LIMITS: MemoryLimits =
 pub struct PortLimits {
     pub min: u16,
     pub default: u16,
+    /// The port a new server gets instead when it only runs in the cloud, where nothing else holds one.
+    pub cloud: Option<u16>,
 }
 
-pub(super) const PORTS: PortLimits = PortLimits { min: MIN_PORT, default: DEFAULT_PORT };
+pub(super) const PORTS: PortLimits = PortLimits { min: MIN_PORT, default: DEFAULT_PORT, cloud: None };
 
 /// Bounds of the minutes without players before a server stops; 0 never stops it.
 #[model]

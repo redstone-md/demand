@@ -1,5 +1,6 @@
 about: { en: A colony builder where every player leads a tribe of the stone age., ru: Каждый игрок ведёт своё племя из каменного века к цивилизации. }
 memory: 3072
+port: 16161
 settings:
   - env: PUBLIC_SERVER
     group: access

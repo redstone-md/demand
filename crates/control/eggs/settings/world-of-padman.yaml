@@ -1,5 +1,6 @@
 about: { en: 'A free cartoon shooter in rooms where players are the size of toys.', ru: 'Бесплатный мультяшный шутер в комнатах, где игроки размером с игрушку.' }
 memory: 768
+port: 27960
 settings:
   - env: SERVER_NAME
     group: main

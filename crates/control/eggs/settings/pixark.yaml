@@ -1,5 +1,6 @@
 about: { en: 'Survival in a world of cubes with dinosaurs and magic, for up to 100 players.', ru: 'Выживание в кубическом мире с динозаврами и магией, до 100 игроков.' }
 memory: 6144
+port: 27015
 settings:
   - env: ARK_PASSWORD
     group: access

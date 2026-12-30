@@ -10,8 +10,7 @@ use crate::machines::Machines;
 use crate::packs::Packs;
 use crate::packs::domain::PackSource;
 use crate::servers::Servers;
-use crate::servers::application::{AUTO_MACHINE, DEFAULT_PORT, software_fields};
-use crate::servers::domain::free_port;
+use crate::servers::application::{AUTO_MACHINE, CLOUD_MACHINE, software_fields};
 use crate::servers::presentation::actions::{CreateServer, create};
 
 /// `project` and `version` are the source's ids, as `search_packs` and `pack_versions` give them.
@@ -51,7 +50,9 @@ async fn create_pack_server(ctx: Ctx, input: CreatePackServer) -> Result<()> {
     let prepared = packs.prepare(input.source, &input.project, &input.version).await?;
     let runtime = &prepared.pack.runtime;
     let egg = ctx.state::<Games>().catalog.egg(prepared.egg).await?.ok_or_else(Error::not_found)?;
-    let taken = ctx.state::<Servers>().service.taken_ports(&owner.id, &ctx.state::<Machines>().service).await?;
+    let cloud = input.machine.trim() == CLOUD_MACHINE;
+    let (servers, machines) = (&ctx.state::<Servers>().service, &ctx.state::<Machines>().service);
+    let ports = servers.new_ports(&owner.id, &egg, machines, cloud).await?;
     let or = |value: String, default: String| if value.trim().is_empty() { default } else { value };
     let form = CreateServer {
         owner: owner.id,
@@ -61,7 +62,8 @@ async fn create_pack_server(ctx: Ctx, input: CreatePackServer) -> Result<()> {
         memory: or(input.memory, prepared.memory_mb.to_string()),
         machine: or(input.machine, AUTO_MACHINE.into()),
         market: input.market,
-        port: free_port(&egg, DEFAULT_PORT, &taken).unwrap_or(DEFAULT_PORT).to_string(),
+        port: ports.port.to_string(),
+        port_shown: String::new(),
         idle_after: String::new(),
         eula: input.eula.unwrap_or_default(),
         wake_on_join: input.wake_on_join.unwrap_or_default(),

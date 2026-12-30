@@ -1,5 +1,6 @@
 about: { en: 'Fast team battles of nine classes with hats, rockets and a lot of humour.', ru: 'Быстрые командные бои девяти классов с шляпами, ракетами и юмором.' }
 memory: 4096
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

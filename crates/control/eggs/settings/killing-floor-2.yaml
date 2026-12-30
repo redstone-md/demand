@@ -1,5 +1,6 @@
 about: { en: Up to six players hold out against waves of monsters., ru: До шести игроков отбиваются от волн чудовищ. }
 memory: 4096
+port: 7777
 settings:
   - env: SERVER_NAME
     group: main

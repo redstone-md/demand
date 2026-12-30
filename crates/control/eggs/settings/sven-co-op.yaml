@@ -1,5 +1,6 @@
 about: { en: 'Go through Half-Life and hundreds of player-made maps together.', ru: 'Проходите вместе Half-Life и сотни карт, сделанных игроками.' }
 memory: 2048
+port: 27015
 settings:
   - env: SC_NAME
     group: main

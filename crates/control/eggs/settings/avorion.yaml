@@ -1,5 +1,6 @@
 about: { en: Build ships from blocks and explore a galaxy to trade and fight., ru: 'Постройка кораблей из блоков, торговля и бои в огромной галактике.' }
 memory: 4096
+port: 27000
 settings:
   - env: SERVER_NAME
     group: main

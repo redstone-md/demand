@@ -1,5 +1,6 @@
 about: { en: 'Survival, building and war in the lands of Conan, on the new engine.', ru: 'Выживание, строительство и войны в землях Конана, на новом движке.' }
 memory: 10240
+port: 7777
 settings:
   - env: SRV_PW
     group: access

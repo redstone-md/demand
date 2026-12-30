@@ -1,5 +1,6 @@
 about: { en: 'Find and kill your victim on a cruise ship before your own hunter finds you.', ru: 'Найдите и убейте свою жертву на круизном лайнере, пока охотник не нашёл вас.' }
 memory: 2048
+port: 27015
 settings:
   - env: SRCDS_MAP
     group: main

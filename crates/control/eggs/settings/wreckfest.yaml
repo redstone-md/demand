@@ -1,5 +1,6 @@
 about: { en: Demolition derbies and races without rules., ru: Дерби на разрушение и гонки без правил. }
 memory: 2048
+port: 33540
 settings:
   - env: GAME_MODE
     group: main

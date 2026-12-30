@@ -1,5 +1,6 @@
 about: { en: 'A tactical shooter with realistic weapons, against bots or other people.', ru: 'Тактический шутер с реалистичным оружием, против ботов или людей.' }
 memory: 4096
+port: 27102
 settings:
   - env: HOSTNAME
     group: main

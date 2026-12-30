@@ -1,5 +1,6 @@
 about: { en: 'Survive together in a strange, dark world with its seasons, monsters and caves.', ru: 'Совместное выживание в странном мрачном мире с сезонами, чудовищами и пещерами.' }
 memory: 4096
+port: 10999
 settings:
   - env: CLUSTER_NAME
     group: main

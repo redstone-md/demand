@@ -1,5 +1,6 @@
 about: { en: 'A free team shooter with real weapons, wall jumps and sprints.', ru: 'Бесплатный командный шутер с настоящим оружием, прыжками от стен и рывками.' }
 memory: 1024
+port: 27960
 settings:
   - env: SERVER_NAME
     group: main

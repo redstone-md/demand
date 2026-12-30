@@ -1,3 +1,4 @@
 about: { en: A survival and colony game from primitive tools to space technology., ru: 'Выживание и строительство колонии: от первых орудий до космических технологий.' }
 memory: 2048
+port: 6000
 settings: []

@@ -1,5 +1,6 @@
 about: { en: 'A sandbox world where players shape the land, build villages and learn crafts over months.', ru: 'Мир-песочница, где игроки меняют землю, строят деревни и месяцами осваивают ремёсла.' }
 memory: 4096
+port: 3724
 settings:
   - env: SERVERNAME
     group: main

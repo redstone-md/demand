@@ -1,5 +1,6 @@
 about: { en: 'The board game BattleTech on the computer: battles of giant robots in turns.', ru: 'Настольная игра BattleTech на компьютере: пошаговые бои гигантских роботов.' }
 memory: 2048
+port: 2346
 settings:
   - env: SERVER_PASSWORD
     group: access

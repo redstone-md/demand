@@ -1,5 +1,6 @@
 about: { en: 'Minecraft for phones, consoles and Windows, with PowerNukkitX plugins.', ru: 'Minecraft для телефонов, приставок и Windows с плагинами PowerNukkitX.' }
 memory: 3072
+port: 19132
 settings:
   - env: SERVER_NAME
     group: main

@@ -49,6 +49,10 @@ const OFFSETS: [(&str, &[u16]); 18] = [
     ("red eclipse", &[1]),
 ];
 
+/// Ports a game uses inside its container whatever the server's port is, by words of the egg's name in lower
+/// case: the caves of Don't Starve Together and their link, and the query port of Risk of Rain 2.
+const FIXED: [(&str, &[u16]); 2] = [("don't starve together", &[11000, 11001]), ("risk of rain 2", &[27016])];
+
 /// Whether the egg variable `env` holds a port.
 fn is_port(env: &str) -> bool {
     // TeamSpeak 3's egg calls its download port FILE_TRANSFER.
@@ -80,14 +84,14 @@ impl Privacy {
     }
 }
 
-fn offsets(egg_name: &str) -> &'static [u16] {
+fn of_game(table: &[(&str, &'static [u16])], egg_name: &str) -> &'static [u16] {
     let name = egg_name.to_lowercase();
-    OFFSETS.iter().find(|(game, _)| name.contains(game)).map_or(&[], |(_, offsets)| offsets)
+    table.iter().find(|(game, _)| name.contains(game)).map_or(&[], |(_, ports)| ports)
 }
 
 /// The server's own port and those at a fixed distance from it.
 fn around(egg_name: &str, port: u16) -> impl Iterator<Item = u16> {
-    std::iter::once(port).chain(offsets(egg_name).iter().filter_map(move |offset| port.checked_add(*offset)))
+    std::iter::once(port).chain(of_game(&OFFSETS, egg_name).iter().filter_map(move |offset| port.checked_add(*offset)))
 }
 
 /// Where a port of a server comes from, which is where its owner changes it.
@@ -145,8 +149,8 @@ fn private_defaults(egg: &Egg) -> impl Iterator<Item = u16> {
 
 /// The first port from `first` up that a new server of `egg` can take, those that follow it included.
 pub fn free_port(egg: &Egg, first: u16, taken: &HashSet<u16>) -> Option<u16> {
-    let private: HashSet<u16> = private_defaults(egg).collect();
-    let free = |port: u16| !taken.contains(&port) && !private.contains(&port);
+    let held: HashSet<u16> = private_defaults(egg).chain(of_game(&FIXED, &egg.name).iter().copied()).collect();
+    let free = |port: u16| !taken.contains(&port) && !held.contains(&port);
     (first..=u16::MAX).find(|port| around(&egg.name, *port).all(free))
 }
 

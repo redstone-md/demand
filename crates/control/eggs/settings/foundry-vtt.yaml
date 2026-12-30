@@ -1,5 +1,6 @@
 about: { en: 'A virtual table for role-playing games such as Dungeons & Dragons, right in the browser.', ru: 'Виртуальный стол для ролевых игр вроде Dungeons & Dragons прямо в браузере.' }
 memory: 2048
+port: 30000
 settings:
   - env: WORLD_NAME
     group: main

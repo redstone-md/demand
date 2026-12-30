@@ -1,5 +1,6 @@
 about: { en: A shared drive of up to eight trucks across the roads of the USA., ru: 'Совместная езда по дорогам США, до восьми грузовиков сразу.' }
 memory: 2048
+port: 27015
 settings:
   - env: LOBBY_NAME
     group: main

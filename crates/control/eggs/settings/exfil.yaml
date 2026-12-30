@@ -1,5 +1,6 @@
 about: { en: 'Tactical team fights: grab the target and get it out.', ru: 'Тактические бои команд: захватите цель и вынесите её.' }
 memory: 6144
+port: 7777
 settings:
   - env: AUTO_START
     group: rules

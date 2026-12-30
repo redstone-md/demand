@@ -1,5 +1,6 @@
 about: { en: 'Build factories and conveyor belts and defend them from waves of enemies.', ru: 'Стройте заводы и конвейеры и защищайте их от волн врагов.' }
 memory: 1024
+port: 6567
 settings:
   - env: SERVER_NAME
     group: main
