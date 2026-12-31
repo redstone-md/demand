@@ -1,0 +1,21 @@
+@font-face { font-family: "Onest"; font-weight: 100 900; src: url("../fonts/onest-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Onest"; font-weight: 100 900; src: url("../fonts/onest-cyrillic-wght-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+
+:root {
+  --ink: #eef4f0;
+  --soft: #9db0a6;
+  --line: #24332c;
+  --night: #0a100d;
+  --panel: #111a16;
+  --green: #3ecf8e;
+  --brand: #006239;
+  --amber: #ffc46b;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { background: transparent; }
+body { color: var(--ink); font-family: Onest, sans-serif; -webkit-font-smoothing: antialiased; }
+#frame { position: relative; overflow: hidden; width: 1600px; border-radius: 28px; background: var(--night); }
+.mono { font-family: "JetBrains Mono", monospace; font-weight: 500; }
+.isle { position: absolute; }
+.isle img { display: block; width: 100%; }

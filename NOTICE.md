@@ -24,4 +24,7 @@ Corresponding Source.
 - Countries of IP addresses, for names that lead by country, are
   [IP Geolocation by DB-IP](https://db-ip.com) under CC BY 4.0. The panel downloads them when a
   server needs them; they are not part of the source.
+- The fonts in `docs/assets/fonts`, Onest and JetBrains Mono, are under the SIL Open Font License; their licences are
+  beside them.
+- Game art in pictures of the panel belongs to the games' publishers.
 - Dependencies keep their own licences.

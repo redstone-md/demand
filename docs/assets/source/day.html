@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="base.css">
+<style>
+  #frame { height: 690px; background: linear-gradient(#0e1914, #0a100d 60%); }
+  .step { position: absolute; top: 56px; }
+  .step .isle { position: relative; width: 210px; height: 210px; margin-left: -18px; }
+  .step h2 { margin-top: 18px; font-size: 27px; font-weight: 600; letter-spacing: -0.02em; }
+  .step p { margin-top: 8px; color: var(--soft); font-size: 20px; line-height: 1.4; }
+  .asleep { filter: grayscale(0.85) sepia(0.5) hue-rotate(110deg) brightness(0.42); }
+  .waking { filter: brightness(0.58) saturate(0.7); }
+  .awake::before { content: ""; position: absolute; inset: -8% -22%; background: radial-gradient(closest-side, rgb(62 207 142 / 0.3), transparent); }
+  .awake img { position: relative; }
+  svg { position: absolute; inset: 0; }
+  text { font-family: Onest, sans-serif; }
+</style>
+<div id="frame">
+  <svg width="1600" height="690" viewBox="0 0 1600 690"></svg>
+  <div id="steps"></div>
+</div>
+<script type="module">
+  import { language } from "./scene.js";
+
+  const text = {
+    en: {
+      steps: [
+        ["Asleep", "The world waits on disk or in your storage. No game is running."],
+        ["19:00, a friend joins", "The join itself wakes the server. No button, no admin to ask."],
+        ["Everyone plays", "On your PC, NAS or VPS, or on a cloud machine for the evening."],
+        ["22:00, all gone", "It saves an encrypted backup and goes back to sleep on its own."],
+      ],
+      always: "Always-on server", demand: "With Demand", all: "24 h", some: "3 h",
+    },
+    ru: {
+      steps: [
+        ["Спит", "Мир ждёт на диске или в вашем хранилище. Игра не запущена."],
+        ["19:00, зашёл друг", "Сервер просыпается от самого входа: без кнопок и без админа."],
+        ["Все играют", "На домашнем ПК, NAS или VPS либо в облаке, на машине на один вечер."],
+        ["22:00, все вышли", "Сервер сам сохраняет зашифрованный бэкап и засыпает."],
+      ],
+      always: "Обычный сервер", demand: "С Demand", all: "24 ч", some: "3 ч",
+    },
+  }[language];
+  const looks = ["asleep", "waking", "awake", "asleep"];
+  document.getElementById("steps").innerHTML = text.steps
+    .map(([title, lead], index) => `<div class="step" style="left:${84 + index * 372}px;width:320px"><div class="isle ${looks[index] === "awake" ? "awake" : ""}"><img class="${looks[index]}" src="../../../crates/control/public/launcher/forest-isle.webp"></div><h2>${title}</h2><p>${lead}</p></div>`)
+    .join("");
+
+  /* The day under them: 24 hours, with the machine at work marked on both lanes. */
+  const left = 316, right = 1440, hour = (right - left) / 24;
+  const x = (time) => left + time * hour;
+  let marks = "";
+  for (let time = 0; time <= 24; time += 3) {
+    marks += `<line x1="${x(time)}" x2="${x(time)}" y1="452" y2="592" stroke="#1d2a24"/><text x="${x(time)}" y="628" fill="#73857b" font-size="18" text-anchor="middle">${String(time).padStart(2, "0")}:00</text>`;
+  }
+  const lane = (y, name, from, to, fill, label, ink) => `
+    <text x="84" y="${y + 29}" fill="#eef4f0" font-size="21" font-weight="500">${name}</text>
+    <rect x="${left}" y="${y}" width="${right - left}" height="44" rx="10" fill="#0d1512" stroke="#1d2a24"/>
+    <rect x="${x(from)}" y="${y}" width="${(to - from) * hour}" height="44" rx="10" fill="${fill}"/>
+    <text x="${right + 28}" y="${y + 31}" fill="${ink}" font-size="27" font-weight="700">${label}</text>`;
+  document.querySelector("svg").innerHTML = marks + lane(460, text.always, 0, 24, "#3b4a42", text.all, "#9db0a6") + lane(532, text.demand, 19, 22, "#3ecf8e", text.some, "#3ecf8e");
+</script>

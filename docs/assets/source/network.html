@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="base.css">
+<style>
+  #frame { height: 610px; background: radial-gradient(60% 90% at 50% 50%, #11231b, #0a100d 75%); }
+  svg { position: absolute; inset: 0; }
+  .node { position: absolute; display: flex; align-items: center; gap: 16px; padding: 0 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+  .node svg { position: static; flex: none; width: 30px; height: 30px; fill: none; stroke: var(--green); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .node b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .node small { display: block; margin-top: 3px; color: var(--soft); font-size: 17px; }
+  .quiet { opacity: 0.62; }
+  .quiet svg { stroke: var(--soft); }
+  .here { border-color: var(--green); background: #10261c; }
+  .label { position: absolute; top: 48px; color: var(--soft); font-size: 20px; font-weight: 500; }
+  .name { position: absolute; left: 430px; top: 298px; width: 270px; height: 64px; display: grid; place-items: center; border-radius: 16px; background: var(--brand); font-size: 21px; }
+  .isle { width: 150px; left: 1404px; }
+</style>
+<div id="frame">
+  <svg width="1600" height="610" viewBox="0 0 1600 610" fill="none"></svg>
+  <div id="nodes"></div>
+</div>
+<script type="module">
+  import { language } from "./scene.js";
+
+  const text = {
+    en: { players: "Players", name: "One address", bridges: "Bridges, always on", machines: "Your machines", countries: ["Germany", "Brazil", "Japan"], near: ["Frankfurt", "São Paulo", "Tokyo"], bridge: "small VPS", pc: ["Home PC", "the world is here now"], nas: ["NAS", "takes over if the PC is off"], cloud: ["Cloud machine", "created when nothing else has room"] },
+    ru: { players: "Игроки", name: "Один адрес", bridges: "Мосты, всегда включены", machines: "Ваши машины", countries: ["Германия", "Бразилия", "Япония"], near: ["Франкфурт", "Сан-Паулу", "Токио"], bridge: "небольшой VPS", pc: ["Домашний ПК", "мир сейчас здесь"], nas: ["NAS", "подхватит, если ПК выключен"], cloud: ["Облачная машина", "создаётся, если больше нет места"] },
+  }[language];
+  const icon = {
+    player: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    bridge: '<path d="M3 18V9m18 9V9M3 9c5 7 13 7 18 0M3 15h18M9 13v2m6-2v2"/>',
+    pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/>',
+    nas: '<rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M8 6.5h.01M8 17.5h.01"/>',
+    cloud: '<path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 10.5 4.3 4.3 0 0 1 17.5 19z"/>',
+  };
+  const rows = [160, 330, 500];
+  const node = (x, y, width, shape, title, detail = "", look = "") => `<div class="node ${look}" style="left:${x}px;top:${y - 44}px;width:${width}px;height:88px"><svg viewBox="0 0 24 24">${icon[shape]}</svg><div><b>${title}</b>${detail && `<small>${detail}</small>`}</div></div>`;
+  const label = (x, value) => `<div class="label" style="left:${x}px">${value}</div>`;
+  document.getElementById("nodes").innerHTML =
+    label(84, text.players) + label(430, text.name) + label(764, text.bridges) + label(1112, text.machines) +
+    text.countries.map((country, index) => node(84, rows[index], 226, "player", country)).join("") +
+    '<div class="name mono">play.example.com</div>' +
+    text.near.map((city, index) => node(764, rows[index], 252, "bridge", city, text.bridge)).join("") +
+    node(1112, rows[0], 404, "pc", ...text.pc, "here") + node(1112, rows[1], 404, "nas", ...text.nas, "quiet") + node(1112, rows[2], 404, "cloud", ...text.cloud, "quiet") +
+    '<div class="isle" style="top:24px"><img src="../../../crates/control/public/launcher/forest-isle.webp"></div>';
+
+  /* A curve that leaves and arrives level. */
+  const wire = (x1, y1, x2, y2, look) => `<path d="M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}" ${look}/>`;
+  const lit = 'stroke="#3ecf8e" stroke-width="2.5"', dim = 'stroke="#4a6257" stroke-width="2.5" stroke-dasharray="5 8"';
+  document.querySelector("#frame > svg").innerHTML = rows
+    .map((y) => wire(310, y, 430, rows[1], lit) + wire(700, rows[1], 764, y, lit) + wire(1016, y, 1112, rows[0], lit))
+    .join("") +
+    // The ways the world can move.
+    rows.slice(1).map((y, index) => `<path d="M1314 ${rows[index] + 44}V${y - 44}" ${dim}/>`).join("");
+</script>
