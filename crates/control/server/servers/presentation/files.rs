@@ -7,7 +7,7 @@ use voltrs::prelude::*;
 use super::access::{audit, server_for};
 use super::pages::{ServerDetailPage, detail};
 use crate::access::domain::Capability;
-use crate::app::Notice;
+use crate::app::{Notice, page_query};
 use crate::auth::presentation::guards::signed_in;
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
@@ -67,27 +67,10 @@ struct FilesPage {
     max_part: u64,
 }
 
-#[model]
-#[derive(Default)]
-struct FilesQuery {
-    path: Option<String>,
-}
-
-/// The page's own query string. On a client navigation the loader runs inside the request
-/// `/_volt/data?path=<page>?<query>`, and volt.rs 0.0.6 hands it that request unchanged.
-fn page_query(ctx: &Ctx) -> String {
-    if ctx.path() == "/_volt/data" {
-        let target = ctx.query_param("path").unwrap_or_default();
-        return target.split_once('?').map(|(_, query)| query.to_owned()).unwrap_or_default();
-    }
-    ctx.query_string().to_owned()
-}
-
 #[loader("/servers/[id]/files", guard = signed_in)]
 async fn files(ctx: Ctx) -> Result<FilesPage> {
     let detail = detail(&ctx, Capability::ServerFiles).await?;
-    let query: FilesQuery = voltrs::form::from_bytes(page_query(&ctx).as_bytes()).unwrap_or_default();
-    let path = query.path.unwrap_or_default();
+    let path = page_query(&ctx, "path").unwrap_or_default();
     let service = &ctx.state::<Servers>().service;
     let server = server_for(&ctx, ctx.param("id").unwrap_or_default(), Capability::ServerFiles).await?;
     // The page shows without the listing when the machine is offline or refuses the path.

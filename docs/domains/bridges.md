@@ -1,6 +1,6 @@
 # Bridges
 
-A bridge is one of the owner's enrolled machines that listens on a public port
+A bridge is an enrolled machine, the owner's or one lent by whoever sets it up, that listens on a public port
 for one server running elsewhere. Players connect to the bridge; it relays them
 to the game and starts the game when they knock while it sleeps. Bridges are
 optional and off by default. They are the self-hosted form of the edge in
@@ -26,7 +26,10 @@ To give every server one lasting address without setting each up, use the
    needs an ingress rule in the VCN's security list.
 2. In the server's settings, under Address → Set up a bridge by hand, choose that machine, a public port,
    the protocols, the number of links and PROXY protocol, and save. The
-   machine must be online.
+   machine must be online. The list has the machines of the server's owner and those
+   you manage: an admin can put a member's server behind a machine of their own.
+   The server's owner can then change that bridge or turn it off, not choose another
+   machine of yours.
 3. Players connect to the address shown under the form. It is the bridge's
    address as the gateway sees it, or the public address typed in the form.
 

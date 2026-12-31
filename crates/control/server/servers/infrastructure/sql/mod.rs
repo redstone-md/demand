@@ -160,7 +160,8 @@ impl ServerRepository for SqlServers {
         }
         let mut any = Condition::any();
         for filter in filters {
-            let mut owned = Condition::all().add(entity::Column::OwnerId.eq(filter.owner_id.as_str()));
+            let owner = filter.owner_id.as_deref().map(|id| entity::Column::OwnerId.eq(id));
+            let mut owned = Condition::all().add_option(owner);
             if let Some(ids) = &filter.ids {
                 owned = owned.add(entity::Column::Id.is_in(ids.iter().cloned()));
             }

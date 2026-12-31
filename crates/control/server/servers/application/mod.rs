@@ -222,21 +222,30 @@ impl ServerService {
 
     /// The actor's own servers and those other owners granted them, newest first.
     pub async fn list(&self, actor: &Actor, offset: u64, limit: u64) -> Result<ServerPage> {
-        let mut filters = vec![ServerFilter { owner_id: actor.id().to_owned(), ids: None }];
+        let mut filters = vec![ServerFilter { owner_id: Some(actor.id().to_owned()), ids: None }];
         for grant in actor.reach(Capability::ServerView) {
             let ids = match &grant.rights.scope {
                 Scope::All => None,
                 Scope::Servers { ids } => Some(ids.clone()),
             };
-            filters.push(ServerFilter { owner_id: grant.grantor_id.clone(), ids });
+            filters.push(ServerFilter { owner_id: Some(grant.grantor_id.clone()), ids });
         }
         self.servers.list(&filters, offset, limit).await
     }
 
+    /// Every server the actor may open, newest first: for an admin all of the instance.
+    pub async fn reached(&self, actor: &Actor) -> Result<Vec<Server>> {
+        if !actor.is_admin() {
+            return Ok(self.list(actor, 0, MAX_LISTED).await?.servers);
+        }
+        let everyone = ServerFilter { owner_id: None, ids: None };
+        Ok(self.servers.list(&[everyone], 0, MAX_LISTED).await?.servers)
+    }
+
     /// Every server of `owner_id`, for choosing which ones a member reaches.
     pub async fn owned_by(&self, owner_id: &str) -> Result<Vec<Server>> {
-        let filter = ServerFilter { owner_id: owner_id.to_owned(), ids: None };
-        Ok(self.servers.list(&[filter], 0, MAX_OWNED).await?.servers)
+        let filter = ServerFilter { owner_id: Some(owner_id.to_owned()), ids: None };
+        Ok(self.servers.list(&[filter], 0, MAX_LISTED).await?.servers)
     }
 
     /// Deletes the server, and its data on its machine if the machine is online; an offline machine
@@ -267,11 +276,14 @@ impl ServerService {
     }
 }
 
-/// More servers than one account has in practice; the team page lists them all.
-const MAX_OWNED: u64 = 10_000;
+/// More servers than one instance has in practice; lists read them all.
+const MAX_LISTED: u64 = 10_000;
 
 fn present(egg: Option<&Egg>) -> Result<&Egg> {
     egg.ok_or_else(|| {
         Error::bad_request("This server's egg is no longer in the catalogue; an admin has to import it again.")
     })
 }
+
+#[cfg(test)]
+mod tests;

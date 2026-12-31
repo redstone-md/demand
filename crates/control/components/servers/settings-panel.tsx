@@ -59,7 +59,7 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
     { id: "safety", label: t("safety.title"), icon: CopyCheck },
     ...(removable ? [{ id: "danger", label: t("sections.danger.title"), icon: TriangleAlert, danger: true }] : []),
   ];
-  const bridge = <BridgeSettingsForm server={server} panel={data.bridge} machines={data.machines} ports={data.ports} />;
+  const bridge = <BridgeSettingsForm server={server} panel={data.bridge} ports={data.ports} />;
   return (
     <SettingsPanes label={t("tabs.settings")} name={`settings:${server.id}`} panes={panes}>
       {(open, onOpen) => (

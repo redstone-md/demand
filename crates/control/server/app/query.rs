@@ -13,3 +13,8 @@ pub fn page_query(ctx: &Ctx, name: &str) -> Option<String> {
     let (_, query) = page.split_once('?')?;
     url::form_urlencoded::parse(query.as_bytes()).find(|(key, _)| key == name).map(|(_, value)| value.into_owned())
 }
+
+/// The `page` of a list the reader is on, from 1.
+pub fn page_number(ctx: &Ctx) -> u64 {
+    page_query(ctx, "page").and_then(|page| page.parse().ok()).unwrap_or(1).max(1)
+}

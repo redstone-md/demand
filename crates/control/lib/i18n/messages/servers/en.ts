@@ -18,6 +18,17 @@ export const serversEn = {
   emptyTitle: "No servers yet",
   emptyText: "Create a server from a game in the catalogue and pick the machine it runs on.",
   newServer: "New server",
+  search: {
+    label: "Search and filters",
+    field: "Name, game or owner",
+    whose: { label: "Whose servers", all: "All", own: "Mine", others: "Others" },
+    states: { label: "State", all: "Any state", on: "Running", off: "Stopped", failed: "Failed" },
+    games: { label: "Game", all: "All games" },
+    found: "{found, plural, one {# server found} other {# servers found}} of {total}",
+    reset: "Reset",
+    none: "Nothing found",
+    noneText: "No server fits this search and these filters.",
+  },
   run: {
     noMachine: "No machine",
     machineOffline: "Machine offline",

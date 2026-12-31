@@ -86,10 +86,10 @@ pub struct Server {
     pub updated_at: i64,
 }
 
-/// Servers of one owner a list includes: all of them, or only `ids`.
+/// Servers a list includes: those of one owner, or of everyone with `None`; all of them, or only `ids`.
 #[derive(Clone, Debug)]
 pub struct ServerFilter {
-    pub owner_id: String,
+    pub owner_id: Option<String>,
     pub ids: Option<Vec<String>>,
 }
 

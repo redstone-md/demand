@@ -1,4 +1,4 @@
-//! The owner's bridge settings for a server, checked: one of their machines that is online, a free port on
+//! The owner's bridge settings for a server, checked: an online machine of theirs or one lent to them, a free port on
 //! it, the protocols, how many links the game machine keeps, and whether the game reads PROXY headers.
 
 use voltrs::{Error, Result};
@@ -18,6 +18,8 @@ const BAD_HOST: &str = "Use a host name or an IP address";
 #[derive(Default)]
 pub struct BridgeDraft {
     pub machine: String,
+    /// Whoever sets the bridge up manages the machine, so it may belong to another account than the server.
+    pub lent: bool,
     pub port: String,
     pub transport: String,
     /// Empty takes the default.
@@ -93,7 +95,10 @@ impl BridgeService {
         let mut errors: Vec<(String, String)> = Vec::new();
         let mut fail = |field: &str, message: &str| errors.push((field.into(), message.into()));
         let machines = self.machines()?;
-        let owned = machines.get(&machine_id).await?.is_some_and(|machine| machine.owner_id == server.owner_id);
+        // The server's owner may change a bridge on a machine someone lent, but not take another one.
+        let lent = draft.lent || previous.is_some_and(|bridge| bridge.machine_id == machine_id);
+        let machine = machines.get(&machine_id).await?;
+        let owned = machine.is_some_and(|machine| lent || machine.owner_id == server.owner_id);
         if !owned {
             fail("machine", "Choose one of your machines");
         } else if machines.live().status(&machine_id).is_none() {

@@ -4,8 +4,10 @@ use voltrs::prelude::*;
 
 use super::entrance::EntranceOffer;
 use super::join::java;
+use super::machines::BridgeMachine;
 use super::waiting_room::WaitingRoomPanel;
 use super::wake_list::WakeListPanel;
+use crate::access::domain::Actor;
 use crate::bridges::Bridges;
 use crate::bridges::application::JoinStart;
 use crate::bridges::domain::{Bridge, BridgeTransport, MAX_LINKS};
@@ -47,6 +49,8 @@ impl From<Bridge> for BridgeView {
 pub struct BridgePanel {
     /// `None` while the server has no bridge, which is the default.
     pub bridge: Option<BridgeView>,
+    /// What the form offers; empty for those who cannot change it.
+    pub machines: Vec<BridgeMachine>,
     /// The server's lasting address, or the one it could have; `None` while there is no entrance.
     pub entrance: Option<EntranceOffer>,
     /// Where players connect: the bridge, else the server's machine.
@@ -68,9 +72,10 @@ pub struct BridgePanel {
 }
 
 impl BridgePanel {
-    pub async fn of(ctx: &Ctx, server: &Server) -> Result<Self> {
+    pub async fn of(ctx: &Ctx, actor: &Actor, server: &Server) -> Result<Self> {
         let service = &ctx.state::<Bridges>().service;
-        let bridge = service.get(&server.id).await?.map(BridgeView::from);
+        let bridge = service.get(&server.id).await?;
+        let choices = BridgeMachine::choices(ctx, actor, server, bridge.as_ref()).await?;
         let machines = &ctx.state::<Machines>().service;
         let address = ctx.state::<Servers>().service.public_address(server, machines).await?;
         let join_start = service.join_start(server, java(ctx, server).await?).await?;
@@ -79,7 +84,8 @@ impl BridgePanel {
             _ => None,
         };
         Ok(Self {
-            bridge,
+            bridge: bridge.map(BridgeView::from),
+            machines: choices,
             entrance: EntranceOffer::of(ctx, server).await?,
             address,
             tunnel_port: service.tunnel_port(),
