@@ -21,4 +21,7 @@ Corresponding Source.
 - The eggs in `crates/eggs/tests/fixtures` are MIT too; their licence is beside them.
 - The launcher's landscapes in `crates/control/public/launcher` come from
   [Relic](https://github.com/redstone-md/relic) under the MIT licence: [LICENSE.txt](crates/control/public/launcher/LICENSE.txt).
+- Countries of IP addresses, for names that lead by country, are
+  [IP Geolocation by DB-IP](https://db-ip.com) under CC BY 4.0. The panel downloads them when a
+  server needs them; they are not part of the source.
 - Dependencies keep their own licences.

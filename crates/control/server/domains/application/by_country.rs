@@ -1,8 +1,9 @@
 //! Names that send each player to the bridge of their country. A DNS provider answers everyone alike, so Demand hands
 //! such a name over to the bridges themselves: each answers DNS for it, and who cannot reach one asks another.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr};
+use std::sync::PoisonError;
 
 use async_trait::async_trait;
 use demand_protocol::v1::{CountryRanges, NameAnswer, NameSet, ServedName};
@@ -103,6 +104,7 @@ impl DomainService {
     /// Tells every bridge which names by country it answers for; true when one of them learnt something new.
     pub async fn publish(&self) -> Result<bool> {
         let mut sets: HashMap<String, NameSet> = HashMap::new();
+        let mut published = HashSet::new();
         for domain in self.domains.all().await? {
             if domain.is_cleanup() || domain.leads_to.as_deref() != Some(BY_COUNTRY) {
                 continue;
@@ -111,7 +113,9 @@ impl DomainService {
             let Some(target) = self.directory()?.target(&domain.server_id, domain.leads_to.as_deref()).await? else {
                 continue;
             };
-            let name = served(fqdn(&domain.name, &zone.name)?, &target);
+            let host = fqdn(&domain.name, &zone.name)?;
+            published.insert((host.clone(), target.points_at()));
+            let name = served(host, &target);
             for (_, way, ip) in target.servers() {
                 let set = sets.entry(way.machine_id.clone()).or_default();
                 set.names.push(name.clone());
@@ -133,6 +137,7 @@ impl DomainService {
             }
             news |= agents.serve(&machine_id, set).await;
         }
+        *self.published.lock().unwrap_or_else(PoisonError::into_inner) = published;
         Ok(news)
     }
 
@@ -142,6 +147,13 @@ impl DomainService {
             (Ok(host), Ok(agents)) => (host, agents),
             (Err(error), _) | (_, Err(error)) => return Outcome::Failed(error.message().to_owned()),
         };
+        // Saved or changed since the bridges were last told: asking them now would blame their firewalls.
+        let news = (host.clone(), target.points_at());
+        if target.points_at().is_some()
+            && !self.published.lock().unwrap_or_else(PoisonError::into_inner).contains(&news)
+        {
+            return Outcome::Waiting(CHECKING.to_owned());
+        }
         let asked = target.servers().map(|(at, way, ip)| {
             let host = &host;
             async move { (at, way, ip, !way.outdated && agents.answers(ip, host).await) }

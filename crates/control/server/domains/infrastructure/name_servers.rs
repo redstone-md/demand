@@ -10,6 +10,7 @@ use hickory_proto::op::{Message, Query, ResponseCode};
 use hickory_proto::rr::{Name, RecordType};
 use tokio::net::UdpSocket;
 use tokio::sync::Mutex;
+use tokio::time::Instant;
 use voltrs::AppHandle;
 
 use super::countries::Countries;
@@ -65,9 +66,12 @@ impl NameServers for Agents {
 
     async fn answers(&self, ip: IpAddr, host: &str) -> bool {
         for _ in 0..TRIES {
-            if let Ok(Some(())) = tokio::time::timeout(PATIENCE, ask(SocketAddr::new(ip, PORT), host)).await {
+            let next = Instant::now() + PATIENCE;
+            if let Ok(Some(())) = tokio::time::timeout_at(next, ask(SocketAddr::new(ip, PORT), host)).await {
                 return true;
             }
+            // A closed port is refused at once, and may be about to open.
+            tokio::time::sleep_until(next).await;
         }
         false
     }

@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useCountryName } from "@/lib/i18n/use-country-name";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 interface ExtraBridgesProps {
@@ -25,6 +26,7 @@ interface ExtraBridgesProps {
 export function ExtraBridges({ server, panel }: ExtraBridgesProps) {
   const t = useTranslations("servers.bridge.extra");
   const actionMessage = useActionMessage();
+  const country = useCountryName();
   const router = useRouter();
   /** The bridge in the dialog; `null` for a new one. */
   const [edited, setEdited] = useState<ExtraBridgeView | null>();
@@ -57,7 +59,7 @@ export function ExtraBridges({ server, panel }: ExtraBridgesProps) {
                   <div className="min-w-0 flex-1">
                     <p title={bridge.machine} className="truncate text-sm font-medium">{bridge.machine}</p>
                     <p className="font-mono text-xs break-all text-muted-foreground">{address ?? t("unknown")}</p>
-                    {bridge.countries.length > 0 && <p className="mt-0.5 text-xs break-words text-muted-foreground">{t("countriesHere", { list: bridge.countries.join(", ") })}</p>}
+                    {bridge.countries.length > 0 && <p className="mt-0.5 text-xs break-words text-muted-foreground">{t("countriesHere", { list: bridge.countries.map(country).join(", ") })}</p>}
                   </div>
                   {!bridge.online && (
                     <Badge variant="outline" className="shrink-0 text-muted-foreground">

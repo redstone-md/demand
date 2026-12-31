@@ -33,6 +33,7 @@ export function ServerDomainDialog({ serverId, panel, current, onClose }: Server
   const [leadsTo, setLeadsTo] = useState(current?.leadsTo ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [badName, setBadName] = useState(false);
   const zone = panel.zones.find((choice) => choice.id === zoneId);
   const way = panel.ways.find((choice) => (choice.id ?? "") === leadsTo) ?? panel.ways[0];
   const address = { ip: way.ip ?? null, publishable: way.publishable };
@@ -48,7 +49,8 @@ export function ServerDomainDialog({ serverId, panel, current, onClose }: Server
       router.refresh();
       onClose();
     } catch (failure) {
-      setError(actionMessage(failure, "name") ?? actionMessage(failure));
+      setBadName(Boolean((failure as { fieldErrors?: Record<string, string[]> }).fieldErrors?.name));
+      setError(actionMessage(failure, "name"));
     } finally {
       setBusy(false);
     }
@@ -74,7 +76,7 @@ export function ServerDomainDialog({ serverId, panel, current, onClose }: Server
                 autoFocus
                 required
                 aria-describedby={`${id}-hint`}
-                aria-invalid={error ? true : undefined}
+                aria-invalid={(error && badName) || undefined}
                 onChange={(event) => setName(event.target.value)}
               />
             </div>

@@ -11,7 +11,8 @@ mod reconcile;
 mod tests;
 mod zones;
 
-use std::sync::{Arc, OnceLock};
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use async_trait::async_trait;
 use voltrs::{Error, Result};
@@ -61,6 +62,8 @@ pub struct DomainService {
     directory: OnceLock<Arc<dyn ServerDirectory>>,
     /// Set with it.
     name_servers: OnceLock<Arc<dyn NameServers>>,
+    /// The names by country the bridges were last told, each with where it leads.
+    published: Mutex<HashSet<(String, Option<String>)>>,
     /// Asks for a pass now instead of at the next beat.
     pub hurry: tokio::sync::Notify,
     locks: locks::Locks,
@@ -75,6 +78,7 @@ impl DomainService {
             providers,
             directory: OnceLock::new(),
             name_servers: OnceLock::new(),
+            published: Mutex::default(),
             hurry: tokio::sync::Notify::new(),
             locks: locks::Locks::default(),
         }

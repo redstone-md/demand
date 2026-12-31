@@ -46,6 +46,9 @@ another machine, with its own port, links and public address.
 - **Names.** A [domain name](domains.md#several-names) of the server can lead to
   a chosen bridge, so `rust.example.com` and `rust-ru.example.com` enter through
   different machines.
+- **Countries.** One name can also lead each player to the
+  [bridge of their country](domains.md#by-the-players-country): list the
+  countries of each further bridge, and everyone else gets the first.
 - **Links.** The game's machine keeps links to every bridge. It leaves for
   Steam through the first one only, so the game is announced under one address;
   an agent older than 0.2.9 may pick any of them.

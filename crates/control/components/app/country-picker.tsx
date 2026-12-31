@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useCountryName } from "@/lib/i18n/use-country-name";
 import { cn } from "@/lib/utils";
 
 /** ISO 3166-1 alpha-2. */
@@ -27,12 +28,8 @@ export function CountryPicker({ name, label, hint, defaultValue = [] }: CountryP
   const id = useId();
   const [chosen, setChosen] = useState(defaultValue);
   const [query, setQuery] = useState("");
-  const countries = useMemo(() => {
-    const names = new Intl.DisplayNames(locale, { type: "region" });
-    const all = CODES.map((code) => ({ code, name: names.of(code) ?? code }));
-    return all.sort((a, b) => a.name.localeCompare(b.name, locale));
-  }, [locale]);
-  const nameOf = (code: string) => countries.find((country) => country.code === code)?.name ?? code;
+  const nameOf = useCountryName();
+  const countries = useMemo(() => CODES.map((code) => ({ code, name: nameOf(code) })).sort((a, b) => a.name.localeCompare(b.name, locale)), [locale, nameOf]);
   const asked = query.trim().toLocaleLowerCase(locale);
   const found = countries.filter(({ code, name: country }) => !asked || country.toLocaleLowerCase(locale).includes(asked) || code.toLowerCase() === asked);
   const toggle = (code: string) => setChosen((now) => (now.includes(code) ? now.filter((other) => other !== code) : [...now, code]));

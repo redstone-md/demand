@@ -66,6 +66,10 @@ async fn a_name_is_handed_over_to_the_bridges_that_answer() {
     let (domain, _) = service.assign("srv-1", draft).await.unwrap();
     assert_eq!(domain.status, DomainStatus::Pending, "the bridges have not heard of it yet");
 
+    service.reconcile_all(false).await.unwrap();
+    let domain = service.assignments("srv-1").await.unwrap().remove(0).0;
+    assert_eq!(domain.status, DomainStatus::Pending, "nor are they asked before they have");
+
     assert!(service.publish().await.unwrap());
     assert!(!service.publish().await.unwrap(), "nothing new the second time");
     let told = bridges.told.lock().unwrap()["moscow"].clone();

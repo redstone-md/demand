@@ -52,7 +52,7 @@ export const domainsEn = {
     wayCountry: "The bridge of the player's country",
     everyoneElse: "Everyone else",
     noCountries: "No countries chosen",
-    countryText: "The bridges answer DNS for this name themselves: open port 53 for UDP and TCP on each. When one is down, players get another. Choose the countries under Bridge → More bridges.",
+    countryText: "The bridges answer DNS for this name themselves: open port 53 for UDP and TCP on each. When one is down, players get another. Choose the countries under Address → More bridges.",
     countryPorts: "This game has no way to tell players the port, so give all bridges the same one.",
     countrySource: "Countries of IP addresses:",
     save: "Save domain",
