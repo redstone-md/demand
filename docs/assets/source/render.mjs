@@ -40,6 +40,14 @@ server.close();
 
 async function render(scene, language) {
   const folder = mkdtempSync(join(tmpdir(), "render-"));
+  try {
+    await capture(scene, language, folder);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+}
+
+async function capture(scene, language, folder) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1.25 });
   await page.goto(`http://127.0.0.1:${server.address().port}/docs/assets/source/${scene}.html?lang=${language}`, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
@@ -59,6 +67,5 @@ async function render(scene, language) {
     execFileSync("python3", ["docs/assets/source/live.py", folder, String(frames), join("docs/assets", name)], { stdio: "inherit" });
     console.log(name);
   }
-  rmSync(folder, { recursive: true });
   await page.close();
 }
