@@ -101,6 +101,8 @@ pub enum PortSource {
     Server,
     /// The egg variable of this name.
     Variable(String),
+    /// Opened by the owner.
+    Own,
 }
 
 impl Server {
@@ -115,8 +117,9 @@ impl Server {
             let port = variable.value.trim().parse().ok().filter(|port| *port >= MIN_PORT)?;
             Some((port, PortSource::Variable(variable.env.clone())))
         });
+        let own = self.own_ports.iter().map(|own| (own.port, PortSource::Own));
         // The server's own ports last, so they win over a variable with the same number.
-        named.chain(around(&self.egg_name, self.port).map(|port| (port, PortSource::Server))).collect()
+        own.chain(named).chain(around(&self.egg_name, self.port).map(|port| (port, PortSource::Server))).collect()
     }
 
     /// An administration port with the number of a published one, which would publish it too, and its variable.

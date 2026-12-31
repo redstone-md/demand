@@ -8,6 +8,7 @@ mod files;
 pub(crate) mod forms;
 pub(crate) mod list;
 pub(crate) mod new_server;
+mod own_ports;
 pub(crate) mod pages;
 mod players;
 mod power;

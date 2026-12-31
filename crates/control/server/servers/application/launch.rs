@@ -175,6 +175,7 @@ mod tests {
             restore_pending: false,
             eula_accepted: false,
             auto_restart: false,
+            own_ports: Vec::new(),
             variables: vec![ServerVariable { env: "SERVER_JARFILE".into(), value: "paper.jar".into() }],
             state: ServerState::Archived,
             created_at: 0,

@@ -28,6 +28,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(migration::AddAutoSpot),
         Box::new(migration::AddAutoRestart),
         Box::new(migration::AddAutoCloud),
+        Box::new(migration::AddOwnPorts),
     ]
 }
 
@@ -41,6 +42,10 @@ fn idle_after(server: &Server) -> i32 {
 
 fn idle_policy(server: &Server) -> String {
     server.idle_policy.map(|policy| policy.as_str().to_owned()).unwrap_or_default()
+}
+
+fn own_ports(server: &Server) -> String {
+    serde_json::to_string(&server.own_ports).unwrap_or_default()
 }
 
 fn variables(server: &Server) -> String {
@@ -78,6 +83,7 @@ impl From<entity::Model> for Server {
             eula_accepted: row.eula_accepted,
             auto_restart: row.auto_restart,
             variables: serde_json::from_str(&row.variables).unwrap_or_default(),
+            own_ports: row.own_ports.and_then(|ports| serde_json::from_str(&ports).ok()).unwrap_or_default(),
             state: ServerState::parse(&row.state),
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -107,6 +113,7 @@ impl ServerRepository for SqlServers {
             eula_accepted: Set(server.eula_accepted),
             auto_restart: Set(server.auto_restart),
             variables: Set(variables(server)),
+            own_ports: Set(Some(own_ports(server))),
             state: Set(server.state.as_str().into()),
             created_at: Set(server.created_at),
             updated_at: Set(server.updated_at),
@@ -136,6 +143,7 @@ impl ServerRepository for SqlServers {
                 .col_expr(entity::Column::EulaAccepted, Expr::value(server.eula_accepted))
                 .col_expr(entity::Column::AutoRestart, Expr::value(server.auto_restart)),
             SettingsPart::Variables => update.col_expr(entity::Column::Variables, Expr::value(variables(server))),
+            SettingsPart::Ports => update.col_expr(entity::Column::OwnPorts, Expr::value(own_ports(server))),
             SettingsPart::Software => update
                 .col_expr(entity::Column::EggId, Expr::value(server.egg_id.clone()))
                 .col_expr(entity::Column::Image, Expr::value(server.image.clone()))

@@ -30,6 +30,9 @@ pub struct Model {
     pub auto_restart: bool,
     #[sea_orm(column_type = "Text")]
     pub variables: String,
+    /// A JSON array of `{port, name}`.
+    #[sea_orm(column_type = "Text", nullable)]
+    pub own_ports: Option<String>,
     pub state: String,
     pub created_at: i64,
     pub updated_at: i64,

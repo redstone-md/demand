@@ -12,6 +12,8 @@ Update the agents of machines that run games which leave for Steam through a bri
 - A server can have up to five bridges, such as one more in a country the first cannot be reached from. All of them lead
   to the same game and wake it
 - A server can have up to ten domain names, each leading to a bridge of your choice
+- Settings → Ports opens further ports of a server for what needs its own, such as Plasmo Voice, Simple Voice Chat,
+  Geyser or a web map. Bridges carry them too
 
 ### Changed
 

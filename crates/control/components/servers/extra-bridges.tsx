@@ -54,7 +54,7 @@ export function ExtraBridges({ server, panel }: ExtraBridgesProps) {
               return (
                 <li key={bridge.id} className="flex items-center gap-2 rounded-xl border bg-muted/40 py-3 pr-2 pl-4">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{bridge.machine}</p>
+                    <p title={bridge.machine} className="truncate text-sm font-medium">{bridge.machine}</p>
                     <p className="font-mono text-xs break-all text-muted-foreground">{address ?? t("unknown")}</p>
                   </div>
                   {!bridge.online && (

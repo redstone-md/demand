@@ -45,6 +45,7 @@ fn server(name: &str, port: u16, changed: &[(&str, &str)]) -> (Egg, Server) {
         idle_after: 10,
         idle_policy: None,
         auto_restart: false,
+        own_ports: Vec::new(),
         restore_pending: false,
         eula_accepted: false,
         variables: variables.map(|v| ServerVariable { env: v.env.clone(), value: value(&v.env, &v.default) }).collect(),

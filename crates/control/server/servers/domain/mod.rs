@@ -43,6 +43,15 @@ pub struct ServerVariable {
     pub value: String,
 }
 
+/// A port the owner opened for something the game's settings do not name, such as a voice chat mod.
+#[model]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnPort {
+    pub port: u16,
+    /// What it is for, in the owner's words.
+    pub name: String,
+}
+
 /// A server as stored. Pages get a `ServerView`, which leaves out variable values the owner may not see.
 #[derive(Clone, Debug)]
 pub struct Server {
@@ -68,6 +77,8 @@ pub struct Server {
     pub auto_cloud: bool,
     /// Published on the machine for TCP and UDP, and given to the game as `SERVER_PORT`.
     pub port: u16,
+    /// Published beside `port` and those of the game, under the same number everywhere.
+    pub own_ports: Vec<OwnPort>,
     /// Minutes without players before the server stops by itself; 0 never stops it.
     pub idle_after: u32,
     /// What an idle stop does to the machine; `None` takes the default, see `IdlePolicy::effective`.
@@ -106,6 +117,8 @@ pub enum SettingsPart {
     General,
     /// The egg variables.
     Variables,
+    /// The ports its owner opened.
+    Ports,
     /// The egg with its variables and image, as a modpack chooses them.
     Software,
 }

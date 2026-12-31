@@ -90,6 +90,9 @@ pub struct RetiredName {
     pub zone_id: String,
     pub name: String,
     pub record_ids: Vec<String>,
+    /// Where it led, for when it becomes the server's name again.
+    #[serde(default)]
+    pub leads_to: Option<String>,
 }
 
 /// The most names a server can have.
@@ -148,7 +151,12 @@ impl ServerDomain {
 
     /// The server's current name, as it is retired by a rename.
     pub fn retire(&self) -> RetiredName {
-        RetiredName { zone_id: self.zone_id.clone(), name: self.name.clone(), record_ids: self.record_ids.clone() }
+        RetiredName {
+            zone_id: self.zone_id.clone(),
+            name: self.name.clone(),
+            record_ids: self.record_ids.clone(),
+            leads_to: self.leads_to.clone(),
+        }
     }
 }
 

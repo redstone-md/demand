@@ -91,7 +91,8 @@ impl BridgeService {
         let lent = draft.lent || previous.is_some_and(|bridge| bridge.machine_id == machine_id);
         let machine = machines.get(machine_id).await?;
         let owned = machine.is_some_and(|machine| lent || machine.owner_id == server.owner_id);
-        let elsewhere = ways.iter().any(|way| way.machine_id == machine_id && way.extra.as_deref() != Some(&draft.id));
+        let elsewhere =
+            ways.iter().any(|way| way.machine_id == machine_id && way.extra.as_deref() != Some(draft.id.trim()));
         if !owned {
             fail("machine", "Choose one of your machines");
         } else if elsewhere {
@@ -116,6 +117,11 @@ impl BridgeService {
         // Its own game may share the port: the bridge answers on it wherever the game runs.
         if owned && port != 0 && self.others(server, machine_id).await?.contains(&port) {
             fail("port", "Something else on this machine uses this port");
+        } else if owned
+            && port != 0
+            && let Some(message) = self.opened(server, machine_id, port).await?
+        {
+            fail("port", &message);
         }
         if !errors.is_empty() {
             return Err(Error::validation(errors));

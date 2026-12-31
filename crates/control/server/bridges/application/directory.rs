@@ -73,6 +73,23 @@ impl BridgeService {
         Ok(ports)
     }
 
+    /// Why no bridge of `server` can have `port` on the machine for a number its owner or another one's opened: every
+    /// bridge carries those, and only one can listen.
+    pub(super) async fn opened(&self, server: &Server, machine_id: &str, port: u16) -> Result<Option<String>> {
+        if server.own_ports.iter().any(|own| own.port == port) {
+            return Ok(Some(format!("The server already has port {port}")));
+        }
+        for bridge in self.bridges.on_machine(machine_id).await? {
+            if bridge.server_id != server.id
+                && let Some(other) = self.servers()?.find(&bridge.server_id).await?
+                && other.extra_ports().contains(&port)
+            {
+                return Ok(Some("Another bridge on this machine uses this port".into()));
+            }
+        }
+        Ok(None)
+    }
+
     /// Every port of the machine that something else than `server` holds.
     pub(super) async fn others(&self, server: &Server, machine_id: &str) -> Result<HashSet<u16>> {
         self.held(machine_id, Some(&server.id)).await

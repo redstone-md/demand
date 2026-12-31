@@ -181,6 +181,7 @@ pub fn server(machine_id: Option<&str>) -> Server {
         restore_pending: false,
         eula_accepted: false,
         auto_restart: false,
+        own_ports: Vec::new(),
         variables: Vec::new(),
         state: ServerState::Archived,
         created_at: 0,

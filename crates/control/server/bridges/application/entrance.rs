@@ -120,6 +120,7 @@ impl BridgeService {
             }
         }
         taken.insert(server.port);
+        taken.extend(server.extra_ports());
         first_free(PLAYERS_FROM, &taken).ok_or_else(|| Error::bad_request(NO_PORT))
     }
 
@@ -198,5 +199,19 @@ impl BridgeService {
             extra.retain(|port| *port != bridge.port && !taken.contains(port));
         }
         Ok(extra)
+    }
+
+    /// Refuses to open `port` for `server`, which does not have it yet, when a bridge that would carry it has it in use.
+    pub async fn check_carries(&self, server: &Server, port: u16) -> Result<()> {
+        for bridge in self.bridges.of_server(&server.id).await? {
+            let here = !bridge.entrance && server.machine_id.as_deref() == Some(&bridge.machine_id);
+            let taken = !here
+                && (self.others(server, &bridge.machine_id).await?.contains(&port)
+                    || self.opened(server, &bridge.machine_id, port).await?.is_some());
+            if bridge.port == port || taken {
+                return Err(Error::validation([("port", format!("A bridge of the server already uses port {port}"))]));
+            }
+        }
+        Ok(())
     }
 }

@@ -70,6 +70,14 @@ them on the machine for TCP and UDP beside the server's own:
 |---|---|
 | egg variables that end in `PORT` | `QUERY_PORT` of Rust, `RELIABLE_PORT` of Satisfactory |
 | a fixed distance from the server's port, for a few games | Valheim +1 and +2, ARK +1, Multi Theft Auto +123 |
+| ports the owner opens under Settings → Ports, up to 20 (`servers.own_ports`) | 24454 for Simple Voice Chat, 24455 for Plasmo Voice, 8100 for BlueMap |
+
+A port the owner opens has the same number in the container, on the machine and
+on every bridge, so the mod has to be set to it. Plasmo Voice uses the game's
+port while its `port` is 0, which fails behind a bridge that listens on another
+one: give it a port of its own. A running server gets a new port at its next
+start; bridges open it at once. It is refused when the machine or a bridge that
+would carry it has it in use.
 
 Ports for administration (RCON, telnet, SSH, metrics, Palworld's REST API, TeamSpeak's ServerQuery)
 stay inside the container, because their eggs often come with a known password.
@@ -89,8 +97,9 @@ A published port with the same number is refused.
   line in the agent's log; the server still starts.
 - The settings name the extra ports next to the server's, since a firewall in
   front of the machine has to let them in too. Clouds open 1024 to 65535.
-- The [entrance](moves.md#the-entrance) relays extra ports too; a bridge set up by
-  hand only the server's own.
+- The [entrance](moves.md#the-entrance) and bridges on other machines
+  relay the extra ports too, for TCP and UDP. Any other bridge on the
+  game's own machine leaves them to the game's container.
 
 ### Power
 

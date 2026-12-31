@@ -260,3 +260,29 @@ impl MigrationTrait for AddAutoCloud {
         manager.alter_table(drop).await
     }
 }
+
+/// Adds the ports the owner opened.
+pub struct AddOwnPorts;
+
+impl MigrationName for AddOwnPorts {
+    fn name(&self) -> &str {
+        "m20270121_000001_add_server_own_ports"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddOwnPorts {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column("servers", "own_ports").await? {
+            return Ok(());
+        }
+        // Without a default, which MySQL refuses for text.
+        let column = ColumnDef::new(Alias::new("own_ports")).text().null().to_owned();
+        manager.alter_table(Table::alter().table(Alias::new("servers")).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let drop = Table::alter().table(Alias::new("servers")).drop_column(Alias::new("own_ports")).to_owned();
+        manager.alter_table(drop).await
+    }
+}
