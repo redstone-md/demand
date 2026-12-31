@@ -44,8 +44,8 @@ export function ServerPorts({ server }: { server: ServerView }) {
         {[server.port, ...server.extraPorts].map((port) => (
           <SettingRow key={port} title={<span className="font-mono tabular-nums">{port}</span>} detail={nameOf(port) ?? t(port === server.port ? "game" : "extra")}>
             {nameOf(port) !== undefined && (
-              <Button variant="ghost" size="icon" disabled={busy === String(port)} aria-label={t("remove", { port: String(port) })} onClick={() => run(String(port), () => removeServerPort({ id: server.id, port }))}>
-                {busy === String(port) ? <CubeSpinner /> : <X />}
+              <Button variant="ghost" size="icon" disabled={busy.includes(String(port))} aria-label={t("remove", { port: String(port) })} onClick={() => run(String(port), () => removeServerPort({ id: server.id, port }))}>
+                {busy.includes(String(port)) ? <CubeSpinner /> : <X />}
               </Button>
             )}
           </SettingRow>

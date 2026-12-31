@@ -3,14 +3,14 @@ import { useRouter } from "volt-rs/navigation";
 
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
-/** Runs an action for one row of a list: which row is busy, the refresh after it, and what went wrong. */
+/** Runs an action for one row of a list: which rows are busy, the refresh after it, and what went wrong. */
 export function useRowAction() {
   const router = useRouter();
   const message = useActionMessage();
-  const [busy, setBusy] = useState<string>();
+  const [busy, setBusy] = useState<string[]>([]);
   const [error, setError] = useState<string>();
   const run = async (row: string, action: () => Promise<unknown>) => {
-    setBusy(row);
+    setBusy((rows) => [...rows, row]);
     setError(undefined);
     try {
       await action();
@@ -18,7 +18,7 @@ export function useRowAction() {
     } catch (failure) {
       setError(message(failure));
     } finally {
-      setBusy(undefined);
+      setBusy((rows) => rows.filter((other) => other !== row));
     }
   };
   const alert = error && (

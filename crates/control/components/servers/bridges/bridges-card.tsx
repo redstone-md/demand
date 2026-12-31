@@ -61,7 +61,7 @@ export function BridgesCard({ server, panel, ports }: BridgesCardProps) {
           >
             <CopyAddress address={address} />
             {bridge && (
-              <RowMenu label={t("actions", { machine: name })} busy={busy === MAIN}>
+              <RowMenu label={t("actions", { machine: name })} busy={busy.includes(MAIN)}>
                 {entrance?.used ? (
                   <DropdownMenuItem variant="destructive" onSelect={() => run(MAIN, () => setServerEntrance({ id: server.id, on: "" }))}>
                     <Power /> {t("leave")}
@@ -90,7 +90,7 @@ export function BridgesCard({ server, panel, ports }: BridgesCardProps) {
               detail={[t("through", { machine: extra.machine }), extra.countries.length > 0 && t("countriesHere", { list: extra.countries.map(country).join(", ") })].filter(Boolean).join(" · ")}
             >
               <CopyAddress address={own} />
-              <RowMenu label={t("actions", { machine: extra.machine })} busy={busy === extra.id}>
+              <RowMenu label={t("actions", { machine: extra.machine })} busy={busy.includes(extra.id)}>
                 <DropdownMenuItem onSelect={() => setEdited(extra)}>
                   <Pencil /> {t("change")}
                 </DropdownMenuItem>

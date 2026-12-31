@@ -65,7 +65,7 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
               key={name.id}
               name={name}
               leads={ways.length > 1 ? wayLabel(ways.find((way) => way.id === name.leadsTo) ?? ways[0], t) : undefined}
-              removing={busy === name.id}
+              removing={busy.includes(name.id)}
               onEdit={() => setEdited(name)}
               onRemove={() => run(name.id, () => removeServerDomain({ id: serverId, domain: name.id }))}
             />
