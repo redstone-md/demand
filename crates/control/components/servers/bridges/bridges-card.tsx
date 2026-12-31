@@ -1,5 +1,5 @@
 import { removeExtraBridge, setServerEntrance, updateServerBridge, type BridgePanel, type ExtraBridgeView, type PortLimits, type PublicAddress, type ServerView } from "@volt/api";
-import { Pencil, Plus, Power, Trash2, Waypoints } from "lucide-react";
+import { DoorOpen, Pencil, Plus, Power, Trash2, Waypoints } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -71,6 +71,11 @@ export function BridgesCard({ server, panel, ports }: BridgesCardProps) {
                     <DropdownMenuItem onSelect={() => setEdited(MAIN)}>
                       <Pencil /> {t("change")}
                     </DropdownMenuItem>
+                    {offered && (
+                      <DropdownMenuItem onSelect={() => run(MAIN, () => setServerEntrance({ id: server.id, on: "on" }))}>
+                        <DoorOpen /> {t("switch", { address: joined(offered.address) ?? offered.machine })}
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem variant="destructive" onSelect={() => run(MAIN, () => updateServerBridge({ id: server.id }))}>
                       <Trash2 /> {t("remove")}
                     </DropdownMenuItem>

@@ -47,5 +47,6 @@ export const bridgeRu: typeof bridgeEn = {
   actions: "Действия с мостом {machine}",
   change: "Изменить",
   remove: "Убрать",
+  switch: "Перейти на {address}",
   leave: "Не использовать этот адрес",
 };

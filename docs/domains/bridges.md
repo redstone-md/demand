@@ -24,7 +24,8 @@ To give every server one lasting address without setting each up, use the
    the bridge port in its firewall, and the link port (`BRIDGE_TUNNEL_PORT`,
    default 8444) when the game runs on another machine. Oracle Cloud also
    needs an ingress rule in the VCN's security list.
-2. In the server's settings, under Address → Add a bridge, choose that machine, a public port and
+2. In the server's settings, under Address → Add a bridge (Set up by hand while an entrance
+   is offered), choose that machine, a public port and
    the protocols, and save. The public address, the language, the number of links and
    PROXY protocol are under More settings. The
    machine must be online. The list has the machines of the server's owner and those

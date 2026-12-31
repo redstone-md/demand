@@ -1,5 +1,5 @@
 import { ChevronDown, type LucideIcon } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Action } from "volt-rs/actions";
 
 import { SettingHeader, settingCard } from "@/components/app/setting-card";
@@ -83,6 +83,12 @@ export function ActionForm<Input, Output>({
     if (refused) onGroup?.(refused);
     // Only a new answer moves the reader.
   }, [error]);
+  const extra = useRef<HTMLDetailsElement>(null);
+  const wrongInMore = more?.fields.some(({ name }) => error?.fieldErrors?.[name]) ?? false;
+  useEffect(() => {
+    if (wrongInMore && extra.current) extra.current.open = true;
+    // Every new answer opens it again, also after the reader closed it.
+  }, [error]);
   useEffect(() => {
     if (state) onDone?.();
     // Only a new answer counts.
@@ -136,7 +142,7 @@ export function ActionForm<Input, Output>({
       {!grouped && children}
       {more && (
         // Opens by itself when something in it is wrong.
-        <details open={more.fields.some(({ name }) => error?.fieldErrors?.[name]) || undefined} className="group rounded-xl border">
+        <details ref={extra} open={wrongInMore || undefined} className="group rounded-xl border">
           <summary className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
             {more.label}
             <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />

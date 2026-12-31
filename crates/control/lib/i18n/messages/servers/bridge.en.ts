@@ -45,5 +45,6 @@ export const bridgeEn = {
   actions: "Actions for the bridge {machine}",
   change: "Change",
   remove: "Remove",
+  switch: "Move to {address}",
   leave: "Stop using this address",
 };
