@@ -199,4 +199,15 @@ impl BridgeService {
         }
         Ok(extra)
     }
+
+    /// Refuses `port` of `server` when a bridge that would carry it has it in use.
+    pub async fn check_carries(&self, server: &Server, port: u16) -> Result<()> {
+        for bridge in self.bridges.of_server(&server.id).await? {
+            let here = !bridge.entrance && server.machine_id.as_deref() == Some(&bridge.machine_id);
+            if bridge.port == port || (!here && self.others(server, &bridge.machine_id).await?.contains(&port)) {
+                return Err(Error::validation([("port", format!("A bridge of the server already uses port {port}"))]));
+            }
+        }
+        Ok(())
+    }
 }

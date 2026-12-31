@@ -8,6 +8,7 @@ use crate::cache::Cache;
 use crate::config::Config;
 use crate::db::Database;
 use crate::mail::Mailer;
+use crate::servers::domain::OwnPort;
 use crate::servers::infrastructure;
 
 fn user(id: &str, role: Role) -> User {
@@ -32,6 +33,7 @@ fn server(id: &str, owner: &str) -> Server {
         idle_after: 10,
         idle_policy: None,
         auto_restart: false,
+        own_ports: Vec::new(),
         restore_pending: false,
         eula_accepted: false,
         variables: Vec::new(),
@@ -47,15 +49,40 @@ async fn reached(service: &ServerService, actor: Actor) -> Vec<String> {
     ids
 }
 
-#[tokio::test]
-async fn an_admin_reaches_every_server_and_a_member_only_own_and_shared_ones() {
-    let dir = tempfile::tempdir().unwrap();
+async fn service(dir: &tempfile::TempDir) -> ServerService {
     let db = Database::connect(&format!("sqlite://{}?mode=rwc", dir.path().join("demand.db").display())).await.unwrap();
     db.prepare().await.unwrap();
     let config = Config::from_env().unwrap();
     let mailer = Mailer::new(&config).unwrap();
     let services = Services { config, db, cache: Cache::connect(None).await.unwrap(), mailer };
-    let service = ServerService::new(infrastructure::servers(&services));
+    ServerService::new(infrastructure::servers(&services))
+}
+
+#[tokio::test]
+async fn an_opened_port_is_published_until_it_is_closed_and_never_taken_twice() {
+    let dir = tempfile::tempdir().unwrap();
+    let service = service(&dir).await;
+    let on_box = |id: &str, port| Server { machine_id: Some("box".into()), port, ..server(id, "ada") };
+    let (smp, other) = (on_box("smp", 25565), on_box("other", 25566));
+    service.servers.insert(&smp).await.unwrap();
+    service.servers.insert(&other).await.unwrap();
+
+    let smp = service.save_ports(service.with_port(&smp, "24454", " Voice  chat ").await.unwrap()).await.unwrap();
+    let stored = service.find("smp").await.unwrap().unwrap();
+    assert_eq!(stored.own_ports, [OwnPort { port: 24454, name: "Voice chat".into() }]);
+    assert!(stored.extra_ports().contains(&24454));
+
+    for (server, port) in [(&smp, "24454"), (&smp, "25565"), (&smp, "25566"), (&other, "24454"), (&smp, "80")] {
+        assert!(service.with_port(server, port, "x").await.is_err(), "{port} on {}", server.id);
+    }
+    service.save_ports(service.without_port(&smp, 24454).unwrap()).await.unwrap();
+    assert!(service.with_port(&other, "24454", "x").await.is_ok());
+}
+
+#[tokio::test]
+async fn an_admin_reaches_every_server_and_a_member_only_own_and_shared_ones() {
+    let dir = tempfile::tempdir().unwrap();
+    let service = service(&dir).await;
     for (id, owner) in [("a1", "ada"), ("b1", "bob"), ("c1", "cyd"), ("c2", "cyd")] {
         service.servers.insert(&server(id, owner)).await.unwrap();
     }

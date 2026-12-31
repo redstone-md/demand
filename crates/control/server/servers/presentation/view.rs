@@ -12,7 +12,7 @@ use crate::lifecycle::domain::{Activity, current_count};
 use crate::machines::application::MachineService;
 use crate::machines::domain::ServerRun;
 use crate::plugins::domain::{ContentKind, Software};
-use crate::servers::domain::{IdlePolicy, Server, ServerState};
+use crate::servers::domain::{IdlePolicy, OwnPort, Server, ServerState};
 
 #[model]
 pub struct ServerView {
@@ -35,6 +35,8 @@ pub struct ServerView {
     pub port: u16,
     /// What the game uses beside `port`; a firewall in front of the machine has to let them in too.
     pub extra_ports: Vec<u16>,
+    /// Those of them the owner opened.
+    pub own_ports: Vec<OwnPort>,
     /// What players type to join: the server's name, else its bridge or machine with the port. `None` while
     /// that is unknown, and in lists, which do not look it up.
     pub address: Option<String>,
@@ -168,6 +170,7 @@ impl ServerView {
             auto_cloud: server.auto_cloud,
             port: server.port,
             extra_ports,
+            own_ports: server.own_ports,
             address: None,
             idle_after: server.idle_after,
             idle_policy: server.idle_policy,

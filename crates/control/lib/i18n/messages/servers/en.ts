@@ -9,6 +9,7 @@ import { joinEn } from "./join.en";
 import { consoleEn } from "./console.en";
 import { crashEn } from "./crash.en";
 import { playersEn } from "./players.en";
+import { portsEn } from "./ports.en";
 import { usageEn } from "./usage.en";
 
 /** English texts of the server pages. */
@@ -187,6 +188,7 @@ export const serversEn = {
   usage: usageEn,
   crash: crashEn,
   bridge: bridgeEn,
+  ports: portsEn,
   entrance: entranceEn,
   waiting: waitingEn,
   wakeList: wakeListEn,

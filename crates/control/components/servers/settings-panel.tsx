@@ -2,6 +2,7 @@ import type { ServerDetailPage } from "@volt/api";
 import {
   CloudCog,
   CopyCheck,
+  EthernetPort,
   Globe,
   IdCard,
   MemoryStick,
@@ -28,6 +29,7 @@ import { ExtraBridges } from "@/components/servers/extra-bridges";
 import { EntranceSection } from "@/components/servers/entrance-section";
 import { JoinCloud, joinCloudShown } from "@/components/servers/join-cloud";
 import { DeleteServerForm } from "@/components/servers/delete-server-form";
+import { ServerPorts } from "@/components/servers/server-ports";
 import { WaitingRoom } from "@/components/servers/waiting-room";
 import { WakeList } from "@/components/servers/wake-list";
 import { SafetySettings } from "@/components/servers/safety-settings";
@@ -54,6 +56,7 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
     ...(data.pack || data.takesPacks ? [{ id: "pack", label: t("sections.pack.title"), icon: Package }] : []),
     ...(data.domain ? [{ id: "domain", label: t("sections.domain"), icon: Globe }] : []),
     { id: "bridge", label: t("sections.bridge"), icon: Network },
+    { id: "ports", label: t("ports.title"), icon: EthernetPort },
     ...(data.bridge.wakeList ? [{ id: "wakers", label: t("wakeList.title"), icon: UserRoundCheck }] : []),
     ...(joinCloud ? [{ id: "cloud", label: t("joinCloud.title"), icon: CloudCog }] : []),
     ...(data.bridge.waitingRoom ? [{ id: "waiting", label: t("waiting.title"), icon: Palmtree }] : []),
@@ -101,6 +104,9 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
                 <ExtraBridges server={server} panel={data.bridge} />
               </div>
             )}
+          </Pane>
+          <Pane open={open === "ports"}>
+            <ServerPorts server={server} />
           </Pane>
           {data.bridge.wakeList && (
             <Pane open={open === "wakers"}>

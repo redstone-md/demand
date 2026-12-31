@@ -6,6 +6,7 @@ mod claim;
 mod console;
 mod files;
 mod launch;
+mod own_ports;
 mod placement;
 mod players;
 mod ports;
@@ -112,6 +113,7 @@ impl ServerService {
             restore_pending: false,
             eula_accepted: general.eula_accepted,
             auto_restart: general.auto_restart,
+            own_ports: Vec::new(),
             variables,
             state: ServerState::Archived,
             created_at: created,

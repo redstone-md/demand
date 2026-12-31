@@ -10,6 +10,7 @@ import { consoleRu } from "./console.ru";
 import { crashRu } from "./crash.ru";
 import type { serversEn } from "./en";
 import { playersRu } from "./players.ru";
+import { portsRu } from "./ports.ru";
 import { usageRu } from "./usage.ru";
 
 /** Russian texts of the server pages; the same shape as the English ones. */
@@ -188,6 +189,7 @@ export const serversRu: typeof serversEn = {
   usage: usageRu,
   crash: crashRu,
   bridge: bridgeRu,
+  ports: portsRu,
   entrance: entranceRu,
   waiting: waitingRu,
   wakeList: wakeListRu,
