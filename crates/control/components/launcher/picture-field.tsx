@@ -15,12 +15,13 @@ interface PictureFieldProps {
   limit: number;
   logo?: boolean;
   pending?: boolean;
+  disabled?: boolean;
   onPick: (file: File) => void;
   onClear: () => void;
 }
 
 /** One picture an owner can upload, see and take off. */
-export function PictureField({ label, hint, url, limit, logo, pending, onPick, onClear }: PictureFieldProps) {
+export function PictureField({ label, hint, url, limit, logo, pending, disabled, onPick, onClear }: PictureFieldProps) {
   const t = useTranslations("launcher.studio.picture");
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -35,7 +36,7 @@ export function PictureField({ label, hint, url, limit, logo, pending, onPick, o
     <div role="group" aria-labelledby={`${id}-label`} className="flex min-w-0 items-center gap-3 rounded-xl border bg-background/40 p-2.5">
       <button
         type="button"
-        disabled={pending}
+        disabled={pending || disabled}
         aria-label={t(url ? "replace" : "choose", { name: label })}
         aria-describedby={`${id}-hint`}
         onClick={() => input.current?.click()}
@@ -56,7 +57,7 @@ export function PictureField({ label, hint, url, limit, logo, pending, onPick, o
         </p>
       </div>
       {url && (
-        <Button type="button" size="icon" variant="ghost" disabled={pending} aria-label={t("remove", { name: label })} onClick={onClear}>
+        <Button type="button" size="icon" variant="ghost" disabled={pending || disabled} aria-label={t("remove", { name: label })} onClick={onClear}>
           <Trash2 />
         </Button>
       )}

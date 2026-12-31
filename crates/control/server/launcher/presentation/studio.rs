@@ -1,6 +1,8 @@
 //! The launcher's own page in the panel: its look, links and news, for all servers in it.
 
 use bytes::Bytes;
+use tokio::sync::Mutex;
+use voltrs::log;
 use voltrs::prelude::*;
 
 use super::answer::service;
@@ -127,6 +129,9 @@ async fn set_launcher_look(ctx: Ctx, input: SetLook) -> Result<Look> {
     service(&ctx).set_look(name, palette, links).await
 }
 
+/// A picture and the address that names it change together, one change at a time.
+static CHANGING: Mutex<()> = Mutex::const_new(());
+
 /// Changes the launcher's logo or its wallpaper.
 #[action(guard = signed_in)]
 async fn set_launcher_picture(ctx: Ctx, input: SetLookPicture) -> Result<Look> {
@@ -135,6 +140,7 @@ async fn set_launcher_picture(ctx: Ctx, input: SetLookPicture) -> Result<Look> {
         LookPicture::Logo => ArtSlot::Icon,
         LookPicture::Background => ArtSlot::Banner,
     };
+    let _one = CHANGING.lock().await;
     let url = keep(&ctx, PLACE, slot, uploaded(input.file)).await?;
     service(&ctx).set_look_picture(input.picture, url).await
 }
@@ -144,11 +150,19 @@ async fn set_launcher_picture(ctx: Ctx, input: SetLookPicture) -> Result<Look> {
 async fn set_launcher_post_picture(ctx: Ctx, input: SetPostPicture) -> Result<Vec<Post>> {
     manages(&ctx).await?;
     let service = service(&ctx);
+    let _one = CHANGING.lock().await;
     if !service.news().await?.iter().any(|post| post.id == input.id) {
         return Err(Error::not_found());
     }
     let url = keep(&ctx, &pictures::post(input.id), ArtSlot::Banner, uploaded(input.file)).await?;
     service.set_post_picture(input.id, url).await
+}
+
+/// Drops the picture of a post that is gone. The post stays gone when this fails, so it is no error for the owner.
+async fn drop_picture(ctx: &Ctx, id: i64) {
+    if let Err(error) = keep(ctx, &pictures::post(id), ArtSlot::Banner, None).await {
+        log::warn(&format!("the picture of launcher post {id} could not be deleted: {}", error.message()));
+    }
 }
 
 /// An untouched file input is sent as an empty file.
@@ -165,7 +179,7 @@ async fn publish_launcher_post(ctx: Ctx, input: PublishPost) -> Result<Vec<Post>
     let news = service.publish(input.id, input.title, input.body).await?;
     // The oldest post makes room for a new one.
     for gone in before.iter().filter(|old| news.iter().all(|post| post.id != old.id)) {
-        keep(&ctx, &pictures::post(gone.id), ArtSlot::Banner, None).await?;
+        drop_picture(&ctx, gone.id).await;
     }
     Ok(news)
 }
@@ -174,7 +188,7 @@ async fn publish_launcher_post(ctx: Ctx, input: PublishPost) -> Result<Vec<Post>
 async fn delete_launcher_post(ctx: Ctx, input: PostRef) -> Result<Vec<Post>> {
     manages(&ctx).await?;
     let left = service(&ctx).unpublish(input.id).await?;
-    keep(&ctx, &pictures::post(input.id), ArtSlot::Banner, None).await?;
+    drop_picture(&ctx, input.id).await;
     Ok(left)
 }
 

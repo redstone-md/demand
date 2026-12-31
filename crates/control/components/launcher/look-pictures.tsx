@@ -38,6 +38,7 @@ export function LookPictures({ look, onPictures }: { look: Look; onPictures: (lo
           limit={limit}
           logo={name === "logo"}
           pending={pending === name}
+          disabled={pending !== undefined}
           onPick={(file) => void put(name, file)}
           onClear={() => void put(name)}
         />
