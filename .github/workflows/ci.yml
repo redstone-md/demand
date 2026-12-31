@@ -41,6 +41,59 @@ jobs:
       - name: Test the UI
         working-directory: crates/control
         run: npm test
+      - name: Build the site
+        working-directory: site
+        run: npm ci && npm run build
+
+  # `main` only: publishes `site/`. Skipped until GitHub Pages is on, with GitHub Actions as its source.
+  site:
+    if: github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Look up the site's address
+        id: pages
+        run: |
+          if address="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq 'select(.build_type == "workflow") | .html_url')" && [ -n "$address" ]; then
+            echo "address=${address%/}/" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Pages is off. Turn it on under Settings, Pages, Source: GitHub Actions."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.pages.outputs.address
+      - uses: actions/setup-node@v4
+        if: steps.pages.outputs.address
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Build the site
+        if: steps.pages.outputs.address
+        working-directory: site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.address }}
+        run: npm ci && npm run build
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.address
+        with:
+          path: site/_site
+      - uses: actions/deploy-pages@v4
+        id: deploy
+        if: steps.pages.outputs.address
+      - name: Tell search engines
+        if: steps.pages.outputs.address
+        continue-on-error: true
+        working-directory: site
+        run: node announce.mjs
 
   # `main` only: a version in Cargo.toml that has a CHANGELOG section and no tag yet is a release, so
   # merging its pull request tags it and starts this workflow on the tag.

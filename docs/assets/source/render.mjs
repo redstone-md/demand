@@ -30,6 +30,11 @@ const browser = await chromium.launch();
 for (const scene of scenes) {
   await Promise.all(["en", "ru"].map((language) => render(scene, language)));
 }
+if (scenes.includes("hero")) {
+  const page = await browser.newPage({ viewport: { width: 1600, height: 800 }, deviceScaleFactor: 0.8 });
+  await page.goto(`http://127.0.0.1:${server.address().port}/docs/assets/source/hero.html?social&at=6.4`, { waitUntil: "networkidle" });
+  await page.locator("#frame").screenshot({ path: "docs/assets/social.jpg", type: "jpeg", quality: 90 });
+}
 await browser.close();
 server.close();
 

@@ -1,0 +1,15 @@
+{%- set all = {
+  en: { title: "Games you can host", lead: "Pick one in the panel and the server is installed for you. A game that is not here can come from any Pterodactyl or Pelican egg.", find: "Find a game", absent: "Not in the list. Look for its egg and import it by link." },
+  ru: { title: "Какие серверы можно держать", lead: "Выберите игру в панели, и сервер установится сам. Если игры здесь нет, подойдёт любой egg Pterodactyl или Pelican.", find: "Найти игру", absent: "В списке нет. Поищите её egg и импортируйте по ссылке." }
+} %}
+{%- set words = all[language] %}
+<section class="wide list">
+  <h1>{{ words.title }}</h1>
+  <p class="lead">{{ words.lead }}</p>
+  <label for="find">{{ words.find }}</label>
+  <input id="find" type="search" autocomplete="off" placeholder="Valheim">
+  <p id="none" hidden>{{ words.absent }} <a href="https://github.com/pelican-eggs">pelican-eggs</a></p>
+  <ul id="games">{% for game in games %}<li>{{ game }}</li>{% endfor %}</ul>
+</section>
+{% include "setup.njk" %}
+<script type="module" src="/assets/find.js"></script>

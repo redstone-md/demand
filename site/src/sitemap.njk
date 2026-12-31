@@ -1,0 +1,11 @@
+---
+permalink: /sitemap.xml
+eleventyExcludeFromCollections: true
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+{%- for page in collections.all %}
+  <url><loc>{{ page.url | absolute }}</loc>{% if page.data.updated %}<lastmod>{{ page.data.updated }}</lastmod>{% endif %}
+    <xhtml:link rel="alternate" hreflang="en" href="{{ page.url | inLanguage('en') | absolute }}"/><xhtml:link rel="alternate" hreflang="ru" href="{{ page.url | inLanguage('ru') | absolute }}"/></url>
+{%- endfor %}
+</urlset>

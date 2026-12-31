@@ -1,0 +1,51 @@
+<!doctype html>
+{%- set t = ui[language] -%}
+{%- set twin = "en" if language == "ru" else "ru" %}
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="canonical" href="{{ page.url | absolute }}">
+  <link rel="alternate" hreflang="en" href="{{ page.url | inLanguage('en') | absolute }}">
+  <link rel="alternate" hreflang="ru" href="{{ page.url | inLanguage('ru') | absolute }}">
+  <link rel="alternate" hreflang="x-default" href="{{ page.url | inLanguage('en') | absolute }}">
+  <meta property="og:type" content="{{ 'article' if order else 'website' }}">
+  <meta property="og:site_name" content="Demand">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="{{ page.url | absolute }}">
+  <meta property="og:locale" content="{{ 'ru_RU' if language == 'ru' else 'en_US' }}">
+  <meta property="og:image" content="{{ '/pictures/social.jpg' | absolute }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0a100d">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  {% if language == "ru" %}<link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>{% endif %}
+  <link rel="stylesheet" href="/assets/style.css">
+  {% if order %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":{{ heading | json | safe }},"description":{{ description | json | safe }},"inLanguage":"{{ language }}","dateModified":"{{ updated }}","image":"{{ '/pictures/social.jpg' | absolute }}","mainEntityOfPage":"{{ page.url | absolute }}","author":{"@type":"Organization","name":"Demand","url":"{{ ui.repository }}"}}</script>{% endif %}
+  {% if data %}<script type="application/ld+json">{{ data | json | safe }}</script>{% endif %}
+</head>
+<body>
+  <a class="skip" href="#content">{{ t.skip }}</a>
+  <header class="top wide">
+    <a class="brand" href="{{ '/' | inLanguage(language) }}"><img src="/favicon.svg" alt="" width="32" height="32">Demand</a>
+    <nav>
+      <a href="{{ '/games/' | inLanguage(language) }}">{{ t.menu.games }}</a>
+      <a href="{{ '/guides/' | inLanguage(language) }}">{{ t.menu.guides }}</a>
+      <a class="far" href="{{ ui.repository }}/tree/main/docs">{{ t.menu.docs }}</a>
+      <a class="far" href="{{ ui.repository }}">GitHub</a>
+      <a href="{{ (page.url if page.url != '/404.html' else '/') | inLanguage(twin) }}" lang="{{ twin }}" hreflang="{{ twin }}">{{ t.other }}</a>
+    </nav>
+  </header>
+  <main id="content">{{ content | safe }}</main>
+  <footer class="wide">
+    <p><a href="{{ ui.repository }}">GitHub</a><a href="{{ ui.repository }}/tree/main/docs">{{ t.menu.docs }}</a><a href="{{ ui.repository }}/releases">Releases</a></p>
+    <p>{{ t.footer }} {{ t.trademarks }}</p>
+  </footer>
+  <script type="module" src="/assets/copy.js"></script>
+</body>
+</html>

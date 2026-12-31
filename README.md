@@ -16,7 +16,7 @@ a friend joins, and backs itself up and goes to sleep when the last one leaves.
 Free cloud credits, a small VPS or the PC at home then last for months of
 evenings with friends.
 
-**[Quick start](#quick-start) · [How it works](#how-it-works) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)**
+**[Website](https://redstone-md.github.io/demand/) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)**
 
 </div>
 
@@ -128,6 +128,7 @@ crates/
 ├── providers/  # cloud adapters: AWS EC2, Google Compute Engine; storage adapters next
 ├── restore/    # demand-restore: restores backups without Demand
 └── saas/       # (planned) billing and marketplace, hosted edition only
+site/           # the website
 ```
 
 ## Documentation
