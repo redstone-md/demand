@@ -1,7 +1,9 @@
 //! Storage and DNS providers of the domains module.
 
 pub mod cloudflare;
+mod countries;
 mod directory;
+mod name_servers;
 #[cfg(feature = "sql")]
 mod sql;
 mod ticker;
@@ -14,6 +16,7 @@ use crate::domains::application::Stores;
 use crate::domains::domain::{DnsProvider, DnsProviderKind, ProviderFactory};
 
 pub use directory::AppDirectory;
+pub use name_servers::Agents;
 #[cfg(feature = "sql")]
 pub use sql::migrations;
 pub use ticker::run;

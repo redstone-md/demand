@@ -22,7 +22,7 @@ export function ServerCard({ server, hint }: { server: ServerView; hint?: StartH
   const line = useStartHint();
   const said = hint && (startable || label === "waking") ? line(server.name, hint, label === "waking") : null;
   return (
-    <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-[border-color,box-shadow,translate] duration-300 focus-within:ring-[3px] focus-within:ring-ring/50 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-[border-color,box-shadow] duration-300 focus-within:ring-[3px] focus-within:ring-ring/50 hover:border-primary/50 hover:shadow-xl motion-reduce:transition-none">
       <GameBanner
         {...game}
         className="flex h-40 flex-col justify-between p-4"
@@ -46,7 +46,8 @@ export function ServerCard({ server, hint }: { server: ServerView; hint?: StartH
           </div>
         </div>
       </GameBanner>
-      <div className="flex min-h-14 flex-1 items-center gap-4 px-4 py-2.5 text-sm text-muted-foreground">
+      {/* Over the last row of the picture: while it grows, a line of it would show below its shade. */}
+      <div className="relative -mt-px flex min-h-14 flex-1 items-center gap-4 bg-card px-4 py-2.5 text-sm text-muted-foreground">
         <span className="flex shrink-0 items-center gap-1.5">
           <MemoryStick className="size-4" aria-hidden="true" />
           {formatMemory(server.memoryMb)}

@@ -19,7 +19,7 @@ use crate::mail::Lang;
 
 pub use clock::{StartClock, StartTimes};
 pub use entrance::{Entrance, EntranceRepository, is_public};
-pub use extra::{ExtraBridge, MAX_EXTRA};
+pub use extra::{ExtraBridge, MAX_EXTRA, codes};
 pub use pending::PendingWakes;
 pub use ports::{GAMES_FROM, PLAYERS_FROM, first_free};
 pub use state::bridge_state;
@@ -89,6 +89,8 @@ pub struct Bridge {
     pub entrance: bool,
     /// Which of the server's further bridges this is; `None` for its first.
     pub extra: Option<String>,
+    /// Countries whose players a name that leads by country sends to a further bridge, in upper case.
+    pub countries: Vec<String>,
     /// A player's join starts the server.
     pub wakes: bool,
     pub waiting_room: WaitingRoom,

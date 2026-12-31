@@ -43,6 +43,43 @@ first name; the others are in its settings, each with its status. A name's
 records are kept, refreshed and removed on their own. A change of any of them
 takes the server's lock.
 
+### By the player's country
+
+A name can also lead to *the bridge of the player's country*: one address for
+everyone, and nobody has to know which bridge works for them. Each further
+bridge has a list of countries (Address → More bridges); everyone else gets the
+first bridge. A country belongs to one bridge of a server.
+
+Cloudflare's free DNS answers everyone alike, so Demand hands such a name over
+to the bridges, which answer DNS for it themselves:
+
+| Record | Name | Value |
+|---|---|---|
+| `A` or `AAAA` | `ns<i>-<name>.<zone>` | the public IP of bridge `i`, the first being 1 |
+| `NS` | `<name>.<zone>` | `ns<i>-<name>.<zone>`, once per bridge |
+
+- **Open port 53**, UDP and TCP, on every bridge. The agent listens there only
+  while it has such a name, on the machine's public address, so a local
+  resolver such as systemd-resolved stays as it is.
+- Demand asks each bridge like a resolver would before it hands the name over.
+  Bridges that do not answer are left out and named in the name's status; while
+  none answers, the records stay as they were. It asks again with every refresh.
+- The country is that of the network the resolver names with the question
+  (EDNS client subnet), else of the resolver itself. Players whose resolver is
+  in another country and does not send it get the bridge of that country.
+- An offline bridge is left out of the answers. Resolvers keep an answer for 60
+  seconds, and ask another bridge when one is silent.
+- Games without SRV cannot tell players the port: give all bridges the same one.
+- A label has at most 59 characters, to leave room for `ns1-`.
+
+The countries are [IP Geolocation by DB-IP](https://db-ip.com) (CC BY 4.0). The
+panel downloads the month's file from `download.db-ip.com` once a server has
+such a name, keeps it in memory and sends each bridge the ranges of the
+countries it needs. Without it everyone gets the first bridge.
+
+Code: `application/by_country.rs`, `infrastructure/{countries,name_servers}.rs`,
+and `crates/agent/src/names/`.
+
 ## Records
 
 | Record | Name | Value |

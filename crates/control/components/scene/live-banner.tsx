@@ -15,6 +15,14 @@ interface LiveBannerProps {
   imageClassName?: string;
 }
 
+/** The plain picture in about the light of the scene, so the canvas does not turn day into night when it appears. */
+const LIGHT: Record<SceneState, string> = {
+  online: "",
+  asleep: "brightness-[0.3] saturate-[0.6]",
+  busy: "brightness-75 saturate-75",
+  failed: "brightness-[0.45] saturate-50 sepia-[0.3]",
+};
+
 /**
  * A banner that breathes: depth under the pointer, night while the server sleeps, energy while it starts, daylight
  * while it runs. The plain picture lies under the canvas and is all there is without WebGL.
@@ -54,7 +62,7 @@ export function LiveBanner({ src, state, className, imageClassName }: LiveBanner
 
   return (
     <div ref={host} aria-hidden className={cn("relative overflow-hidden", className)}>
-      <img ref={image} src={src} alt="" className={cn("absolute inset-0 size-full object-cover", imageClassName)} />
+      <img ref={image} src={src} alt="" className={cn("absolute inset-0 size-full object-cover", LIGHT[state], imageClassName)} />
     </div>
   );
 }

@@ -14,7 +14,14 @@ const MARKER: &str = "managed by Demand ";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RecordData {
     Address(IpAddr),
-    Srv { priority: u16, weight: u16, port: u16, target: String },
+    Srv {
+        priority: u16,
+        weight: u16,
+        port: u16,
+        target: String,
+    },
+    /// The host that answers for the name and all below it.
+    NameServer(String),
 }
 
 impl RecordData {
@@ -24,6 +31,7 @@ impl RecordData {
             Self::Address(IpAddr::V4(_)) => "A",
             Self::Address(IpAddr::V6(_)) => "AAAA",
             Self::Srv { .. } => "SRV",
+            Self::NameServer(_) => "NS",
         }
     }
 }
@@ -68,13 +76,15 @@ pub struct Plan {
     /// Provider ids with what they should say.
     pub update: Vec<(String, DesiredRecord)>,
     pub delete: Vec<String>,
+    /// Ids of this server's records that keep a wanted one from being created, so they go first.
+    pub replace: Vec<String>,
     /// Ids of this server's records that already match.
     pub keep: Vec<String>,
 }
 
 impl Plan {
     pub fn is_empty(&self) -> bool {
-        self.create.is_empty() && self.update.is_empty() && self.delete.is_empty()
+        self.create.is_empty() && self.update.is_empty() && self.delete.is_empty() && self.replace.is_empty()
     }
 }
 
@@ -101,6 +111,21 @@ pub fn desired(host: &str, ip: IpAddr, port: u16, services: &[String]) -> Vec<De
     records
 }
 
+/// Records that hand `host` over to name servers of its own: an address for each, then the hand-over. The hosts stay
+/// beside the name, not below it, so nobody has to ask them for their own addresses.
+pub fn delegated(host: &str, servers: &[(usize, IpAddr)]) -> Vec<DesiredRecord> {
+    let named = |at: &usize| name_server(host, *at);
+    let hosts = servers.iter().map(|(at, ip)| DesiredRecord { name: named(at), data: RecordData::Address(*ip) });
+    let to =
+        |(at, _): &(usize, IpAddr)| DesiredRecord { name: host.to_owned(), data: RecordData::NameServer(named(at)) };
+    hosts.chain(servers.iter().map(to)).collect()
+}
+
+/// The host of the name's `at`-th name server, counted from 1.
+pub fn name_server(host: &str, at: usize) -> String {
+    format!("ns{at}-{host}")
+}
+
 /// Every name the server's records use, so they can be listed: the host, then its SRV names.
 pub fn names(host: &str, services: &[String]) -> Vec<String> {
     std::iter::once(host.to_owned()).chain(services.iter().map(|service| format!("{service}.{host}"))).collect()
@@ -118,8 +143,11 @@ pub fn plan(domain_id: &str, desired: &[DesiredRecord], existing: &[ExistingReco
     let mut ours: Vec<&ExistingRecord> =
         existing.iter().filter(|record| ownership(record, domain_id) == Ownership::Ours).collect();
     for wanted in desired {
-        let slot =
-            ours.iter().position(|record| same_name(&record.name, &wanted.name) && record.kind == wanted.data.kind());
+        let alike =
+            |record: &&ExistingRecord| same_name(&record.name, &wanted.name) && record.kind == wanted.data.kind();
+        // A name has several NS records: the one that already says this is not turned into another.
+        let slot = ours.iter().position(|record| alike(record) && matches(record, wanted));
+        let slot = slot.or_else(|| ours.iter().position(alike));
         match slot.map(|index| ours.remove(index)) {
             Some(record) if matches(record, wanted) => plan.keep.push(record.id.clone()),
             Some(record) => plan.update.push((record.id.clone(), wanted.clone())),
@@ -127,16 +155,27 @@ pub fn plan(domain_id: &str, desired: &[DesiredRecord], existing: &[ExistingReco
         }
     }
     // What is left is the server's but no longer wanted, such as an A record after a move to IPv6.
-    plan.delete = ours.into_iter().map(|record| record.id.clone()).collect();
+    let in_the_way = |record: &&ExistingRecord| {
+        plan.create.iter().any(|wanted| {
+            let hands_over = record.kind == "NS" || wanted.data.kind() == "NS";
+            hands_over && same_name(&record.name, &wanted.name) && blocks(&record.kind, &wanted.data)
+        })
+    };
+    let (replace, delete): (Vec<_>, Vec<_>) = ours.into_iter().partition(in_the_way);
+    plan.replace = replace.into_iter().map(|record| record.id.clone()).collect();
+    plan.delete = delete.into_iter().map(|record| record.id.clone()).collect();
     Ok(plan)
 }
 
 /// Whether a record of `kind` at a name keeps Demand from writing `data` there: a CNAME excludes every
-/// other record, a host has one address family's worth of records, and a service one SRV set.
+/// other record, a host has one address family's worth of records, a service one SRV set, and a name handed over to
+/// name servers nothing else.
 fn blocks(kind: &str, data: &RecordData) -> bool {
     match data {
-        RecordData::Address(_) => matches!(kind, "A" | "AAAA" | "CNAME"),
+        RecordData::Address(_) => matches!(kind, "A" | "AAAA" | "CNAME" | "NS"),
         RecordData::Srv { .. } => matches!(kind, "SRV" | "CNAME"),
+        // Whatever else the name has would no longer be seen.
+        RecordData::NameServer(_) => true,
     }
 }
 

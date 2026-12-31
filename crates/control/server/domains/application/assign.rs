@@ -3,6 +3,7 @@
 use voltrs::{Error, Result, log};
 
 use super::apply::ip_or_unspecified;
+use super::by_country::check_by_country;
 use super::reconcile::{Outcome, record};
 use super::{DomainService, Target};
 use crate::app::now;
@@ -32,7 +33,7 @@ pub struct NameDraft<'a> {
     pub zone_id: &'a str,
     /// The labels before the zone.
     pub name: &'a str,
-    /// The further bridge it points at; `None` for the server's own address.
+    /// The further bridge it points at, or `BY_COUNTRY`; `None` for the server's own address.
     pub leads_to: Option<&'a str>,
 }
 
@@ -89,12 +90,18 @@ impl DomainService {
             };
             return Err(Error::validation([("name", message)]));
         }
-        let (ip, port) = ip_or_unspecified(&target);
-        self.claimed(&zone, id, &desired(&host, ip, port, &target.services)).await?;
+        let wanted = if target.ways.is_empty() {
+            let (ip, port) = ip_or_unspecified(&target);
+            desired(&host, ip, port, &target.services)
+        } else {
+            check_by_country(&name)?;
+            target.hand_over_of(&host)
+        };
+        self.claimed(&zone, id, &wanted).await?;
 
         if let Some(mut domain) = previous.clone().filter(|old| old.zone_id == zone.id && old.name == name) {
             domain.leads_to = leads_to;
-            let outcome = self.apply(&zone, &mut domain, &target, None).await;
+            let outcome = self.first(&zone, &mut domain, &target, None).await;
             let conflict = match &outcome {
                 Outcome::Conflict(message) => Some(Error::validation([("name", message.clone())])),
                 _ => None,
@@ -143,7 +150,7 @@ impl DomainService {
             retired,
             updated_at: now(),
         };
-        let outcome = self.apply(&zone, &mut domain, &target, Some(&mut journal)).await;
+        let outcome = self.first(&zone, &mut domain, &target, Some(&mut journal)).await;
         let refused = match &outcome {
             // Created between the check and the change.
             Outcome::Conflict(message) => Some(Error::validation([("name", message.clone())])),

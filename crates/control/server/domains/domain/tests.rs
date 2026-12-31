@@ -143,3 +143,22 @@ fn names_and_addresses_are_checked() {
         assert!(!publishable(ip(private)), "{private} is not reachable from the internet");
     }
 }
+
+#[test]
+fn a_name_is_handed_over_and_taken_back_without_two_answers_at_once() {
+    let plain = minecraft("8.8.4.4");
+    let both = delegated(HOST, &[(1, ip("8.8.4.4")), (2, ip("1.0.0.1"))]);
+    let over = plan(SERVER, &both, &[ours("a", &plain[0]), ours("s", &plain[1])]).unwrap();
+    assert_eq!(over.create, both);
+    assert_eq!((over.replace, over.delete), (vec!["a".to_owned()], vec!["s".to_owned()]));
+
+    // In any order, what is there already stays.
+    let existing: Vec<_> = both.iter().rev().enumerate().map(|(at, record)| ours(&at.to_string(), record)).collect();
+    assert!(plan(SERVER, &both, &existing).unwrap().is_empty());
+
+    let back = plan(SERVER, &plain, &existing).unwrap();
+    assert_eq!((back.create.len(), back.replace.len(), back.delete.len()), (2, 2, 2));
+
+    let foreign = stored("t", &plain[0], None);
+    assert_eq!(plan(SERVER, &both, &[foreign]), Err(HOST.to_owned()));
+}

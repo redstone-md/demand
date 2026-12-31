@@ -31,6 +31,7 @@ async fn a_further_bridge_has_its_own_place_and_the_rest_of_the_first() {
         start_seconds: 0,
         entrance: false,
         extra: None,
+        countries: Vec::new(),
         wakes: true,
         waiting_room: WaitingRoom::default(),
         wake_list: WakeList::default(),
@@ -44,6 +45,7 @@ async fn a_further_bridge_has_its_own_place_and_the_rest_of_the_first() {
         port: 25570,
         links: 1,
         public_host: None,
+        countries: vec!["BY".into(), "RU".into()],
         updated_at: 2,
     };
     bridges.save_extra(&extra).await.unwrap();
@@ -51,6 +53,7 @@ async fn a_further_bridge_has_its_own_place_and_the_rest_of_the_first() {
     let there = bridges.on_machine(ELSEWHERE).await.unwrap().remove(0);
     let place = (there.port, there.links, there.public_host.clone(), there.extra.as_deref());
     assert_eq!(place, (25570, 1, None, Some("x")));
+    assert_eq!(there.countries, ["BY", "RU"]);
     assert!(there.proxy_protocol && there.create_machine && there.transport == BridgeTransport::TcpUdp);
     assert_eq!(bridges.on_machine(HOME).await.unwrap(), std::slice::from_ref(&first));
     assert_eq!(bridges.of_server("smp").await.unwrap(), [first.clone(), there.clone()]);

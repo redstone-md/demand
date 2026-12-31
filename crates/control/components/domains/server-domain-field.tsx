@@ -1,6 +1,6 @@
 import { removeServerDomain, type DomainPanel, type DomainStatus, type ServerDomainView } from "@volt/api";
 import { Globe, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 import { useRouter } from "volt-rs/navigation";
@@ -8,7 +8,7 @@ import { useRouter } from "volt-rs/navigation";
 import { TileEmpty } from "@/components/app/bento-tile";
 import { CopyButton } from "@/components/app/copy-button";
 import { ServerDomainDialog } from "@/components/domains/server-domain-dialog";
-import { wayLabel } from "@/components/domains/ways";
+import { BY_COUNTRY, wayLabel } from "@/components/domains/ways";
 import { FormSection } from "@/components/forms/form-section";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +34,14 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
   const [removing, setRemoving] = useState<string>();
   const [error, setError] = useState<string>();
   const { names, ways, zones } = panel;
+
+  // The bridges answer for a new name within seconds, so its status is worth waiting for.
+  const checking = names.some((name) => name.status === "pending" && name.leadsTo === BY_COUNTRY);
+  useEffect(() => {
+    if (!checking) return;
+    const timer = setInterval(() => !document.hidden && router.refresh(), 4000);
+    return () => clearInterval(timer);
+  }, [checking, router]);
 
   const remove = async (domain: string) => {
     setRemoving(domain);

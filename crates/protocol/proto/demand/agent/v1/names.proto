@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package demand.agent.v1;
+
+// The domain names this machine answers DNS for, on port 53 over UDP and TCP. Each message replaces the previous set;
+// without names the port is closed.
+message NameSet {
+  // The addresses resolvers reach this machine at. The agent listens on those it has, or, behind NAT, on the one it
+  // goes out with: never on every address, because port 53 of the loopback is often the system's own resolver.
+  repeated string addresses = 1;
+  repeated ServedName names = 2;
+  // Where the countries that `names` tell apart are.
+  repeated CountryRanges countries = 3;
+}
+
+// One name whose address depends on where the player is.
+message ServedName {
+  // Lower case, without the final dot, such as `play.example.com`.
+  string host = 1;
+  // The hosts its NS records name, this machine's among them.
+  repeated string name_servers = 2;
+  // SRV services below it, such as `_minecraft._tcp`.
+  repeated string services = 3;
+  // Bridges that are up. The first one is for everyone no other lists a country of.
+  repeated NameAnswer answers = 4;
+  // Seconds resolvers may keep an answer.
+  uint32 ttl = 5;
+}
+
+message NameAnswer {
+  string address = 1;
+  uint32 port = 2;
+  // ISO 3166-1 alpha-2 codes in upper case.
+  repeated string countries = 3;
+}
+
+message CountryRanges {
+  string code = 1;
+  // First and last address of each range, sorted: the first range's first and last, then the next one's.
+  repeated fixed32 v4 = 2;
+  // The same for the upper 64 bits of IPv6 addresses.
+  repeated fixed64 v6 = 3;
+}

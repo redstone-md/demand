@@ -144,6 +144,7 @@ impl BridgeService {
             wake_list: WakeList::default(),
             entrance: true,
             extra: None,
+            countries: Vec::new(),
             wakes: front.wakes,
             updated_at: now(),
             machine_id: entrance.id,

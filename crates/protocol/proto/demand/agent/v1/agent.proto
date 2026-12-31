@@ -5,6 +5,7 @@ package demand.agent.v1;
 import "demand/agent/v1/backup.proto";
 import "demand/agent/v1/bridge.proto";
 import "demand/agent/v1/content.proto";
+import "demand/agent/v1/names.proto";
 import "demand/agent/v1/transfer.proto";
 
 // The control plane's side of agent connections. The agent always dials out.
@@ -109,6 +110,8 @@ enum Feature {
   FEATURE_WAKE_LIST = 20;
   // As a bridge: connects a game machine's streams for Steam to Steam.
   FEATURE_STEAM_EXIT = 21;
+  // Honours NameSet.
+  FEATURE_NAME_SERVER = 22;
 }
 
 // What does not change while the agent runs.
@@ -176,6 +179,7 @@ message ControlMessage {
     BackupToken backup_token = 10;
     CopyCommand copy_command = 40;
     ServerHomes server_homes = 41;
+    NameSet name_set = 42;
   }
 }
 

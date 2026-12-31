@@ -4,8 +4,9 @@ import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
 import { OptionSelect } from "@/components/app/option-select";
+import { ByCountry } from "@/components/domains/by-country";
 import { previewRecords } from "@/components/domains/records";
-import { wayLabel } from "@/components/domains/ways";
+import { BY_COUNTRY, wayLabel } from "@/components/domains/ways";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,10 +33,12 @@ export function ServerDomainDialog({ serverId, panel, current, onClose }: Server
   const [leadsTo, setLeadsTo] = useState(current?.leadsTo ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [badName, setBadName] = useState(false);
   const zone = panel.zones.find((choice) => choice.id === zoneId);
   const way = panel.ways.find((choice) => (choice.id ?? "") === leadsTo) ?? panel.ways[0];
   const address = { ip: way.ip ?? null, publishable: way.publishable };
-  const records = zone && name.trim() ? previewRecords(name, zone.name, address, way.port, panel.services) : [];
+  const byCountry = way.id === BY_COUNTRY;
+  const records = zone && name.trim() && !byCountry ? previewRecords(name, zone.name, address, way.port, panel.services) : [];
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -46,7 +49,8 @@ export function ServerDomainDialog({ serverId, panel, current, onClose }: Server
       router.refresh();
       onClose();
     } catch (failure) {
-      setError(actionMessage(failure, "name") ?? actionMessage(failure));
+      setBadName(Boolean((failure as { fieldErrors?: Record<string, string[]> }).fieldErrors?.name));
+      setError(actionMessage(failure, "name"));
     } finally {
       setBusy(false);
     }
@@ -72,7 +76,7 @@ export function ServerDomainDialog({ serverId, panel, current, onClose }: Server
                 autoFocus
                 required
                 aria-describedby={`${id}-hint`}
-                aria-invalid={error ? true : undefined}
+                aria-invalid={(error && badName) || undefined}
                 onChange={(event) => setName(event.target.value)}
               />
             </div>
@@ -91,10 +95,11 @@ export function ServerDomainDialog({ serverId, panel, current, onClose }: Server
                 id={`${id}-leads`}
                 value={leadsTo}
                 onValueChange={setLeadsTo}
-                options={panel.ways.map((choice) => ({ value: choice.id ?? "", label: [wayLabel(choice, t), choice.ip].filter(Boolean).join(" · ") }))}
+                options={panel.ways.map((choice) => ({ value: choice.id ?? "", label: [wayLabel(choice, t), choice.id === BY_COUNTRY ? undefined : choice.ip].filter(Boolean).join(" · ") }))}
               />
             </div>
           )}
+          {byCountry && <ByCountry panel={panel} />}
           {records.length > 0 && (
             <div className="grid gap-2">
               <p className="text-sm font-medium">{t("preview")}</p>
@@ -109,7 +114,7 @@ export function ServerDomainDialog({ serverId, panel, current, onClose }: Server
               </ul>
             </div>
           )}
-          {address.ip !== null && !address.publishable && <p className="text-sm text-muted-foreground">{t("notPublishable", { ip: address.ip })}</p>}
+          {!byCountry && address.ip !== null && !address.publishable && <p className="text-sm text-muted-foreground">{t("notPublishable", { ip: address.ip })}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
               {t("cancel")}

@@ -4,12 +4,15 @@ use std::net::IpAddr;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use demand_protocol::v1::Feature;
+use futures_util::future::join_all;
 use moka::sync::Cache;
 use voltrs::{AppHandle, Result};
 
 use crate::bridges::Bridges;
-use crate::domains::application::{ServerDirectory, Target, host_ip};
-use crate::domains::domain::{publishable, srv_services};
+use crate::bridges::domain::Bridge;
+use crate::domains::application::{ServerDirectory, Target, Way, host_ip};
+use crate::domains::domain::{BY_COUNTRY, publishable, srv_services};
 use crate::games::Games;
 use crate::machines::Machines;
 use crate::servers::Servers;
@@ -31,6 +34,27 @@ impl AppDirectory {
         Self { app, names: Cache::builder().max_capacity(NAMES).time_to_live(KEPT).build() }
     }
 
+    async fn way(&self, bridge: Bridge, host: Option<String>) -> Result<Way> {
+        let machines = &self.app.state::<Machines>().service;
+        // Also one with a host of its own cannot answer while its agent is away.
+        let host = host.filter(|_| machines.live().status(&bridge.machine_id).is_some());
+        let ip = match host {
+            Some(host) => match host_ip(&host) {
+                Some(ip) => Some(ip),
+                None => self.ip_of(&host).await,
+            },
+            None => None,
+        };
+        Ok(Way {
+            machine: machines.get(&bridge.machine_id).await?.map(|machine| machine.name).unwrap_or_default(),
+            outdated: machines.lacks(&bridge.machine_id, Feature::NameServer),
+            machine_id: bridge.machine_id,
+            ip,
+            port: bridge.port,
+            countries: bridge.countries,
+        })
+    }
+
     async fn ip_of(&self, name: &str) -> Option<IpAddr> {
         if let Some(known) = self.names.get(name) {
             return known;
@@ -49,13 +73,22 @@ impl ServerDirectory for AppDirectory {
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;
         let services = egg.as_ref().map(srv_services).unwrap_or_default();
         let beside = match leads_to {
-            Some(id) => self.app.state::<Bridges>().service.extra_address(server_id, id).await?,
-            None => None,
+            Some(id) if id != BY_COUNTRY => self.app.state::<Bridges>().service.extra_address(server_id, id).await?,
+            _ => None,
         };
         let mut address = match beside {
             Some(address) => Some(address),
             None => servers.public_address(&server, &self.app.state::<Machines>().service).await?,
         };
+        let bridges = &self.app.state::<Bridges>().service;
+        let mut ways = match leads_to {
+            Some(BY_COUNTRY) => bridges.ways(server_id).await?,
+            _ => Vec::new(),
+        };
+        if ways.len() < 2 {
+            ways.clear();
+        }
+        let ways = join_all(ways.into_iter().map(|(bridge, host)| self.way(bridge, host))).await;
         // An entrance beside the panel, or one the owner named, is known by its name.
         if let Some(address) = &mut address
             && let Some(name) = address.host.as_deref().filter(|host| host_ip(host).is_none())
@@ -63,7 +96,12 @@ impl ServerDirectory for AppDirectory {
         {
             address.host = Some(ip.to_string());
         }
-        Ok(Some(Target { owner_id: server.owner_id, address, services }))
+        Ok(Some(Target {
+            owner_id: server.owner_id,
+            address,
+            services,
+            ways: ways.into_iter().collect::<Result<_>>()?,
+        }))
     }
 }
 

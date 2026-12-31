@@ -3,12 +3,12 @@
 use sea_orm::entity::prelude::*;
 use sea_orm::sea_query::OnConflict;
 use sea_orm::{ActiveValue::Set, QueryOrder};
-use sea_orm_migration::prelude::{DbErr, MigrationName, MigrationTrait, SchemaManager};
+use sea_orm_migration::prelude::{Alias, ColumnDef, DbErr, MigrationName, MigrationTrait, SchemaManager, Table};
 use voltrs::Result;
 
 use super::SqlBridges;
 use crate::app::ResultExt;
-use crate::bridges::domain::{DEFAULT_LINKS, ExtraBridge};
+use crate::bridges::domain::{DEFAULT_LINKS, ExtraBridge, codes};
 use crate::db::schema::{create_table, drop_tables};
 
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
@@ -23,6 +23,9 @@ pub struct Model {
     pub port: i32,
     pub links: i32,
     pub public_host: Option<String>,
+    /// Codes with commas between them.
+    #[sea_orm(column_type = "Text", nullable)]
+    pub countries: Option<String>,
     pub updated_at: i64,
 }
 
@@ -40,6 +43,7 @@ impl From<Model> for ExtraBridge {
             port: u16::try_from(row.port).unwrap_or_default(),
             links: u8::try_from(row.links).unwrap_or(DEFAULT_LINKS),
             public_host: row.public_host,
+            countries: codes(row.countries.as_deref().unwrap_or_default()),
             updated_at: row.updated_at,
         }
     }
@@ -65,9 +69,11 @@ impl SqlBridges {
             port: Set(i32::from(extra.port)),
             links: Set(i32::from(extra.links)),
             public_host: Set(extra.public_host.clone()),
+            countries: Set(Some(extra.countries.join(","))),
             updated_at: Set(extra.updated_at),
         };
-        let columns = [Column::MachineId, Column::Port, Column::Links, Column::PublicHost, Column::UpdatedAt];
+        let columns =
+            [Column::MachineId, Column::Port, Column::Links, Column::PublicHost, Column::Countries, Column::UpdatedAt];
         let upsert = OnConflict::column(Column::Id).update_columns(columns).to_owned();
         Entity::insert(row).on_conflict(upsert).exec(&self.db).await.or_internal("cannot save the extra bridge")?;
         Ok(())
@@ -97,5 +103,32 @@ impl MigrationTrait for AddExtraBridges {
 
     async fn down(&self, manager: &SchemaManager) -> std::result::Result<(), DbErr> {
         drop_tables(manager, &["server_extra_bridges"]).await
+    }
+}
+
+/// Adds the countries whose players a bridge gets.
+pub struct AddCountries;
+
+impl MigrationName for AddCountries {
+    fn name(&self) -> &str {
+        "m20270122_000001_bridges_add_countries"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddCountries {
+    async fn up(&self, manager: &SchemaManager) -> std::result::Result<(), DbErr> {
+        // A database made after the column was added has it already.
+        if manager.has_column("server_extra_bridges", "countries").await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new("countries")).text().null().to_owned();
+        let table = Alias::new("server_extra_bridges");
+        manager.alter_table(Table::alter().table(table).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> std::result::Result<(), DbErr> {
+        let table = Alias::new("server_extra_bridges");
+        manager.alter_table(Table::alter().table(table).drop_column(Alias::new("countries")).to_owned()).await
     }
 }

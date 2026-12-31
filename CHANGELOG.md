@@ -5,19 +5,27 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Update the agents of machines that run games which leave for Steam through a bridge; the rest work as they are.
+Update the agents of machines that run games which leave for Steam through a bridge, and of bridges of a domain name
+that leads by country; the rest work as they are.
 
 ### Added
 
 - A server can have up to five bridges, such as one more in a country the first cannot be reached from. All of them lead
   to the same game and wake it
 - A server can have up to ten domain names, each leading to a bridge of your choice
+- A domain name can lead each player to the bridge of their country, such as Russia to one bridge and everyone else to
+  another. The bridges answer DNS for it themselves, so open their port 53 for UDP and TCP
 - Settings → Ports opens further ports of a server for what needs its own, such as Plasmo Voice, Simple Voice Chat,
   Geyser or a web map. Bridges carry them too
 
 ### Changed
 
 - Every list of choices opens in the panel's own style instead of the browser's
+
+### Fixed
+
+- A server's card no longer flickers with a bright line, or jumps at its lower edge, under the pointer
+- The banner of a server no longer flashes in daylight and starts its animation over each time a server opens
 
 ## [0.2.8] - 2026-12-31
 
