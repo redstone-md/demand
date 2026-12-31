@@ -3,6 +3,7 @@
 
 mod apply;
 mod assign;
+mod by_country;
 mod cleanup;
 mod locks;
 mod reconcile;
@@ -16,7 +17,8 @@ use async_trait::async_trait;
 use voltrs::{Error, Result};
 
 pub use assign::{NameDraft, Which};
-pub use reconcile::{endpoint, host_ip, reachable};
+pub use by_country::{NameServers, Way};
+pub use reconcile::{host_ip, reachable};
 pub use zones::ZoneUse;
 
 use crate::access::domain::{Actor, Capability};
@@ -38,13 +40,15 @@ pub struct Target {
     pub address: Option<PublicAddress>,
     /// SRV services of the server's game, such as `_minecraft._tcp`.
     pub services: Vec<String>,
+    /// The server's bridges, for a name that leads by country; empty for every other name.
+    pub ways: Vec<Way>,
 }
 
 /// Reads servers from the modules that own them; tests hand in a fixed list.
 #[async_trait]
 pub trait ServerDirectory: Send + Sync {
     /// For the server's own address, or that of its further bridge `leads_to`; the server's own again once that
-    /// bridge is gone. `None` when the server no longer exists.
+    /// bridge is gone. For `BY_COUNTRY` also with all its bridges, while it has more than one. `None` when the server no longer exists.
     async fn target(&self, server_id: &str, leads_to: Option<&str>) -> Result<Option<Target>>;
 }
 
@@ -55,6 +59,10 @@ pub struct DomainService {
     providers: Arc<dyn ProviderFactory>,
     /// Set at start, once the servers module exists.
     directory: OnceLock<Arc<dyn ServerDirectory>>,
+    /// Set with it.
+    name_servers: OnceLock<Arc<dyn NameServers>>,
+    /// Asks for a pass now instead of at the next beat.
+    pub hurry: tokio::sync::Notify,
     locks: locks::Locks,
 }
 
@@ -66,12 +74,15 @@ impl DomainService {
             sealer,
             providers,
             directory: OnceLock::new(),
+            name_servers: OnceLock::new(),
+            hurry: tokio::sync::Notify::new(),
             locks: locks::Locks::default(),
         }
     }
 
-    pub fn attach(&self, directory: Arc<dyn ServerDirectory>) {
+    pub fn attach(&self, directory: Arc<dyn ServerDirectory>, name_servers: Arc<dyn NameServers>) {
         let _ = self.directory.set(directory);
+        let _ = self.name_servers.set(name_servers);
     }
 
     fn directory(&self) -> Result<&Arc<dyn ServerDirectory>> {

@@ -73,6 +73,7 @@ impl From<Record> for ExistingRecord {
         let data = match record.kind.as_str() {
             "A" | "AAAA" => record.content.parse::<IpAddr>().ok().map(RecordData::Address),
             "SRV" => srv(&record),
+            "NS" => Some(RecordData::NameServer(record.content.trim_end_matches('.').to_ascii_lowercase())),
             _ => None,
         };
         Self {
@@ -131,6 +132,7 @@ impl RecordBody {
     pub fn new(record: &DesiredRecord, comment: &str) -> Self {
         let (content, data, proxied) = match &record.data {
             RecordData::Address(ip) => (Some(ip.to_string()), None, Some(false)),
+            RecordData::NameServer(host) => (Some(host.clone()), None, None),
             RecordData::Srv { priority, weight, port, target } => {
                 let data = SrvData { priority: *priority, weight: *weight, port: *port, target: target.clone() };
                 (None, Some(data), None)

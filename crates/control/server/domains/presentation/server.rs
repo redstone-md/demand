@@ -8,7 +8,7 @@ use crate::auth::presentation::guards::signed_in;
 use crate::bridges::Bridges;
 use crate::domains::Domains;
 use crate::domains::application::{NameDraft, Which};
-use crate::domains::domain::MAX_NAMES;
+use crate::domains::domain::{BY_COUNTRY, MAX_NAMES};
 use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::servers::domain::Server;
@@ -23,7 +23,7 @@ pub struct SaveServerDomain {
     /// Which of its names to change; "new" adds one, and without it the first one is meant.
     #[serde(default)]
     pub domain: Option<String>,
-    /// The further bridge the name leads to; empty for the server's own address. Left out, it stays as it is.
+    /// The further bridge the name leads to, or `country` for each player's own by the countries of the bridges; empty for the server's own address. Left out, it stays as it is.
     #[serde(default)]
     pub leads_to: Option<String>,
 }
@@ -48,7 +48,12 @@ pub async fn panel(ctx: &Ctx, server: &Server) -> Option<DomainPanel> {
         for bridge in ctx.state::<Bridges>().service.extras(&server.id).await? {
             let machine = machines.get(&bridge.machine_id).await?.map(|machine| machine.name);
             let target = service.target(&server.id, bridge.extra.as_deref()).await?;
-            ways.push((DomainWay::new(bridge.extra, machine, &target, server.port), target));
+            let way = DomainWay::new(bridge.extra, machine, &target, server.port);
+            ways.push((DomainWay { countries: bridge.countries, ..way }, target));
+        }
+        if ways.len() > 1 {
+            let by_country = service.target(&server.id, Some(BY_COUNTRY)).await?;
+            ways.push((DomainWay::new(Some(BY_COUNTRY.to_owned()), None, &by_country, server.port), by_country));
         }
         let names = service.assignments(&server.id).await?.into_iter().map(|(mut domain, zone)| {
             let way = ways.iter().find(|(way, _)| way.id == domain.leads_to);
@@ -99,9 +104,13 @@ async fn save_server_domain(ctx: Ctx, input: SaveServerDomain) -> Result<ServerD
         (None, Which::New) => None,
         (None, id) => service.leads_to(&server.id, id).await?,
     };
-    if let Some(way) = &leads_to
-        && ctx.state::<Bridges>().service.extra_address(&server.id, way).await?.is_none()
-    {
+    let bridges = &ctx.state::<Bridges>().service;
+    let known = match leads_to.as_deref() {
+        None => true,
+        Some(BY_COUNTRY) => !bridges.extras(&server.id).await?.is_empty(),
+        Some(way) => bridges.extra_address(&server.id, way).await?.is_some(),
+    };
+    if !known {
         return Err(Error::validation([("leadsTo", "Choose one of the server's bridges.".to_owned())]));
     }
     let draft = NameDraft { id, zone_id: &input.zone_id, name: &input.name, leads_to: leads_to.as_deref() };

@@ -83,6 +83,8 @@ export const actionErrorsEn = {
   bridgeOthersFirst: "Remove the server's other bridges first",
   bridgeAgentOld: "Update the agent on this machine first: this version cannot be a further bridge",
   bridgePortUsed: "Something else on this machine uses this port",
+  bridgeCountryTwice: "Another bridge of this server already has one of these countries",
+  domainCountryLong: "Use at most {max} characters to lead by country.",
   bridgeRemoved: "Bridge removed.",
   portHas: "The server already has port {port}",
   portsAtMost: "A server has at most {max} ports of yours",

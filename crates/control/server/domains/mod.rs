@@ -16,7 +16,7 @@ use voltrs::{App, log};
 use crate::app::{Module, Services};
 use crate::clouds::application::Sealer;
 use application::DomainService;
-use infrastructure::{AppDirectory, Providers};
+use infrastructure::{Agents, AppDirectory, Providers};
 
 /// The domains services, registered as one piece of state: `ctx.state::<Domains>()`.
 pub struct Domains {
@@ -64,13 +64,13 @@ impl Module for DomainsModule {
             }
         };
         let stores = infrastructure::repositories(services);
-        let service = Arc::new(DomainService::new(stores, sealer, Arc::new(Providers::new(http))));
+        let service = Arc::new(DomainService::new(stores, sealer, Arc::new(Providers::new(http.clone()))));
         let started = service.clone();
         app.state(Domains { service: Some(service) })
             .on_start(move |app| {
-                let service = started.clone();
+                let (service, http) = (started.clone(), http.clone());
                 async move {
-                    service.attach(Arc::new(AppDirectory::new(app)));
+                    service.attach(Arc::new(AppDirectory::new(app.clone())), Arc::new(Agents::new(app, http)));
                     Ok(())
                 }
             })

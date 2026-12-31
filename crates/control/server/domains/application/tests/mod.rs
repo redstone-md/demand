@@ -1,5 +1,6 @@
 //! Assigning names and reconciling, with the real Cloudflare client against a local mock of its API.
 
+mod by_country;
 mod fakes;
 mod flows;
 mod returns;
@@ -146,7 +147,7 @@ async fn one_failing_server_does_not_stop_the_pass() {
         .expect(1)
         .mount(&api)
         .await;
-    let Fixture { service, directory, memory } = service(&api, "8.8.4.4").await;
+    let Fixture { service, directory, memory, .. } = service(&api, "8.8.4.4").await;
     directory.set("srv-1", None);
     directory.set("srv-2", Some(fakes::Target { services: Vec::new(), ..target("1.0.0.1") }));
     memory.domains.lock().unwrap().extend([

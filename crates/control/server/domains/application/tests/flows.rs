@@ -9,7 +9,9 @@ use wiremock::matchers::{bearer_token, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::applied;
-use super::fakes::{Fixture, Memory, RECORDS, Target, ZONE, first, listing, named_a, ok, service, target, unattached};
+use super::fakes::{
+    Bridges, Fixture, Memory, RECORDS, Target, ZONE, first, listing, named_a, ok, service, target, unattached,
+};
 use crate::access::domain::Actor;
 use crate::auth::domain::{Role, User};
 use crate::domains::application::ServerDirectory;
@@ -40,7 +42,7 @@ async fn a_zone_removed_during_a_save_is_refused_and_nothing_is_stored() {
     let api = MockServer::start().await;
     Mock::given(method("POST")).respond_with(ok(json!({ "id": "x" }))).expect(0).mount(&api).await;
     let (service, memory) = unattached(&api);
-    service.attach(Arc::new(ZoneRemovedMeanwhile(memory.clone())));
+    service.attach(Arc::new(ZoneRemovedMeanwhile(memory.clone())), Arc::new(Bridges::default()));
 
     let error = service.assign("srv-1", first("z1", "smp")).await.unwrap_err();
     assert!(format!("{error:?}").contains("zoneId"), "{error:?}");
@@ -126,7 +128,7 @@ async fn a_rename_while_offline_keeps_the_old_records_until_the_new_ones_exist()
     let old = named_a("olda", "old.example.com", "8.8.4.4", OURS);
     Mock::given(method("GET")).and(path(format!("{RECORDS}/olda"))).respond_with(ok(old)).mount(&api).await;
     Mock::given(method("POST")).respond_with(ok(json!({ "id": "made" }))).mount(&api).await;
-    let Fixture { service, directory, memory } = service(&api, "8.8.4.4").await;
+    let Fixture { service, directory, memory, .. } = service(&api, "8.8.4.4").await;
     memory.domains.lock().unwrap().push(applied("srv-1", "old", &["olda"], "8.8.4.4:25565"));
     let offline = PublicAddress { host: None, port: 25565, bridged: false };
     directory.set("srv-1", Some(Target { address: Some(offline), ..target("8.8.4.4") }));
@@ -154,7 +156,7 @@ async fn a_rename_while_offline_keeps_the_old_records_until_the_new_ones_exist()
 #[tokio::test]
 async fn a_host_name_nobody_answers_for_leaves_the_records_as_they_are() {
     let api = MockServer::start().await;
-    let Fixture { service, directory, memory } = service(&api, "play.example.org").await;
+    let Fixture { service, directory, memory, .. } = service(&api, "play.example.org").await;
     memory.domains.lock().unwrap().push(applied("srv-1", "old", &["olda"], "8.8.4.4:25565"));
     service.reconcile_all(true).await.unwrap();
     let kept = service.assignments("srv-1").await.unwrap().remove(0).0;
@@ -174,5 +176,5 @@ async fn a_host_name_nobody_answers_for_leaves_the_records_as_they_are() {
 #[test]
 fn a_bracketed_ipv6_address_is_read_as_an_ip() {
     let address = PublicAddress { host: Some("[2606:4700::1]".into()), port: 25565, bridged: true };
-    assert_eq!(crate::domains::application::endpoint(&address).as_deref(), Some("[2606:4700::1]:25565"));
+    assert_eq!(crate::domains::application::reconcile::endpoint(&address).as_deref(), Some("[2606:4700::1]:25565"));
 }

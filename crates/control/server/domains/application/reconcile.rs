@@ -8,13 +8,15 @@ use voltrs::{Result, log};
 
 use super::DomainService;
 use crate::app::now;
-use crate::domains::domain::{DomainStatus, ServerDomain, publishable};
+use crate::domains::domain::{BY_COUNTRY, DomainStatus, ServerDomain, publishable};
 use crate::servers::domain::PublicAddress;
 
 /// What one pass did to a server's records.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Applied,
+    /// Applied, but something is left for the owner to do.
+    Partly(String),
     /// Nothing to point at yet, with why.
     Waiting(String),
     /// A record Demand did not create holds the name.
@@ -55,6 +57,11 @@ impl DomainService {
         let _server = self.locks.server(server_id).await;
         let mut failed = Ok(());
         for domain in self.domains.of_server(server_id).await? {
+            if domain.leads_to.as_deref() == Some(BY_COUNTRY) {
+                // Its bridges hear of the change first.
+                self.hurry.notify_one();
+                continue;
+            }
             failed = failed.and(self.reconcile(domain, true).await);
         }
         failed
@@ -78,14 +85,17 @@ impl DomainService {
             self.release_all(None, &domain, &target.services).await?;
             return self.domains.delete(&domain.id).await;
         };
-        let address = target.address.as_ref().and_then(endpoint);
+        let address = target.points_at();
+        let waits = now() - domain.updated_at < RETRY_AFTER;
         let settled = match domain.status {
             DomainStatus::Applied => {
-                domain.retired.is_empty() && (address.is_none() || address == domain.applied_address)
+                domain.retired.is_empty()
+                    && (address.is_none() || address == domain.applied_address)
+                    && (domain.message.is_none() || waits)
             }
             // Nothing to point at yet.
             DomainStatus::Pending => address.is_none(),
-            DomainStatus::Error => now() - domain.updated_at < RETRY_AFTER,
+            DomainStatus::Error => waits,
         };
         if !full && settled {
             return Ok(());
@@ -96,7 +106,7 @@ impl DomainService {
         if domain.status == DomainStatus::Applied {
             self.clear_retired(&mut domain, &target.services).await;
         }
-        if domain != before || domain.status == DomainStatus::Error {
+        if domain != before || domain.status == DomainStatus::Error || domain.message.is_some() {
             domain.updated_at = now();
             self.domains.save(&domain).await?;
         }
@@ -109,6 +119,7 @@ impl DomainService {
 pub(super) fn record(domain: &mut ServerDomain, outcome: Outcome) {
     let (status, message) = match outcome {
         Outcome::Applied => (DomainStatus::Applied, None),
+        Outcome::Partly(message) => (DomainStatus::Applied, Some(message)),
         Outcome::Waiting(_) if domain.status == DomainStatus::Applied => (DomainStatus::Applied, None),
         Outcome::Waiting(message) => (DomainStatus::Pending, Some(message)),
         Outcome::Conflict(message) | Outcome::Failed(message) => (DomainStatus::Error, Some(message)),

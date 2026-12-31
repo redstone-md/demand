@@ -6,7 +6,7 @@ use voltrs::{Error, Result};
 use super::BridgeService;
 use super::settings::{TWICE, links_of, port_of, public_host};
 use crate::app::now;
-use crate::bridges::domain::{Bridge, DEFAULT_LINKS, ExtraBridge, MAX_EXTRA, MAX_LINKS};
+use crate::bridges::domain::{Bridge, DEFAULT_LINKS, ExtraBridge, MAX_EXTRA, MAX_LINKS, codes};
 use crate::servers::domain::{MIN_PORT, PublicAddress, Server};
 
 /// What the form of a further bridge sends, as text.
@@ -20,12 +20,24 @@ pub struct ExtraDraft {
     pub port: String,
     pub links: String,
     pub public_host: String,
+    /// Codes with commas between them; `None` leaves them as they are.
+    pub countries: Option<String>,
 }
 
 impl BridgeService {
     /// The server's further bridges, without its first.
     pub async fn extras(&self, server_id: &str) -> Result<Vec<Bridge>> {
         Ok(self.bridges.of_server(server_id).await?.into_iter().skip(1).collect())
+    }
+
+    /// Every bridge of the server, its first one first, with the host players reach it at.
+    pub async fn ways(&self, server_id: &str) -> Result<Vec<(Bridge, Option<String>)>> {
+        let mut ways = Vec::new();
+        for bridge in self.bridges.of_server(server_id).await? {
+            let host = self.bridge_host(&bridge).await?;
+            ways.push((bridge, host));
+        }
+        Ok(ways)
     }
 
     /// Where players reach the server through its further bridge `id`; `None` when it is gone.
@@ -123,11 +135,19 @@ impl BridgeService {
         {
             fail("port", &message);
         }
+        let countries = match &draft.countries {
+            Some(list) => codes(list),
+            None => previous.map(|bridge| bridge.countries.clone()).unwrap_or_default(),
+        };
+        let others = ways.iter().filter(|way| way.extra.as_deref() != Some(draft.id.trim()));
+        if others.flat_map(|way| &way.countries).any(|code| countries.contains(code)) {
+            fail("countries", "Another bridge of this server already has one of these countries");
+        }
         if !errors.is_empty() {
             return Err(Error::validation(errors));
         }
         let id = previous.and_then(|bridge| bridge.extra.clone()).unwrap_or_else(|| uuid::Uuid::now_v7().to_string());
         let (server_id, machine_id) = (server.id.clone(), machine_id.to_owned());
-        Ok(ExtraBridge { id, server_id, machine_id, port, links, public_host, updated_at: now() })
+        Ok(ExtraBridge { id, server_id, machine_id, port, links, public_host, countries, updated_at: now() })
     }
 }

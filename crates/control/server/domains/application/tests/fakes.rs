@@ -1,10 +1,12 @@
 //! In-memory stores, a directory of servers and helpers for the domain service tests.
 
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use base64::Engine;
+use demand_protocol::v1::{CountryRanges, NameSet};
 use serde_json::{Value, json};
 use voltrs::Result;
 use wiremock::matchers::{method, path, query_param};
@@ -12,7 +14,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::clouds::application::Sealer;
 pub use crate::domains::application::Target;
-use crate::domains::application::{DomainService, NameDraft, ServerDirectory, Stores, Which};
+use crate::domains::application::{DomainService, NameDraft, NameServers, ServerDirectory, Stores, Which};
 use crate::domains::domain::{
     DnsProvider, DnsProviderKind, DnsZone, ProviderFactory, ServerDomain, ServerDomainRepository, ZoneRepository,
 };
@@ -115,6 +117,32 @@ impl ServerDirectory for Directory {
     }
 }
 
+/// The agents of the test's bridges: what each was told, and which of them cannot be reached.
+#[derive(Default)]
+pub struct Bridges {
+    pub told: Mutex<HashMap<String, NameSet>>,
+    pub closed: Mutex<Vec<IpAddr>>,
+}
+
+#[async_trait]
+impl NameServers for Bridges {
+    fn ready(&self) -> Vec<String> {
+        vec!["frankfurt".into(), "moscow".into()]
+    }
+    async fn serve(&self, id: &str, set: NameSet) -> bool {
+        self.told.lock().unwrap().insert(id.to_owned(), set.clone()) != Some(set)
+    }
+    async fn ranges(&self, codes: Vec<String>) -> Vec<CountryRanges> {
+        codes.into_iter().map(|code| CountryRanges { code, ..Default::default() }).collect()
+    }
+    async fn answers(&self, ip: IpAddr, host: &str) -> bool {
+        let told = self.told.lock().unwrap();
+        let knows =
+            |set: &NameSet| set.addresses.contains(&ip.to_string()) && set.names.iter().any(|name| name.host == host);
+        !self.closed.lock().unwrap().contains(&ip) && told.values().any(knows)
+    }
+}
+
 struct Mocked(String);
 
 impl ProviderFactory for Mocked {
@@ -128,6 +156,7 @@ pub fn target(ip: &str) -> Target {
         owner_id: "owner".into(),
         address: Some(PublicAddress { host: Some(ip.into()), port: 25565, bridged: false }),
         services: vec!["_minecraft._tcp".into()],
+        ways: Vec::new(),
     }
 }
 
@@ -135,6 +164,7 @@ pub struct Fixture {
     pub service: DomainService,
     pub directory: Arc<Directory>,
     pub memory: Arc<Memory>,
+    pub bridges: Arc<Bridges>,
 }
 
 /// A service with one connected zone, `example.com`, and no directory yet.
@@ -161,8 +191,9 @@ pub async fn service(api: &MockServer, ip: &str) -> Fixture {
     let (service, memory) = unattached(api);
     let directory = Arc::new(Directory::default());
     directory.set("srv-1", Some(target(ip)));
-    service.attach(directory.clone());
-    Fixture { service, directory, memory }
+    let bridges = Arc::new(Bridges::default());
+    service.attach(directory.clone(), bridges.clone());
+    Fixture { service, directory, memory, bridges }
 }
 
 pub fn ok(result: Value) -> ResponseTemplate {

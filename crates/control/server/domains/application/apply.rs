@@ -1,6 +1,6 @@
 //! Writing one server's records to the provider: only what differs from what its address asks for.
 
-use std::net::{IpAddr, SocketAddr};
+use std::net::IpAddr;
 
 use voltrs::log;
 
@@ -39,6 +39,9 @@ impl DomainService {
         target: &Target,
         journal: Option<&mut ServerDomain>,
     ) -> Outcome {
+        if !target.ways.is_empty() {
+            return self.hand_over(zone, domain, target).await;
+        }
         let Some(address) = target.address.as_ref() else { return Outcome::Waiting(WAITING.to_owned()) };
         let Some(host) = address.host.as_deref() else { return Outcome::Waiting(WAITING.to_owned()) };
         let Some(ip) = host_ip(host) else {
@@ -57,10 +60,23 @@ impl DomainService {
             Err(error) => return Outcome::Failed(error.message().to_owned()),
         };
         let wanted = desired(&name, ip, port, &target.services);
-        match self.write(zone, domain, &name, &wanted, &target.services, journal).await {
+        self.write(zone, domain, &name, &wanted, target, journal).await
+    }
+
+    /// Makes `wanted` the records of `host`, which then point where `target` does.
+    pub(super) async fn write(
+        &self,
+        zone: &DnsZone,
+        domain: &mut ServerDomain,
+        host: &str,
+        wanted: &[DesiredRecord],
+        target: &Target,
+        journal: Option<&mut ServerDomain>,
+    ) -> Outcome {
+        match self.change(zone, domain, host, wanted, &target.services, journal).await {
             Ok(ids) => {
                 domain.record_ids = ids;
-                domain.applied_address = Some(SocketAddr::new(ip, port).to_string());
+                domain.applied_address = target.points_at();
                 Outcome::Applied
             }
             Err(Stop::Taken(name)) => Outcome::Conflict(conflict(&name)),
@@ -71,7 +87,7 @@ impl DomainService {
         }
     }
 
-    async fn write(
+    async fn change(
         &self,
         zone: &DnsZone,
         domain: &mut ServerDomain,
@@ -82,7 +98,13 @@ impl DomainService {
     ) -> std::result::Result<Vec<String>, Stop> {
         let provider = self.provider(zone).map_err(|error| DnsError::Rejected(error.message().to_owned()))?;
         let provider = provider.as_ref();
-        let existing = self.existing(provider, zone, host, services, domain).await?;
+        let mut at: Vec<String> = names(host, services);
+        for record in wanted {
+            if !at.contains(&record.name) {
+                at.push(record.name.clone());
+            }
+        }
+        let existing = self.existing(provider, zone, &at, domain).await?;
         let plan = plan(&domain.id, wanted, &existing).map_err(Stop::Taken)?;
         if !plan.is_empty() {
             log::info(&format!(
@@ -90,7 +112,7 @@ impl DomainService {
                 domain.id,
                 plan.create.len(),
                 plan.update.len(),
-                plan.delete.len()
+                plan.delete.len() + plan.replace.len()
             ));
         }
         let comment = marker(&domain.id);
@@ -104,6 +126,7 @@ impl DomainService {
             provider.update(&zone.zone_id, id, record, &comment).await?;
             ids.push(id.clone());
         }
+        self.delete_plan(provider, zone, &plan.replace, &domain.id).await?;
         for record in &plan.create {
             let id = provider.create(&zone.zone_id, record, &comment).await?;
             ids.push(id.clone());
@@ -121,12 +144,23 @@ impl DomainService {
             };
             self.domains.save(row).await.map_err(|error| Stop::Store(error.message().to_owned()))?;
         }
-        for id in &plan.delete {
-            if self.still_ours(provider, zone, id, &domain.id).await? {
+        self.delete_plan(provider, zone, &plan.delete, &domain.id).await?;
+        Ok(ids)
+    }
+
+    async fn delete_plan(
+        &self,
+        provider: &dyn DnsProvider,
+        zone: &DnsZone,
+        ids: &[String],
+        domain_id: &str,
+    ) -> std::result::Result<(), DnsError> {
+        for id in ids {
+            if self.still_ours(provider, zone, id, domain_id).await? {
                 provider.delete(&zone.zone_id, id).await?;
             }
         }
-        Ok(ids)
+        Ok(())
     }
 
     pub(super) async fn still_ours(
@@ -140,19 +174,18 @@ impl DomainService {
         Ok(record.is_some_and(|record| ownership(&record, domain_id) == Ownership::Ours))
     }
 
-    /// The records at the server's names, and those it created elsewhere, such as under an SRV service its
+    /// The records at `names`, and those it created elsewhere, such as under an SRV service its
     /// game no longer uses.
     async fn existing(
         &self,
         provider: &dyn DnsProvider,
         zone: &DnsZone,
-        host: &str,
-        services: &[String],
+        names: &[String],
         domain: &ServerDomain,
     ) -> std::result::Result<Vec<ExistingRecord>, DnsError> {
         let mut existing = Vec::new();
-        for name in names(host, services) {
-            existing.extend(provider.records(&zone.zone_id, &name).await?);
+        for name in names {
+            existing.extend(provider.records(&zone.zone_id, name).await?);
         }
         for id in &domain.record_ids {
             if !existing.iter().any(|record| &record.id == id)
@@ -173,8 +206,10 @@ impl DomainService {
     ) -> voltrs::Result<()> {
         let provider = self.provider(zone)?;
         let mut existing = Vec::new();
-        for record in wanted {
-            existing.extend(provider.records(&zone.zone_id, &record.name).await.map_err(super::dns)?);
+        let mut names: Vec<&str> = wanted.iter().map(|record| record.name.as_str()).collect();
+        names.dedup();
+        for name in names {
+            existing.extend(provider.records(&zone.zone_id, name).await.map_err(super::dns)?);
         }
         plan(domain_id, wanted, &existing)
             .map(drop)

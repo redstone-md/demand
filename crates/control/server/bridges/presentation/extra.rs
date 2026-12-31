@@ -23,6 +23,8 @@ pub struct ExtraBridgeView {
     pub port: u16,
     pub links: u8,
     pub public_host: Option<String>,
+    /// Codes of the countries a name that leads by country sends here.
+    pub countries: Vec<String>,
     /// Where players reach it; `None` while its machine's address is unknown.
     pub host: Option<String>,
 }
@@ -31,12 +33,12 @@ impl ExtraBridgeView {
     pub async fn list(ctx: &Ctx, server: &Server) -> Result<Vec<Self>> {
         let (service, machines) = (&ctx.state::<Bridges>().service, &ctx.state::<Machines>().service);
         let mut views = Vec::new();
-        for Bridge { extra, machine_id, port, links, public_host, .. } in service.extras(&server.id).await? {
+        for Bridge { extra, machine_id, port, links, public_host, countries, .. } in service.extras(&server.id).await? {
             let id = extra.unwrap_or_default();
             let machine = machines.get(&machine_id).await?.map(|machine| machine.name).unwrap_or_default();
             let online = machines.live().status(&machine_id).is_some();
             let host = service.extra_address(&server.id, &id).await?.and_then(|address| address.host);
-            views.push(Self { id, machine_id, machine, online, port, links, public_host, host });
+            views.push(Self { id, machine_id, machine, online, port, links, public_host, countries, host });
         }
         Ok(views)
     }
@@ -55,6 +57,9 @@ pub struct SaveExtraBridge {
     pub links: String,
     #[serde(default)]
     pub public_host: String,
+    /// ISO 3166-1 codes with commas between them, such as `RU,BY`; left out, they stay as they are.
+    #[serde(default)]
+    pub countries: Option<String>,
 }
 
 #[model]
@@ -76,6 +81,7 @@ async fn save_extra_bridge(ctx: Ctx, input: SaveExtraBridge) -> Result<Notice> {
         port: input.port,
         links: input.links,
         public_host: input.public_host,
+        countries: input.countries,
     };
     ctx.state::<Bridges>().service.save_extra(&server, draft).await?;
     changed(&ctx, &server);

@@ -2,7 +2,7 @@
 
 use voltrs::prelude::*;
 
-use crate::domains::application::{Target, ZoneUse, endpoint, host_ip, reachable};
+use crate::domains::application::{Target, ZoneUse, host_ip, reachable};
 use crate::domains::domain::{DnsProviderKind, DnsZone, DomainStatus, ServerDomain, ZoneInfo};
 
 /// A connected zone on the Domains page.
@@ -62,7 +62,7 @@ impl From<&DnsZone> for ZoneChoice {
 #[model]
 pub struct ServerDomainView {
     pub id: String,
-    /// The further bridge it leads to; `None` for the server's own address, also once that bridge is gone.
+    /// The further bridge it leads to, or `country`; `None` for the server's own address, also once that bridge is gone.
     pub leads_to: Option<String>,
     pub zone_id: String,
     pub name: String,
@@ -81,7 +81,7 @@ pub struct ServerDomainView {
 impl ServerDomainView {
     pub fn new(domain: ServerDomain, zone: &DnsZone, target: &Target) -> Self {
         let host = format!("{}.{}", domain.name, zone.name);
-        let live = target.address.as_ref().and_then(endpoint);
+        let live = target.points_at();
         let current = domain.status == DomainStatus::Applied && live.is_some() && domain.applied_address == live;
         let connect =
             target.address.as_ref().filter(|_| current).map(|address| {
@@ -104,7 +104,7 @@ impl ServerDomainView {
 /// An address of the server a name can lead to.
 #[model]
 pub struct DomainWay {
-    /// The further bridge; `None` for the server's own address.
+    /// The further bridge, or `country` for the player's own; `None` for the server's own address.
     pub id: Option<String>,
     /// The bridge's machine; `None` for the server's own address.
     pub machine: Option<String>,
@@ -113,6 +113,8 @@ pub struct DomainWay {
     /// Whether records can point at `ip`; a private or reserved address cannot.
     pub publishable: bool,
     pub port: u16,
+    /// Codes of the countries a name that leads by country sends here.
+    pub countries: Vec<String>,
 }
 
 impl DomainWay {
@@ -126,6 +128,7 @@ impl DomainWay {
             ip: host.filter(|host| host_ip(host).is_some()).map(str::to_owned),
             // A bridge listens on its own port.
             port: target.address.as_ref().map_or(port, |address| address.port),
+            countries: Vec::new(),
         }
     }
 }

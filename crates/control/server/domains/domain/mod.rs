@@ -12,7 +12,10 @@ use voltrs::prelude::*;
 
 pub use name::{check_name, check_record_names, check_zone, fqdn, publishable};
 pub use provider::{DnsError, DnsProvider, ProviderFactory, ZoneInfo};
-pub use records::{DesiredRecord, ExistingRecord, Ownership, RecordData, TTL, desired, marker, names, ownership, plan};
+pub use records::{
+    DesiredRecord, ExistingRecord, Ownership, RecordData, TTL, delegated, desired, marker, name_server, names,
+    ownership, plan,
+};
 pub use services::srv_services;
 
 /// The DNS services Demand can manage records in. Hetzner DNS, deSEC and Route 53 are planned.
@@ -95,6 +98,9 @@ pub struct RetiredName {
     pub leads_to: Option<String>,
 }
 
+/// Where a name leads that sends each player to the bridge of their country, instead of the id of one bridge.
+pub const BY_COUNTRY: &str = "country";
+
 /// The most names a server can have.
 pub const MAX_NAMES: usize = 10;
 
@@ -104,7 +110,7 @@ pub struct ServerDomain {
     /// Marks its records at the provider. A server's first name carries the server's id.
     pub id: String,
     pub server_id: String,
-    /// The further bridge whose address the name has; `None` for the server's own address.
+    /// The further bridge whose address the name has, or `BY_COUNTRY`; `None` for the server's own address.
     pub leads_to: Option<String>,
     /// The `DnsZone` id, not the provider's.
     pub zone_id: String,

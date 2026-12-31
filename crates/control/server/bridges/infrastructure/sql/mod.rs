@@ -36,6 +36,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(waiting_room::AddWaitingRoom),
         Box::new(wake_list::AddWakeList),
         Box::new(extra::AddExtraBridges),
+        Box::new(extra::AddCountries),
     ]
 }
 
@@ -67,6 +68,7 @@ impl From<entity::Model> for Bridge {
             start_seconds: u32::try_from(row.start_seconds).unwrap_or_default(),
             entrance: row.entrance,
             extra: None,
+            countries: Vec::new(),
             wakes: row.wakes,
             waiting_room: WaitingRoom {
                 island: Island::parse(&row.island).unwrap_or_default(),

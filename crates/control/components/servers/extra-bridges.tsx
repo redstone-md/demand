@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { CountryPicker } from "@/components/app/country-picker";
 import { CopyButton } from "@/components/app/copy-button";
 import { ActionForm } from "@/components/forms/action-form";
 import { FormSection } from "@/components/forms/form-section";
@@ -56,6 +57,7 @@ export function ExtraBridges({ server, panel }: ExtraBridgesProps) {
                   <div className="min-w-0 flex-1">
                     <p title={bridge.machine} className="truncate text-sm font-medium">{bridge.machine}</p>
                     <p className="font-mono text-xs break-all text-muted-foreground">{address ?? t("unknown")}</p>
+                    {bridge.countries.length > 0 && <p className="mt-0.5 text-xs break-words text-muted-foreground">{t("countriesHere", { list: bridge.countries.join(", ") })}</p>}
                   </div>
                   {!bridge.online && (
                     <Badge variant="outline" className="shrink-0 text-muted-foreground">
@@ -136,7 +138,9 @@ function ExtraBridgeDialog({ server, panel, current, onClose }: ExtraBridgesProp
               { name: "port", label: bridge("port"), type: "number", min: 1024, max: 65535, hint: t("portHint"), defaultValue: String(current?.port ?? panel.bridge?.port ?? server.port) },
               { name: "publicHost", label: bridge("publicHost"), required: false, hint: bridge("publicHostHint"), defaultValue: current?.publicHost ?? "" },
             ]}
-          />
+          >
+            <CountryPicker name="countries" label={t("countries")} hint={t("countriesHint")} defaultValue={current?.countries} />
+          </ActionForm>
         )}
       </DialogContent>
     </Dialog>

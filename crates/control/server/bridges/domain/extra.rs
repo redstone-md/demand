@@ -17,6 +17,8 @@ pub struct ExtraBridge {
     pub links: u8,
     /// As `Bridge::public_host`.
     pub public_host: Option<String>,
+    /// As `Bridge::countries`; a country is on one bridge of a server at most.
+    pub countries: Vec<String>,
     /// Unix seconds.
     pub updated_at: i64,
 }
@@ -30,10 +32,20 @@ impl ExtraBridge {
             port: self.port,
             links: self.links,
             public_host: self.public_host,
+            countries: self.countries,
             entrance: true,
             extra: Some(self.id),
             updated_at: self.updated_at,
             ..first.clone()
         }
     }
+}
+
+/// Country codes out of a list with commas: in upper case, each once, in order. What is not two letters is left out.
+pub fn codes(list: &str) -> Vec<String> {
+    let mut codes: Vec<String> = list.split(',').map(|code| code.trim().to_ascii_uppercase()).collect();
+    codes.retain(|code| code.len() == 2 && code.bytes().all(|letter| letter.is_ascii_uppercase()));
+    codes.sort_unstable();
+    codes.dedup();
+    codes
 }

@@ -173,6 +173,7 @@ impl BridgeService {
             // A bridge set up by hand is the owner's own arrangement.
             entrance: false,
             extra: None,
+            countries: Vec::new(),
             wakes: true,
             updated_at: now(),
         })
