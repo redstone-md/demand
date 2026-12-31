@@ -1,0 +1,87 @@
+---
+layout: base.njk
+---
+{%- set h = home[language] %}
+<section class="story" id="story" data-asleep="{{ h.isles.asleep }}" data-waking="{{ h.isles.waking }}" data-playing="{{ h.isles.playing }}">
+  <div class="stage">
+    <canvas aria-hidden="true"></canvas>
+    {% for isle in h.isles.list %}<button type="button" class="chip" data-isle="{{ isle.isle }}" data-players="{{ isle.players }}"{% if loop.index < 6 %} data-front{% endif %} aria-label="{{ h.isles.join | replace('%', isle.name) }}"><i></i><span>{{ isle.name }}</span> <em></em></button>
+    {% endfor %}
+    <div class="beat opening" data-from="0" data-to="0.13">
+      {% set moment = "sky" %}{% include "moment.njk" %}
+      <div class="words">
+        <h1>{{ h.title }}</h1>
+        <p class="lead">{{ h.lead }}</p>
+        {% include "command.njk" %}
+        <p class="actions"><a class="button" href="{{ ui.repository }}">{{ h.star }}</a><a href="#hours">{{ h.how }}</a></p>
+      </div>
+    </div>
+    {% for beat in h.story %}
+    <div class="beat{% if loop.last %} finale{% endif %}" data-from="{{ beat.from }}" data-to="{{ beat.to }}">
+      {% set moment = beat.moment %}{% include "moment.njk" %}
+      <div class="words">
+        <h2>{{ beat.title }}</h2>
+        <p class="lead">{{ beat.text }}</p>
+        {% if beat.link %}<p><a class="button" href="{{ '/games/' | inLanguage(language) }}">{{ beat.link }}</a></p>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="hours" id="hours">
+  <div class="wide">
+    <h2>{{ h.hours.title }}</h2>
+    <div class="ask">
+      <label for="week">{{ h.hours.ask }}</label>
+      <input id="week" type="range" min="1" max="60" value="12" aria-describedby="share">
+      <output for="week" id="chosen">12</output>
+    </div>
+    <div class="week">
+      <p class="share"><strong id="share">93%</strong> {{ h.hours.share }}</p>
+      <figure>
+        <ol aria-hidden="true">{% for day in h.hours.days %}<li><span>{{ day }}</span>{% for hour in range(24) %}<i></i>{% endfor %}</li>{% endfor %}</ol>
+        <figcaption><i class="on"></i>{{ h.hours.demand }}<i></i>{{ h.hours.always }}</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="wide panel" id="panel">
+  <h2>{{ h.panel.title }}</h2>
+  <p class="lead">{{ h.panel.text }}</p>
+  <div class="shown">
+    <picture>
+      <source media="(max-width: 600px)" srcset="/pictures/shots/phone-{{ language }}.webp" width="600" height="1298">
+      <img src="/pictures/shots/console-{{ language }}.webp" alt="{{ h.panel.alt }}" width="2000" height="1250" loading="lazy">
+    </picture>
+    <svg viewBox="356 80 1644 1170" aria-hidden="true">{% for note in h.panel.notes %}<path data-part="{{ note.part }}" d="M356 80h1644v1170h-1644z{{ parts[note.part].hole }}"/>{% endfor %}</svg>
+    <svg class="leaders" viewBox="0 80 100 1170" preserveAspectRatio="none" aria-hidden="true">{% for note in h.panel.notes %}<path data-part="{{ note.part }}" d="M0 {{ parts[note.part].row }}H50V{{ parts[note.part].note }}H100"/>{% endfor %}</svg>
+    <ul>{% for note in h.panel.notes %}<li style="top:{{ parts[note.part].top }}%"><button type="button" data-part="{{ note.part }}"><b>{{ note.title }}</b><span>{{ note.text }}</span></button></li>{% endfor %}</ul>
+  </div>
+</section>
+
+<section class="wide address">
+  <div><h2>{{ h.address.title }}</h2>{% for line in h.address.lines %}<p>{{ line | safe }}</p>{% endfor %}</div>
+  <img src="/pictures/network-{{ language }}.webp" alt="{{ h.address.alt }}" width="2000" height="763" loading="lazy">
+</section>
+
+<section class="wide extras">
+  <h2>{{ h.extras.title }}</h2>
+  <div class="tiles">{% for item in h.extras.list %}<div class="tile{% if item.art %} drawn{% endif %}">{% if item.art %}<img src="/pictures/story/{{ item.art }}.webp" alt="" width="480" height="480" loading="lazy">{% endif %}<h3>{{ item.title }}</h3><p>{{ item.text }}</p></div>{% endfor %}</div>
+</section>
+
+{% include "setup.njk" %}
+
+<section class="wide more">
+  <h2>{{ ui[language].menu.guides }}</h2>
+  {% include "guides.njk" %}
+</section>
+
+<section class="wide faq">
+  <h2>{{ h.faq.title }}</h2>
+  {% for item in h.faq.list %}<details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details>{% endfor %}
+</section>
+<script type="module" src="/assets/story.js"></script>
+<script type="module" src="/assets/hours.js"></script>
+<script type="module" src="/assets/notes.js"></script>

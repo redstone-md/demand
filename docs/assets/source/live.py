@@ -40,7 +40,7 @@ def picture(image: Image.Image) -> bytes:
 def changed(image: Image.Image, before: Image.Image | None) -> tuple[int, int, int, int] | None:
     if before is None:
         return (0, 0, *image.size)
-    box = ImageChops.difference(image.convert("RGB"), before.convert("RGB")).getbbox()
+    box = ImageChops.difference(image, before).getbbox(alpha_only=False)
     # Offsets in the file are halved, so they must be even.
     return box and (box[0] & ~1, box[1] & ~1, box[2], box[3])
 

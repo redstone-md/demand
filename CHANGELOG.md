@@ -5,6 +5,15 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A website in English and Russian, in `site/`: a 3D story told by the scroll, guides and the list of games. It is
+  published to GitHub Pages from `main` once Pages is on
+
+### Changed
+
+- The READMEs have new graphics and shorter texts
+
 ## [0.2.9] - 2026-12-31
 
 Update the agents of machines that run games which leave for Steam through a bridge, and of bridges of a domain name

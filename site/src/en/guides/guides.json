@@ -1,0 +1,1 @@
+{ "layout": "guide.njk", "tags": "guide", "updated": "2026-12-31", "permalink": "/guides/{{ page.fileSlug }}/" }

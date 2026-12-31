@@ -1,0 +1,14 @@
+---
+layout: base.njk
+---
+<article class="guide">
+  <h1>{{ heading }}</h1>
+  <p class="lead">{{ description }}</p>
+  {{ content | safe }}
+  <p class="small">{{ ui[language].updated }}: <time datetime="{{ updated }}">{{ updated }}</time></p>
+</article>
+{% include "setup.njk" %}
+<section class="wide more">
+  <h2>{{ ui[language].more }}</h2>
+  {% include "guides.njk" %}
+</section>

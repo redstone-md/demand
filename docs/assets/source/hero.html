@@ -4,6 +4,9 @@
 <style>
   #frame { height: 700px; background: radial-gradient(90% 120% at 72% 62%, #12241c 0%, #0b1310 48%, #070b09 100%); }
   canvas { position: absolute; inset: 0; }
+  /* `?social`: the picture of links to the site, 1280x640 when rendered. */
+  .social #frame { height: 800px; border-radius: 0; }
+  .social #isles { position: absolute; inset: 50px 0 0; }
   .copy { position: absolute; left: 84px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; }
   .mark { display: flex; align-items: center; gap: 20px; }
   .mark svg { width: 68px; height: 68px; }
@@ -33,6 +36,8 @@
 </div>
 <script type="module">
   import { clamp, ease, language } from "./scene.js";
+
+  document.documentElement.classList.toggle("social", new URLSearchParams(location.search).has("social"));
 
   const text = {
     en: { title: "Game servers that sleep until a friend joins", lead: "On your own machines or in your own cloud. 200+ games, open source.", asleep: "asleep", waking: "waking up", playing: (n) => `${n} playing` },

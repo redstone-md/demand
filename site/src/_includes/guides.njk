@@ -1,0 +1,1 @@
+  <ul class="guides">{% for guide in collections.guides | only(language) %}{% if guide.url != page.url %}<li><a href="{{ guide.url }}"><img src="/pictures/story/{{ guide.data.art }}.webp" alt="" width="480" height="480" loading="lazy"><b>{{ guide.data.heading }}</b><span>{{ guide.data.description }}</span></a></li>{% endif %}{% endfor %}</ul>
