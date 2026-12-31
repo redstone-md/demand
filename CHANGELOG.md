@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-31
+
 Update the agents of machines that run games which leave for Steam through a bridge, and of bridges of a domain name
 that leads by country; the rest work as they are.
 
