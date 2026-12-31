@@ -45,10 +45,13 @@ impl InstalledList {
         self.items.iter().find(|item| item.version.as_ref().is_some_and(|version| version.project_id == project_id))
     }
 
-    /// Whether a project's jar is switched on and made for this server.
+    /// Whether a jar of the project is switched on and made for this server.
     pub fn runs(&self, project_id: &str, platform: &Platform) -> bool {
-        let version = self.of_project(project_id).filter(|item| item.enabled).and_then(|item| item.version.as_ref());
-        version.is_some_and(|version| platform.accepts(&version.loaders) && platform.fits(&version.game_versions))
+        self.items.iter().filter(|item| item.enabled).filter_map(|item| item.version.as_ref()).any(|version| {
+            version.project_id == project_id
+                && platform.accepts(&version.loaders)
+                && platform.fits(&version.game_versions)
+        })
     }
 }
 
@@ -205,5 +208,8 @@ mod tests {
         assert!(!library(false, "1.21.6").runs("yacl", &server));
         assert!(!library(true, "1.20.1").runs("yacl", &server));
         assert!(!library(true, "1.21.6").runs("fabric-api", &server));
+        let mut both = library(false, "1.21.6");
+        both.items.extend(library(true, "1.21.6").items);
+        assert!(both.runs("yacl", &server), "an old copy that is off hides the one in use");
     }
 }
