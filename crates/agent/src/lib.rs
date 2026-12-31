@@ -3,6 +3,7 @@
 pub mod backup;
 pub mod bridge;
 pub mod disks;
+pub mod names;
 pub mod preemption;
 pub mod transfer;
 

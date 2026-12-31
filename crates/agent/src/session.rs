@@ -7,6 +7,7 @@ use anyhow::{Result, bail};
 use demand_agent::bridge::link::{Credentials, Links};
 use demand_agent::bridge::proxy::ProxiedPorts;
 use demand_agent::bridge::{Bridges, Games};
+use demand_agent::names::Names;
 use demand_agent::preemption::Preemption;
 use demand_protocol::v1::gateway_client::GatewayClient;
 use demand_protocol::v1::{
@@ -29,7 +30,7 @@ const DEFAULT_HEARTBEAT: u32 = 30;
 /// File uploads reach 8 MiB; tonic's default of 4 MiB would drop the session on one.
 const MAX_MESSAGE: usize = 16 << 20;
 
-const FEATURES: [Feature; 18] = [
+const FEATURES: [Feature; 19] = [
     Feature::CrashReports,
     Feature::CrashSnapshots,
     Feature::DeleteRepository,
@@ -48,6 +49,7 @@ const FEATURES: [Feature; 18] = [
     Feature::ServerUsage,
     Feature::WakeList,
     Feature::SteamExit,
+    Feature::NameServer,
 ];
 
 /// Bridges this machine serves, links it keeps to bridges, and its watch for being taken back; all outlive
@@ -55,6 +57,7 @@ const FEATURES: [Feature; 18] = [
 struct Relays {
     bridges: Bridges,
     links: Arc<Links>,
+    names: Names,
     /// Servers a player knocked on through a bridge here, for control to start.
     wakes: mpsc::UnboundedReceiver<String>,
     preemption: Preemption,
@@ -81,7 +84,7 @@ impl Relays {
             Bridges::new(ca_pem, proxied.clone(), Some(state.path().join("bridge-statuses.json")), games);
         let links = Arc::new(Links::new(credentials, proxied.clone()));
         crate::servers::steam_door::lead_to(links.clone());
-        Self { bridges, links, wakes, preemption: Preemption::default() }
+        Self { bridges, links, names: Names::new(), wakes, preemption: Preemption::default() }
     }
 }
 
@@ -247,6 +250,7 @@ async fn command(
         Some(control_message::Body::ServerHomes(homes)) => supervisor.homes(homes),
         Some(control_message::Body::BridgeSet(set)) => relays.bridges.apply(set).await,
         Some(control_message::Body::TunnelSet(set)) => relays.links.apply(set),
+        Some(control_message::Body::NameSet(set)) => relays.names.apply(set).await,
         Some(control_message::Body::Welcome(_)) | None => {}
     }
 }
