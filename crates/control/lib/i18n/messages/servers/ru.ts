@@ -19,6 +19,17 @@ export const serversRu: typeof serversEn = {
   emptyTitle: "Серверов пока нет",
   emptyText: "Создайте сервер из игры в каталоге и выберите машину, на которой он будет работать.",
   newServer: "Новый сервер",
+  search: {
+    label: "Поиск и фильтры",
+    field: "Название, игра или владелец",
+    whose: { label: "Чьи серверы", all: "Все", own: "Мои", others: "Чужие" },
+    states: { label: "Состояние", all: "Любое состояние", on: "Работают", off: "Остановлены", failed: "С ошибкой" },
+    games: { label: "Игра", all: "Все игры" },
+    found: "Найдено {found} из {total}",
+    reset: "Сбросить",
+    none: "Ничего не нашлось",
+    noneText: "Под этот поиск и фильтры не подходит ни один сервер.",
+  },
   run: {
     noMachine: "Нет машины",
     machineOffline: "Машина не в сети",

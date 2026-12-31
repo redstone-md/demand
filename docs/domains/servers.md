@@ -39,8 +39,13 @@ The tabs of a server are separate routes, so each has its own address and
 works without JavaScript. General settings and game settings save separately
 (`update_server`, `update_server_variables`); the create form checks both at once.
 
-A server belongs to the user who created it. Admins can open and change any
-server; other users get a 404, as for a missing one.
+A server belongs to the user who created it. Admins see everyone's servers in the
+list and can open and change any; other users see their own and those shared with
+them, and get a 404 for the rest, as for a missing one.
+
+The list has a search by the server's, the game's or the owner's name and filters by
+owner (own or others'), state and game. They are in the address: `q`, `whose`, `state`,
+`game` and `page`. The search is hidden while there are fewer than four servers, all own.
 
 Settings are checked on the server, whatever the form sends:
 

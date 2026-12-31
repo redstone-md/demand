@@ -5,6 +5,16 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Only the panel needs the update.
+
+### Added
+
+- The list of servers has a search by name, game and owner, and filters by owner, state and game
+
+### Fixed
+
+- An admin sees everyone's servers in the list. They could open them by link only
+
 ## [0.2.8] - 2026-12-31
 
 Only the panel needs the update.

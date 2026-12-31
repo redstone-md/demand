@@ -3,7 +3,6 @@
 use voltrs::prelude::*;
 
 use super::forms::EggForm;
-use super::list::server_views;
 use super::view::{MachineKind, OnDemandPanel, PlayersView, ServerView};
 use crate::access::domain::Capability;
 use crate::access::presentation::owners::OwnerNames;
@@ -22,17 +21,12 @@ use crate::machines::domain::ServerRun;
 use crate::moves::presentation::SafetyPanel;
 use crate::packs::presentation::change::takes_packs;
 use crate::packs::presentation::server::ServerPackView;
-use crate::room::presentation::hint::{RoomPanel, StartHint};
-use crate::room::presentation::machine::MachineRoom;
-use crate::room::presentation::servers::room_of;
+use crate::room::presentation::hint::RoomPanel;
 use crate::servers::Servers;
 use crate::servers::application::{
     DEFAULT_IDLE_AFTER, DEFAULT_MEMORY_MB, DEFAULT_PORT, MAX_IDLE_AFTER, MAX_MEMORY_MB, MIN_MEMORY_MB,
 };
 use crate::servers::domain::{MIN_PORT, PublicAddress};
-
-const PER_PAGE: u64 = 24;
-const MAX_PAGE: u64 = 1_000_000;
 
 /// Memory bounds the forms show; the server checks them again.
 #[model]
@@ -83,19 +77,6 @@ pub(crate) async fn machine_choices(ctx: &Ctx, owner_id: &str) -> Result<Vec<Mac
 }
 
 #[model]
-struct ServersPage {
-    viewer: User,
-    servers: Vec<ServerView>,
-    /// What starting each of them would do, in the same order.
-    hints: Vec<StartHint>,
-    /// The connected machines they can run on, and who holds their memory.
-    rooms: Vec<MachineRoom>,
-    total: u64,
-    page: u64,
-    pages: u64,
-}
-
-#[model]
 pub(crate) struct ServerDetailPage {
     viewer: User,
     server: ServerView,
@@ -126,27 +107,6 @@ impl ServerDetailPage {
     pub(crate) fn takes_packs(&self) -> bool {
         self.takes_packs
     }
-}
-
-#[model]
-#[derive(Default)]
-struct ListFilter {
-    page: Option<u64>,
-}
-
-#[loader("/servers", guard = signed_in)]
-async fn list(ctx: Ctx) -> Result<ServersPage> {
-    let actor = current_actor(&ctx)?;
-    let filter: ListFilter = ctx.query().unwrap_or_default();
-    let mut page = filter.page.unwrap_or(1).clamp(1, MAX_PAGE);
-    let (mut servers, total) = server_views(&ctx, &actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
-    let pages = total.div_ceil(PER_PAGE).max(1);
-    if page > pages {
-        page = pages;
-        (servers, _) = server_views(&ctx, &actor, (page - 1) * PER_PAGE, PER_PAGE).await?;
-    }
-    let (hints, rooms) = room_of(&ctx, &actor, &servers).await?;
-    Ok(ServersPage { viewer: actor.user, servers, hints, rooms, total, page, pages })
 }
 
 /// The server `id` from the path, with the forms of its egg, for every tab of a server's page. The viewer

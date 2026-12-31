@@ -12,17 +12,22 @@ use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
 
-/// A page of the servers `actor` may see, newest first, with their state and players, and how many there are.
+/// A page of `actor`'s own servers and those shared with them, newest first, with their state and players, and how many there are.
 pub(crate) async fn server_views(ctx: &Ctx, actor: &Actor, offset: u64, limit: u64) -> Result<(Vec<ServerView>, u64)> {
     let result = ctx.state::<Servers>().service.list(actor, offset, limit).await?;
+    Ok((views_of(ctx, actor, result.servers).await?, result.total))
+}
+
+/// `servers` as `actor` sees them, in their order.
+pub(super) async fn views_of(ctx: &Ctx, actor: &Actor, servers: Vec<Server>) -> Result<Vec<ServerView>> {
     let mut names = OwnerNames::default();
-    let mut servers = Vec::with_capacity(result.servers.len());
-    let subjects: Vec<_> = result.servers.iter().map(ServerView::art_subject).collect();
+    let mut views = Vec::with_capacity(servers.len());
+    let subjects: Vec<_> = servers.iter().map(ServerView::art_subject).collect();
     let art = ctx.state::<Art>().service.views(&subjects).await?;
-    for (server, art) in result.servers.into_iter().zip(art) {
-        servers.push(server_view(ctx, actor, &mut names, server, art).await?);
+    for (server, art) in servers.into_iter().zip(art) {
+        views.push(server_view(ctx, actor, &mut names, server, art).await?);
     }
-    Ok((servers, result.total))
+    Ok(views)
 }
 
 /// One server as `actor` sees it, with its state and players.

@@ -2,7 +2,7 @@
 export const teamEn = {
   title: "Team",
   lead: "Invite people by link and choose what they can reach.",
-  sharedBy: "Shared by {owner}",
+  sharedBy: "Owner: {owner}",
   teamOf: "Team",
   owner: "Account",
   presets: {

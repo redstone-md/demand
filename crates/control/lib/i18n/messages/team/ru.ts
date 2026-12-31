@@ -3,7 +3,7 @@ import type { teamEn } from "./en";
 export const teamRu: typeof teamEn = {
   title: "Команда",
   lead: "Приглашайте людей по ссылке и выбирайте, что им доступно.",
-  sharedBy: "Доступ от {owner}",
+  sharedBy: "Владелец: {owner}",
   teamOf: "Команда",
   owner: "Аккаунт",
   presets: {
