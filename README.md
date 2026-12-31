@@ -41,7 +41,8 @@ evenings with friends.
 2. **Demand picks a machine:** yours first, for free, then one it creates in your cloud account.
 3. **Everyone leaves,** the server stops, and an encrypted backup goes to your storage. A cloud machine can be deleted until next time, or keep its disk for a faster start.
 
-You choose who may wake a server: everyone, the whitelist, or the SteamIDs you list.
+In Minecraft Java, Rust and Valheim you can choose who may wake a server: everyone, or only the
+players you list. In other games any connection does.
 
 ## The panel
 
@@ -59,17 +60,17 @@ In English and Russian, on a computer and on a phone, where it installs as an ap
 ## Features
 
 - **218 games in the catalogue:** Minecraft with every common loader, Rust, Valheim, Palworld, Satisfactory, Project Zomboid, TeamSpeak and more, from 267 built-in eggs. Any other Pterodactyl or Pelican egg can be [imported](docs/domains/games.md).
-- **Mods and plugins without the manual work:** [modpacks](docs/domains/modpacks.md) from Modrinth, CurseForge, FTB and Technic, plugins from Modrinth, and [uMod plugins for Rust](docs/domains/rust-plugins.md) with their settings and permissions. A mod that crashes the server at start is switched off by itself.
+- **Mods and plugins without the manual work:** [modpacks](docs/domains/modpacks.md) from Modrinth, CurseForge, FTB and Technic, plugins from Modrinth, and [uMod plugins for Rust](docs/domains/rust-plugins.md) with their settings and permissions. A mod that crashes the server at start is switched off by itself, unless other mods or the world need it.
 - **Backups you can trust:** encrypted, in restic's format, to S3, Google Drive, Dropbox, OneDrive, Yandex Disk or a local disk. Demand [restores them on trial](docs/domains/storage.md) about once a week, and [`demand-restore`](docs/domains/restore.md) brings them back even without Demand.
 - **Several worlds on one server:** [switch saves](docs/domains/saves.md) in seconds, import a world as a ZIP, or install a map from CurseForge.
 - **Friends with the rights you give them:** [invite by link](docs/domains/identity.md), from a player who may only press Start to a co-owner.
 - **A launcher for your players:** they press Play in [Relic](https://github.com/redstone-md/relic), and the game, its mods and Java [are installed for them](docs/domains/launcher.md).
 - **It tells you:** live CPU, memory, disk and network load in the panel; crashes, failed backups and credits that run out [in Telegram or Discord](docs/domains/notifications.md).
-- **AI agents can run it:** every action of the panel is in the [API and MCP](docs/api.md), with sign-in by OAuth.
+- **AI agents can run it:** nearly every action of the panel is in the [API and MCP](docs/api.md), with sign-in by OAuth.
 
 ## One address, any machine
 
-<img src="docs/assets/network-en.webp" alt="Players from three countries use one address; the nearest bridge takes each of them to the machine the world is on now" width="100%">
+<img src="docs/assets/network-en.webp" alt="Players from three countries use one address; the bridge of each player's country takes them to the machine the world is on now" width="100%">
 
 - **Your machines are one pool.** A server [moves with its world](docs/domains/moves.md) to where there is room, and a spare copy takes over when a machine is off. Linux with Docker or Podman, x86-64 or ARM.
 - **[Bridges](docs/domains/bridges.md)** give a home server a public address without port forwarding. A server can have up to five, and [one domain name](docs/domains/domains.md) can lead each player to the bridge of their country.
