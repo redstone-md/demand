@@ -10,7 +10,6 @@ use super::view::ServerView;
 use crate::access::domain::Actor;
 use crate::access::presentation::owners::OwnerNames;
 use crate::app::{page_number, page_query};
-use crate::auth::Auth;
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::games::domain::Edition;
@@ -23,8 +22,6 @@ use crate::servers::Servers;
 use crate::servers::domain::Server;
 
 const PER_PAGE: usize = 24;
-/// Accounts one search looks through for a name.
-const MAX_OWNERS: u64 = 1_000;
 
 #[model]
 struct ServersPage {
@@ -101,20 +98,20 @@ fn game_of(server: &Server) -> String {
     title.split_once(" · ").map_or(title.as_str(), |(game, _)| game).to_owned()
 }
 
-/// The accounts with servers in `servers` whose name matches `q`.
+/// The accounts with servers in `servers` whose name has `q` in it.
 async fn owners_named(ctx: &Ctx, actor: &Actor, q: &str, servers: &[Server]) -> Result<HashSet<String>> {
+    let mut found = HashSet::new();
     if q.is_empty() {
-        return Ok(HashSet::new());
+        return Ok(found);
     }
-    if actor.is_admin() {
-        let page = ctx.state::<Auth>().accounts.list(q, 1, MAX_OWNERS).await?;
-        return Ok(page.users.into_iter().map(|user| user.id).collect());
-    }
+    let q = q.to_lowercase();
     let owners: HashSet<&String> = servers.iter().map(|server| &server.owner_id).collect();
-    let (mut names, mut found) = (OwnerNames::default(), HashSet::new());
+    let mut names = OwnerNames::default();
     for owner in owners {
-        let name = names.of(ctx, actor, owner).await?.unwrap_or_default();
-        if name.to_lowercase().contains(&q.to_lowercase()) {
+        // The helper names only other accounts.
+        let name = names.of(ctx, actor, owner).await?;
+        let own = (owner == actor.id()).then(|| actor.user.name.clone());
+        if name.or(own).is_some_and(|name| name.to_lowercase().contains(&q)) {
             found.insert(owner.clone());
         }
     }

@@ -41,7 +41,7 @@ export function ServerFilters({ filter, games, others }: ServerFiltersProps) {
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (address === asked.current) return;
-    if (timer.current !== undefined) return;
+    clearTimeout(timer.current);
     asked.current = address;
     setChosen(filter);
   }, [address, filter]);
@@ -51,7 +51,6 @@ export function ServerFilters({ filter, games, others }: ServerFiltersProps) {
     setChosen(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      timer.current = undefined;
       asked.current = serversHref({ ...next, q: next.q.trim() });
       router.replace(asked.current);
     }, pause);

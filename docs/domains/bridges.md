@@ -1,6 +1,6 @@
 # Bridges
 
-A bridge is one of the owner's enrolled machines that listens on a public port
+A bridge is an enrolled machine, the owner's or one lent by whoever sets it up, that listens on a public port
 for one server running elsewhere. Players connect to the bridge; it relays them
 to the game and starts the game when they knock while it sleeps. Bridges are
 optional and off by default. They are the self-hosted form of the edge in
