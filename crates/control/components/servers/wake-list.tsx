@@ -38,6 +38,7 @@ export function WakeList({ server, panel }: { server: ServerView; panel: WakeLis
       action={saveWakeList}
       hidden={{ id: server.id }}
       submit={t("save")}
+      card
       // The list matters only to the choice that uses it.
       className="[&:not(:has([value=listed]:checked))_div:has(>textarea)]:hidden"
       groups={[{ id: "wakers", title: t("title"), description: t(steam ? "textSteam" : "text"), icon: UserRoundCheck, fields }]}

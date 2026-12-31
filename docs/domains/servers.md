@@ -70,7 +70,7 @@ them on the machine for TCP and UDP beside the server's own:
 |---|---|
 | egg variables that end in `PORT` | `QUERY_PORT` of Rust, `RELIABLE_PORT` of Satisfactory |
 | a fixed distance from the server's port, for a few games | Valheim +1 and +2, ARK +1, Multi Theft Auto +123 |
-| ports the owner opens under Settings → Ports, up to 20 (`servers.own_ports`) | 24454 for Simple Voice Chat, 24455 for Plasmo Voice, 8100 for BlueMap |
+| ports the owner opens under Settings → Address, up to 20 (`servers.own_ports`) | 24454 for Simple Voice Chat, 24455 for Plasmo Voice, 8100 for BlueMap |
 
 A port the owner opens has the same number in the container, on the machine and
 on every bridge, so the mod has to be set to it. Plasmo Voice uses the game's

@@ -1,12 +1,12 @@
 import type { PageProps } from "@volt/api";
-import { Bell, Hash, Send } from "lucide-react";
+import { Bell, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Page } from "@/components/app/page";
+import { SettingGrid } from "@/components/app/setting-card";
 import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { ChannelCard } from "@/components/notifications/channel-card";
 import { ConnectChannel } from "@/components/notifications/connect-channel";
-import { ServiceIcon } from "@/components/notifications/service-icon";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
@@ -25,8 +25,7 @@ export default function NotificationsPage({ data }: PageProps<"/notifications">)
         name="notifications"
         panes={[
           { id: "channels", label: t("channels"), icon: Bell },
-          { id: "telegram", label: t("services.telegram"), icon: Send },
-          { id: "discord", label: t("services.discord"), icon: Hash },
+          { id: "connect", label: t("add"), icon: Plus, also: [...SERVICES] },
         ]}
       >
         {(open, onOpen) => (
@@ -41,12 +40,10 @@ export default function NotificationsPage({ data }: PageProps<"/notifications">)
                     <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
                     <EmptyDescription>{t("emptyText")}</EmptyDescription>
                   </EmptyHeader>
-                  <EmptyContent className="flex-row flex-wrap justify-center gap-2">
-                    {SERVICES.map((kind) => (
-                      <Button key={kind} variant="outline" onClick={() => onOpen(kind)}>
-                        <ServiceIcon kind={kind} /> {t("connect", { service: t(`services.${kind}`) })}
-                      </Button>
-                    ))}
+                  <EmptyContent>
+                    <Button onClick={() => onOpen("connect")}>
+                      <Plus /> {t("add")}
+                    </Button>
                   </EmptyContent>
                 </Empty>
               ) : (
@@ -57,11 +54,13 @@ export default function NotificationsPage({ data }: PageProps<"/notifications">)
                 </ul>
               )}
             </Pane>
-            {SERVICES.map((kind) => (
-              <Pane key={kind} bare open={open === kind}>
-                <ConnectChannel kind={kind} onConnected={() => onOpen("channels")} />
-              </Pane>
-            ))}
+            <Pane bare open={open === "connect"}>
+              <SettingGrid>
+                {SERVICES.map((kind) => (
+                  <ConnectChannel key={kind} kind={kind} onConnected={() => onOpen("channels")} />
+                ))}
+              </SettingGrid>
+            </Pane>
           </>
         )}
       </SettingsPanes>

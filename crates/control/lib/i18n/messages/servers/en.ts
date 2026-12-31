@@ -243,11 +243,10 @@ export const serversEn = {
     hint: "Text files up to {text} open in the editor. Uploads up to {upload}; a file with the same name is replaced. Changes apply at the next start.",
   },
   sections: {
-    domain: "Domain",
     pack: { title: "Modpack", text: "The pack this server was made from, and its version." },
-    bridge: "Address",
-    general: { title: "General", text: "How the server is called and which runtime image runs it." },
-    resources: { title: "Resources", text: "Memory reserved for the server on its machine." },
+    address: "Address",
+    entry: "Players joining",
+    general: { title: "General", text: "The server's name, the memory it gets on its machine, and its runtime image." },
     placement: { title: "Placement", text: "Automatic keeps the server where it last ran and moves it, world and all, when there is no room or its machine is off. Pick a machine only to keep it there." },
     sleep: {
       title: "Sleep",

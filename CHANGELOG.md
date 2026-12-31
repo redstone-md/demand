@@ -15,11 +15,15 @@ that leads by country; the rest work as they are.
 - A server can have up to ten domain names, each leading to a bridge of your choice
 - A domain name can lead each player to the bridge of their country, such as Russia to one bridge and everyone else to
   another. The bridges answer DNS for it themselves, so open their port 53 for UDP and TCP
-- Settings → Ports opens further ports of a server for what needs its own, such as Plasmo Voice, Simple Voice Chat,
+- Settings → Address opens further ports of a server for what needs its own, such as Plasmo Voice, Simple Voice Chat,
   Geyser or a web map. Bridges carry them too
 
 ### Changed
 
+- The settings of a server are 7 sections of cards instead of 14, and hardly any of them scrolls. Address has all of the
+  server's bridges, domain names and ports together; a bridge is changed in a dialog, with the rare settings folded away
+- Your account's settings, a machine, storage, notifications and backups follow the same layout with fewer sections
+- The list of signed-in devices names the browser and system
 - Every list of choices opens in the panel's own style instead of the browser's
 
 ### Fixed

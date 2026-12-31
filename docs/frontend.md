@@ -58,7 +58,12 @@ Rules that keep every page on one grid:
   steps slide sideways, nothing is sent before the last one. An existing thing with many
   settings is `SettingsPanes` (`components/app/settings-panes.tsx`): a list of sections
   with one open, also reachable as `#section`. Closed sections stay mounted, and
-  `ActionForm` with `only` splits one form over several of them.
+  `ActionForm` with `only` splits one form over several of them. An old name of a
+  section goes into `also` of the one that took it in, so links keep working.
+- A settings section is a grid of cards, all with the same head: `SettingCard`
+  (`components/app/setting-card.tsx`), or `ActionForm` with `card`, whose button is the
+  card's last line. A list in a card is `SettingRows` (`setting-row.tsx`), and what
+  changes one entry opens in a dialog. Fields few people need go into the form's `more`.
 - A row of buttons is `flex flex-wrap`; a button's label wraps instead of leaving its card.
 
 | Area | Files | Source |
@@ -68,7 +73,7 @@ Rules that keep every page on one grid:
 | Overview | `app/(app)/dashboard/page.tsx`, `components/dashboard/*`, `components/app/bento-tile.tsx` | variant 09 "Bento" of the console design canvas; the loader in `server/overview` sums up servers, players, machines, backups and 30-day cloud spend, a new account sees three set-up steps with done marks, and whoever set the instance up a `ChecklistTile` |
 | Navigation | `lib/nav.ts` | groups by domain; labels are catalogue keys |
 | Room and limits | `components/room/*`, `app/(app)/machines/limits/**` | `RoomBar` shows who holds a machine's memory: solid for servers with players, pale for empty ones, moving for those on their way, grey for the system and servers not shared with the viewer. `RoomStrip` is on the server list, `RoomTile` on a machine's page. `useStartHint` says beside every Start button whom it puts to sleep. `/libraries…` redirects (`volt.toml`). `DeleteForm` (`components/forms`) is the danger-zone button of servers and limits |
-| Moves | `components/servers/safety-settings.tsx`, `components/servers/overview/safety-notice.tsx`, `components/machines/entrance*.tsx` | the Spare copy pane, the questions about a machine that is off or came back, the entrance switch; texts in `lib/i18n/messages/servers/safety.*` and `entrance.*`; see [moves.md](domains/moves.md) |
+| Moves | `components/servers/safety-settings.tsx`, `components/servers/overview/safety-notice.tsx`, `components/machines/entrance*.tsx` | the Spare copy card, the questions about a machine that is off or came back, the entrance switch; texts in `lib/i18n/messages/servers/safety.*` and `entrance.*`; see [moves.md](domains/moves.md) |
 | Storage | `app/(app)/storage`, `servers/[id]/backups` | targets as Bento cards; Backups tab polls jobs |
 | Notifications | `app/(app)/notifications`, `components/notifications/*` | `SettingsPanes`: channels as cards, and one pane per messenger to connect it; `ChatSetup` asks every 3 s for the chat of a new Telegram bot; texts in `lib/i18n/messages/notifications/` |
 | Server pages | `app/(app)/servers/**`, `components/servers/*`, `components/games/game-art.tsx` | texts in `lib/i18n/messages/servers/`; header with game banner and icon, route-based tabs; the overview (`components/servers/overview/*`) is one window: a notice for what needs attention (`notice.tsx`, a crash in `crash-notice.tsx` with its log in `crash-dialog.tsx`), address, console tail, players and facts; settings are `SettingsPanes` over one `ActionForm` whose `groups` are `FormSection`s; a new server is a `StepForm` with a live `ServerPreview` beside it; `RunBadge` and `PowerButtons` (one small `Form` per action) sit in the header of every tab, and `ServerFrame` (`components/servers/frame/*`, mounted by `servers/[id]/layout.tsx`) reloads the open tab through `useAutoRefresh`, faster while a phase is changing |
@@ -185,7 +190,7 @@ over HTTPS or on `localhost`.
   caches nothing else, because pages hold account data and must be fresh. Raise
   the number in `CACHE` after changing `offline.html` or the 192 px icon.
 - `lib/pwa/install.ts` registers the worker and keeps the browser's install
-  offer; `useInstall()` tells the sidebar and Settings → App what to show.
+  offer; `useInstall()` tells the sidebar and Settings → App and help what to show.
 - `components/pwa/pwa.tsx` says when the device is offline.
 - The colours in the manifest, the offline page and the icons repeat the dark
   theme as hex, since none of them can read `globals.css`.

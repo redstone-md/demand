@@ -29,7 +29,7 @@ export function GameSearch({ query, path, label }: { query: string; path: string
         onChange={(event) => search(event.target.value)}
         placeholder={label}
         aria-label={label}
-        className="rounded-full pl-9"
+        className="pl-9"
       />
     </form>
   );

@@ -10,7 +10,7 @@ export function InstallPanel() {
   const state = useInstall();
   if (state === "ready") {
     return (
-      <Button onClick={install}>
+      <Button onClick={install} className="justify-self-start">
         <Download aria-hidden="true" />
         {t("install")}
       </Button>

@@ -7,6 +7,7 @@ import { TileEmpty } from "@/components/app/bento-tile";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { listed } from "@/components/servers/players/listed";
 import { PlayerHead } from "@/components/servers/players/player-head";
+import { Quiet } from "@/components/servers/players/quiet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -71,7 +72,7 @@ export function PlayerListPanel({ list, entries, pending, canAdd, canRemove, man
         </form>
       )}
       {entries.length === 0 ? (
-        <TileEmpty>{t(`empty.${list}`)}</TileEmpty>
+        <Quiet>{t(`empty.${list}`)}</Quiet>
       ) : (
         found.length === 0 && <TileEmpty>{t(canAdd ? "noMatchAdd" : "noMatch")}</TileEmpty>
       )}

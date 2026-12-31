@@ -4,6 +4,7 @@ import type { notificationsEn } from "./en";
 export const notificationsRu: typeof notificationsEn = {
   title: "Уведомления",
   lead: "Сообщения в Telegram и Discord, когда что-то случается с вашими серверами и машинами.",
+  add: "Добавить канал",
   channels: "Ваши каналы",
   emptyTitle: "Уведомлений пока нет",
   emptyText: "Подключите Telegram или Discord, и Demand напишет туда, когда сервер упадёт, бэкап не удастся, машина пропадёт из сети или закончатся кредиты.",

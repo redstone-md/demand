@@ -22,7 +22,7 @@ export function ApiTokens({ tokens }: { tokens: ApiToken[] }) {
       {tokens.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
-        <ul className="divide-y rounded-md border text-sm">
+        <ul className="divide-y rounded-xl border text-sm">
           {tokens.map((token) => (
             <TokenRow key={token.id} token={token} />
           ))}

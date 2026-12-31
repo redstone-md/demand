@@ -3,7 +3,7 @@ import { Cloud, CloudCog } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
-import { BentoTile } from "@/components/app/bento-tile";
+import { SettingCard } from "@/components/app/setting-card";
 import { OwnerSelect } from "@/components/team/owners";
 import { PasteDrivePanel } from "@/components/storage/paste-drive-panel";
 import { Button } from "@/components/ui/button";
@@ -29,8 +29,7 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
   const [pasting, setPasting] = useState<{ kind: string; owner: string } | null>(null);
   const query = new URLSearchParams({ locale, ...(chosenOwner && { owner: chosenOwner }) });
   return (
-    <BentoTile title={t("title")} icon={CloudCog}>
-      <p className="text-xs leading-relaxed text-muted-foreground">{t("lead")}</p>
+    <SettingCard title={t("title")} description={t("lead")} icon={CloudCog}>
       <OwnerSelect owners={owners} value={owner} onChange={setOwner} />
       <ul className="grid gap-2">
         {drives.map((drive) => {
@@ -87,6 +86,6 @@ export function ConnectDrivesTile({ drives, admin, owners }: ConnectDrivesTilePr
           );
         })}
       </ul>
-    </BentoTile>
+    </SettingCard>
   );
 }

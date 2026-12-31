@@ -105,6 +105,7 @@ export const machinesRu: typeof machinesEn = {
     noReport: "Ждём первого отчёта",
     offlineText: "Агент не подключён. Запустите его командой demand-agent run.",
     waitingText: "Машина зарегистрирована. Запустите агент, чтобы она подключилась.",
+    settings: "Настройки",
     dangerTitle: "Удалить машину",
     dangerText: "Её сертификат сразу перестанет работать.",
     removeText: "Удалить {name}? Чтобы добавить её снова, удалите /var/lib/demand-agent и запустите новую команду подключения.",

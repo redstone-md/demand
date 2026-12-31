@@ -25,6 +25,7 @@ export function JoinCloud({ data }: { data: ServerDetailPage }) {
       action={setJoinCloud}
       hidden={{ id: server.id }}
       submit={t("save")}
+      card
       note={warning ? t(warning) : undefined}
       groups={[
         {

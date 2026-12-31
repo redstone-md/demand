@@ -1,136 +1,105 @@
 import type { ServerDetailPage } from "@volt/api";
-import {
-  CloudCog,
-  CopyCheck,
-  EthernetPort,
-  Globe,
-  IdCard,
-  MemoryStick,
-  Moon,
-  Network,
-  Package,
-  Palmtree,
-  RotateCcw,
-  Server,
-  TriangleAlert,
-  UserRoundCheck,
-} from "lucide-react";
+import { DoorOpen, IdCard, Moon, Network, Package, Palmtree, Server, TriangleAlert } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { TileEmpty } from "@/components/app/bento-tile";
+import { SettingCard, SettingGrid } from "@/components/app/setting-card";
 import { Pane, SettingsPanes, type PaneMark } from "@/components/app/settings-panes";
-import { useMarketOptions } from "@/components/clouds/market";
 import { ServerDomainField } from "@/components/domains/server-domain-field";
-import { FormSection } from "@/components/forms/form-section";
-import { PackInvite } from "@/components/packs/pack-invite";
+import { PackLink } from "@/components/packs/pack-invite";
 import { ServerPack } from "@/components/packs/server-pack";
-import { BridgeSettingsForm } from "@/components/servers/bridge-form";
-import { ExtraBridges } from "@/components/servers/extra-bridges";
-import { EntranceSection } from "@/components/servers/entrance-section";
-import { JoinCloud, joinCloudShown } from "@/components/servers/join-cloud";
+import { BridgesCard } from "@/components/servers/bridges/bridges-card";
 import { DeleteServerForm } from "@/components/servers/delete-server-form";
+import { JoinCloud, joinCloudShown } from "@/components/servers/join-cloud";
+import { SafetySettings } from "@/components/servers/safety-settings";
+import { GeneralSettingsForm } from "@/components/servers/server-form";
 import { ServerPorts } from "@/components/servers/server-ports";
 import { WaitingRoom } from "@/components/servers/waiting-room";
 import { WakeList } from "@/components/servers/wake-list";
-import { SafetySettings } from "@/components/servers/safety-settings";
-import { GeneralSettingsForm, generalGroups } from "@/components/servers/server-form";
 
-/** Icons of the sections the general form has; one it adds later gets the server's. */
-const ICONS = { general: IdCard, resources: MemoryStick, placement: Server, sleep: Moon, crashes: RotateCcw } as const;
+/** Sections that share one form, so a change in one is not lost by saving another. */
+const SHARED = ["general", "placement", "sleep"];
 
-/** The settings of a server by section: its own form split over the first ones, then its domain, bridge and deletion. */
+/** The settings of a server: a few sections of cards, each card saved on its own. */
 export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
   const t = useTranslations("servers");
-  const markets = useMarketOptions()();
-  const { server, egg } = data;
-  const form = egg && { egg, memory: data.memory, ports: data.ports, idle: data.idle, machines: data.machines, cloud: data.cloud ?? null, server, bridge: data.bridge, backsUp: data.onDemand.hasBackupTarget };
-  const groups = form ? generalGroups(t, markets, form).map((group) => group.id) : ["general"];
+  const tPacks = useTranslations("packs.invite");
+  const { server, egg, bridge } = data;
   const removable = server.capabilities.includes("server.create_delete");
   const joinCloud = joinCloudShown(data);
+  const withPack = Boolean(data.pack || data.takesPacks);
+  const entry = Boolean(bridge.wakeList || joinCloud);
   const panes: PaneMark[] = [
-    ...groups.map((id) => ({
-      id,
-      label: t(`sections.${id}.title` as "sections.general.title"),
-      icon: ICONS[id as keyof typeof ICONS] ?? Server,
-    })),
-    ...(data.pack || data.takesPacks ? [{ id: "pack", label: t("sections.pack.title"), icon: Package }] : []),
-    ...(data.domain ? [{ id: "domain", label: t("sections.domain"), icon: Globe }] : []),
-    { id: "bridge", label: t("sections.bridge"), icon: Network },
-    { id: "ports", label: t("ports.title"), icon: EthernetPort },
-    ...(data.bridge.wakeList ? [{ id: "wakers", label: t("wakeList.title"), icon: UserRoundCheck }] : []),
-    ...(joinCloud ? [{ id: "cloud", label: t("joinCloud.title"), icon: CloudCog }] : []),
-    ...(data.bridge.waitingRoom ? [{ id: "waiting", label: t("waiting.title"), icon: Palmtree }] : []),
-    { id: "safety", label: t("safety.title"), icon: CopyCheck },
+    { id: "general", label: t("sections.general.title"), icon: IdCard, also: ["resources", "pack"] },
+    { id: "placement", label: t("sections.placement.title"), icon: Server, also: ["safety"] },
+    ...(egg ? [{ id: "sleep", label: t("sections.sleep.title"), icon: Moon, also: ["crashes"] }] : []),
+    { id: "address", label: t("sections.address"), icon: Network, also: ["bridge", "domain", "ports"] },
+    ...(entry ? [{ id: "entry", label: t("sections.entry"), icon: DoorOpen, also: ["wakers", "cloud"] }] : []),
+    ...(bridge.waitingRoom ? [{ id: "waiting", label: t("waiting.title"), icon: Palmtree }] : []),
     ...(removable ? [{ id: "danger", label: t("sections.danger.title"), icon: TriangleAlert, danger: true }] : []),
   ];
-  const bridge = <BridgeSettingsForm server={server} panel={data.bridge} ports={data.ports} />;
   return (
-    <SettingsPanes label={t("tabs.settings")} name={`settings:${server.id}`} panes={panes}>
+    <SettingsPanes bare label={t("tabs.settings")} name={`settings:${server.id}`} panes={panes}>
       {(open, onOpen) => (
         <>
-          <div hidden={!groups.includes(open)} className="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden">
-            {form ? (
-              <GeneralSettingsForm {...form} only={groups.includes(open) ? open : groups[0]} onGroup={onOpen} />
-            ) : (
-              <Pane open>
-                <TileEmpty>{t("detail.eggGone")}</TileEmpty>
-              </Pane>
-            )}
-          </div>
-          {(data.pack || data.takesPacks) && (
-            <Pane open={open === "pack"}>
-              <FormSection title={t("sections.pack.title")} description={t("sections.pack.text")} icon={Package} stacked>
-                {data.pack ? <ServerPack serverId={server.id} pack={data.pack} /> : <PackInvite serverId={server.id} />}
-              </FormSection>
-            </Pane>
-          )}
-          {data.domain && (
-            <Pane open={open === "domain"}>
-              <ServerDomainField serverId={server.id} panel={data.domain} />
-            </Pane>
-          )}
-          <Pane open={open === "bridge"}>
-            {data.bridge.entrance && <EntranceSection server={server} offer={data.bridge.entrance} />}
-            {!data.bridge.entrance && bridge}
-            {data.bridge.entrance && !data.bridge.entrance.used && (
-              <details open={Boolean(data.bridge.bridge)} className="mt-6 border-t pt-4">
-                <summary className="cursor-pointer py-2 text-sm font-medium">{t("entrance.byHand")}</summary>
-                <div className="pt-4">{bridge}</div>
-              </details>
-            )}
-            {/* The bar of the form above reaches out over the pane's padding, so this keeps clear of it. */}
-            {data.bridge.bridge && (
-              <div className="mt-6 border-t pt-6 @xl:mt-7">
-                <ExtraBridges server={server} panel={data.bridge} />
+          <Pane bare open={SHARED.includes(open)}>
+            <div className="grid gap-3.5">
+              {egg ? (
+                <GeneralSettingsForm
+                  egg={egg}
+                  memory={data.memory}
+                  ports={data.ports}
+                  idle={data.idle}
+                  machines={data.machines}
+                  cloud={data.cloud ?? null}
+                  server={server}
+                  bridge={bridge}
+                  backsUp={data.onDemand.hasBackupTarget}
+                  only={SHARED.includes(open) ? open : SHARED[0]}
+                  onGroup={onOpen}
+                />
+              ) : (
+                <SettingCard title={t("sections.general.title")} icon={IdCard}>
+                  <TileEmpty>{t("detail.eggGone")}</TileEmpty>
+                </SettingCard>
+              )}
+              {withPack && (
+                <SettingCard hidden={open !== "general"} title={t("sections.pack.title")} description={data.pack ? t("sections.pack.text") : tPacks("text")} icon={Package} action={!data.pack && <PackLink serverId={server.id} />}>
+                  {data.pack && <ServerPack serverId={server.id} pack={data.pack} />}
+                </SettingCard>
+              )}
+              <div hidden={open !== "placement"}>
+                <SafetySettings server={server} panel={data.safety} />
               </div>
-            )}
+            </div>
           </Pane>
-          <Pane open={open === "ports"}>
-            <ServerPorts server={server} />
+          <Pane bare open={open === "address"}>
+            <div className="grid gap-3.5">
+              <BridgesCard server={server} panel={bridge} ports={data.ports} />
+              <SettingGrid>
+                {data.domain && <ServerDomainField serverId={server.id} panel={data.domain} />}
+                <ServerPorts server={server} />
+              </SettingGrid>
+            </div>
           </Pane>
-          {data.bridge.wakeList && (
-            <Pane open={open === "wakers"}>
-              <WakeList server={server} panel={data.bridge.wakeList} />
+          {entry && (
+            <Pane bare open={open === "entry"}>
+              <SettingGrid>
+                {bridge.wakeList && <WakeList server={server} panel={bridge.wakeList} />}
+                {joinCloud && <JoinCloud data={data} />}
+              </SettingGrid>
             </Pane>
           )}
-          {joinCloud && (
-            <Pane open={open === "cloud"}>
-              <JoinCloud data={data} />
+          {bridge.waitingRoom && (
+            <Pane bare open={open === "waiting"}>
+              <WaitingRoom server={server} panel={bridge.waitingRoom} />
             </Pane>
           )}
-          {data.bridge.waitingRoom && (
-            <Pane open={open === "waiting"}>
-              <WaitingRoom server={server} panel={data.bridge.waitingRoom} />
-            </Pane>
-          )}
-          <div hidden={open !== "safety"} className="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden">
-            <SafetySettings server={server} panel={data.safety} />
-          </div>
           {removable && (
-            <Pane open={open === "danger"}>
-              <FormSection title={t("sections.danger.title")} description={t("sections.danger.text")} icon={TriangleAlert} stacked>
+            <Pane bare open={open === "danger"}>
+              <SettingCard danger title={t("sections.danger.title")} description={t("sections.danger.text")} icon={TriangleAlert}>
                 <DeleteServerForm id={server.id} name={server.name} />
-              </FormSection>
+              </SettingCard>
             </Pane>
           )}
         </>

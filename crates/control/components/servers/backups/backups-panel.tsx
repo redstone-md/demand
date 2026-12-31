@@ -6,6 +6,7 @@ import Link from "volt-rs/link";
 import { useRouter } from "volt-rs/navigation";
 
 import { TileEmpty } from "@/components/app/bento-tile";
+import { SettingCard, SettingGrid } from "@/components/app/setting-card";
 import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { formatMoment } from "@/components/machines/format";
 import { runLabel } from "@/components/servers/run-badge";
@@ -19,6 +20,7 @@ import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { RecoveryKitLink } from "@/components/storage/recovery-kit-link";
 import { SpaceBar } from "@/components/storage/space-bar";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useServerText } from "@/lib/i18n/server-text";
 
@@ -66,7 +68,6 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
   };
 
   const list = () => {
-    if (!configured) return <TileEmpty>{t("noTarget")}</TileEmpty>;
     if (backups.snapshots === undefined) {
       return (
         <div className="grid gap-2" aria-busy="true">
@@ -83,16 +84,31 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
 
   const panes = [
     { id: "snapshots", label: t("snapshots"), icon: DatabaseBackup },
-    { id: "settings", label: t("settings.title"), icon: Settings2 },
-    ...(configured ? [{ id: "recovery", label: t("recovery"), icon: KeyRound }] : []),
+    { id: "settings", label: t("settings.title"), icon: Settings2, also: ["recovery"] },
   ];
   return (
     <>
-      <SettingsPanes label={t("title")} name={`backups:${server.id}`} panes={panes}>
-        {(open) => (
+      <SettingsPanes bare label={t("title")} name={`backups:${server.id}`} panes={panes}>
+        {(open, onOpen) => (
           <>
-            <Pane open={open === "snapshots"}>
-              <div className="grid gap-4">
+            <Pane bare open={open === "snapshots"}>
+              {!configured && (
+                <Empty className="border border-dashed">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <DatabaseBackup />
+                    </EmptyMedia>
+                    <EmptyTitle>{t("noTargetTitle")}</EmptyTitle>
+                    <EmptyDescription>{t("noTarget")}</EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <Button onClick={() => onOpen("settings")}>
+                      <HardDrive /> {t("choose")}
+                    </Button>
+                  </EmptyContent>
+                </Empty>
+              )}
+              <div hidden={!configured} className="@container grid gap-4 rounded-2xl border bg-card p-5 [&[hidden]]:hidden">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm text-muted-foreground">
                     {backups.snapshots ? t("count", { count: backups.snapshots.length }) : t("lead")}
@@ -136,31 +152,32 @@ export function BackupsPanel({ server, settings, targets, maxKeep, crashOutdated
                 {list()}
               </div>
             </Pane>
-            <Pane open={open === "settings"}>
-              <div className="grid max-w-xl gap-4">
-                <p className="text-sm text-muted-foreground">{t("settings.text")}</p>
+            <Pane bare open={open === "settings"}>
+              <SettingGrid>
                 {targets.length === 0 ? (
-                  <div className="grid gap-3">
-                    <TileEmpty>{t("noStorage")}</TileEmpty>
-                    <Button asChild variant="outline" size="sm" className="justify-self-start">
-                      <Link href="/storage">
-                        <HardDrive /> {t("addStorage")}
-                      </Link>
-                    </Button>
-                  </div>
+                  <SettingCard
+                    title={t("settings.title")}
+                    description={t("noStorage")}
+                    icon={Settings2}
+                    action={
+                      <Button asChild size="sm">
+                        <Link href="/storage">
+                          <HardDrive /> {t("addStorage")}
+                        </Link>
+                      </Button>
+                    }
+                  />
                 ) : (
                   <BackupSettings serverId={server.id} settings={settings} targets={targets} maxKeep={maxKeep} crashOutdated={crashOutdated} />
                 )}
-              </div>
+                {configured && (
+                  <SettingCard title={t("recovery")} description={t("password.text")} icon={KeyRound}>
+                    <PasswordReveal serverId={server.id} />
+                    <RecoveryKitLink href={`/api/servers/${encodeURIComponent(server.id)}/recovery-kit`} id={`server-${server.id}`} />
+                  </SettingCard>
+                )}
+              </SettingGrid>
             </Pane>
-            {configured && (
-              <Pane open={open === "recovery"}>
-                <div className="grid max-w-xl gap-4">
-                  <PasswordReveal serverId={server.id} />
-                  <RecoveryKitLink href={`/api/servers/${encodeURIComponent(server.id)}/recovery-kit`} id={`server-${server.id}`} />
-                </div>
-              </Pane>
-            )}
           </>
         )}
       </SettingsPanes>

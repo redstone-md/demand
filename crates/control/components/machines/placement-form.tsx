@@ -12,6 +12,7 @@ export function PlacementForm({ machine }: { machine: MachineView }) {
       action={setMachinePlacement}
       hidden={{ id: machine.id }}
       submit={t("save")}
+      card
       groups={[
         {
           id: "placement",

@@ -10,6 +10,8 @@ export interface PaneMark {
   id: string;
   label: string;
   icon: LucideIcon;
+  /** Names of sections this one took in, so links to them still open it. */
+  also?: string[];
   /** Marks a section that deletes things. */
   danger?: boolean;
   /** Unsaved changes in the section. */
@@ -62,11 +64,12 @@ export function SettingsPanes({ label, name, panes, tools, bare, onOpen, childre
     has: (step) => panes[index + step] !== undefined,
     onSwipe: (step) => show(panes[index + step].id),
   });
-  const known = panes.map((pane) => pane.id).join(" ");
+  const known = panes.flatMap(({ id, also = [] }) => [id, ...also].map((name) => `${name}=${id}`)).join(" ");
   useEffect(() => {
     const follow = () => {
       const id = window.location.hash.slice(1);
-      if (known.split(" ").includes(id)) setOpen(id);
+      const pane = known.split(" ").find((name) => name.startsWith(`${id}=`));
+      if (id && pane) setOpen(pane.slice(id.length + 1));
     };
     follow();
     window.addEventListener("hashchange", follow);

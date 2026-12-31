@@ -64,7 +64,8 @@ export const storageEn = {
   cancel: "Cancel",
   add: {
     title: "Add storage",
-    lead: "Planned next: SFTP, Box and Mega.",
+    own: "A bucket or a folder",
+    lead: "An S3-compatible bucket, or a folder on the machine that runs the server. SFTP, Box and Mega come next.",
     kinds: "Kind",
     name: "Name",
     nameHint: "Only you see it, such as \"R2 backups\".",
@@ -84,7 +85,9 @@ export const storageEn = {
   backups: {
     title: "Backups",
     lead: "Snapshots of this server's files, encrypted with a password only this panel knows.",
-    noTarget: "Choose a storage below to back this server up.",
+    noTargetTitle: "No backups yet",
+    noTarget: "Choose where this server's snapshots go.",
+    choose: "Choose a storage",
     noStorage: "Add a storage first.",
     addStorage: "Add storage",
     backUp: "Back up now",

@@ -2,6 +2,7 @@
 export const notificationsEn = {
   title: "Notifications",
   lead: "Telegram and Discord messages when something happens to your servers and machines.",
+  add: "Add a channel",
   channels: "Your channels",
   emptyTitle: "Nobody is told yet",
   emptyText: "Connect Telegram or Discord, and Demand writes there when a server crashes, a backup fails, a machine goes offline or credits run out.",

@@ -84,7 +84,7 @@ function Panel({ tab, onUnsaved, children }: { tab: ServerTab; onUnsaved: TabPan
         FIXED.has(tab)
           ? "flex min-h-0 flex-col tall:min-h-[25rem]"
           : // The negative margin puts the scrollbar in the page's gutter, so it does not narrow the tab.
-            "min-h-0 tall:-mr-3 tall:overflow-y-auto tall:overscroll-contain tall:pr-3 tall:pb-2 tall:[scrollbar-gutter:stable]",
+            "min-h-0 tall:-mr-3 tall:overflow-y-auto tall:overscroll-contain tall:pr-3 tall:pb-2",
       )}
     >
       {content}

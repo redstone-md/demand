@@ -24,7 +24,7 @@ export function ConnectedApps({ apps, address }: { apps: ConnectedApp[]; address
       {apps.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
-        <ul className="divide-y rounded-md border text-sm">
+        <ul className="divide-y rounded-xl border text-sm">
           {apps.map((app) => (
             <RevocableRow
               key={app.id}

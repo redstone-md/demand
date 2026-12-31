@@ -20,7 +20,7 @@ Code: `crates/control/server/domains/`.
    zone at the provider. A member with `domains.manage` from the owner sees
    the owner's zones and can connect one to the owner's account; the server's
    Domain field needs `server.settings` (see [identity](identity.md)).
-2. **Name a server.** In a server's settings, the *Domain* section takes a zone
+2. **Name a server.** In a server's settings, *Address → Domains* takes a zone
    and a name such as `smp` or `play.eu`. The field previews the records and
    shows their status: applied, pending (the machine is offline, so its address
    is unknown) or error, with the provider's message. When the address is
@@ -47,7 +47,7 @@ takes the server's lock.
 
 A name can also lead to *the bridge of the player's country*: one address for
 everyone, and nobody has to know which bridge works for them. Each further
-bridge has a list of countries (Address → More bridges); everyone else gets the
+bridge has a list of countries (in the bridge's own settings under Address); everyone else gets the
 first bridge. A country belongs to one bridge of a server.
 
 Cloudflare's free DNS answers everyone alike, so Demand hands such a name over

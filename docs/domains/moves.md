@@ -43,7 +43,7 @@ the slower upload decides: about 90 seconds a GB at 100 Mbit/s.
 ## Spare copies
 
 A server that ran is copied to another of the owner's own machines after each
-stop, and while people play every 15 minutes (Settings → Spare copy: off, 5, 15, 30 or
+stop, and while people play every 15 minutes (Settings → Placement: off, 5, 15, 30 or
 60). Changed files only are sent. The machine that already has a copy is taken first,
 then the one with most free disk; at most two copies stay beside the live data.
 
@@ -64,7 +64,7 @@ A machine counts as gone after 60 seconds offline.
 | is older | the overview asks: "PC is off. Start on VPS from the copy made 8 minutes ago?" |
 
 A player's join never goes back in time by itself, unless the owner allowed it
-for that server (Settings → Spare copy → When its machine is off); the
+for that server (Settings → Placement → When its machine is off); the
 multiplayer list says "Offline" until then. A server kept on one machine is
 moved only by the button, never by a join.
 

@@ -49,7 +49,7 @@ stop.
 
 - The dashboard of the first account shows a checklist (machine, backups,
   server, a friend invited) until all is done or it is closed.
-- Settings → How it works, and the checklist, replay the story at `/tour`.
+- Settings → App and help, and the checklist, replay the story at `/tour`.
 - An invited member sees `/welcome` once: who shares servers, what they may do
   and how sleeping servers behave.
 
