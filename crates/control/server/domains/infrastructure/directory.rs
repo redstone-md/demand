@@ -7,6 +7,7 @@ use async_trait::async_trait;
 use moka::sync::Cache;
 use voltrs::{AppHandle, Result};
 
+use crate::bridges::Bridges;
 use crate::domains::application::{ServerDirectory, Target, host_ip};
 use crate::domains::domain::{publishable, srv_services};
 use crate::games::Games;
@@ -42,12 +43,19 @@ impl AppDirectory {
 
 #[async_trait]
 impl ServerDirectory for AppDirectory {
-    async fn target(&self, server_id: &str) -> Result<Option<Target>> {
+    async fn target(&self, server_id: &str, leads_to: Option<&str>) -> Result<Option<Target>> {
         let servers = &self.app.state::<Servers>().service;
         let Some(server) = servers.find(server_id).await? else { return Ok(None) };
         let egg = self.app.state::<Games>().catalog.egg(&server.egg_id).await?;
         let services = egg.as_ref().map(srv_services).unwrap_or_default();
-        let mut address = servers.public_address(&server, &self.app.state::<Machines>().service).await?;
+        let beside = match leads_to {
+            Some(id) => self.app.state::<Bridges>().service.extra_address(server_id, id).await?,
+            None => None,
+        };
+        let mut address = match beside {
+            Some(address) => Some(address),
+            None => servers.public_address(&server, &self.app.state::<Machines>().service).await?,
+        };
         // An entrance beside the panel, or one the owner named, is known by its name.
         if let Some(address) = &mut address
             && let Some(name) = address.host.as_deref().filter(|host| host_ip(host).is_none())

@@ -22,7 +22,8 @@ impl BridgeService {
     pub async fn wake_choice(&self, server: &Server) -> Result<Option<WakeChoice>> {
         let Some(bridge) = self.bridges.get(&server.id).await?.filter(|bridge| bridge.wakes) else { return Ok(None) };
         let Some(ids) = self.player_ids(server, &bridge).await? else { return Ok(None) };
-        let outdated = self.machines()?.lacks(&bridge.machine_id, Feature::WakeList);
+        let (machines, ways) = (self.machines()?, self.bridges.of_server(&server.id).await?);
+        let outdated = ways.iter().any(|way| machines.lacks(&way.machine_id, Feature::WakeList));
         Ok(Some(WakeChoice { list: bridge.wake_list, ids, outdated }))
     }
 
@@ -58,8 +59,7 @@ impl BridgeService {
             return Ok(());
         }
         self.bridges.keep_whitelist(server_id, &whitelist).await?;
-        self.push_bridges(&bridge.machine_id).await;
-        Ok(())
+        self.push_ways(server_id).await
     }
 
     /// Operators too: a whitelist does not keep them out.

@@ -5,7 +5,7 @@ use wiremock::matchers::method;
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::applied;
-use super::fakes::{Fixture, RECORDS, ZONE, listing, named_a, ok, service};
+use super::fakes::{Fixture, RECORDS, ZONE, first, listing, named_a, ok, service};
 use crate::access::domain::Actor;
 use crate::auth::domain::{Role, User};
 use crate::domains::domain::{DnsProviderKind, DnsZone, DomainStatus, RetiredName, ServerDomain};
@@ -45,11 +45,11 @@ async fn taking_back_a_name_keeps_its_records_and_ids() {
     memory.domains.lock().unwrap().push(moving("z1"));
 
     // The SRV record is refused: the name the server is leaving keeps its A record and stays retired.
-    service.assign("srv-1", "z1", "old").await.unwrap_err();
+    service.assign("srv-1", first("z1", "old")).await.unwrap_err();
     assert_eq!(memory.domains.lock().unwrap()[0], moving("z1"));
 
     Mock::given(method("POST")).respond_with(ok(json!({ "id": "made" }))).with_priority(1).mount(&api).await;
-    let (domain, _) = service.assign("srv-1", "z1", "old").await.unwrap();
+    let (domain, _) = service.assign("srv-1", first("z1", "old")).await.unwrap();
     assert_eq!(
         (domain.status, domain.record_ids.as_slice()),
         (DomainStatus::Applied, ["olda".to_owned(), "made".to_owned()].as_slice())

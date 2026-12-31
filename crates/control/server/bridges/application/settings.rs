@@ -12,6 +12,8 @@ use crate::servers::domain::Server;
 
 /// Longest DNS name.
 const MAX_HOST: usize = 253;
+/// An agent knows a server's bridge by the server.
+pub(super) const TWICE: &str = "This machine is already a bridge of the server";
 const BAD_HOST: &str = "Use a host name or an IP address";
 
 /// What the bridge form sends, as text. An empty machine turns the bridge off.
@@ -54,6 +56,19 @@ fn named_host(text: &str) -> Option<Option<String>> {
     }
 }
 
+/// The number of links as typed; empty takes the default.
+pub(super) fn links_of(text: &str) -> Option<u8> {
+    match text.trim() {
+        "" => Some(DEFAULT_LINKS),
+        links => links.parse().ok().filter(|links| (1..=MAX_LINKS).contains(links)),
+    }
+}
+
+/// A port players can use, as typed.
+pub(super) fn port_of(text: &str) -> Option<u16> {
+    text.trim().parse().ok().filter(|port| *port >= MIN_PORT)
+}
+
 /// The public host of a form, checked.
 pub(super) fn public_host(text: &str) -> Result<Option<String>> {
     named_host(text).ok_or_else(|| Error::validation([("publicHost", BAD_HOST)]))
@@ -64,7 +79,11 @@ impl BridgeService {
     pub async fn configure(&self, server: &Server, draft: BridgeDraft) -> Result<Option<Bridge>> {
         let previous = self.bridges.get(&server.id).await?;
         let machine_id = draft.machine.trim().to_owned();
+        let extras = self.extras(&server.id).await?;
         let bridge = if machine_id.is_empty() {
+            if !extras.is_empty() {
+                return Err(Error::validation([("machine", "Remove the server's other bridges first")]));
+            }
             self.bridges.delete(&server.id).await?;
             self.knocks.forget(&server.id);
             None
@@ -73,8 +92,10 @@ impl BridgeService {
             self.bridges.save(&bridge).await?;
             Some(bridge)
         };
-        let machines = previous.iter().chain(bridge.iter()).map(|bridge| bridge.machine_id.clone());
+        let machines =
+            previous.iter().chain(bridge.iter()).chain(extras.iter()).map(|bridge| bridge.machine_id.clone());
         let mut machines: Vec<String> = machines.collect();
+        machines.sort_unstable();
         machines.dedup();
         for machine_id in machines {
             self.push_bridges(&machine_id).await;
@@ -104,18 +125,18 @@ impl BridgeService {
         } else if machines.live().status(&machine_id).is_none() {
             fail("machine", "This machine is offline: start its agent first");
         }
+        if self.extras(&server.id).await?.iter().any(|extra| extra.machine_id == machine_id) {
+            fail("machine", TWICE);
+        }
         let transport = BridgeTransport::parse(draft.transport.trim()).unwrap_or_else(|| {
             fail("transport", "Choose TCP, UDP or both");
             BridgeTransport::Tcp
         });
-        let links = match draft.links.trim() {
-            "" => DEFAULT_LINKS,
-            links => links.parse::<u8>().ok().filter(|links| (1..=MAX_LINKS).contains(links)).unwrap_or_else(|| {
-                fail("links", &format!("Use 1 to {MAX_LINKS}"));
-                DEFAULT_LINKS
-            }),
-        };
-        let port = draft.port.trim().parse::<u16>().ok().filter(|port| *port >= MIN_PORT).unwrap_or_else(|| {
+        let links = links_of(&draft.links).unwrap_or_else(|| {
+            fail("links", &format!("Use 1 to {MAX_LINKS}"));
+            DEFAULT_LINKS
+        });
+        let port = port_of(&draft.port).unwrap_or_else(|| {
             fail("port", &format!("Use {MIN_PORT} to 65535"));
             0
         });
@@ -151,6 +172,7 @@ impl BridgeService {
             wake_list: WakeList::default(),
             // A bridge set up by hand is the owner's own arrangement.
             entrance: false,
+            extra: None,
             wakes: true,
             updated_at: now(),
         })

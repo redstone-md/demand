@@ -83,22 +83,22 @@ impl DomainService {
         let provider = self.provider(zone).map_err(|error| DnsError::Rejected(error.message().to_owned()))?;
         let provider = provider.as_ref();
         let existing = self.existing(provider, zone, host, services, domain).await?;
-        let plan = plan(&domain.server_id, wanted, &existing).map_err(Stop::Taken)?;
+        let plan = plan(&domain.id, wanted, &existing).map_err(Stop::Taken)?;
         if !plan.is_empty() {
             log::info(&format!(
-                "server {}: {} DNS records to create, {} to update, {} to delete",
-                domain.server_id,
+                "domain {}: {} DNS records to create, {} to update, {} to delete",
+                domain.id,
                 plan.create.len(),
                 plan.update.len(),
                 plan.delete.len()
             ));
         }
-        let comment = marker(&domain.server_id);
+        let comment = marker(&domain.id);
         let mut ids = plan.keep.clone();
         for (id, record) in &plan.update {
             // Read again just before the change: a record someone took over since the listing is left alone.
             // A change between this read and the write can still be overwritten; see the docs' limits.
-            if !self.still_ours(provider, zone, id, &domain.server_id).await? {
+            if !self.still_ours(provider, zone, id, &domain.id).await? {
                 return Err(Stop::Taken(record.name.clone()));
             }
             provider.update(&zone.zone_id, id, record, &comment).await?;
@@ -122,7 +122,7 @@ impl DomainService {
             self.domains.save(row).await.map_err(|error| Stop::Store(error.message().to_owned()))?;
         }
         for id in &plan.delete {
-            if self.still_ours(provider, zone, id, &domain.server_id).await? {
+            if self.still_ours(provider, zone, id, &domain.id).await? {
                 provider.delete(&zone.zone_id, id).await?;
             }
         }
@@ -134,10 +134,10 @@ impl DomainService {
         provider: &dyn DnsProvider,
         zone: &DnsZone,
         id: &str,
-        server_id: &str,
+        domain_id: &str,
     ) -> std::result::Result<bool, DnsError> {
         let record = provider.record(&zone.zone_id, id).await?;
-        Ok(record.is_some_and(|record| ownership(&record, server_id) == Ownership::Ours))
+        Ok(record.is_some_and(|record| ownership(&record, domain_id) == Ownership::Ours))
     }
 
     /// The records at the server's names, and those it created elsewhere, such as under an SRV service its
@@ -168,7 +168,7 @@ impl DomainService {
     pub(super) async fn claimed(
         &self,
         zone: &DnsZone,
-        server_id: &str,
+        domain_id: &str,
         wanted: &[DesiredRecord],
     ) -> voltrs::Result<()> {
         let provider = self.provider(zone)?;
@@ -176,7 +176,7 @@ impl DomainService {
         for record in wanted {
             existing.extend(provider.records(&zone.zone_id, &record.name).await.map_err(super::dns)?);
         }
-        plan(server_id, wanted, &existing)
+        plan(domain_id, wanted, &existing)
             .map(drop)
             .map_err(|name| voltrs::Error::validation([("name", conflict(&name))]))
     }

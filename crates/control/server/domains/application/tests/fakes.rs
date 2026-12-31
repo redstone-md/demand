@@ -12,7 +12,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::clouds::application::Sealer;
 pub use crate::domains::application::Target;
-use crate::domains::application::{DomainService, ServerDirectory, Stores};
+use crate::domains::application::{DomainService, NameDraft, ServerDirectory, Stores, Which};
 use crate::domains::domain::{
     DnsProvider, DnsProviderKind, DnsZone, ProviderFactory, ServerDomain, ServerDomainRepository, ZoneRepository,
 };
@@ -54,24 +54,24 @@ impl ZoneRepository for Memory {
 
 #[async_trait]
 impl ServerDomainRepository for Memory {
-    async fn get(&self, server_id: &str) -> Result<Option<ServerDomain>> {
-        Ok(self.domains.lock().unwrap().iter().find(|domain| domain.server_id == server_id).cloned())
+    async fn get(&self, id: &str) -> Result<Option<ServerDomain>> {
+        Ok(self.domains.lock().unwrap().iter().find(|domain| domain.id == id).cloned())
+    }
+    async fn of_server(&self, server_id: &str) -> Result<Vec<ServerDomain>> {
+        Ok(self.domains.lock().unwrap().iter().filter(|domain| domain.server_id == server_id).cloned().collect())
     }
     async fn save(&self, domain: &ServerDomain) -> Result<()> {
         let mut domains = self.domains.lock().unwrap();
         // The unique index on zone and name.
-        if domains
-            .iter()
-            .any(|old| old.server_id != domain.server_id && old.zone_id == domain.zone_id && old.name == domain.name)
-        {
+        if domains.iter().any(|old| old.id != domain.id && old.zone_id == domain.zone_id && old.name == domain.name) {
             return Err(voltrs::Error::validation([("name", "Another server already uses this name.".to_owned())]));
         }
-        domains.retain(|old| old.server_id != domain.server_id);
+        domains.retain(|old| old.id != domain.id);
         domains.push(domain.clone());
         Ok(())
     }
-    async fn delete(&self, server_id: &str) -> Result<()> {
-        self.domains.lock().unwrap().retain(|domain| domain.server_id != server_id);
+    async fn delete(&self, id: &str) -> Result<()> {
+        self.domains.lock().unwrap().retain(|domain| domain.id != id);
         Ok(())
     }
     async fn all(&self) -> Result<Vec<ServerDomain>> {
@@ -86,7 +86,13 @@ impl ServerDomainRepository for Memory {
     }
 }
 
-/// Servers by id, which a test moves or deletes; a missing id is a deleted server.
+/// A server's first name.
+pub fn first<'a>(zone_id: &'a str, name: &'a str) -> NameDraft<'a> {
+    NameDraft { id: Which::First, zone_id, name, leads_to: None }
+}
+
+/// Servers by id, or `id/bridge` for a further bridge, which a test moves or deletes; a missing id is a deleted
+/// server.
 #[derive(Default)]
 pub struct Directory(Mutex<HashMap<String, Target>>);
 
@@ -102,8 +108,10 @@ impl Directory {
 
 #[async_trait]
 impl ServerDirectory for Directory {
-    async fn target(&self, server_id: &str) -> Result<Option<Target>> {
-        Ok(self.0.lock().unwrap().get(server_id).cloned())
+    async fn target(&self, server_id: &str, leads_to: Option<&str>) -> Result<Option<Target>> {
+        let servers = self.0.lock().unwrap();
+        let beside = leads_to.and_then(|bridge| servers.get(&format!("{server_id}/{bridge}")));
+        Ok(beside.or_else(|| servers.get(server_id)).cloned())
     }
 }
 

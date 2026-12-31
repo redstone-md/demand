@@ -67,9 +67,7 @@ impl BridgeService {
     /// A server's phase changed, or a job on its world began or ended: its bridge forwards, turns players away
     /// or wakes it accordingly, and a knock that waited for this starts it.
     pub(super) async fn server_moved_on(&self, server_id: &str) -> Result<()> {
-        if let Some(bridge) = self.bridges.get(server_id).await? {
-            self.push_bridges(&bridge.machine_id).await;
-        }
+        self.push_ways(server_id).await?;
         self.settle(server_id).await
     }
 
@@ -85,7 +83,14 @@ impl BridgeService {
         Ok(hosted)
     }
 
-    async fn push_bridges_of(&self, bridges: &[Bridge]) {
+    /// Sends every machine that is a bridge of the server what it serves.
+    pub(super) async fn push_ways(&self, server_id: &str) -> Result<()> {
+        let bridges = self.bridges.of_server(server_id).await?;
+        self.push_bridges_of(&bridges).await;
+        Ok(())
+    }
+
+    pub(super) async fn push_bridges_of(&self, bridges: &[Bridge]) {
         let mut machines: Vec<&str> = bridges.iter().map(|bridge| bridge.machine_id.as_str()).collect();
         machines.sort_unstable();
         machines.dedup();

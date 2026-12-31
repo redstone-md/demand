@@ -69,7 +69,7 @@ impl BridgeService {
             if bridge.entrance {
                 let bridge = Bridge { wakes: on, ..bridge };
                 self.bridges.save(&bridge).await?;
-                self.push_bridges(&bridge.machine_id).await;
+                self.push_ways(&server.id).await?;
                 return Ok(Some(bridge));
             }
             if server.machine_id.as_deref() != Some(&bridge.machine_id) {

@@ -84,7 +84,7 @@ async fn address(ctx: &Ctx, listed: &LauncherServer, server: &Server) -> Result<
     let servers = &ctx.state::<Servers>().service;
     let public = servers.public_address(server, &ctx.state::<Machines>().service).await?;
     let port = public.as_ref().map_or(server.port, |address| address.port);
-    let domain = crate::domains::presentation::panel(ctx, server).await.and_then(|panel| panel.connect);
+    let domain = crate::domains::presentation::panel(ctx, server).await.and_then(|panel| panel.connect());
     let known = match domain {
         Some(domain) if domain.contains(':') => Some(domain),
         Some(domain) => Some(format!("{domain}:{port}")),

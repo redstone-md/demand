@@ -46,12 +46,11 @@ impl BridgeService {
         }
         let Some(host) = self.bridge_host(&bridge).await? else { return Ok(()) };
         self.lock_called_back().insert(server.id.clone(), now_ms());
-        self.push_bridges(&bridge.machine_id).await;
-        let machine_id = bridge.machine_id.clone();
+        self.push_ways(&server.id).await?;
+        let server_id = server.id.clone();
         self.spawn(format!("server {} after its call", server.id), |me| async move {
             tokio::time::sleep(STOPS).await;
-            me.push_bridges(&machine_id).await;
-            Ok(())
+            me.push_ways(&server_id).await
         });
         tokio::time::sleep(TOLD).await;
         // The game's own command, from 1.20.5; an older one says that it does not know it.

@@ -17,7 +17,7 @@ use crate::domains::domain::{
 
 /// The domains module's schema changes, in order.
 pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
-    vec![Box::new(migration::CreateDomains)]
+    vec![Box::new(migration::CreateDomains), Box::new(migration::SeveralNames)]
 }
 
 pub struct SqlZones {
@@ -109,6 +109,8 @@ impl SqlServerDomains {
         }
         let rows = query
             .order_by_asc(server_domain::Column::ServerId)
+            // Ids are made in order of time, the server's own before any other.
+            .order_by_asc(server_domain::Column::Id)
             .all(&self.db)
             .await
             .or_internal("cannot list server domains")?;
@@ -119,7 +121,9 @@ impl SqlServerDomains {
 impl From<server_domain::Model> for ServerDomain {
     fn from(row: server_domain::Model) -> Self {
         Self {
+            id: row.id,
             server_id: row.server_id,
+            leads_to: row.leads_to,
             zone_id: row.zone_id,
             name: row.name,
             record_ids: serde_json::from_str(&row.record_ids).unwrap_or_default(),
@@ -134,17 +138,21 @@ impl From<server_domain::Model> for ServerDomain {
 
 #[async_trait]
 impl ServerDomainRepository for SqlServerDomains {
-    async fn get(&self, server_id: &str) -> Result<Option<ServerDomain>> {
-        let row = server_domain::Entity::find_by_id(server_id)
-            .one(&self.db)
-            .await
-            .or_internal("cannot load the server domain")?;
+    async fn of_server(&self, server_id: &str) -> Result<Vec<ServerDomain>> {
+        self.rows(Some((server_domain::Column::ServerId, server_id))).await
+    }
+
+    async fn get(&self, id: &str) -> Result<Option<ServerDomain>> {
+        let row =
+            server_domain::Entity::find_by_id(id).one(&self.db).await.or_internal("cannot load the server domain")?;
         Ok(row.map(ServerDomain::from))
     }
 
     async fn save(&self, value: &ServerDomain) -> Result<()> {
         let row = server_domain::ActiveModel {
+            id: Set(value.id.clone()),
             server_id: Set(value.server_id.clone()),
+            leads_to: Set(value.leads_to.clone()),
             zone_id: Set(value.zone_id.clone()),
             name: Set(value.name.clone()),
             record_ids: Set(serde_json::to_string(&value.record_ids).or_internal("cannot encode record ids")?),
@@ -155,7 +163,7 @@ impl ServerDomainRepository for SqlServerDomains {
             updated_at: Set(value.updated_at),
         };
         // Not an upsert: MySQL's form would update the row of another server holding the same name.
-        let exists = server_domain::Entity::find_by_id(&value.server_id)
+        let exists = server_domain::Entity::find_by_id(&value.id)
             .one(&self.db)
             .await
             .or_internal("cannot load the server domain")?;
@@ -172,11 +180,8 @@ impl ServerDomainRepository for SqlServerDomains {
         }
     }
 
-    async fn delete(&self, server_id: &str) -> Result<()> {
-        server_domain::Entity::delete_by_id(server_id)
-            .exec(&self.db)
-            .await
-            .or_internal("cannot delete the server domain")?;
+    async fn delete(&self, id: &str) -> Result<()> {
+        server_domain::Entity::delete_by_id(id).exec(&self.db).await.or_internal("cannot delete the server domain")?;
         Ok(())
     }
 

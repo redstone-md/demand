@@ -4,6 +4,7 @@
 mod call_back;
 mod directory;
 mod entrance;
+mod extra;
 mod furnish;
 mod join_start;
 mod knock;
@@ -20,6 +21,7 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 use voltrs::{AppHandle, Error, Result};
 
 pub use entrance::Front;
+pub use extra::ExtraDraft;
 pub use join_start::JoinStart;
 use knock::Knocks;
 pub use settings::BridgeDraft;
@@ -94,10 +96,13 @@ impl BridgeService {
 
     /// Removes the bridge of a deleted server and closes its ports.
     pub async fn forget(&self, server_id: &str, host_id: Option<&str>) -> Result<()> {
-        let Some(bridge) = self.bridges.get(server_id).await? else { return Ok(()) };
+        let bridges = self.bridges.of_server(server_id).await?;
+        if bridges.is_empty() {
+            return Ok(());
+        }
         self.bridges.delete(server_id).await?;
         self.owner_decided(server_id);
-        self.push_bridges(&bridge.machine_id).await;
+        self.push_bridges_of(&bridges).await;
         if let Some(host_id) = host_id {
             self.push_tunnels(host_id).await;
         }
@@ -106,16 +111,16 @@ impl BridgeService {
 
     /// Its world is further on the way to another machine; players who look at it read how far.
     pub async fn moving(&self, server_id: &str) -> Result<()> {
-        if let Some(bridge) = self.bridges.get(server_id).await? {
-            self.push_bridges(&bridge.machine_id).await;
-        }
-        Ok(())
+        self.push_ways(server_id).await
     }
 
     /// The server's machine or port changed, or a release of it ended: its bridge relays somewhere else now.
     pub async fn server_changed(&self, server_id: &str, previous_host: Option<&str>) -> Result<()> {
-        let Some(bridge) = self.bridges.get(server_id).await? else { return Ok(()) };
-        self.push_bridges(&bridge.machine_id).await;
+        let bridges = self.bridges.of_server(server_id).await?;
+        if bridges.is_empty() {
+            return Ok(());
+        }
+        self.push_bridges_of(&bridges).await;
         let current = self.servers()?.find(server_id).await?.and_then(|server| server.machine_id);
         for host in current.as_deref().into_iter().chain(previous_host.filter(|host| Some(*host) != current.as_deref()))
         {

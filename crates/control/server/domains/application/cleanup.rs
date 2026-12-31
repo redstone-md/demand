@@ -12,7 +12,7 @@ impl DomainService {
     pub(super) async fn release(
         &self,
         zone: &DnsZone,
-        server_id: &str,
+        domain_id: &str,
         name: &RetiredName,
         services: &[String],
     ) -> Result<()> {
@@ -23,12 +23,12 @@ impl DomainService {
             let found = provider.records(&zone.zone_id, &name).await.map_err(super::dns)?;
             ids.extend(found.into_iter().map(|record| record.id));
         }
-        self.delete_ours(zone, server_id, &ids).await
+        self.delete_ours(zone, domain_id, &ids).await
     }
 
     /// Deletes each record of `ids` that still carries the server's marker. Every record is read again right
     /// before its delete, so one taken over or removed meanwhile is skipped; a failed read stops the cleanup.
-    pub(super) async fn delete_ours(&self, zone: &DnsZone, server_id: &str, ids: &[String]) -> Result<()> {
+    pub(super) async fn delete_ours(&self, zone: &DnsZone, domain_id: &str, ids: &[String]) -> Result<()> {
         let provider = self.provider(zone)?;
         let mut done: Vec<&String> = Vec::new();
         for id in ids {
@@ -36,7 +36,7 @@ impl DomainService {
                 continue;
             }
             done.push(id);
-            if self.still_ours(provider.as_ref(), zone, id, server_id).await.map_err(super::dns)? {
+            if self.still_ours(provider.as_ref(), zone, id, domain_id).await.map_err(super::dns)? {
                 provider.delete(&zone.zone_id, id).await.map_err(super::dns)?;
             }
         }
@@ -44,9 +44,9 @@ impl DomainService {
     }
 
     /// Deletes the records of one retired name; nothing is left to delete once its zone is gone.
-    async fn release_retired(&self, server_id: &str, name: &RetiredName, services: &[String]) -> Result<()> {
+    async fn release_retired(&self, domain_id: &str, name: &RetiredName, services: &[String]) -> Result<()> {
         match self.zones.get(&name.zone_id).await? {
-            Some(zone) => self.release(&zone, server_id, name, services).await,
+            Some(zone) => self.release(&zone, domain_id, name, services).await,
             None => Ok(()),
         }
     }
@@ -59,8 +59,8 @@ impl DomainService {
             if name.zone_id == domain.zone_id && name.name == domain.name {
                 continue;
             }
-            if let Err(error) = self.release_retired(&domain.server_id, &name, services).await {
-                log::warn(&format!("server {}: records of {} kept: {}", domain.server_id, name.name, error.message()));
+            if let Err(error) = self.release_retired(&domain.id, &name, services).await {
+                log::warn(&format!("domain {}: records of {} kept: {}", domain.id, name.name, error.message()));
                 kept.push(name);
             }
         }
@@ -76,10 +76,10 @@ impl DomainService {
         services: &[String],
     ) -> Result<()> {
         if let Some(zone) = zone {
-            self.release(zone, &domain.server_id, &domain.retire(), services).await?;
+            self.release(zone, &domain.id, &domain.retire(), services).await?;
         }
         for name in &domain.retired {
-            self.release_retired(&domain.server_id, name, services).await?;
+            self.release_retired(&domain.id, name, services).await?;
         }
         Ok(())
     }

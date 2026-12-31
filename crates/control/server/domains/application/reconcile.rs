@@ -31,10 +31,10 @@ impl DomainService {
     /// most; a server that fails is logged and the pass goes on.
     pub async fn reconcile_all(&self, full: bool) -> Result<()> {
         for domain in self.domains.all().await? {
-            let server_id = domain.server_id;
+            let (id, server_id) = (domain.id, domain.server_id);
             let _server = self.locks.server(&server_id).await;
             // Read again under the lock: an owner may have changed or removed it meanwhile.
-            let domain = match self.domains.get(&server_id).await {
+            let domain = match self.domains.get(&id).await {
                 Ok(Some(domain)) => domain,
                 Ok(None) => continue,
                 Err(error) => {
@@ -49,33 +49,34 @@ impl DomainService {
         Ok(())
     }
 
-    /// Applies one server's records now, such as after its placement or bridge changed. A server without a
-    /// name is left alone.
+    /// Applies the records of one server's names now, such as after its placement or a bridge changed. A server
+    /// without a name is left alone; one that fails does not keep the others from being applied.
     pub async fn refresh(&self, server_id: &str) -> Result<()> {
         let _server = self.locks.server(server_id).await;
-        match self.domains.get(server_id).await? {
-            Some(domain) => self.reconcile(domain, true).await,
-            None => Ok(()),
+        let mut failed = Ok(());
+        for domain in self.domains.of_server(server_id).await? {
+            failed = failed.and(self.reconcile(domain, true).await);
         }
+        failed
     }
 
-    /// One server's pass; the caller holds the server's lock.
+    /// One name's pass; the caller holds the server's lock.
     async fn reconcile(&self, mut domain: ServerDomain, full: bool) -> Result<()> {
         if domain.is_cleanup() {
             // Only records to delete, by their ids: no live server is needed.
             self.release_all(None, &domain, &[]).await?;
-            return self.domains.delete(&domain.server_id).await;
+            return self.domains.delete(&domain.id).await;
         }
         let zone = self.zones.get(&domain.zone_id).await?;
-        let Some(target) = self.directory()?.target(&domain.server_id).await? else {
+        let Some(target) = self.directory()?.target(&domain.server_id, domain.leads_to.as_deref()).await? else {
             // The server was deleted: its records go with it.
             self.release_all(zone.as_ref(), &domain, &[]).await?;
             log::info(&format!("removed the records of deleted server {}", domain.server_id));
-            return self.domains.delete(&domain.server_id).await;
+            return self.domains.delete(&domain.id).await;
         };
         let Some(zone) = zone else {
             self.release_all(None, &domain, &target.services).await?;
-            return self.domains.delete(&domain.server_id).await;
+            return self.domains.delete(&domain.id).await;
         };
         let address = target.address.as_ref().and_then(endpoint);
         let settled = match domain.status {

@@ -25,15 +25,19 @@ pub mod zone {
     impl ActiveModelBehavior for ActiveModel {}
 }
 
-/// `server_domains`: a server's name in a zone; `record_ids` is a JSON array of provider ids.
+/// `server_names`: a name of a server in a zone; `record_ids` is a JSON array of provider ids.
 pub mod server_domain {
     use sea_orm::entity::prelude::*;
 
     #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
-    #[sea_orm(table_name = "server_domains")]
+    #[sea_orm(table_name = "server_names")]
     pub struct Model {
         #[sea_orm(primary_key, auto_increment = false)]
+        pub id: String,
+        #[sea_orm(indexed)]
         pub server_id: String,
+        /// A further bridge of the server; empty for the server's own address.
+        pub leads_to: Option<String>,
         #[sea_orm(indexed)]
         pub zone_id: String,
         pub name: String,

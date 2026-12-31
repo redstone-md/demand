@@ -129,7 +129,10 @@ impl BridgeService {
                 continue;
             }
             let Some(host) = self.bridge_host(&bridge).await? else {
-                set.without_address.push(server.id);
+                // Steam only waits for the first one.
+                if bridge.extra.is_none() {
+                    set.without_address.push(server.id);
+                }
                 continue;
             };
             let tunnel = TunnelSpec {
@@ -139,6 +142,7 @@ impl BridgeService {
                 local_port: u32::from(server.port),
                 links: u32::from(bridge.links),
                 proxy_protocol: bridge.proxy_protocol,
+                extra: bridge.extra.is_some(),
             };
             for port in self.carried(&bridge, &server).await? {
                 let server_id = extra_id(&tunnel.server_id, port);

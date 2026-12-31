@@ -148,6 +148,8 @@ message TunnelSpec {
   uint32 links = 5;
   // Pass the bridge's PROXY protocol v2 header on to the game; off strips it.
   bool proxy_protocol = 6;
+  // A further bridge of the server: what the game opens to Steam leaves from the other one.
+  bool extra = 7;
 }
 
 // What a bridge machine's links carry, sent in its heartbeat.

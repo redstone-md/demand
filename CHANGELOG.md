@@ -5,7 +5,13 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Only the panel needs the update.
+Update the agents of machines that run games which leave for Steam through a bridge; the rest work as they are.
+
+### Added
+
+- A server can have up to five bridges, such as one more in a country the first cannot be reached from. All of them lead
+  to the same game and wake it
+- A server can have up to ten domain names, each leading to a bridge of your choice
 
 ### Changed
 

@@ -2,6 +2,7 @@
 
 mod actions;
 pub mod entrance;
+mod extra;
 pub mod join;
 mod join_cloud;
 mod machines;

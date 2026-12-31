@@ -169,6 +169,7 @@ impl Pair {
                     local_port: u32::from(server.game_port),
                     links,
                     proxy_protocol: server.proxy_protocol,
+                    extra: false,
                 })
                 .collect(),
             ..TunnelSet::default()
