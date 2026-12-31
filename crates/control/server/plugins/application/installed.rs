@@ -9,7 +9,7 @@ use voltrs::{Error, Result, log};
 
 use super::{PluginService, Target};
 use crate::machines::application::MachineService;
-use crate::plugins::domain::{PluginSource, Project, Version, is_update};
+use crate::plugins::domain::{Platform, PluginSource, Project, Version, is_update};
 use crate::servers::application::join;
 
 /// What a disabled file's name ends with, after its usual ending.
@@ -43,6 +43,12 @@ impl InstalledList {
     /// The installed jar of a project, if any.
     pub fn of_project(&self, project_id: &str) -> Option<&Installed> {
         self.items.iter().find(|item| item.version.as_ref().is_some_and(|version| version.project_id == project_id))
+    }
+
+    /// Whether a project's jar is switched on and made for this server.
+    pub fn runs(&self, project_id: &str, platform: &Platform) -> bool {
+        let version = self.of_project(project_id).filter(|item| item.enabled).and_then(|item| item.version.as_ref());
+        version.is_some_and(|version| platform.accepts(&version.loaders) && platform.fits(&version.game_versions))
     }
 }
 
@@ -162,4 +168,42 @@ impl PluginService {
 
 pub fn unexpected() -> Error {
     Error::bad_request("The agent answered something else; update it.")
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::plugins::domain::Software;
+
+    #[test]
+    fn only_a_library_that_is_on_and_fits_the_server_is_kept() {
+        let library = |enabled: bool, game: &str| {
+            let version = json!({
+                "id": "v", "project_id": "yacl", "name": "", "version_number": "3.7.1", "game_versions": [game],
+                "version_type": "release", "loaders": ["fabric"], "date_published": "2025-06", "downloads": 0,
+                "dependencies": [], "files": [],
+            });
+            let version = Some(serde_json::from_value(version).unwrap());
+            let (file_name, sha1) = ("yacl.jar".into(), None);
+            let item = Installed {
+                file_name,
+                enabled,
+                size: 0,
+                modified: 0,
+                sha1,
+                version,
+                project: None,
+                update: None,
+                source: None,
+            };
+            InstalledList { items: vec![item], catalog_error: None }
+        };
+        let server = Platform { software: Software::Fabric, game_version: Some("1.21.6".into()) };
+        assert!(library(true, "1.21.6").runs("yacl", &server));
+        assert!(!library(false, "1.21.6").runs("yacl", &server));
+        assert!(!library(true, "1.20.1").runs("yacl", &server));
+        assert!(!library(true, "1.21.6").runs("fabric-api", &server));
+    }
 }

@@ -86,11 +86,11 @@ impl PluginService {
         let project = self.catalog.project(&request.project).await?;
         self.jobs.titled(job, &project.title);
         let chosen = self.chosen(&project, request.version.as_deref(), platform).await?;
+        let installed = self.installed(target, machines).await?;
         let mut plan = vec![chosen.clone()];
         if request.dependencies {
-            plan.extend(self.dependencies_of(&chosen, platform).await?);
+            plan.extend(self.dependencies_of(&chosen, platform, &installed).await?);
         }
-        let installed = self.installed(target, machines).await?;
         let mut added = 0;
         for (index, version) in plan.iter().enumerate() {
             // The main file maps onto 15-90 %; dependencies follow without moving the bar.
@@ -142,8 +142,14 @@ impl PluginService {
     }
 
     /// Required dependencies, transitive ones included, one version per project. Fails when one cannot be
-    /// resolved, so a project is never installed without a library it needs.
-    async fn dependencies_of(&self, version: &Version, platform: &Platform) -> Result<Vec<Version>> {
+    /// resolved, so a project is never installed without a library it needs. Those that run here already stay
+    /// as they are: a newer one can need a newer loader than the server has.
+    async fn dependencies_of(
+        &self,
+        version: &Version,
+        platform: &Platform,
+        installed: &InstalledList,
+    ) -> Result<Vec<Version>> {
         let mut found: Vec<Version> = Vec::new();
         let mut index = 0;
         loop {
@@ -152,7 +158,8 @@ impl PluginService {
             for dependency in parent.required() {
                 let Some(project_id) = dependency.project_id.as_deref() else { continue };
                 let known = project_id == version.project_id
-                    || found.iter().chain(&next).any(|known: &Version| known.project_id == project_id);
+                    || found.iter().chain(&next).any(|known: &Version| known.project_id == project_id)
+                    || installed.runs(project_id, platform);
                 if known {
                     continue;
                 }
