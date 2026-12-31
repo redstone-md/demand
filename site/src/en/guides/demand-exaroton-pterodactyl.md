@@ -4,7 +4,7 @@ title: "exaroton alternative you host yourself: Demand compared"
 heading: "Demand, exaroton and Pterodactyl compared"
 description: "A hosted service that bills by the hour, a panel for servers that stay on, and a panel that starts them on demand: which one fits a group of friends."
 ---
-All three run game servers, but they answer different questions. We make Demand, so read this knowing that; the facts about the others are from their own sites, in December 2026.
+All three run game servers, but they answer different questions. We make Demand, so read this knowing that. What exaroton offers and costs is from its own site, in December 2026.
 
 <div class="table">
 

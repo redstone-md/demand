@@ -56,7 +56,7 @@ nav a { padding-block: 10px; color: var(--soft); font-size: 16px; text-decoratio
 .chip em { color: var(--soft); font-style: normal; font-weight: 400; }
 [data-state="waking"] i { background: var(--amber); }
 [data-state="playing"] i { background: var(--green); }
-.hint { position: absolute; bottom: 0; left: 28%; width: 44%; color: var(--soft); font-size: 15px; text-align: center; }
+.hint { position: absolute; white-space: nowrap; bottom: 0; left: 50%; color: var(--soft); font-size: 15px; transform: translateX(-50%); }
 
 .hours { padding-block: clamp(56px, 7vw, 104px); background: var(--brand); }
 .hours a { color: #fff; }
@@ -148,7 +148,7 @@ footer a { margin-right: 20px; }
   .hero { padding-block: 12px 48px; }
   .chip { padding: 3px 8px; font-size: 13px; gap: 6px; }
   .chip em { display: none; }
-  .hint { left: 0; width: 100%; bottom: -14px; }
+  .hint { bottom: -14px; }
   .ask { grid-template-columns: minmax(0, 1fr) 2.2ch; }
   .ask label { grid-column: 1 / -1; }
   .lane { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; }
