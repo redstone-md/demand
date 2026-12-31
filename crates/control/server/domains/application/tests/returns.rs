@@ -17,6 +17,7 @@ fn leaving(zone_id: &str, name: &str, ids: &[&str]) -> RetiredName {
         zone_id: zone_id.into(),
         name: name.into(),
         record_ids: ids.iter().map(|id| (*id).to_owned()).collect(),
+        leads_to: None,
     }
 }
 

@@ -91,7 +91,8 @@ impl BridgeService {
         let lent = draft.lent || previous.is_some_and(|bridge| bridge.machine_id == machine_id);
         let machine = machines.get(machine_id).await?;
         let owned = machine.is_some_and(|machine| lent || machine.owner_id == server.owner_id);
-        let elsewhere = ways.iter().any(|way| way.machine_id == machine_id && way.extra.as_deref() != Some(&draft.id));
+        let elsewhere =
+            ways.iter().any(|way| way.machine_id == machine_id && way.extra.as_deref() != Some(draft.id.trim()));
         if !owned {
             fail("machine", "Choose one of your machines");
         } else if elsewhere {

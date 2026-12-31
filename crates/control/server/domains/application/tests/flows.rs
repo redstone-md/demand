@@ -107,7 +107,8 @@ async fn a_refused_first_name_is_kept_only_for_cleanup() {
     assert!(service.assignments("srv-1").await.unwrap().is_empty());
     let kept = memory.domains.lock().unwrap()[0].clone();
     assert!(kept.is_cleanup());
-    let refused = RetiredName { zone_id: "z1".into(), name: "new".into(), record_ids: vec!["made".into()] };
+    let refused =
+        RetiredName { zone_id: "z1".into(), name: "new".into(), record_ids: vec!["made".into()], leads_to: None };
     assert_eq!(kept.retired, [refused]);
 
     // The next pass deletes the record and the row, and never applies the refused name.
@@ -132,7 +133,8 @@ async fn a_rename_while_offline_keeps_the_old_records_until_the_new_ones_exist()
 
     let (domain, _) = service.assign("srv-1", first("z1", "new")).await.unwrap();
     assert_eq!(domain.status, DomainStatus::Pending);
-    let retired = RetiredName { zone_id: "z1".into(), name: "old".into(), record_ids: vec!["olda".into()] };
+    let retired =
+        RetiredName { zone_id: "z1".into(), name: "old".into(), record_ids: vec!["olda".into()], leads_to: None };
     assert_eq!(domain.retired, [retired]);
     assert!(api.received_requests().await.unwrap().iter().all(|request| request.method.as_str() == "GET"));
 

@@ -130,7 +130,7 @@ impl DomainService {
         let restored = ServerDomain {
             id: domain.id.clone(),
             server_id: domain.server_id.clone(),
-            leads_to: domain.leads_to.clone(),
+            leads_to: back.leads_to.clone(),
             zone_id: back.zone_id.clone(),
             name: back.name.clone(),
             record_ids: back.record_ids.clone(),

@@ -119,7 +119,12 @@ impl DomainService {
         let kept: Vec<String> =
             journal.retired.iter().find(|old| matching(old)).map(|old| old.record_ids.clone()).unwrap_or_default();
         if !journal.retired.iter().any(matching) {
-            journal.retired.push(RetiredName { zone_id: zone.id.clone(), name: name.clone(), record_ids: Vec::new() });
+            journal.retired.push(RetiredName {
+                zone_id: zone.id.clone(),
+                name: name.clone(),
+                record_ids: Vec::new(),
+                leads_to: None,
+            });
         }
         self.domains.save(&journal).await?;
 
