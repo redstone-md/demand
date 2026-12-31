@@ -1,14 +1,12 @@
 import type { PageProps } from "@volt/api";
-import { Download } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { CopyButton } from "@/components/app/copy-button";
-import { RELIC_DOWNLOAD } from "@/components/servers/launcher/relic";
+import { InstallRelic } from "@/components/servers/launcher/install-relic";
 import { Frame } from "@/components/setup/frame";
 import { Glass } from "@/components/setup/stage/cards";
 import { TopBar } from "@/components/setup/top-bar";
-import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Join the game", robots: { index: false } };
 
@@ -35,11 +33,7 @@ export default function PlayPage({ data }: PageProps<"/play/[code]">) {
   const steps: [string, ReactNode][] = [
     [
       t("install"),
-      <Button key="get" asChild size="lg" className="h-11 w-full">
-        <a href={RELIC_DOWNLOAD} target="_blank" rel="noreferrer">
-          <Download /> {t("download")}
-        </a>
-      </Button>,
+      <InstallRelic key="get" />,
     ],
     [t("add"), value(invite.address, t("copyAddress"))],
     [invite.name ? t("registerNamed", { name: invite.name }) : t("register"), value(invite.code, t("copyCode"))],
@@ -55,7 +49,7 @@ export default function PlayPage({ data }: PageProps<"/play/[code]">) {
         invite.servers.length > 0 && (
           <Glass className="max-w-sm">
             <p className="text-sm text-white/70">{t("servers", { count: invite.servers.length })}</p>
-            <p className="mt-1 line-clamp-3 text-xl font-semibold @4xl/setup:text-2xl">{new Intl.ListFormat(locale).format(invite.servers)}</p>
+            <p className="mt-1 line-clamp-2 text-xl font-semibold @4xl/setup:line-clamp-3 @4xl/setup:text-2xl">{new Intl.ListFormat(locale).format(invite.servers)}</p>
           </Glass>
         )
       }

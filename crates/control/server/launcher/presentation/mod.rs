@@ -6,6 +6,7 @@ mod instances;
 mod login;
 mod mods;
 mod panel;
+mod pictures;
 mod play;
 mod skins;
 mod studio;

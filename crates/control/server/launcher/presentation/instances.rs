@@ -3,15 +3,15 @@
 use voltrs::prelude::*;
 
 use super::answer::service;
-use crate::art::Art;
+use super::pictures::{absolute, backdrop};
 use crate::bridges::Bridges;
-use crate::launcher::domain::{Content, InstanceInfo, InstanceStatus, LauncherServer, Player, WireLoader};
+use crate::launcher::domain::{Backdrop, Content, InstanceInfo, InstanceStatus, LauncherServer, Player, WireLoader};
 use crate::lifecycle::Lifecycle;
 use crate::machines::Machines;
 use crate::machines::domain::RunPhase;
 use crate::servers::Servers;
 use crate::servers::domain::Server;
-use crate::servers::presentation::view::{PlayersView, ServerView};
+use crate::servers::presentation::view::PlayersView;
 
 /// The listed servers whose files are ready; one that cannot be described is left out. The launcher asks before the
 /// player signs in too: `viewer` is `None` then, and the servers' addresses stay unsaid.
@@ -35,14 +35,13 @@ async fn instance(
 ) -> Result<InstanceInfo> {
     let machines = &ctx.state::<Machines>().service;
     let players = PlayersView::of(server, machines, &ctx.state::<Lifecycle>().idle);
-    let art = ctx.state::<Art>().service.view(ServerView::art_subject(server)).await?;
-    let banner =
-        art.banner_url.map(|url| if url.starts_with('/') { format!("{}{url}", service(ctx).address()) } else { url });
+    let Backdrop { banner_url, scene } = backdrop(ctx, server, listed.scene).await?;
     let status = status(ctx, viewer, server).await?;
     let address = if viewer.is_some() { address(ctx, &listed, server).await? } else { String::new() };
     let build_id = listed.build(content);
     Ok(InstanceInfo {
-        banner_url: banner,
+        banner_url: banner_url.map(|url| absolute(ctx, url)),
+        scene,
         id: server.id.clone(),
         name: server.name.clone(),
         description: listed.description,

@@ -1,17 +1,13 @@
-import { deleteLauncherPost, publishLauncherPost, type Post } from "@volt/api";
+import { deleteLauncherPost, type Post } from "@volt/api";
 import { Newspaper, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
-import { plain } from "@/components/launcher/preview";
-import { CubeSpinner } from "@/components/motion/cube-loader";
+import { plain } from "@/components/launcher/plain";
+import { PostDialog } from "@/components/launcher/post-dialog";
 import { useNotify } from "@/components/servers/plugins/toasts";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 /** What the owner tells players in the launcher. */
@@ -51,6 +47,7 @@ export function NewsPane({ news, onNews }: { news: Post[]; onNews: (news: Post[]
         <ul className="grid gap-2">
           {news.map((post) => (
             <li key={post.id} className="flex min-w-0 items-start gap-2 rounded-xl border bg-background/40 p-3 pl-4">
+              {post.imageUrl && <img src={post.imageUrl} alt="" loading="lazy" className="mt-1 h-14 w-20 shrink-0 rounded-lg object-cover @max-sm:hidden" />}
               <div className="min-w-0 flex-1 py-1">
                 <p className="truncate font-medium">{post.title}</p>
                 <p className="line-clamp-2 text-sm break-words text-muted-foreground">{plain(post.body)}</p>
@@ -79,68 +76,5 @@ export function NewsPane({ news, onNews }: { news: Post[]; onNews: (news: Post[]
         onConfirm={() => removing && void remove(removing)}
       />
     </div>
-  );
-}
-
-function PostDialog({ post, onClose, onNews }: { post?: Post | "new"; onClose: () => void; onNews: (news: Post[]) => void }) {
-  const t = useTranslations("launcher.studio.news");
-  const id = useId();
-  const actionMessage = useActionMessage();
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [pending, setPending] = useState(false);
-  const [failure, setFailure] = useState<unknown>();
-  useEffect(() => {
-    if (!post) return;
-    setTitle(post === "new" ? "" : post.title);
-    setBody(post === "new" ? "" : post.body);
-    setFailure(undefined);
-  }, [post]);
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setPending(true);
-    setFailure(undefined);
-    try {
-      onNews(await publishLauncherPost({ id: post === "new" ? null : (post?.id ?? null), title, body }));
-      onClose();
-    } catch (error) {
-      setFailure(error);
-    } finally {
-      setPending(false);
-    }
-  };
-  const error = failure ? (actionMessage(failure, "title") ?? actionMessage(failure, "body") ?? actionMessage(failure)) : undefined;
-  return (
-    <Dialog open={post !== undefined} onOpenChange={(open) => !open && !pending && onClose()}>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>{t(post === "new" ? "newTitle" : "editTitle")}</DialogTitle>
-            <DialogDescription>{t("hint")}</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-2">
-            <Label htmlFor={`${id}-title`}>{t("title")}</Label>
-            <Input id={`${id}-title`} value={title} maxLength={100} required autoFocus onChange={(event) => setTitle(event.target.value)} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor={`${id}-body`}>{t("body")}</Label>
-            <Textarea id={`${id}-body`} value={body} maxLength={5000} rows={6} className="max-h-[40dvh] min-h-36" onChange={(event) => setBody(event.target.value)} />
-          </div>
-          {error && (
-            <p role="alert" className="text-sm text-danger">
-              {error}
-            </p>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <CubeSpinner />} {t(post === "new" ? "publish" : "save")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

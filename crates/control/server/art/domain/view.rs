@@ -39,6 +39,12 @@ struct Shown {
 }
 
 impl ArtView {
+    /// The banner as one address, for programs that do not draw the designs themselves.
+    pub fn banner(&self) -> Option<String> {
+        let design = self.banner_preset.as_ref().map(|design| format!("/presets/{design}-banner.webp"));
+        self.banner_url.clone().or(design)
+    }
+
     /// Lays the choices of `subject` found in `choices` over the game's artwork; `steam` is off when the
     /// instance does not fetch it.
     pub fn resolve(subject: Subject, choices: &[ArtChoice], steam: bool) -> Self {

@@ -71,13 +71,29 @@ the old one is put back.
 ## Look and news
 
 `/servers/launcher` ("Look and news" on the tab) holds what all servers in the launcher
-share: its title and colours, up to 8 links, 30 posts, players and invites. It needs
-`members.manage`. Posts are Markdown.
+share: its title, logo, wallpaper and colours, up to 8 links, 30 posts, players and
+invites. It needs `members.manage`. Posts are Markdown and can have a picture each.
+
+Players choose one of four looks in the launcher: Panorama, Shelf, Island and Library.
+The preview shows all of them.
+
+Each server shows its banner from the panel: an uploaded picture, a design or the
+pack's own. On the server's Launcher tab the owner can choose a landscape instead:
+`mine`, `deep`, `forest`, `desert` or `snow`. They come with Relic, each with a floating
+island for the Island look. A server with neither gets a landscape that stays the same.
+
+The wallpaper stands behind the sign-in and behind the page of servers without a banner;
+their cards keep the landscape.
+
+Pictures are PNG, JPEG or WebP: a logo up to 1 MB, the others up to 4 MB. They are kept
+with the [servers' own art](servers.md) and are open to anyone, as the launcher shows
+them before signing in.
 
 ## Invite link
 
 An invite is one link, `/play/<code>`: the launcher's download, the address and the
-code, in the order they are needed. The page is open to anyone who has the code and
+code, in the order they are needed. It offers Relic's installer for the visitor's system
+(Windows, macOS, Linux packages or a command for other systems). The page is open to anyone who has the code and
 names the servers; with a wrong or used up code it says nothing about the instance.
 
 ## Files for players
@@ -166,7 +182,7 @@ Sign-in and registration are limited per address and per name.
 | `launcher_players` | names, ids, Argon2 hashes of passwords, hashes of reset codes |
 | `launcher_invites` | open codes, readable so the owner can send them again |
 | `launcher_tokens` | hashes of the tokens of launchers (180 days) and games (7 days) |
-| `launcher_servers` | per server: on or off, description, choices, the `online-mode` to put back |
+| `launcher_servers` | per server: on or off, description, landscape, choices, the `online-mode` to put back |
 | `launcher_mods` | mods the owner made optional, or not |
 | `launcher_digests` | SHA-256 of files by the digest their publisher gives |
 | `launcher_textures` | skins and capes |

@@ -1,9 +1,10 @@
 import { setServerArt, type ServerView } from "@volt/api";
-import { Check, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { useAction } from "volt-rs/actions";
 
+import { PictureTile } from "@/components/app/picture-tile";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { GameBanner, GameIcon } from "@/components/games/game-art";
 import { PRESETS, presetBanner, presetIcon } from "@/components/games/presets";
@@ -43,31 +44,9 @@ export function ArtPicker({ server, slot }: { server: ServerView; slot: "banner"
 
   const shape = banner ? "aspect-[5/2]" : "aspect-square";
   const tile = (key: string, label: string, active: boolean, onPick: () => void, picture: ReactNode) => (
-    <li key={key} className="min-w-0">
-      <button
-        type="button"
-        aria-pressed={active}
-        disabled={save.pending}
-        onClick={onPick}
-        className="group grid w-full gap-1.5 text-left text-xs font-medium focus-visible:outline-none disabled:opacity-60"
-      >
-        <span
-          className={cn(
-            "relative block overflow-hidden rounded-xl border bg-muted ring-offset-2 ring-offset-background transition-shadow group-hover:ring-2 group-hover:ring-border group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50",
-            shape,
-            active && "ring-2 ring-link group-hover:ring-link",
-          )}
-        >
-          {picture}
-          {active && (
-            <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
-              <Check className="size-3" aria-hidden="true" />
-            </span>
-          )}
-        </span>
-        <span className="truncate text-muted-foreground group-aria-pressed:text-foreground">{label}</span>
-      </button>
-    </li>
+    <PictureTile key={key} label={label} active={active} disabled={save.pending} className={shape} onPick={onPick}>
+      {picture}
+    </PictureTile>
   );
   return (
     <div className="grid gap-3">

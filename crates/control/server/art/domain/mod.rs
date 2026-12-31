@@ -42,6 +42,8 @@ pub enum ArtScope {
     Egg,
     /// A channel of a voice server, as `<server id>/<channel>`.
     Voice,
+    /// The players' launcher: the place itself, or a post in it.
+    Launcher,
 }
 
 impl ArtScope {
@@ -50,11 +52,12 @@ impl ArtScope {
             Self::Server => "server",
             Self::Egg => "egg",
             Self::Voice => "voice",
+            Self::Launcher => "launcher",
         }
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        [Self::Server, Self::Egg, Self::Voice].into_iter().find(|scope| scope.as_str() == value)
+        [Self::Server, Self::Egg, Self::Voice, Self::Launcher].into_iter().find(|scope| scope.as_str() == value)
     }
 }
 

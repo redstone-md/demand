@@ -39,7 +39,7 @@ export function Studio({ initial }: { initial: StudioPage }) {
   const save = async () => {
     setPending(true);
     try {
-      const next = await setLauncherLook({ ...look, links: look.links.filter((link) => link.label.trim() || link.url.trim()) });
+      const next = await setLauncherLook({ name: look.name, palette: look.palette, links: look.links.filter((link) => link.label.trim() || link.url.trim()) });
       setSaved(next);
       setLook(next);
       notify({ title: t("saved") });
@@ -49,6 +49,11 @@ export function Studio({ initial }: { initial: StudioPage }) {
     } finally {
       setPending(false);
     }
+  };
+  // Unsaved words and colours stay as they are.
+  const keepPictures = ({ logoUrl, backgroundUrl }: Look) => {
+    setSaved((before) => ({ ...before, logoUrl, backgroundUrl }));
+    setLook((before) => ({ ...before, logoUrl, backgroundUrl }));
   };
   /** An editor with the launcher beside it, so every change shows at once. */
   const beside = (editor: ReactNode, form: boolean) => (
@@ -83,7 +88,7 @@ export function Studio({ initial }: { initial: StudioPage }) {
           {editor}
         </section>
       )}
-      <LauncherPreview className={form ? "@max-3xl:order-first" : undefined} look={look} news={news} servers={initial.servers.map((server) => server.name)} />
+      <LauncherPreview className={form ? "@max-3xl:order-first" : undefined} look={look} news={news} servers={initial.servers} />
     </div>
   );
   return (
@@ -104,7 +109,7 @@ export function Studio({ initial }: { initial: StudioPage }) {
             <PeopleCard people={people} address={initial.address} onChanged={refresh} />
           </div>
           <Pane bare open={open === "look"}>
-            {beside(<LookForm look={look} onLook={setLook} />, true)}
+            {beside(<LookForm look={look} onLook={setLook} onPictures={keepPictures} />, true)}
           </Pane>
           <Pane bare open={open === "links"}>
             {beside(<LinksForm links={look.links} onLinks={(links) => setLook({ ...look, links })} />, true)}

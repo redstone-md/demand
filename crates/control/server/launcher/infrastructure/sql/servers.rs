@@ -10,7 +10,7 @@ use voltrs::Result;
 use super::entity::{choice, digest, server};
 use crate::app::ResultExt;
 use crate::launcher::application::{DigestBook, Digested};
-use crate::launcher::domain::{LauncherServer, LauncherServerRepository};
+use crate::launcher::domain::{LauncherServer, LauncherServerRepository, Scene};
 
 /// Digests asked for or stored in one statement.
 const CHUNK: usize = 200;
@@ -39,6 +39,7 @@ impl From<server::Model> for LauncherServer {
             address: row.address,
             own_resource_packs: row.own_resource_packs,
             own_shaders: row.own_shaders,
+            scene: row.scene.as_deref().and_then(Scene::parse),
         }
     }
 }
@@ -68,6 +69,7 @@ impl LauncherServerRepository for SqlServers {
             address: Set(stored.address.clone()),
             own_resource_packs: Set(stored.own_resource_packs),
             own_shaders: Set(stored.own_shaders),
+            scene: Set(stored.scene.map(|scene| scene.as_str().to_owned())),
         };
         let mut conflict = OnConflict::column(server::Column::ServerId);
         conflict.update_columns([
@@ -80,6 +82,7 @@ impl LauncherServerRepository for SqlServers {
             server::Column::Address,
             server::Column::OwnResourcePacks,
             server::Column::OwnShaders,
+            server::Column::Scene,
         ]);
         let saved = server::Entity::insert(row).on_conflict(conflict).exec_without_returning(&self.db).await;
         saved.or_internal("cannot save the launcher's server").map(drop)

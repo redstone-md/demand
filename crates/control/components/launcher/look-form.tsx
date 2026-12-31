@@ -4,14 +4,22 @@ import { useId } from "react";
 import { useTranslations } from "use-intl";
 
 import { COLORS, PALETTES, samePalette, type PaletteName } from "@/components/launcher/palettes";
+import { LookPictures } from "@/components/launcher/look-pictures";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 const NAMES = Object.keys(PALETTES) as PaletteName[];
 
-/** The launcher's title and colours: a ready set, or each colour on its own. */
-export function LookForm({ look, onLook }: { look: Look; onLook: (look: Look) => void }) {
+interface LookFormProps {
+  look: Look;
+  onLook: (look: Look) => void;
+  /** Pictures apply at once, the rest when the form is saved. */
+  onPictures: (look: Look) => void;
+}
+
+/** The launcher's title, pictures and colours: a ready set, or each colour on its own. */
+export function LookForm({ look, onLook, onPictures }: LookFormProps) {
   const t = useTranslations("launcher.studio.look");
   const id = useId();
   const paint = (palette: Palette) => onLook({ ...look, palette });
@@ -21,6 +29,7 @@ export function LookForm({ look, onLook }: { look: Look; onLook: (look: Look) =>
         <Label htmlFor={`${id}-name`}>{t("name")}</Label>
         <Input id={`${id}-name`} value={look.name} maxLength={40} required onChange={(event) => onLook({ ...look, name: event.target.value })} />
       </div>
+      <LookPictures look={look} onPictures={onPictures} />
       <fieldset className="grid min-w-0 gap-2">
         <legend className="mb-2 text-sm font-medium">{t("sets")}</legend>
         <ul className="grid grid-cols-4 gap-2.5">

@@ -98,6 +98,8 @@ pub mod server {
         pub address: Option<String>,
         pub own_resource_packs: bool,
         pub own_shaders: bool,
+        /// A landscape of the launcher; `NULL` for the server's banner.
+        pub scene: Option<String>,
     }
 
     #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

@@ -9,6 +9,7 @@ import { useUnsaved } from "@/components/servers/frame/unsaved";
 import { useNotify } from "@/components/servers/plugins/toasts";
 import { OwnFiles } from "@/components/servers/launcher/own-files";
 import { OptionalMods } from "@/components/servers/launcher/optional-mods";
+import { ScenePicker } from "@/components/servers/launcher/scene-picker";
 import { ConfirmDialog } from "@/components/storage/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -76,6 +77,7 @@ export function SettingsCard({ server, view, onView }: SettingsCardProps) {
           </Link>
         </p>
       )}
+      <ScenePicker view={view} disabled={pending} onPick={(scene) => void save({ scene })} />
       {(view.files?.mods ?? 0) > 0 && <OptionalMods serverId={server.id} count={view.files?.optional ?? 0} onView={onView} />}
       <OwnFiles view={view} disabled={pending} onChange={(change) => void save(change)} />
       <form

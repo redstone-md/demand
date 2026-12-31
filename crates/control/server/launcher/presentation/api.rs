@@ -7,6 +7,7 @@ use voltrs::prelude::*;
 
 use super::answer::{answered, bearer, empty, player, service};
 use super::instances::instances;
+use super::pictures::absolute;
 use crate::auth::presentation::limits::RateLimit;
 use crate::launcher::domain::{
     API_VERSION, Handshake, Manifest, Player, Post, SkinPart, Source, TokenKind, WirePalette,
@@ -43,7 +44,11 @@ async fn hello(ctx: &Ctx) -> Result<Response> {
         server_name: look.name,
         registration: "strict_invite",
         yggdrasil_url: service(ctx).login_url(),
-        theme: json!({ "palette": WirePalette::from(look.palette) }),
+        theme: json!({
+            "palette": WirePalette::from(look.palette),
+            "logo_url": look.logo_url.map(|url| absolute(ctx, url)),
+            "background_url": look.background_url.map(|url| absolute(ctx, url)),
+        }),
         links: links.collect(),
         instances: instances(ctx, viewer.as_ref()).await?,
     }))
@@ -51,11 +56,18 @@ async fn hello(ctx: &Ctx) -> Result<Response> {
 
 #[get("/api/v1/news")]
 async fn news(ctx: Ctx) -> Response {
-    answered(service(&ctx).news().await.map(|news| Response::json(&news.iter().map(posted).collect::<Vec<_>>())))
+    answered(
+        service(&ctx)
+            .news()
+            .await
+            .map(|news| Response::json(&news.into_iter().map(|post| posted(&ctx, post)).collect::<Vec<_>>())),
+    )
 }
 
-fn posted(post: &Post) -> Value {
-    json!({ "id": post.id, "title": post.title, "body": post.body, "published_at": post.published_at })
+fn posted(ctx: &Ctx, post: Post) -> Value {
+    let Post { id, title, body, published_at, image_url } = post;
+    let image_url = image_url.map(|url| absolute(ctx, url));
+    json!({ "id": id, "title": title, "body": body, "published_at": published_at, "image_url": image_url })
 }
 
 #[derive(Deserialize)]

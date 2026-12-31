@@ -6,7 +6,7 @@ use url::{Host, Url};
 use voltrs::prelude::*;
 
 use crate::launcher::application::{BuildPhase, BuildState};
-use crate::launcher::domain::{Content, Invite, LauncherServer, Player, SkinPart, Texture};
+use crate::launcher::domain::{Backdrop, Content, Invite, LauncherServer, Player, Scene, SkinPart, Texture};
 
 /// Why players cannot use the panel's address in the launcher.
 #[model]
@@ -105,6 +105,10 @@ pub struct LauncherView {
     pub own_resource_packs: bool,
     pub own_shaders: bool,
     pub starts: bool,
+    /// The landscape of the launcher chosen for the server; `None` while it shows `banner`.
+    pub scene: Option<Scene>,
+    /// What stands behind the server without a chosen landscape.
+    pub banner: Option<Backdrop>,
     pub files: Option<FilesView>,
     /// The server checks Mojang accounts now, so its players would come back as new ones; `None` when unknown.
     pub checks_accounts: Option<bool>,
@@ -128,6 +132,8 @@ impl LauncherView {
             own_resource_packs: stored.is_none_or(|server| server.own_resource_packs),
             own_shaders: stored.is_none_or(|server| server.own_shaders),
             starts: stored.is_none_or(|server| server.starts),
+            scene: stored.and_then(|server| server.scene),
+            banner: None,
             files: None,
             checks_accounts: None,
             wakes: false,
