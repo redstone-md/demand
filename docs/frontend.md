@@ -134,7 +134,7 @@ content in both forms, and a width such as `sm:max-w-xl` centres it on a tablet.
 ### Selects
 
 `OptionSelect` (`components/app/option-select.tsx`) is shadcn's select over a list of
-`{ value, label }`; do not write a `<select>`. An empty value works as a choice, such as
+`{ value, label }`, and like the menus it needs JavaScript; do not write a `<select>`. An empty value works as a choice, such as
 "All games", and `name` sends the choice with a form.
 
 ## Loading

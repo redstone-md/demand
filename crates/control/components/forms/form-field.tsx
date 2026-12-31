@@ -147,7 +147,7 @@ export function FormField({
       {options && type === "cards" ? (
         <ChoiceCards id={id} name={name} options={options} defaultValue={defaultValue} describedBy={describedBy} />
       ) : options ? (
-        <OptionSelect id={id} name={name} defaultValue={defaultValue} disabled={disabled} options={options} aria-invalid={control["aria-invalid"]} aria-describedby={describedBy} />
+        <OptionSelect id={id} name={name} defaultValue={defaultValue} required={required} disabled={disabled} options={options} aria-invalid={control["aria-invalid"]} aria-describedby={describedBy} />
       ) : type === "memory" ? (
         <MemoryField id={id} name={name} label={label} defaultValue={defaultValue} min={min} max={max} invalid={messages.length > 0} describedBy={describedBy} />
       ) : type === "textarea" ? (
