@@ -33,12 +33,14 @@ export default function ServersPage({ data }: PageProps<"/servers">) {
     <Page title={t("title")} description={t("lead")} actions={data.total > 0 ? newServer : undefined}>
       <RoomStrip rooms={data.rooms} />
       {searchable && <ServerFilters filter={data.filter} games={data.games} others={data.others > 0} />}
-      {filtered && data.found > 0 && (
+      {filtered && (
         <p role="status" className="-mt-3 flex items-center gap-2 text-sm text-muted-foreground">
           {t("search.found", { found: data.found, total: data.total })}
-          <Link href="/servers" className="text-link underline-offset-4 hover:underline">
-            {t("search.reset")}
-          </Link>
+          {data.found > 0 && (
+            <Link href="/servers" className="text-link underline-offset-4 hover:underline">
+              {t("search.reset")}
+            </Link>
+          )}
         </p>
       )}
       {data.servers.length > 0 ? (
