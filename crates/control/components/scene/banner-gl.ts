@@ -15,12 +15,16 @@ const LOOKS: Record<SceneState, Look> = {
   failed: { uNight: 0, uBusy: 0, uFailed: 1, uLive: 0 },
 };
 
+/** Shared by all banners, so one that opens goes on where the last one was instead of starting over. */
+const aim = { x: 0, y: 0 };
+const drift = { x: 0, y: 0 };
+/** In seconds; starts over each hour, as the shader loses precision with large numbers. */
+const clock = () => 20 + (performance.now() / 1000) % 3600;
+
 /** Draws one picture through the banner shader. Plain WebGL: a server page needs no three.js for one rectangle. */
 export class BannerGl {
   private readonly gl: WebGLRenderingContext;
   private readonly look = { ...LOOKS.asleep, uBurst: 0, uSweep: 0 };
-  private readonly drift = { x: 0, y: 0 };
-  private readonly aim = { x: 0, y: 0 };
   private readonly uniforms = new Map<string, WebGLUniformLocation | null>();
   private readonly cleanups: (() => void)[] = [];
   private program: WebGLProgram | null = null;
@@ -28,7 +32,6 @@ export class BannerGl {
   private state: SceneState | null = null;
   private request = 0;
   private last = 0;
-  private time = 20;
   private onScreen = true;
 
   /** Throws without WebGL. `picture` must be loaded; the canvas shows itself after the first frame. */
@@ -115,8 +118,8 @@ export class BannerGl {
     });
     if (!this.still) {
       on(window, "pointermove", (event: PointerEvent) => {
-        this.aim.x = (event.clientX / window.innerWidth) * 2 - 1;
-        this.aim.y = 1 - (event.clientY / window.innerHeight) * 2;
+        aim.x = (event.clientX / window.innerWidth) * 2 - 1;
+        aim.y = 1 - (event.clientY / window.innerHeight) * 2;
       });
     }
   }
@@ -132,11 +135,11 @@ export class BannerGl {
     const delta = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     if (!this.still) {
-      this.time += delta;
+      const time = clock();
       // Without a pointer, as on a phone, the picture still sways a little.
       const ease = 1 - Math.exp(-delta * 3);
-      this.drift.x += (this.aim.x + Math.sin(this.time * 0.35) * 0.5 - this.drift.x) * ease;
-      this.drift.y += (this.aim.y + Math.cos(this.time * 0.27) * 0.4 - this.drift.y) * ease;
+      drift.x += (aim.x + Math.sin(time * 0.35) * 0.5 - drift.x) * ease;
+      drift.y += (aim.y + Math.cos(time * 0.27) * 0.4 - drift.y) * ease;
       this.request = requestAnimationFrame(this.tick);
     }
     this.draw();
@@ -154,9 +157,9 @@ export class BannerGl {
     gl.uniform2f(this.at("uSize"), width, height);
     gl.uniform2f(this.at("uPictureSize"), picture.naturalWidth, picture.naturalHeight);
     gl.uniform2f(this.at("uAnchor"), left, top ?? 0.5);
-    gl.uniform2f(this.at("uDrift"), this.drift.x, this.drift.y);
+    gl.uniform2f(this.at("uDrift"), drift.x, drift.y);
     gl.uniform3f(this.at("uAccent"), 0.36, 0.92, 0.6);
-    gl.uniform1f(this.at("uTime"), this.time);
+    gl.uniform1f(this.at("uTime"), this.still ? 20 : clock());
     for (const [name, value] of Object.entries(this.look)) if (name.startsWith("u")) gl.uniform1f(this.at(name), value);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.style.opacity = "1";

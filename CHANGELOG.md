@@ -22,6 +22,11 @@ that leads by country; the rest work as they are.
 
 - Every list of choices opens in the panel's own style instead of the browser's
 
+### Fixed
+
+- A server's card no longer flickers with a bright line, or jumps at its lower edge, under the pointer
+- The banner of a server no longer flashes in daylight and starts its animation over each time a server opens
+
 ## [0.2.8] - 2026-12-31
 
 Only the panel needs the update.
