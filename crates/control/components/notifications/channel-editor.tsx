@@ -3,13 +3,13 @@ import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 /** Languages by their own names. */
@@ -62,13 +62,7 @@ export function ChannelEditor({ channel, onClose }: { channel: ChannelView; onCl
             </div>
             <div className="grid content-start gap-2">
               <Label htmlFor={`${field}-language`}>{t("editor.language")}</Label>
-              <NativeSelect id={`${field}-language`} value={language} onChange={(event) => setLanguage(event.target.value)}>
-                {Object.entries(LANGUAGES).map(([code, label]) => (
-                  <NativeSelectOption key={code} value={code}>
-                    {label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <OptionSelect id={`${field}-language`} value={language} onValueChange={setLanguage} options={Object.entries(LANGUAGES).map(([value, label]) => ({ value, label }))} />
             </div>
           </div>
           <fieldset>

@@ -3,6 +3,7 @@ import { CheckCircle2, ExternalLink, Info, TriangleAlert, Upload } from "lucide-
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { CubeLoader, CubeSpinner } from "@/components/motion/cube-loader";
 import { formatBytes } from "@/components/machines/format";
 import { RichText } from "@/components/packs/rich-text";
@@ -12,7 +13,6 @@ import { PlayNow, type PlayState } from "@/components/servers/saves/play-now";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 import { cn } from "@/lib/utils";
 
@@ -138,13 +138,15 @@ export function MapDialog({ serverId, gameVersion, state, busy, target, onClose,
                 ) : (
                   <div className="grid gap-2">
                     <Label htmlFor={fileId}>{t("file")}</Label>
-                    <NativeSelect id={fileId} value={chosen} onChange={(event) => setChosen(Number(event.target.value))}>
-                      {details.files.map((item) => (
-                        <option key={item.file} value={item.file}>
-                          {[item.name, versionsOf(item), formatBytes(item.size), shortDate(item.date, locale)].filter(Boolean).join(" · ")}
-                        </option>
-                      ))}
-                    </NativeSelect>
+                    <OptionSelect
+                      id={fileId}
+                      value={String(chosen)}
+                      onValueChange={(next) => setChosen(Number(next))}
+                      options={details.files.map((item) => ({
+                        value: String(item.file),
+                        label: [item.name, versionsOf(item), formatBytes(item.size), shortDate(item.date, locale)].filter(Boolean).join(" · "),
+                      }))}
+                    />
                     {file && <Fit file={file} server={gameVersion} />}
                     {details.map.categories.includes(MODDED) && <Note tone="warn">{t("mods")}</Note>}
                   </div>

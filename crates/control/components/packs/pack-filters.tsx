@@ -2,10 +2,10 @@ import type { PackShelf } from "@volt/api";
 import { Search } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { LOADERS, SOURCE_NAMES, SOURCES, SourceIcon } from "@/components/packs/source";
 import type { PackFilters } from "@/components/packs/use-pack-search";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 
 const SORTS = ["popular", "downloads", "updated", "newest"] as const;
@@ -73,32 +73,22 @@ export function PackFiltersBar({ shelf, filters, onChange }: PackFiltersBarProps
         </div>
         {!byName && (
           <div className="grid grid-cols-2 gap-2 @lg:grid-cols-3 @4xl:col-span-2 @7xl:col-span-1">
-            <NativeSelect value={filters.loader ?? ""} onChange={(event) => onChange({ loader: LOADERS.find((loader) => loader === event.target.value) ?? null })} aria-label={t("loaders.label")}>
-              <option value="">{t("loaders.all")}</option>
-              {LOADERS.map((loader) => (
-                <option key={loader} value={loader}>
-                  {t(`loaders.${loader}`)}
-                </option>
-              ))}
-            </NativeSelect>
+            <OptionSelect
+              value={filters.loader ?? ""}
+              onValueChange={(next) => onChange({ loader: LOADERS.find((loader) => loader === next) ?? null })}
+              aria-label={t("loaders.label")}
+              options={[{ value: "", label: t("loaders.all") }, ...LOADERS.map((loader) => ({ value: loader, label: t(`loaders.${loader}`) }))]}
+            />
             {shelf.gameVersions.length > 0 && (
-              <NativeSelect value={filters.gameVersion ?? ""} onChange={(event) => onChange({ gameVersion: event.target.value || null })} aria-label={t("version.label")}>
-                <option value="">{t("version.all")}</option>
-                {shelf.gameVersions.map((version) => (
-                  <option key={version} value={version}>
-                    {version}
-                  </option>
-                ))}
-              </NativeSelect>
+              <OptionSelect
+                value={filters.gameVersion ?? ""}
+                onValueChange={(next) => onChange({ gameVersion: next || null })}
+                aria-label={t("version.label")}
+                options={[{ value: "", label: t("version.all") }, ...shelf.gameVersions.map((version) => ({ value: version, label: version }))]}
+              />
             )}
             <div className="col-span-2 @lg:col-span-1">
-              <NativeSelect value={filters.sort} onChange={(event) => onChange({ sort: event.target.value })} aria-label={t("sorts.label")}>
-                {SORTS.map((sort) => (
-                  <option key={sort} value={sort}>
-                    {t(`sorts.${sort}`)}
-                  </option>
-                ))}
-              </NativeSelect>
+              <OptionSelect value={filters.sort} onValueChange={(sort) => onChange({ sort })} aria-label={t("sorts.label")} options={SORTS.map((sort) => ({ value: sort, label: t(`sorts.${sort}`) }))} />
             </div>
           </div>
         )}

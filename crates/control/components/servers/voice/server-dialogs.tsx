@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { CopyButton } from "@/components/app/copy-button";
+import { OptionSelect } from "@/components/app/option-select";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { hostUrl } from "@/components/servers/voice/looks";
 import { PasswordField, passwordOf } from "@/components/servers/voice/password-field";
@@ -11,7 +12,6 @@ import { VoiceField, VoiceForm } from "@/components/servers/voice/voice-form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -100,13 +100,7 @@ export function KeyDialog({ serverId, room, act, onClose }: ServerDialogProps) {
           </div>
         ) : (
           <VoiceField id="voice-group" label={t("group")}>
-            <NativeSelect id="voice-group" value={group} onChange={(event) => setGroup(Number(event.target.value))}>
-              {room.groups.map((choice) => (
-                <option key={choice.id} value={choice.id}>
-                  {choice.name}
-                </option>
-              ))}
-            </NativeSelect>
+            <OptionSelect id="voice-group" value={String(group)} onValueChange={(next) => setGroup(Number(next))} options={room.groups.map((choice) => ({ value: String(choice.id), label: choice.name }))} />
           </VoiceField>
         )}
         {error && (

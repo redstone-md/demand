@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 import Link from "volt-rs/link";
 import { useRouter } from "volt-rs/navigation";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { TileEmpty } from "@/components/app/bento-tile";
 import { previewRecords } from "@/components/domains/records";
@@ -13,7 +14,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import { useServerText } from "@/lib/i18n/server-text";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
@@ -93,13 +93,7 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
             </div>
             <div className="grid content-start gap-2">
               <Label htmlFor={`${id}-zone`}>{t("zone")}</Label>
-              <NativeSelect id={`${id}-zone`} value={zoneId} onChange={(event) => setZoneId(event.target.value)}>
-                {panel.zones.map((choice) => (
-                  <NativeSelectOption key={choice.id} value={choice.id}>
-                    {choice.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <OptionSelect id={`${id}-zone`} value={zoneId} onValueChange={setZoneId} options={panel.zones.map((choice) => ({ value: choice.id, label: choice.name }))} />
             </div>
           </div>
           {records.length > 0 && (

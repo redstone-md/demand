@@ -3,6 +3,7 @@ import { LayoutGrid, Rows3, Search, SearchX } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { CatalogCard, CatalogRow, categoryLabel, type HitHandlers, type HitState } from "@/components/servers/plugins/catalog-card";
 import { SelectionBar } from "@/components/servers/plugins/selection-bar";
@@ -11,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -90,13 +90,7 @@ export function CatalogPanel({ serverId, platform, isInstalled, isInstalling, on
           <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search", { catalog: platform.catalog })} aria-label={t("search", { catalog: platform.catalog })} className="pl-8" />
         </div>
         <div className="w-48">
-          <NativeSelect value={sort} onChange={(event) => setSort(event.target.value)} aria-label={t("sort")}>
-            {platform.sorts.map((name) => (
-              <option key={name} value={name}>
-                {t(`sorts.${name}` as "sorts.relevance")}
-              </option>
-            ))}
-          </NativeSelect>
+          <OptionSelect value={sort} onValueChange={setSort} aria-label={t("sort")} options={platform.sorts.map((name) => ({ value: name, label: t(`sorts.${name}` as "sorts.relevance") }))} />
         </div>
         {platform.gameVersion && (
           <Label htmlFor={incompatibleId} className="flex items-center gap-2 text-sm font-normal">

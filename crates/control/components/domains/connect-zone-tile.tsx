@@ -3,6 +3,7 @@ import { Globe, Search } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { BentoTile } from "@/components/app/bento-tile";
 import { PROVIDER, useConnectZone } from "@/components/domains/use-connect-zone";
@@ -10,7 +11,6 @@ import { OwnerSelect } from "@/components/team/owners";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
 /** Connects a zone. `owners` are the accounts the zone can go to, the viewer's first. */
 export function ConnectZoneTile({ owners }: { owners: OwnerChoice[] }) {
@@ -26,9 +26,7 @@ export function ConnectZoneTile({ owners }: { owners: OwnerChoice[] }) {
       <OwnerSelect owners={owners} value={owner} onChange={setOwner} />
       <div className="grid gap-2">
         <Label htmlFor={`${id}-provider`}>{t("provider")}</Label>
-        <NativeSelect id={`${id}-provider`} value={PROVIDER} disabled>
-          <NativeSelectOption value={PROVIDER}>{providers("cloudflare")}</NativeSelectOption>
-        </NativeSelect>
+        <OptionSelect id={`${id}-provider`} value={PROVIDER} disabled options={[{ value: PROVIDER, label: providers("cloudflare") }]} />
         <p className="text-xs text-muted-foreground">{t("planned")}</p>
       </div>
       <div className="grid gap-2">
@@ -60,20 +58,15 @@ export function ConnectZoneTile({ owners }: { owners: OwnerChoice[] }) {
         <>
           <div className="grid gap-2">
             <Label htmlFor={`${id}-zone`}>{t("zone")}</Label>
-            <NativeSelect
+            <OptionSelect
               ref={zoneSelect}
               id={`${id}-zone`}
               value={zoneId}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}
-              onChange={(event) => setZoneId(event.target.value)}
-            >
-              {zones.map((zone) => (
-                <NativeSelectOption key={zone.id} value={zone.id}>
-                  {zone.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              onValueChange={setZoneId}
+              options={zones.map((zone) => ({ value: zone.id, label: zone.name }))}
+            />
           </div>
           <Button onClick={connect} disabled={!zoneId || busy !== null}>
             {busy === "connect" && <CubeSpinner />}

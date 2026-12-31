@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Only the panel needs the update.
+
+### Changed
+
+- Every list of choices opens in the panel's own style instead of the browser's
+
 ## [0.2.8] - 2026-12-31
 
 Only the panel needs the update.
