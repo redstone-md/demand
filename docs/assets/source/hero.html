@@ -1,0 +1,122 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="base.css">
+<style>
+  #frame { height: 700px; background: radial-gradient(90% 120% at 72% 62%, #12241c 0%, #0b1310 48%, #070b09 100%); }
+  canvas { position: absolute; inset: 0; }
+  .copy { position: absolute; left: 84px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; }
+  .mark { display: flex; align-items: center; gap: 20px; }
+  .mark svg { width: 68px; height: 68px; }
+  .mark b { font-size: 46px; font-weight: 600; letter-spacing: -0.025em; }
+  h1 { margin-top: 40px; font-size: 78px; line-height: 1.02; font-weight: 700; letter-spacing: -0.04em; text-wrap: balance; }
+  :lang(ru) h1 { font-size: 70px; }
+  p { margin-top: 28px; max-width: 540px; color: var(--soft); font-size: 27px; line-height: 1.42; }
+  .isle .pool { position: absolute; inset: 4% -18% 8%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 190 105 / 0.42), rgb(62 207 142 / 0.13) 58%, transparent); }
+  .isle .asleep, .isle .awake { position: relative; }
+  .isle .awake { position: absolute; inset: 0; }
+  .isle .asleep { filter: grayscale(0.85) sepia(0.5) hue-rotate(110deg) brightness(0.38); }
+  .chip { position: absolute; z-index: 2; display: flex; gap: 11px; align-items: center; padding: 9px 17px 9px 14px; border: 1px solid #2b3b34; border-radius: 12px; background: rgb(10 16 13 / 0.88); font-size: 19px; font-weight: 500; white-space: nowrap; transform: translateX(-50%); }
+  .chip i { width: 10px; height: 10px; border-radius: 50%; }
+  .chip span { color: var(--soft); font-weight: 400; }
+</style>
+<div id="frame">
+  <canvas width="1600" height="700"></canvas>
+  <div id="isles"></div>
+  <div class="copy">
+    <div class="mark">
+      <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#006239"/><g transform="translate(7 7) scale(.75)" fill="none" stroke="#dde8e3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></g></svg>
+      <b>Demand</b>
+    </div>
+    <h1></h1>
+    <p></p>
+  </div>
+</div>
+<script type="module">
+  import { clamp, ease, language } from "./scene.js";
+
+  const text = {
+    en: { title: "Game servers that sleep until a friend joins", lead: "On your own machines or in your own cloud. 200+ games, open source.", asleep: "asleep", waking: "waking up", playing: (n) => `${n} playing` },
+    ru: { title: "Игровой сервер спит, пока не зайдёт друг", lead: "На ваших машинах или в вашем облаке. Больше 200 игр, открытый код.", asleep: "спит", waking: "просыпается", playing: (n) => `${n} в игре` },
+  }[language];
+  document.querySelector("h1").textContent = text.title;
+  document.querySelector("p").textContent = text.lead;
+
+  /* When each island wakes and falls asleep again, in seconds of the loop. */
+  const isles = [
+    { art: "deep", name: "Terraria", x: 1336, y: 40, width: 190, depth: 0.55 },
+    { art: "mine", name: "Satisfactory", x: 756, y: 48, width: 214, depth: 0.65, wake: 5.2, sleep: 9.4, players: 2 },
+    { art: "desert", name: "Rust", x: 1312, y: 396, width: 240, depth: 0.8, wake: 3.4, sleep: 8.2, players: 5 },
+    { art: "forest", name: "Valheim", x: 992, y: 146, width: 372, depth: 1, wake: 1.4, sleep: 7.2, players: 4 },
+    { art: "snow", name: "Minecraft", x: 756, y: 420, width: 212, depth: 0.75 },
+  ];
+  const holder = document.getElementById("isles");
+  for (const isle of isles) {
+    const art = `../../../crates/control/public/launcher/${isle.art}-isle.webp`;
+    const node = document.createElement("div");
+    node.className = "isle";
+    node.style.cssText = `left:${isle.x}px;top:${isle.y}px;width:${isle.width}px`;
+    node.innerHTML = `<div class="pool"></div><img class="asleep" src="${art}"><img class="awake" src="${art}">`;
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.style.cssText = `left:${isle.x + isle.width / 2}px;top:${isle.y + isle.width}px`;
+    chip.innerHTML = `<i></i>${isle.name}<span></span>`;
+    holder.append(node, chip);
+    Object.assign(isle, { node, chip });
+  }
+
+  const canvas = document.querySelector("canvas").getContext("2d");
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const stars = Array.from({ length: 90 }, () => ({ x: 690 + random() * 910, y: random() * 700, size: 0.6 + random() * 1.3, glow: 0.12 + random() * 0.4 }));
+
+  /* Draws the loop's moment `at`, 0 to `loop` seconds. The first and last frames meet. */
+  window.loop = 11;
+  window.still = 5;
+  window.draw = (at) => {
+    canvas.clearRect(0, 0, 1600, 700);
+    for (const star of stars) {
+      canvas.fillStyle = `rgb(200 225 212 / ${star.glow})`;
+      canvas.beginPath();
+      canvas.arc(star.x, star.y, star.size, 0, 7);
+      canvas.fill();
+    }
+    for (const isle of isles) {
+      const lit = isle.wake === undefined ? 0 : ease((at - isle.wake) / 0.9) - ease((at - isle.sleep) / 1.2);
+      isle.node.querySelector(".awake").style.opacity = lit;
+      isle.node.querySelector(".pool").style.opacity = lit;
+      isle.node.querySelector(".asleep").style.opacity = 1;
+      isle.node.style.transform = `translateY(${-14 * lit * isle.depth}px)`;
+      const { chip } = isle;
+      const waking = isle.wake !== undefined && at >= isle.wake && at < isle.wake + 0.9;
+      const awake = isle.wake !== undefined && at >= isle.wake + 0.9 && at < isle.sleep + 0.5;
+      const state = waking ? text.waking : awake ? text.playing(isle.players) : text.asleep;
+      chip.querySelector("span").textContent = state;
+      chip.querySelector("i").style.background = waking ? "var(--amber)" : awake ? "var(--green)" : "#4d5d55";
+      chip.style.opacity = waking || awake ? 1 : 0.35 + 0.45 * isle.depth;
+      if (isle.wake !== undefined) visitor(isle, at);
+    }
+  };
+
+  /* A player: a spark that flies to the island and wakes it on arrival. */
+  function visitor(isle, at) {
+    const flight = 1.25;
+    const from = { x: isle.x + isle.width / 2 - 360 * isle.depth, y: -30 };
+    const to = { x: isle.x + isle.width / 2, y: isle.y + isle.width * 0.42 };
+    const point = (progress) => {
+      const bend = Math.sin(progress * Math.PI) * 90;
+      return { x: from.x + (to.x - from.x) * progress + bend, y: from.y + (to.y - from.y) * progress ** 1.4 };
+    };
+    for (let tail = 0; tail < 26; tail++) {
+      const progress = (at - isle.wake + flight) / flight - tail * 0.012;
+      if (progress < 0 || progress > 1) continue;
+      const { x, y } = point(ease(progress));
+      const fade = (1 - tail / 26) ** 2;
+      const glow = canvas.createRadialGradient(x, y, 0, x, y, 13 * fade + 2);
+      glow.addColorStop(0, `rgb(255 236 200 / ${fade})`);
+      glow.addColorStop(1, "rgb(255 196 107 / 0)");
+      canvas.fillStyle = glow;
+      canvas.fillRect(x - 16, y - 16, 32, 32);
+    }
+  }
+  draw(clamp(Number(new URLSearchParams(location.search).get("at") ?? still), 0, loop));
+</script>

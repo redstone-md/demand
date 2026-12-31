@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="base.css">
+<style>
+  #frame { height: 960px; background: radial-gradient(70% 80% at 62% 40%, #15392a, #0a100d 78%); }
+  .shot { position: absolute; overflow: hidden; border: 1px solid #2b3b34; box-shadow: 0 40px 90px rgb(0 0 0 / 0.55); }
+  .shot img { display: block; width: 100%; }
+  .desktop { left: 72px; top: 72px; width: 1300px; border-radius: 16px; }
+  .phone { right: 72px; bottom: 56px; width: 330px; border: 8px solid #1a2520; border-radius: 40px; }
+</style>
+<div id="frame"></div>
+<script type="module">
+  import { language } from "./scene.js";
+  document.getElementById("frame").innerHTML = ["servers", "phone"]
+    .map((shot) => `<div class="shot ${shot === "phone" ? "phone" : "desktop"}"><img src="shots/${shot}-${language}.webp"></div>`)
+    .join("");
+</script>
