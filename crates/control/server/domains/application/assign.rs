@@ -218,7 +218,8 @@ impl DomainService {
                 Ok((!own.is_empty()).then(|| own.remove(named)))
             }
             Which::This(id) => own.into_iter().find(|domain| domain.id == id).map(Some).ok_or_else(Error::not_found),
-            Which::New if own.len() >= MAX_NAMES => {
+            // A row that only waits for its records to be deleted is no name.
+            Which::New if own.iter().filter(|domain| !domain.is_cleanup()).count() >= MAX_NAMES => {
                 Err(Error::validation([("name", format!("A server has at most {MAX_NAMES} names."))]))
             }
             Which::New => Ok(None),
