@@ -98,8 +98,8 @@ A published port with the same number is refused.
 - The settings name the extra ports next to the server's, since a firewall in
   front of the machine has to let them in too. Clouds open 1024 to 65535.
 - The [entrance](moves.md#the-entrance) and bridges on other machines
-  relay the extra ports too, for TCP and UDP. A bridge on the game's own machine
-  leaves them to the game's container.
+  relay the extra ports too, for TCP and UDP. Any other bridge on the
+  game's own machine leaves them to the game's container.
 
 ### Power
 

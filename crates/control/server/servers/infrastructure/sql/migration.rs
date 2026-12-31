@@ -276,7 +276,8 @@ impl MigrationTrait for AddOwnPorts {
         if manager.has_column("servers", "own_ports").await? {
             return Ok(());
         }
-        let column = ColumnDef::new(Alias::new("own_ports")).text().not_null().default("[]").to_owned();
+        // Without a default, which MySQL refuses for text.
+        let column = ColumnDef::new(Alias::new("own_ports")).text().null().to_owned();
         manager.alter_table(Table::alter().table(Alias::new("servers")).add_column(column).to_owned()).await
     }
 
