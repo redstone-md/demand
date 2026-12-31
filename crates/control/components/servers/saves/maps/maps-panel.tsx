@@ -3,6 +3,7 @@ import { CloudOff, MapPinOff, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { CubeLoader, CubeSpinner } from "@/components/motion/cube-loader";
 import { MapCard } from "@/components/servers/saves/maps/map-card";
 import { MapDialog } from "@/components/servers/saves/maps/map-dialog";
@@ -12,7 +13,6 @@ import type { PlayState } from "@/components/servers/saves/play-now";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 import { cn } from "@/lib/utils";
 
@@ -110,21 +110,13 @@ function Catalog({ server, catalog, state, job, saves, onStarted, onImport }: Ma
             <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")} aria-label={t("search")} className="pl-8" />
           </div>
           <div className="grid grid-cols-2 gap-2.5 @2xl:contents">
-            <NativeSelect value={gameVersion} onChange={(event) => setGameVersion(event.target.value)} aria-label={t("version")}>
-              <option value="">{t("versionAny")}</option>
-              {versions.map((version) => (
-                <option key={version} value={version}>
-                  {version === own ? t("versionOwn", { version }) : version}
-                </option>
-              ))}
-            </NativeSelect>
-            <NativeSelect value={sort} onChange={(event) => setSort(event.target.value as MapSort)} aria-label={t("sort")}>
-              {SORTS.map((name) => (
-                <option key={name} value={name}>
-                  {t(`sorts.${name}`)}
-                </option>
-              ))}
-            </NativeSelect>
+            <OptionSelect
+              value={gameVersion}
+              onValueChange={setGameVersion}
+              aria-label={t("version")}
+              options={[{ value: "", label: t("versionAny") }, ...versions.map((version) => ({ value: version, label: version === own ? t("versionOwn", { version }) : version }))]}
+            />
+            <OptionSelect value={sort} onValueChange={(next) => setSort(next as MapSort)} aria-label={t("sort")} options={SORTS.map((name) => ({ value: name, label: t(`sorts.${name}`) }))} />
           </div>
         </div>
         <div className="flex min-w-0 items-center gap-3">

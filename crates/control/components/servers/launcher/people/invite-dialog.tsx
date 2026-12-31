@@ -3,13 +3,13 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 
 import { CopyButton } from "@/components/app/copy-button";
+import { OptionSelect } from "@/components/app/option-select";
 import { CubeSpinner } from "@/components/motion/cube-loader";
 import { useInviteText } from "@/components/servers/launcher/people/use-invite-text";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { useActionMessage } from "@/lib/i18n/server-text/use-action-message";
 
 const DAYS = [1, 7, 30, 365];
@@ -102,13 +102,7 @@ export function InviteDialog({ address, open, onClose, onMade }: InviteDialogPro
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-2">
                 <Label htmlFor={`${id}-days`}>{t("days")}</Label>
-                <NativeSelect id={`${id}-days`} value={days} onChange={(event) => setDays(event.target.value)}>
-                  {DAYS.map((count) => (
-                    <option key={count} value={count}>
-                      {t("dayCount", { count })}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <OptionSelect id={`${id}-days`} value={days} onValueChange={setDays} options={DAYS.map((count) => ({ value: String(count), label: t("dayCount", { count }) }))} />
               </div>
               {!name.trim() && (
                 <div className="grid gap-2">

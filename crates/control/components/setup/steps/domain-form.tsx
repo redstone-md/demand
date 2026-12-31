@@ -2,11 +2,11 @@ import { ExternalLink } from "lucide-react";
 import type { FormEvent } from "react";
 import { useTranslations } from "use-intl";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { useConnectZone } from "@/components/domains/use-connect-zone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
 const KEYS_PAGE = "https://dash.cloudflare.com/profile/api-tokens";
 
@@ -34,13 +34,7 @@ export function DomainForm({ owner }: { owner: string }) {
       {picking && (
         <div className="grid gap-2">
           <Label htmlFor="domain-zone">{t("pick")}</Label>
-          <NativeSelect ref={zoneSelect} id="domain-zone" value={zoneId} onChange={(event) => setZoneId(event.target.value)}>
-            {zones.map((zone) => (
-              <NativeSelectOption key={zone.id} value={zone.id}>
-                {zone.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <OptionSelect ref={zoneSelect} id="domain-zone" value={zoneId} onValueChange={setZoneId} options={zones.map((zone) => ({ value: zone.id, label: zone.name }))} />
         </div>
       )}
       {(error || zones?.length === 0) && (

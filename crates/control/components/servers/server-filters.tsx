@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 
 /** Wait after the last key before the list reloads. */
@@ -78,25 +78,25 @@ export function ServerFilters({ filter, games, others }: ServerFiltersProps) {
         </div>
       )}
       <div className={cn("min-w-0 @3xl:w-44", games.length < 2 && "@max-3xl:col-span-2")}>
-        <NativeSelect name="state" value={chosen.state} onChange={(event) => change({ state: event.target.value })} aria-label={t("states.label")} className="h-10">
-          <option value="">{t("states.all")}</option>
-          {STATES.map((state) => (
-            <option key={state} value={state}>
-              {t(`states.${state}`)}
-            </option>
-          ))}
-        </NativeSelect>
+        <OptionSelect
+          name="state"
+          value={chosen.state}
+          onValueChange={(state) => change({ state })}
+          aria-label={t("states.label")}
+          className="data-[size=default]:h-10"
+          options={[{ value: "", label: t("states.all") }, ...STATES.map((state) => ({ value: state, label: t(`states.${state}`) }))]}
+        />
       </div>
       {games.length > 1 && (
         <div className="min-w-0 @3xl:w-44">
-          <NativeSelect name="game" value={chosen.game} onChange={(event) => change({ game: event.target.value })} aria-label={t("games.label")} className="h-10">
-            <option value="">{t("games.all")}</option>
-            {games.map(({ name, servers }) => (
-              <option key={name} value={name}>
-                {`${name} (${servers})`}
-              </option>
-            ))}
-          </NativeSelect>
+          <OptionSelect
+            name="game"
+            value={chosen.game}
+            onValueChange={(game) => change({ game })}
+            aria-label={t("games.label")}
+            className="data-[size=default]:h-10"
+            options={[{ value: "", label: t("games.all") }, ...games.map(({ name, servers }) => ({ value: name, label: `${name} (${servers})` }))]}
+          />
         </div>
       )}
     </form>

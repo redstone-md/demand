@@ -1,10 +1,10 @@
 import { manageVoicePerson, type VoicePerson } from "@volt/api";
 import { useTranslations } from "use-intl";
 
+import { OptionSelect } from "@/components/app/option-select";
 import type { Act } from "@/components/servers/voice/use-voice";
 import { VoiceField, VoiceForm } from "@/components/servers/voice/voice-form";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 
 interface PersonDialogProps {
   serverId: string;
@@ -39,13 +39,7 @@ export function PersonDialog({ serverId, person, action, act, onClose }: PersonD
       </VoiceField>
       {action === "ban" && (
         <VoiceField id="voice-minutes" label={t("time")}>
-          <NativeSelect id="voice-minutes" name="minutes" defaultValue="1440">
-            {MINUTES.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {t(`times.${minutes}`)}
-              </option>
-            ))}
-          </NativeSelect>
+          <OptionSelect id="voice-minutes" name="minutes" defaultValue="1440" options={MINUTES.map((minutes) => ({ value: String(minutes), label: t(`times.${minutes}`) }))} />
         </VoiceField>
       )}
     </VoiceForm>

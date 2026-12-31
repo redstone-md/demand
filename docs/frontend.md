@@ -131,6 +131,12 @@ content in both forms, and a width such as `sm:max-w-xl` centres it on a tablet.
 - A scroller whose first line is at the bottom (`flex-col-reverse`) needs
   `data-vaul-no-drag`.
 
+### Selects
+
+`OptionSelect` (`components/app/option-select.tsx`) is shadcn's select over a list of
+`{ value, label }`; do not write a `<select>`. An empty value works as a choice, such as
+"All games", and `name` sends the choice with a form.
+
 ## Loading
 
 - A submit `Button` shows a tumbling cube by itself while its form is sent; other

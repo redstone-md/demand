@@ -1,12 +1,12 @@
 import { useId } from "react";
 import type { ActionError } from "volt-rs/actions";
 
+import { OptionSelect } from "@/components/app/option-select";
 import { ChoiceCards, type Choice } from "@/components/forms/choice-cards";
 import { MemoryField } from "@/components/forms/memory-field";
 import { RangeInput, SecretInput, slides, SwitchInput } from "@/components/forms/setting-inputs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerText } from "@/lib/i18n/server-text";
 
@@ -147,13 +147,7 @@ export function FormField({
       {options && type === "cards" ? (
         <ChoiceCards id={id} name={name} options={options} defaultValue={defaultValue} describedBy={describedBy} />
       ) : options ? (
-        <NativeSelect {...control}>
-          {options.map((option) => (
-            <NativeSelectOption key={option.value} value={option.value}>
-              {option.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        <OptionSelect id={id} name={name} defaultValue={defaultValue} disabled={disabled} options={options} aria-invalid={control["aria-invalid"]} aria-describedby={describedBy} />
       ) : type === "memory" ? (
         <MemoryField id={id} name={name} label={label} defaultValue={defaultValue} min={min} max={max} invalid={messages.length > 0} describedBy={describedBy} />
       ) : type === "textarea" ? (

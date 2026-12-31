@@ -3,9 +3,9 @@ import { useId } from "react";
 import { useTranslations } from "use-intl";
 import { useRouter } from "volt-rs/navigation";
 
+import { OptionSelect } from "@/components/app/option-select";
 import type { FieldProps } from "@/components/forms/form-field";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
 /** The "Account" select of a create form, when the viewer manages someone else's resources too. */
 export function useOwnerFields(owners: OwnerChoice[]): Omit<FieldProps, "error">[] {
@@ -32,13 +32,7 @@ export function OwnerSelect({ owners, value, onChange }: OwnerSelectProps) {
   return (
     <div className="grid max-w-xs gap-2">
       <Label htmlFor={id}>{t("owner")}</Label>
-      <NativeSelect id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-        {owners.map((owner) => (
-          <NativeSelectOption key={owner.id} value={owner.id}>
-            {owner.name}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      <OptionSelect id={id} value={value} onValueChange={onChange} options={owners.map((owner) => ({ value: owner.id, label: owner.name }))} />
     </div>
   );
 }

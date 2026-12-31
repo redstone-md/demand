@@ -15,7 +15,7 @@ export function useConnectZone(owner: string) {
   const [zoneId, setZoneId] = useState("");
   const [busy, setBusy] = useState<"verify" | "connect" | null>(null);
   const [error, setError] = useState<string>();
-  const zoneSelect = useRef<HTMLSelectElement>(null);
+  const zoneSelect = useRef<HTMLButtonElement>(null);
   // The token as typed now, so an answer for a token that was edited meanwhile is dropped.
   const current = useRef(token);
   current.current = token;
