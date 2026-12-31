@@ -281,15 +281,14 @@ fixed by adding the machine again.
 1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`
    and start a new empty `## [Unreleased]` above it. Set `version` in the
    crates' `Cargo.toml` to `X.Y.Z`. Merge this into `main`.
-2. Tag the merge commit and push the tag:
+2. Nothing else. Once the checks on `main` pass, the `tag` job of `ci.yml` tags
+   that commit `vX.Y.Z` and starts the workflow on the tag. It does nothing while
+   the version in `crates/control/Cargo.toml` has a tag already or no section in
+   `CHANGELOG.md`.
 
-   ```bash
-   git tag -a vX.Y.Z -m vX.Y.Z
-   git push origin vX.Y.Z
-   ```
-
-   Or, without a terminal: Releases → Draft a new release, a new tag `vX.Y.Z`
-   on `main`, Publish. CI fills that release in with the notes and files.
+If the tag is there but its run is not, start it under Actions → CI → Run
+workflow with the tag as the ref. A tag pushed by hand, or made with a release in
+the web UI, works too; CI fills that release in with the notes and files.
 
 `ci.yml` runs the usual checks on the tag, then:
 
@@ -302,7 +301,7 @@ fixed by adding the machine again.
   in the one made in the web UI.
 
 A tag with a suffix, such as `v1.2.0-rc.1`, makes a pre-release and pushes
-only its own image tag. Pull requests and `main` run only the checks.
+only its own image tag. Pull requests run only the checks.
 
 ## Planned
 

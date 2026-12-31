@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  # The `tag` job starts the run of a new tag: a tag made with the workflow's own token starts nothing.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,6 +41,33 @@ jobs:
       - name: Test the UI
         working-directory: crates/control
         run: npm test
+
+  # `main` only: a version in Cargo.toml that has a CHANGELOG section and no tag yet is a release, so
+  # merging its pull request tags it and starts this workflow on the tag.
+  tag:
+    if: github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag a new version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/control/Cargo.toml | head -n 1)"
+          [ -n "$version" ] || { echo "crates/control/Cargo.toml has no version"; exit 1; }
+          tag="v$version"
+          if ! grep -qF "## [$version]" CHANGELOG.md; then
+            echo "CHANGELOG.md has no section for $version yet"
+          elif [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+            echo "$tag is there already"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --silent
+            gh workflow run ci.yml --ref "$tag"
+          fi
 
   # Tags only: takes the version's CHANGELOG section before anything is pushed, so a tag without one
   # publishes nothing.
