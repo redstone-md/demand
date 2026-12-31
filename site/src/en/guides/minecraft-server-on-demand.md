@@ -1,4 +1,5 @@
 ---
+art: snow
 order: 1
 title: "Minecraft server that starts when a player joins"
 heading: "A Minecraft server that starts when you join"

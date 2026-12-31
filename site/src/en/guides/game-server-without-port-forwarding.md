@@ -1,4 +1,5 @@
 ---
+art: home
 order: 5
 title: "Host a game server at home without port forwarding"
 heading: "A game server at home without port forwarding"

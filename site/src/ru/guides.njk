@@ -8,5 +8,5 @@ description: "Статьи об игровых серверах, которые 
 <section class="wide more first">
   <h1>{{ heading }}</h1>
   <p class="lead">{{ description }}</p>
-  <ul class="guides">{% for guide in collections.guides | only(language) %}<li><a href="{{ guide.url }}"><b>{{ guide.data.heading }}</b><span>{{ guide.data.description }}</span></a></li>{% endfor %}</ul>
+  {% include "guides.njk" %}
 </section>

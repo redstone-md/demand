@@ -25,7 +25,9 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   {% if language == "ru" %}<link rel="preload" href="/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>{% endif %}
+  <script>if (matchMedia("(prefers-reduced-motion: no-preference)").matches && !navigator.connection?.saveData && window.WebGL2RenderingContext) document.documentElement.dataset.story = "live";</script>
   <link rel="stylesheet" href="/assets/style.css">
+  {% if home and page.url == "/" or page.url == "/ru/" %}<link rel="stylesheet" href="/assets/story.css">{% endif %}
   {% if order %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":{{ heading | json | safe }},"description":{{ description | json | safe }},"inLanguage":"{{ language }}","dateModified":"{{ updated }}","image":"{{ '/pictures/social.jpg' | absolute }}","mainEntityOfPage":"{{ page.url | absolute }}","author":{"@type":"Organization","name":"Demand","url":"{{ ui.repository }}"}}</script>{% endif %}
   {% if data %}<script type="application/ld+json">{{ data | json | safe }}</script>{% endif %}
 </head>

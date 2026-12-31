@@ -1,4 +1,5 @@
 ---
+art: mine
 order: 2
 title: "Host a modded Minecraft server: modpacks without manual setup"
 heading: "A modded Minecraft server without the manual work"

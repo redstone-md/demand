@@ -1,4 +1,5 @@
 ---
+art: fjord
 order: 4
 title: "Valheim dedicated server that sleeps when empty"
 heading: "A Valheim server that sleeps when nobody is on"

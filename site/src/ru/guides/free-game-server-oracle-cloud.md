@@ -1,4 +1,5 @@
 ---
+art: cloud
 order: 6
 title: "Бесплатный игровой сервер в Oracle Cloud: что туда влезет"
 heading: "Бесплатный игровой сервер в Oracle Cloud: что туда правда влезет"

@@ -1,4 +1,5 @@
 ---
+art: vault
 order: 7
 title: "exaroton alternative you host yourself: Demand compared"
 heading: "Demand, exaroton and Pterodactyl compared"

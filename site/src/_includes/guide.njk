@@ -10,7 +10,5 @@ layout: base.njk
 {% include "setup.njk" %}
 <section class="wide more">
   <h2>{{ ui[language].more }}</h2>
-  <ul class="guides">
-    {% for guide in collections.guides | only(language) %}{% if guide.url != page.url %}<li><a href="{{ guide.url }}"><b>{{ guide.data.heading }}</b><span>{{ guide.data.description }}</span></a></li>{% endif %}{% endfor %}
-  </ul>
+  {% include "guides.njk" %}
 </section>

@@ -1,8 +1,8 @@
 import { HtmlBasePlugin } from "@11ty/eleventy";
+import { build } from "esbuild";
 
 /** Where the site lives, with a slash at the end. The deploy sets it, so a custom domain needs no change here. */
 const address = new URL(process.env.SITE_URL ?? "https://redstone-md.github.io/demand/");
-const isles = "../crates/control/public/launcher";
 
 export default function (config) {
   config.addPlugin(HtmlBasePlugin);
@@ -13,11 +13,23 @@ export default function (config) {
     "../docs/assets/social.jpg": "pictures/social.jpg",
     "../docs/assets/source/shots": "pictures/shots",
     "../docs/assets/fonts": "fonts",
-    [`${isles}/*-isle.webp`]: "isles",
-    [`${isles}/LICENSE.txt`]: "isles/LICENSE.txt",
+    "src/pictures": "pictures/story",
+    "tools/models/LICENSE.txt": "assets/models-license.txt",
     "../crates/control/public/favicon.svg": "favicon.svg",
   });
   config.addWatchTarget("src/assets");
+  config.addWatchTarget("src/story");
+  config.on("eleventy.after", () =>
+    build({
+      entryPoints: { story: "src/story/main.js" },
+      outdir: "_site/assets",
+      bundle: true,
+      splitting: true,
+      format: "esm",
+      minify: true,
+      target: "es2022",
+    }),
+  );
 
   // "/ru/guides/" as a full address.
   config.addFilter("absolute", (path) => new URL(path.replace(/^\//, ""), address).href);

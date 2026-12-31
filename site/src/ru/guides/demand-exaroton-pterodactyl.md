@@ -1,4 +1,5 @@
 ---
+art: vault
 order: 7
 title: "Альтернатива exaroton у себя: сравнение с Demand"
 heading: "Demand, exaroton и Pterodactyl: что выбрать"

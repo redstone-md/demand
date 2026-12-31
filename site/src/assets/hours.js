@@ -1,12 +1,19 @@
 const week = document.getElementById("week");
-const show = (id, text) => (document.getElementById(id).textContent = text);
+const hours = [...document.querySelectorAll(".week li")].flatMap((day, weekday) =>
+  [...day.querySelectorAll("i")].map((block, hour) => ({ block, dear: price(weekday, hour) })),
+);
+hours.sort((a, b) => a.dear - b.dear);
+
+/** Evenings come first, and those of the weekend before all others. */
+function price(weekday, hour) {
+  const late = Math.abs(((hour + 3) % 24) - 23.4);
+  return late * 1.6 + (weekday > 3 ? 0 : 5) + (weekday === 6 ? 1.5 : 0);
+}
 
 function update() {
-  const share = week.value / 168;
-  show("chosen", week.value);
-  show("used", week.value);
-  show("share", `${Math.round((1 - share) * 100)}%`);
-  document.getElementById("lane").style.width = `${share * 100}%`;
+  document.getElementById("chosen").textContent = week.value;
+  document.getElementById("share").textContent = `${Math.round((1 - week.value / 168) * 100)}%`;
+  hours.forEach(({ block }, i) => block.classList.toggle("on", i < week.value));
 }
 week.addEventListener("input", update);
 update();

@@ -1,4 +1,5 @@
 ---
+art: mine
 order: 2
 title: "Сервер Minecraft с модами: сборка без ручной настройки"
 heading: "Сервер Minecraft с модами без ручной возни"

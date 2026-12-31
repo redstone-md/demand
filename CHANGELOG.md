@@ -7,8 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A website in English and Russian with guides and the list of games, in `site/`. It is published to GitHub Pages from
-  `main` once Pages is on
+- A website in English and Russian, in `site/`: a 3D story told by the scroll, guides and the list of games. It is
+  published to GitHub Pages from `main` once Pages is on
 
 ### Changed
 

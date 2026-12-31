@@ -1,4 +1,5 @@
 ---
+art: cloud
 order: 6
 title: "Free game server on Oracle Cloud: what really fits"
 heading: "A free game server on Oracle Cloud: what really fits"

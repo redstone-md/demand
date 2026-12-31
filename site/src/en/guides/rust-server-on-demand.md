@@ -1,4 +1,5 @@
 ---
+art: desert
 order: 3
 title: "Rust server for friends that runs only while you play"
 heading: "A Rust server that runs only while you play"

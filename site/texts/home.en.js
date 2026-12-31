@@ -1,5 +1,3 @@
-export const shown = ["Minecraft", "Rust", "Valheim", "Palworld", "Satisfactory", "Terraria", "Project Zomboid", "Factorio", "ARK: Survival Ascended", "7 Days to Die", "Counter-Strike 2", "Enshrouded", "V Rising", "DayZ", "Team Fortress 2", "Euro Truck Simulator 2", "Core Keeper", "Don't Starve Together", "Space Engineers", "Left 4 Dead 2", "Vintage Story", "TeamSpeak"];
-
 export default {
   title: "Game servers that sleep until a friend joins",
   lead: "Demand is a free, open-source panel. It runs your servers on your own machines or in your own cloud, starts them when somebody joins and backs them up when everybody has left.",
@@ -10,38 +8,42 @@ export default {
     waking: "waking up",
     playing: "% playing",
     join: "Join %",
-    hint: "Every island is a server. Join one.",
     list: [
-      { art: "mine", name: "Satisfactory", players: 2 },
-      { art: "deep", name: "Terraria", players: 3 },
-      { art: "forest", name: "Valheim", players: 4 },
-      { art: "snow", name: "Minecraft", players: 6 },
-      { art: "desert", name: "Rust", players: 5 },
+      { isle: "fjord", name: "Valheim", players: 4 },
+      { isle: "desert", name: "Rust", players: 5 },
+      { isle: "factory", name: "Satisfactory", players: 3 },
+      { isle: "deep", name: "Terraria", players: 3 },
+      { isle: "road", name: "Euro Truck Simulator 2", players: 2 },
+      { isle: "snow", name: "Minecraft", players: 6 },
+      { isle: "moon", name: "Space Engineers", players: 2 },
+      { isle: "forest", name: "Palworld", players: 4 },
+      { isle: "mine", name: "Core Keeper", players: 3 },
     ],
   },
+  story: [
+    { from: 0.17, to: 0.38, moment: "join", title: "A friend joins", text: "They open the game and use the address they always use. That alone starts the server." },
+    { from: 0.41, to: 0.65, moment: "machine", title: "It runs where there is room", text: "On your own PC, for free. If the PC is off or full, Demand creates a cloud machine and moves the world there." },
+    { from: 0.68, to: 0.83, moment: "backup", title: "Everybody leaves", text: "After ten quiet minutes the server stops, an encrypted backup goes into your storage, and the cloud machine is deleted." },
+    { from: 0.88, to: 1, moment: "games", title: "Over 200 games, one panel", text: "Each of them sleeps and wakes on its own. A game that is missing can come from any Pterodactyl or Pelican egg.", link: "See the games" },
+  ],
   hours: {
     title: "An empty server costs as much as a full one",
     ask: "Hours a week you really play",
-    always: "Always on",
-    demand: "With Demand",
-    unit: "h",
+    always: "empty",
+    demand: "you play",
+    days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     share: "of the week the machine is free for something else, or not on your cloud bill at all.",
-    steps: [
-      { title: "A friend joins", text: "They use the address they always use. Joining is what starts the server." },
-      { title: "Demand finds a machine", text: "First one of yours, for free. If none has room, it creates one in your cloud account and brings the world back." },
-      { title: "Everybody leaves", text: "After ten quiet minutes the server saves, stops and puts an encrypted backup into your storage." },
-    ],
   },
   panel: {
     title: "One panel for all of it",
     text: "Console, players, files, mods, backups and live load, on a computer or a phone.",
-    alt: "The Demand panel with a list of game servers, and a server's console on a phone",
-  },
-  games: {
-    title: "More than 200 games",
-    text: "Minecraft with every common loader, and most of what people host for friends. Any other Pterodactyl or Pelican egg can be imported.",
-    shown,
-    all: "The whole list",
+    notes: [
+      { part: "tabs", title: "Mods and modpacks", text: "Install packs from CurseForge, Modrinth and FTB, and plugins with what they need." },
+      { part: "address", title: "One address", text: "It stays the same when the server moves to another machine." },
+      { part: "load", title: "Live load", text: "Processor, memory, disk and network, as they are now." },
+      { part: "people", title: "Who is playing", text: "When the list is empty for ten minutes, the server goes to sleep." },
+    ],
+    alt: "A server in the Demand panel: console, load and players",
   },
   address: {
     title: "One address, whatever runs behind it",
@@ -55,8 +57,8 @@ export default {
   extras: {
     title: "And the work around it",
     list: [
-      { title: "Mods and modpacks", text: "Packs from Modrinth, CurseForge, FTB and Technic, plugins with their dependencies. A mod that crashes the server at start is switched off, if nothing else needs it." },
-      { title: "Backups that were tried", text: "Encrypted, to S3, Google Drive, Dropbox, OneDrive, Yandex Disk or a disk. About once a week Demand restores one on trial." },
+      { art: "mine", title: "Mods and modpacks", text: "Packs from Modrinth, CurseForge, FTB and Technic, plugins with their dependencies. A mod that crashes the server at start is switched off, if nothing else needs it." },
+      { art: "vault", title: "Backups that were tried", text: "Encrypted, to S3, Google Drive, Dropbox, OneDrive, Yandex Disk or a disk. About once a week Demand restores one on trial." },
       { title: "Friends with limits", text: "Invite by link: from only pressing Start to running the place with you." },
       { title: "Who may wake it", text: "In Minecraft, Rust and Valheim: anyone, or only the players you name. Then scanners do not start your server." },
       { title: "A launcher for players", text: "In Relic they press Play. The game, mods and Java are installed for them." },

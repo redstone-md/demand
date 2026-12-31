@@ -1,0 +1,58 @@
+/* The story: with `data-story` the scroll moves one stage, without it the moments follow each other as pictures. */
+.story { position: relative; margin-top: -84px; }
+.top { position: relative; z-index: 3; }
+.stage { position: relative; background: radial-gradient(60% 70% at 68% 45%, #143325, transparent), var(--night); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.words { display: grid; gap: 20px; }
+.words h1 { font-size: clamp(34px, min(5vw, 9.4vh), 72px); }
+.words h2 { font-size: clamp(32px, min(4.2vw, 8vh), 60px); }
+.chip { display: none; }
+.beat { position: relative; min-height: min(100svh, 56vw); display: grid; align-items: center; }
+.beat .words { position: relative; z-index: 1; width: 100%; max-width: 1312px; margin-inline: auto; padding-inline: max(16px, 4vw); }
+.beat .words > * { max-width: min(560px, 40vw); }
+.still { position: absolute; inset: 0; }
+.still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+[data-story] .story { height: 760vh; }
+[data-story] .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: clip; }
+[data-story] .beat { position: absolute; inset: 0; min-height: 0; pointer-events: none; }
+[data-story] .beat:not(.opening) { visibility: hidden; }
+[data-story] .words > * { pointer-events: auto; }
+[data-story] .beat:not(.opening) .still { display: none; }
+[data-story] .opening { padding-top: 64px; }
+.beat.finale { align-items: start; padding-top: min(12vh, 7vw); }
+.beat.finale .words { justify-items: center; text-align: center; }
+.beat.finale .words > * { max-width: 760px; }
+[data-story] .opening .still { transition: opacity 0.4s; }
+[data-drawn] .stage canvas { opacity: 1; transition: opacity 0.4s; cursor: pointer; }
+[data-drawn] .opening .still { opacity: 0; }
+
+[data-drawn] .chip { position: absolute; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 12px; border: 1px solid #2b3b34; border-radius: 10px; background: #0a100d; color: var(--ink); font: 500 15px/1.4 Onest, sans-serif; white-space: nowrap; transform: translateX(-50%); cursor: pointer; }
+.chip:hover { border-color: var(--green); }
+.chip span { overflow: hidden; text-overflow: ellipsis; }
+.chip i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5a6c63; }
+.chip em { color: var(--soft); font-style: normal; font-weight: 400; }
+.chip[data-state="waking"] i { background: var(--amber); }
+.chip[data-state="playing"] i { background: var(--green); }
+
+/* `?at=0.5` in the address: one moment for tools/stills.mjs. */
+[data-posed] :is(.top, .words, .chip, .opening .still) { display: none; }
+
+@media (max-width: 1240px) {
+  .chip em { display: none; }
+}
+@media (max-aspect-ratio: 17/20) {
+  .stage { background: radial-gradient(90% 45% at 50% 68%, #143325, transparent), var(--night); }
+  .beat { min-height: 179vw; align-items: start; padding-top: 104px; }
+  .beat .words { padding-inline: 20px; }
+  .beat .words > * { max-width: 560px; }
+  .words { gap: 14px; }
+  .words h1 { font-size: clamp(34px, 9.4vw, 60px); }
+  .opening .command { display: none; }
+  [data-story] .opening { padding-top: 92px; }
+  [data-story] .story { height: 700vh; }
+  .beat.finale { padding-top: 104px; }
+  .beat.finale .words { justify-items: start; text-align: left; }
+  .chip { padding: 2px 8px; min-height: 28px; font-size: 13px; gap: 6px; }
+  [data-drawn] .chip { max-width: 31vw; font-size: 12px; }
+}
