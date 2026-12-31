@@ -322,7 +322,8 @@ the start command runs:
 
 | Program in the start command | Query port, tried in order |
 |---|---|
-| `srcds_run`, `hlds_run`, `srcds.exe`, Contagion, Sven Co-op, Counter-Strike 2, Project Zomboid, Enshrouded | the server's port |
+| `srcds_run`, `hlds_run`, `srcds.exe`, Contagion, Sven Co-op, Counter-Strike 2, Project Zomboid | the server's port |
+| Enshrouded | the server's port; first `QUERY_PORT` in copies of the egg that still have it |
 | Unturned | the server's port, then the next one |
 | 7 Days to Die | the next port, then the server's |
 | Arma 3, Natural Selection 2 | the next port |

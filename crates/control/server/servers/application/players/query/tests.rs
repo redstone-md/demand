@@ -67,6 +67,7 @@ fn built_in_games_are_asked_on_the_port_they_answer() {
         ("Rust", 28015, &[("QUERY_PORT", "28020")], a2s(&[28020])),
         ("V Rising", 9876, &[], a2s(&[9877])),
         ("Valheim", 2456, &[("ENABLE_CROSSPLAY", "0")], a2s(&[2457])),
+        ("Enshrouded", 15637, &[], a2s(&[15637])),
         ("7 Days To Die", 26900, &[], a2s(&[26901, 26900])),
         ("Mumble Server", 64738, &[], own(PlayerQuery::Mumble)),
         ("Factorio", 34197, &[], own(PlayerQuery::FactorioConsole)),
@@ -76,13 +77,19 @@ fn built_in_games_are_asked_on_the_port_they_answer() {
         ("Don't Starve Together", 10999, &[], own(PlayerQuery::DontStarveConsole)),
         // No query, or none that is known to count: the server must never look empty.
         ("Valheim", 2456, &[], unknown()),
-        ("Enshrouded", 15637, &[], a2s(&[15637])),
         ("Rust", 28015, &[("QUERY_PORT", "none")], unknown()),
         ("Velocity", 25577, &[], unknown()),
     ] {
         let (egg, server) = server(name, port, changed);
         assert_eq!(probe(&egg, &server), expected, "{name} {changed:?}");
     }
+}
+
+#[test]
+fn a_copy_of_the_old_enshrouded_egg_is_asked_on_its_query_port_first() {
+    let (egg, mut server) = server("Enshrouded", 15636, &[]);
+    server.variables.push(ServerVariable { env: "QUERY_PORT".into(), value: "15637".into() });
+    assert_eq!(probe(&egg, &server).ports, [15637, 15636]);
 }
 
 #[test]

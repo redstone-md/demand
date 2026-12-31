@@ -36,7 +36,8 @@ const STEAM_GAMES: &[(&str, &[Port])] = &[
     ("valheim_server", &[Port::Next]),
     ("RustDedicated", &[Port::Variable("QUERY_PORT")]),
     ("ShooterGameServer", &[Port::Variable("QUERY_PORT")]),
-    ("enshrouded_server", &[Port::Game]),
+    // Copies of the egg from before 0.2.7 still set QUERY_PORT.
+    ("enshrouded_server", &[Port::Variable("QUERY_PORT"), Port::Game]),
     // The plain egg and the BepInEx one name the variable differently.
     ("VRisingServer", &[Port::Variable("VR_QUERY_PORT"), Port::Variable("QUERY_PORT")]),
     ("serverDZ.cfg", &[Port::Variable("QUERY_PORT")]),
