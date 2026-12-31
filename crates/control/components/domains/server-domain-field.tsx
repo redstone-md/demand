@@ -39,7 +39,7 @@ export function ServerDomainField({ serverId, panel }: { serverId: string; panel
   const checking = names.some((name) => name.status === "pending" && name.leadsTo === BY_COUNTRY);
   useEffect(() => {
     if (!checking) return;
-    const timer = setInterval(() => router.refresh(), 4000);
+    const timer = setInterval(() => !document.hidden && router.refresh(), 4000);
     return () => clearInterval(timer);
   }, [checking, router]);
 

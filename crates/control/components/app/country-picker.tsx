@@ -55,7 +55,7 @@ export function CountryPicker({ name, label, hint, defaultValue = [] }: CountryP
           ))}
         </ul>
       )}
-      <div className="overflow-hidden rounded-lg border">
+      <div className="overflow-hidden rounded-lg border transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
         <Input
           id={id}
           type="search"
@@ -82,6 +82,8 @@ export function CountryPicker({ name, label, hint, defaultValue = [] }: CountryP
               <li key={code}>
                 <button
                   type="button"
+                  // The search and Enter reach every country without a Tab through all of them.
+                  tabIndex={-1}
                   aria-pressed={on}
                   className={cn("flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none", on && "text-link")}
                   onClick={() => toggle(code)}

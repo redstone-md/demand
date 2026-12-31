@@ -14,7 +14,7 @@ export function ByCountry({ panel }: { panel: DomainPanel }) {
     <div className="grid gap-2 text-sm">
       <ul className="grid gap-1.5 rounded-lg border bg-muted/40 p-3">
         {bridges.map((way) => (
-          <li key={way.id ?? ""} className="grid grid-cols-2 gap-3">
+          <li key={way.id ?? ""} className="grid gap-x-3 sm:grid-cols-2">
             <span className="min-w-0 break-words">{way.id === null ? t("everyoneElse") : way.countries.map(country).join(", ") || t("noCountries")}</span>
             <span className="min-w-0 break-words text-muted-foreground">→ {wayLabel(way, t)}</span>
           </li>

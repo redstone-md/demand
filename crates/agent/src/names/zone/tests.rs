@@ -60,14 +60,16 @@ fn a_player_gets_the_bridge_of_their_country_and_its_port() {
 
 #[test]
 fn the_network_a_resolver_names_counts_instead_of_its_own() {
-    let mut query = question("play.example.com.", RecordType::A);
-    let mut edns = Edns::new();
-    edns.options_mut().insert(EdnsOption::Subnet(ClientSubnet::new(Ipv4Addr::new(5, 0, 7, 0).into(), 24, 0)));
-    query.edns = Some(edns);
-    let reply = ask(&query, "9.9.9.9");
-    assert_eq!(address(&reply), MOSCOW);
-    let scope = subnet(&reply).map(|subnet| subnet.scope_prefix());
-    assert_eq!(scope, Some(24), "a resolver must not give it to the players of another network");
+    for (prefix, scope) in [(24, 24), (15, 24), (32, 32)] {
+        let mut query = question("play.example.com.", RecordType::A);
+        let mut edns = Edns::new();
+        edns.options_mut().insert(EdnsOption::Subnet(ClientSubnet::new(Ipv4Addr::new(5, 0, 0, 0).into(), prefix, 0)));
+        query.edns = Some(edns);
+        let reply = ask(&query, "9.9.9.9");
+        assert_eq!(address(&reply), MOSCOW);
+        let holds = subnet(&reply).map(|subnet| subnet.scope_prefix());
+        assert_eq!(holds, Some(scope), "a resolver must not give it to the players of another network");
+    }
 }
 
 #[test]

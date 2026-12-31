@@ -51,8 +51,10 @@ impl Zones {
             let mut edns = Edns::new();
             edns.set_max_payload(PAYLOAD);
             if let Some(asked) = subnet {
-                // The answer holds for all of the network that was named.
-                let same = ClientSubnet::new(asked.addr(), asked.source_prefix(), asked.source_prefix());
+                // A wide network can lie in several countries, so the answer holds for a small part of it only.
+                let known = if asked.addr().is_ipv4() { 24 } else { 56 };
+                let scope = if asked.source_prefix() == 0 { 0 } else { asked.source_prefix().max(known) };
+                let same = ClientSubnet::new(asked.addr(), asked.source_prefix(), scope);
                 edns.options_mut().insert(EdnsOption::Subnet(same));
             }
             reply.edns = Some(edns);
