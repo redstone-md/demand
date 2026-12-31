@@ -413,8 +413,9 @@ the loaders as one OR group, the chosen category, and the game version unless
 those made for the server's game version. With no version named, an install
 takes the preferred version, else the newest for the game version, else the
 newest. Required dependencies with a project are added (their pinned version
-if it runs here, else the newest compatible), one per project; a lookup that
-fails is skipped. The control plane refuses a version whose loaders the server
+if it runs here, else the newest compatible), one per project. One the server
+has already stays as it is when it is on and made for the game version: a newer
+one can need a newer loader. A dependency that cannot be resolved stops the install. The control plane refuses a version whose loaders the server
 cannot load or that belongs to another project, client-only projects, and file
 names that are not one plain path segment. Each install is a background job
 the page polls every second; installs on one server run one after another.

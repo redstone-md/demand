@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Installing a mod leaves the libraries it needs alone when the server has them already. They used to be updated too,
+  and a newer one could refuse the server's loader, so the server did not start.
+
 ## [0.2.7] - 2026-12-31
 
 Only the panel needs the update.
