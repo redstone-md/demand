@@ -15,7 +15,7 @@ export function LinkedAccounts({ providers, linked }: { providers: ProviderInfo[
   // The callback comes back to the settings page in this language.
   const query = locale === defaultLocale ? "?link=1" : `?link=1&locale=${locale}`;
   return (
-    <ul className="divide-y rounded-md border">
+    <ul className="divide-y rounded-xl border">
       {providers.map((provider) => {
         const account = linked.find((item) => item.provider === provider.id);
         return (

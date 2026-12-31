@@ -6,7 +6,7 @@ endpoint offers both as tools.
 
 ## Authentication
 
-Create a token in **Settings → API tokens** and send it with every request:
+Create a token in **Settings → Apps and tokens** and send it with every request:
 
 ```
 Authorization: Bearer dmd_pat_...
@@ -66,7 +66,7 @@ ChatGPT, Claude and other clients that speak OAuth need only the address `https:
      files, passwords and invite codes; for the same reason `/notifications` and the launcher's pages are refused.
      Settings the panel shows on a page are visible, passwords in them included.
    - **Full control** (`manage`): every tool, with the account's own rights.
-3. **Settings → AI apps** lists the apps and disconnects them.
+3. **Settings → Apps and tokens** lists the apps and disconnects them.
 
 The panel is its own authorization server, an OAuth 2.1 one for public clients:
 

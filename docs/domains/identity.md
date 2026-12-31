@@ -142,7 +142,7 @@ are written to the server's console log with the member's name.
 ## API tokens
 
 A personal API token lets a script or an AI agent act as its owner. Settings →
-**API tokens** creates one with a name and shows the secret once:
+**Apps and tokens** creates one with a name and shows the secret once:
 `dmd_pat_` followed by 64 hex characters. The database keeps only its SHA-256,
 the last four characters (to tell tokens apart), the name, the creation time
 and the last use, which is written at most once a minute. An account holds up

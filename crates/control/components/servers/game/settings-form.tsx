@@ -29,6 +29,7 @@ export function GameSettingsForm({ egg, server }: { egg: EggForm; server: Server
       id,
       title: t(`sections.game.groups.${id}.title`),
       description: t(`sections.game.groups.${id}.text`),
+      icon: ICONS[id],
       columns: 2,
       fields: editable.filter((variable) => variable.group === id).map((variable) => settingField(variable, words)),
     }),

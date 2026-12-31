@@ -26,13 +26,15 @@ export function SafetySettings({ server, panel }: { server: ServerView; panel: S
       action={saveCopies}
       hidden={{ id: server.id }}
       submit={t("save")}
-      only="safety"
+      card
+      note={state()}
       groups={[
         {
           id: "safety",
           title: t("title"),
           description: t("text"),
           icon: CopyCheck,
+          columns: 2,
           fields: [
             {
               name: "copyMinutes",
@@ -55,8 +57,6 @@ export function SafetySettings({ server, panel }: { server: ServerView; panel: S
           ],
         },
       ]}
-    >
-      <p className="rounded-xl border bg-muted/40 px-4 py-3 text-sm">{state()}</p>
-    </ActionForm>
+    />
   );
 }

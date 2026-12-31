@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { SettingHeader } from "@/components/app/setting-card";
 import { cn } from "@/lib/utils";
 
 interface FormSectionProps {
@@ -19,13 +20,20 @@ interface FormSectionProps {
 
 /** One category of a settings form: its title and meaning on the left, its fields on the right. */
 export function FormSection({ title, description, icon: Icon, className, hidden, stacked, onInvalid, children }: FormSectionProps) {
+  if (stacked) {
+    return (
+      <section hidden={hidden} onInvalidCapture={onInvalid} className={cn("grid gap-5 [&[hidden]]:hidden", className)}>
+        <SettingHeader title={title} description={description} icon={Icon} />
+        <div className="@container min-w-0">{children}</div>
+      </section>
+    );
+  }
   return (
     <section
       hidden={hidden}
       onInvalidCapture={onInvalid}
       className={cn(
-        "grid gap-x-10 gap-y-5 [&[hidden]]:hidden",
-        !stacked && "border-b py-6 first:pt-0 last:border-b-0 last:pb-0 @3xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]",
+        "grid gap-x-10 gap-y-5 border-b py-6 first:pt-0 last:border-b-0 last:pb-0 @3xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] [&[hidden]]:hidden",
         className,
       )}
     >

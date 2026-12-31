@@ -2,7 +2,7 @@ import { addStorageTarget, type OwnerChoice } from "@volt/api";
 import { Cloud, HardDrive, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { BentoTile } from "@/components/app/bento-tile";
+import { SettingCard } from "@/components/app/setting-card";
 import { ActionForm } from "@/components/forms/action-form";
 import { useOwnerFields } from "@/components/team/owners";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,7 +15,7 @@ export function AddTargetTile({ owners }: { owners: OwnerChoice[] }) {
   const owner = useOwnerFields(owners);
   const name = { name: "name", label: t("name"), hint: t("nameHint") };
   return (
-    <BentoTile title={t("title")} icon={Plus}>
+    <SettingCard title={t("own")} description={t("lead")} icon={Plus}>
       <Tabs defaultValue="s3" className="gap-4">
         <TabsList aria-label={t("kinds")} className="w-full @max-sm:[&_svg]:hidden @max-2xs:[&_button]:px-1 @max-2xs:[&_button]:text-xs">
           <TabsTrigger value="s3">
@@ -53,7 +53,6 @@ export function AddTargetTile({ owners }: { owners: OwnerChoice[] }) {
           />
         </TabsContent>
       </Tabs>
-      <p className="text-xs leading-relaxed text-muted-foreground">{t("lead")}</p>
-    </BentoTile>
+    </SettingCard>
   );
 }

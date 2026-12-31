@@ -30,6 +30,7 @@ export function WaitingRoom({ server, panel }: { server: ServerView; panel: Wait
   const island: Field = {
     name: "island",
     label: t("island"),
+    wide: true,
     type: "cards",
     options: panel.islands.map((id) => ({ value: id, label: t(`islands.${id}`), image: `/islands/${id}.webp` })),
     defaultValue: room.island,
@@ -39,12 +40,14 @@ export function WaitingRoom({ server, panel }: { server: ServerView; panel: Wait
       action={saveWaitingRoom}
       hidden={{ id: server.id }}
       submit={t("save")}
+      card
       groups={[
         {
           id: "waiting",
           title: t("title"),
           description: t(panel.onIsland ? "text" : "textMods"),
           icon: Palmtree,
+          columns: 2,
           fields: panel.onIsland ? [island, ...words] : words,
         },
       ]}

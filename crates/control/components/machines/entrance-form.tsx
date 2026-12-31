@@ -12,6 +12,7 @@ export function EntranceForm({ machine, entrance }: { machine: MachineView; entr
       action={setMachineEntrance}
       hidden={{ id: machine.id }}
       submit={t("save")}
+      card
       groups={[
         {
           id: "entrance",

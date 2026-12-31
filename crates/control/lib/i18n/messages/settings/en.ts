@@ -2,6 +2,7 @@
 export const settingsEn = {
   title: "Settings",
   lead: "Your profile, sign-in methods and devices.",
+  sections: { access: "Sign-in", programs: "Apps and tokens", app: "App and help" },
   profile: {
     title: "Profile",
     text: "How other people see you.",

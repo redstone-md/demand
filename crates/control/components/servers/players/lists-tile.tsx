@@ -2,8 +2,9 @@ import type { PlayerListsView } from "@volt/api";
 import { ClipboardList } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { BentoTile, TileEmpty } from "@/components/app/bento-tile";
+import { BentoTile } from "@/components/app/bento-tile";
 import { LISTS, PlayerListPanel, type ListActions } from "@/components/servers/players/player-list-panel";
+import { Quiet } from "@/components/servers/players/quiet";
 import { isTransitional, type RunLabel } from "@/components/servers/run-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -30,7 +31,7 @@ export function ListsTile({ lists, error, label, ...actions }: ListsTileProps) {
   return (
     <BentoTile title={t("lists")} icon={ClipboardList} className="@4xl:min-h-0">
       {unreachable && !lists ? (
-        <TileEmpty>{t(label === "noMachine" ? "noMachine" : "machineOffline")}</TileEmpty>
+        <Quiet>{t(label === "noMachine" ? "noMachine" : "machineOffline")}</Quiet>
       ) : error ? (
         <p role="alert" className="text-sm text-danger">{error}</p>
       ) : !lists ? (

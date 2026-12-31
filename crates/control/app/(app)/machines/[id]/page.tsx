@@ -1,18 +1,18 @@
 import { removeMachine, type PageProps } from "@volt/api";
-import { ArrowLeft, Bot, ChartLine, Clock, Cloud, Cpu, DoorOpen, HardDrive, Info, ListTree, MemoryStick, PlugZap, Shuffle, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Bot, ChartLine, Clock, Cloud, Cpu, HardDrive, Info, ListTree, MemoryStick, PlugZap, Settings2, Trash2, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 import Form from "volt-rs/form";
 import Link from "volt-rs/link";
 
 import { Page } from "@/components/app/page";
 import { BentoTile } from "@/components/app/bento-tile";
+import { SettingCard, SettingGrid } from "@/components/app/setting-card";
 import { Pane, SettingsPanes } from "@/components/app/settings-panes";
 import { DetailList } from "@/components/app/detail-list";
 import { InstanceActions } from "@/components/clouds/instance-actions";
 import { InstanceBadge } from "@/components/clouds/instance-badge";
 import { InstanceDetails } from "@/components/clouds/instance-details";
 import { ReclaimedNotice } from "@/components/clouds/reclaimed-notice";
-import { FormSection } from "@/components/forms/form-section";
 import { EntranceForm } from "@/components/machines/entrance-form";
 import { formatBytes, formatDuration, formatMoment, formatShare } from "@/components/machines/format";
 import { HistorySection } from "@/components/machines/history-section";
@@ -57,8 +57,8 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
     { id: "load", label: t("load"), icon: ChartLine },
     { id: "processes", label: t("processes"), icon: ListTree },
     { id: "system", label: t("system"), icon: Info },
-    ...(machine.entrance ? [{ id: "entrance", label: machines("entrance.title"), icon: DoorOpen }] : []),
-    data.cloud ? { id: "cloud", label: clouds("tile.title"), icon: Cloud } : { id: "placement", label: machines("placement.title"), icon: Shuffle },
+    ...(data.cloud ? [{ id: "cloud", label: clouds("tile.title"), icon: Cloud }] : []),
+    ...(machine.entrance || !data.cloud ? [{ id: "settings", label: t("settings"), icon: Settings2, also: ["entrance", "placement"] }] : []),
     { id: "danger", label: t("dangerTitle"), icon: TriangleAlert, danger: true },
   ];
   return (
@@ -167,7 +167,7 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
                 </BentoTile>
               </div>
             </Pane>
-            {data.cloud ? (
+            {data.cloud && (
               <Pane bare open={open === "cloud"}>
                 <BentoTile title={clouds("tile.title")} icon={Cloud}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -182,32 +182,25 @@ export default function MachinePage({ data }: PageProps<"/machines/[id]">) {
                   <InstanceDetails machine={data.cloud} withAccount />
                 </BentoTile>
               </Pane>
-            ) : (
-              <Pane bare open={open === "placement"}>
-                <div className="rounded-2xl border bg-card p-5 @xl:p-6">
-                  <PlacementForm machine={machine} />
-                </div>
-              </Pane>
             )}
-            {machine.entrance && (
-              <Pane bare open={open === "entrance"}>
-                <div className="rounded-2xl border bg-card p-5 @xl:p-6">
-                  <EntranceForm machine={machine} entrance={machine.entrance} />
-                </div>
+            {(machine.entrance || !data.cloud) && (
+              <Pane bare open={open === "settings"}>
+                <SettingGrid>
+                  {machine.entrance && <EntranceForm machine={machine} entrance={machine.entrance} />}
+                  {!data.cloud && <PlacementForm machine={machine} />}
+                </SettingGrid>
               </Pane>
             )}
             <Pane bare open={open === "danger"}>
-              <div className="rounded-2xl border border-destructive/40 bg-card p-5 @xl:p-6">
-                <FormSection stacked title={t("dangerTitle")} description={t("dangerText")} icon={TriangleAlert}>
-                  <Form action={removeMachine} className="flex flex-wrap items-center justify-between gap-4">
-                    <input type="hidden" name="id" value={machine.id} />
-                    <p className="max-w-md text-sm text-muted-foreground">{t("removeText", { name: machine.name })}</p>
-                    <Button type="submit" variant="outline" className="text-danger hover:bg-destructive/15 hover:text-foreground">
-                      <Trash2 /> {t("remove")}
-                    </Button>
-                  </Form>
-                </FormSection>
-              </div>
+              <SettingCard danger title={t("dangerTitle")} description={t("dangerText")} icon={TriangleAlert}>
+                <Form action={removeMachine} className="flex flex-wrap items-center justify-between gap-4">
+                  <input type="hidden" name="id" value={machine.id} />
+                  <p className="max-w-md text-sm text-muted-foreground">{t("removeText", { name: machine.name })}</p>
+                  <Button type="submit" variant="outline" className="text-danger hover:bg-destructive/15 hover:text-foreground">
+                    <Trash2 /> {t("remove")}
+                  </Button>
+                </Form>
+              </SettingCard>
             </Pane>
           </>
         )}

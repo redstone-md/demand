@@ -23,7 +23,7 @@ interface CountryPickerProps {
 
 /** Several countries for a form: the chosen ones as chips, and a list to search. */
 export function CountryPicker({ name, label, hint, defaultValue = [] }: CountryPickerProps) {
-  const t = useTranslations("servers.bridge.extra.picker");
+  const t = useTranslations("servers.bridge.picker");
   const locale = useLocale();
   const id = useId();
   const [chosen, setChosen] = useState(defaultValue);

@@ -16,11 +16,19 @@ export function PackInvite({ serverId }: { serverId: string }) {
         <p className="leading-tight font-semibold">{t("title")}</p>
         <p className="mt-1 text-sm text-muted-foreground">{t("text")}</p>
       </div>
-      <Button asChild size="sm" variant="outline">
-        <Link href={`/servers/${serverId}/packs`}>
-          <PackageSearch /> {t("open")}
-        </Link>
-      </Button>
+      <PackLink serverId={serverId} />
     </div>
+  );
+}
+
+/** The button to the catalogue. */
+export function PackLink({ serverId }: { serverId: string }) {
+  const t = useTranslations("packs.invite");
+  return (
+    <Button asChild size="sm" variant="outline">
+      <Link href={`/servers/${serverId}/packs`}>
+        <PackageSearch /> {t("open")}
+      </Link>
+    </Button>
   );
 }

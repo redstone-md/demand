@@ -20,7 +20,7 @@ interface ChoiceCardsProps {
 export function ChoiceCards({ id, name, options, defaultValue, describedBy }: ChoiceCardsProps) {
   const pictures = options.some((option) => option.image);
   return (
-    <div className={cn("grid gap-2.5", pictures ? "grid-cols-2 @md:grid-cols-4" : "@md:grid-cols-2")} aria-describedby={describedBy}>
+    <div className={cn("grid gap-2.5", pictures ? "grid-cols-2 @md:grid-cols-4" : options.length === 3 ? "@2xl:grid-cols-3" : "@md:grid-cols-2")} aria-describedby={describedBy}>
       {options.map((option, index) => (
         <label
           key={option.value}
@@ -28,7 +28,7 @@ export function ChoiceCards({ id, name, options, defaultValue, describedBy }: Ch
             "group relative flex min-w-0 cursor-pointer flex-wrap items-start gap-3 overflow-hidden rounded-xl border bg-muted/30 transition-[background-color,border-color,scale] hover:border-primary/50 active:scale-[0.99] motion-reduce:transition-none",
             "has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
             pictures ? "p-3" : "p-4",
-            index === 0 && !pictures && options.length % 2 === 1 && "@md:col-span-2",
+            index === 0 && !pictures && options.length > 3 && options.length % 2 === 1 && "@md:col-span-2",
           )}
         >
           <input

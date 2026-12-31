@@ -9,7 +9,7 @@ import {
   type PortLimits,
   type ServerView,
 } from "@volt/api";
-import { IdCard, MemoryStick, Moon, RotateCcw, Server } from "lucide-react";
+import { IdCard, Moon, RotateCcw, Server } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { CloudQuote } from "@/components/clouds/cloud-quote";
@@ -57,7 +57,7 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
       title: t("sections.general.title"),
       description: t("sections.general.text"),
       icon: IdCard,
-      columns: choose ? 2 : 1,
+      columns: 2,
       fields: [
         { name: "name", label: t("form.name"), defaultValue: server?.name ?? egg.name },
         ...(choose
@@ -70,6 +70,15 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
               },
             ]
           : []),
+        {
+          name: "memory",
+          label: t("form.memory"),
+          type: "memory",
+          min: memory.min,
+          max: memory.max,
+          hint: t(egg.properties ? "form.memoryHintMods" : "form.memoryHint", { min: memory.min, max: memory.max }),
+          defaultValue: String(server?.memoryMb ?? memory.default),
+        },
         // Minecraft refuses to start until its EULA is accepted; Demand writes eula.txt only with consent.
         ...(egg.eula
           ? [
@@ -84,24 +93,6 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
               },
             ]
           : []),
-      ],
-    },
-    {
-      id: "resources",
-      title: t("sections.resources.title"),
-      description: t("sections.resources.text"),
-      icon: MemoryStick,
-      columns: 2,
-      fields: [
-        {
-          name: "memory",
-          label: t("form.memory"),
-          type: "memory",
-          min: memory.min,
-          max: memory.max,
-          hint: t(egg.properties ? "form.memoryHintMods" : "form.memoryHint", { min: memory.min, max: memory.max }),
-          defaultValue: String(server?.memoryMb ?? memory.default),
-        },
       ],
     },
     {
@@ -221,7 +212,17 @@ export function generalGroups(t: Translate, markets: MarketChoice[], props: Serv
 /** The image travels as a hidden field when the egg offers only one. */
 export const fixedImage = (egg: EggForm) => (egg.images.length > 1 ? undefined : (egg.images[0]?.reference ?? ""));
 
-/** Name, image, memory and placement of an existing server. */
+/** The groups of an existing server's form: what follows a crash belongs to its sleep. */
+function settingsGroups(groups: FieldGroup[]): FieldGroup[] {
+  const crashes = groups.find((group) => group.id === "crashes")?.fields ?? [];
+  return groups
+    .filter((group) => group.id !== "crashes")
+    .map((group) =>
+      group.id === "sleep" ? { ...group, columns: 2, fields: [...group.fields.map((field) => ({ ...field, wide: field.name === "idlePolicy" })), ...crashes] } : group,
+    );
+}
+
+/** Name, image, memory, placement and sleep of an existing server, one of these at a time. */
 export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: string; onGroup: (id: string) => void }) {
   const { egg, server } = props;
   const t = useTranslations("servers");
@@ -229,7 +230,8 @@ export function GeneralSettingsForm(props: Required<ServerFormProps> & { only: s
   return (
     <ActionForm
       action={updateServer}
-      groups={generalGroups(t, markets, props)}
+      card
+      groups={settingsGroups(generalGroups(t, markets, props))}
       only={props.only}
       onGroup={props.onGroup}
       hidden={{ id: server.id, image: fixedImage(egg), wakeShown: egg.properties ? joinShown(props.bridge) : undefined }}

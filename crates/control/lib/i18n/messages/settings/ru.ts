@@ -4,6 +4,7 @@ import type { settingsEn } from "./en";
 export const settingsRu: typeof settingsEn = {
   title: "Настройки",
   lead: "Профиль, способы входа и устройства.",
+  sections: { access: "Вход", programs: "Программы", app: "Приложение" },
   profile: {
     title: "Профиль",
     text: "Как вас видят другие.",

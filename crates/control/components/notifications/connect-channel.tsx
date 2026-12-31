@@ -28,13 +28,13 @@ export function ConnectChannel({ kind, onConnected }: ConnectChannelProps) {
       : [t("discord.steps.open"), t("discord.steps.copy")];
   const connected = ({ id }: { id: string }) => <Connected key={id} onConnected={onConnected} />;
   return (
-    <section className="grid max-w-3xl gap-5 rounded-2xl border bg-card p-5 @xl:p-6">
+    <section className="grid content-start gap-5 rounded-2xl border bg-card p-5">
       <header className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-link">
-          <ServiceIcon kind={kind} className="size-5" />
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-muted/60">
+          <ServiceIcon kind={kind} className="size-4" />
         </span>
         <div className="min-w-0 space-y-1">
-          <h2 className="font-semibold">{t("connect", { service: t(`services.${kind}`) })}</h2>
+          <h2 className="text-sm font-semibold">{t("connect", { service: t(`services.${kind}`) })}</h2>
           <p className="text-sm text-muted-foreground">{t(`${kind}.lead`)}</p>
         </div>
       </header>

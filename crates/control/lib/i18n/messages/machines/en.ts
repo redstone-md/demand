@@ -103,6 +103,7 @@ export const machinesEn = {
     noReport: "Waiting for a heartbeat",
     offlineText: "The agent is not connected. Start it with demand-agent run.",
     waitingText: "The machine is enrolled. Start the agent to connect it.",
+    settings: "Settings",
     dangerTitle: "Remove machine",
     dangerText: "Its certificate stops working at once.",
     removeText: "Remove {name}? To add it again, run a new join command after deleting /var/lib/demand-agent.",

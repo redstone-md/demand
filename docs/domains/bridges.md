@@ -24,19 +24,20 @@ To give every server one lasting address without setting each up, use the
    the bridge port in its firewall, and the link port (`BRIDGE_TUNNEL_PORT`,
    default 8444) when the game runs on another machine. Oracle Cloud also
    needs an ingress rule in the VCN's security list.
-2. In the server's settings, under Address → Set up a bridge by hand, choose that machine, a public port,
-   the protocols, the number of links and PROXY protocol, and save. The
+2. In the server's settings, under Address → Add a bridge, choose that machine, a public port and
+   the protocols, and save. The public address, the language, the number of links and
+   PROXY protocol are under More settings. The
    machine must be online. The list has the machines of the server's owner and those
    you manage: an admin can put a member's server behind a machine of their own.
    The server's owner can then change that bridge or turn it off, not choose another
    machine of yours.
-3. Players connect to the address shown under the form. It is the bridge's
+3. Players connect to the address in the list. It is the bridge's
    address as the gateway sees it, or the public address typed in the form.
 
 ### More than one bridge
 
 Players in one country may not reach a bridge that everyone else can. A server
-that has a bridge can get up to four more under Address → More bridges, each on
+that has a bridge can get up to four more under Address → Add a bridge, each on
 another machine, with its own port, links and public address.
 
 - **One game, several ways in.** Every bridge relays the same game and wakes it.
@@ -249,8 +250,8 @@ server.
 ### Who may wake it
 
 By default every join starts the server, and for games other than Minecraft every
-packet does, a scanner's or a server browser's included. **Settings → Who starts
-it** limits that:
+packet does, a scanner's or a server browser's included. **Settings →
+Players joining** limits that:
 
 | Choice | Who starts the server | Games |
 |---|---|---|

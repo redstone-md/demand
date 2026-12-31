@@ -1,4 +1,5 @@
 import { saveServerBackups, type BackupSettingsView, type TargetView } from "@volt/api";
+import { Settings2 } from "lucide-react";
 import { useId } from "react";
 import { useTranslations } from "use-intl";
 
@@ -24,8 +25,9 @@ export function BackupSettings({ serverId, settings, targets, maxKeep, crashOutd
     <ActionForm
       action={saveServerBackups}
       submit={t("save")}
+      card
       hidden={{ id: serverId }}
-      fields={[
+      groups={[{ id: "backups", title: t("title"), description: t("text"), icon: Settings2, columns: 2, fields: [
         { name: "targetId", label: t("target"), options, defaultValue: settings.targetId, required: false },
         {
           name: "keepSnapshots",
@@ -36,7 +38,7 @@ export function BackupSettings({ serverId, settings, targets, maxKeep, crashOutd
           max: maxKeep,
           defaultValue: String(settings.keepSnapshots),
         },
-      ]}
+      ] }]}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="grid gap-1">
