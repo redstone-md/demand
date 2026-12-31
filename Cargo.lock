@@ -2058,7 +2058,7 @@ checksum = "ac6b926516df9c60bfa16e107b21086399f8285a44ca9711344b9e553c5146e2"
 
 [[package]]
 name = "demand-agent"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "a2s",
  "anyhow",
@@ -2107,7 +2107,7 @@ dependencies = [
 
 [[package]]
 name = "demand-backup-core"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "anyhow",
  "bytes",
@@ -2121,7 +2121,7 @@ dependencies = [
 
 [[package]]
 name = "demand-control"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "aes-gcm",
  "ammonia",
@@ -2176,7 +2176,7 @@ dependencies = [
 
 [[package]]
 name = "demand-eggs"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "regex",
  "serde",
@@ -2189,11 +2189,11 @@ dependencies = [
 
 [[package]]
 name = "demand-oauth-clients"
-version = "0.2.8"
+version = "0.2.9"
 
 [[package]]
 name = "demand-protocol"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "prost",
  "protox",
@@ -2204,7 +2204,7 @@ dependencies = [
 
 [[package]]
 name = "demand-providers"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -2222,7 +2222,7 @@ dependencies = [
 
 [[package]]
 name = "demand-restore"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "anyhow",
  "clap",
