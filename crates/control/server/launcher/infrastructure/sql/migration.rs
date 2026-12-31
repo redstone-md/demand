@@ -81,3 +81,29 @@ impl MigrationTrait for AddChoices {
         drop_tables(manager, &["launcher_mods"]).await
     }
 }
+
+const SCENE: &str = "scene";
+
+/// Adds the landscape an owner chose for a server.
+pub struct AddScene;
+
+impl MigrationName for AddScene {
+    fn name(&self) -> &str {
+        "m20270123_000001_launcher_add_scene"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddScene {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        if manager.has_column(SERVERS, SCENE).await? {
+            return Ok(());
+        }
+        let column = ColumnDef::new(Alias::new(SCENE)).string().null().to_owned();
+        manager.alter_table(Table::alter().table(Alias::new(SERVERS)).add_column(column).to_owned()).await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager.alter_table(Table::alter().table(Alias::new(SERVERS)).drop_column(Alias::new(SCENE)).to_owned()).await
+    }
+}

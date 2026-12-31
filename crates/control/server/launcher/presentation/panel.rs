@@ -6,6 +6,7 @@ use std::time::Duration;
 use voltrs::prelude::*;
 
 use super::answer::service;
+use super::pictures::backdrop;
 use super::views::{FilesView, LauncherPlayerView, LauncherView, PeopleView, PlayerInviteView};
 use crate::access::domain::Capability;
 use crate::app::Notice;
@@ -13,7 +14,7 @@ use crate::auth::presentation::guards::{current_actor, full_access, signed_in};
 use crate::bridges::Bridges;
 use crate::games::Games;
 use crate::launcher::application::NewInvite;
-use crate::launcher::domain::LauncherServer;
+use crate::launcher::domain::{LauncherServer, Scene};
 use crate::machines::domain::ConsoleEvent;
 use crate::servers::application::java_properties;
 use crate::servers::domain::Server;
@@ -52,6 +53,9 @@ pub struct LauncherSettings {
     pub own_resource_packs: Option<bool>,
     /// Players may add shaders of their own; as before when left out.
     pub own_shaders: Option<bool>,
+    /// What players see behind the server: `mine`, `deep`, `forest`, `desert` or `snow` for a landscape of the
+    /// launcher, `banner` for the server's banner from the panel; as before when left out.
+    pub scene: Option<String>,
     /// Pressing Play starts the server while it sleeps.
     pub starts: bool,
 }
@@ -100,6 +104,7 @@ pub(super) async fn view(ctx: &Ctx, server: &Server) -> Result<LauncherView> {
     let mut view = LauncherView::new(service.address(), stored);
     let owner = service.owner().await?;
     view.available = server.owner_id == owner;
+    view.banner = Some(backdrop(ctx, server, None).await?);
     if view.enabled {
         let content = service.content(&server.id).await;
         view.files = Some(FilesView::new(content.as_deref(), service.build_state(&server.id)));
@@ -153,6 +158,11 @@ async fn set_launcher(ctx: Ctx, input: LauncherSettings) -> Result<LauncherView>
     if description.chars().count() > MAX_DESCRIPTION {
         return Err(Error::validation([("description", format!("Use up to {MAX_DESCRIPTION} characters."))]));
     }
+    let scene = match input.scene.as_deref() {
+        None => before.as_ref().and_then(|before| before.scene),
+        Some("banner") => None,
+        Some(name) => Some(Scene::parse(name).ok_or_else(|| Error::bad_request("There is no such landscape."))?),
+    };
     let own = before.as_ref().map_or((true, true), |before| (before.own_resource_packs, before.own_shaders));
     let (online_before, address, restore) = match before {
         // Turned on again before a start put the old check back: what it was before still holds.
@@ -171,6 +181,7 @@ async fn set_launcher(ctx: Ctx, input: LauncherSettings) -> Result<LauncherView>
         online_before,
         restore,
         address,
+        scene,
     };
     service.save(&stored).await?;
     if input.enabled != was_on {

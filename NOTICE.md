@@ -19,4 +19,6 @@ Corresponding Source.
 - The built-in game eggs in `crates/control/eggs` come from the Pterodactyl and Pelican projects
   under the MIT licence: [NOTICE.md](crates/control/eggs/NOTICE.md).
 - The eggs in `crates/eggs/tests/fixtures` are MIT too; their licence is beside them.
+- The launcher's landscapes in `crates/control/public/launcher` come from
+  [Relic](https://github.com/redstone-md/relic) under the MIT licence: Copyright (c) 2026 Relic contributors.
 - Dependencies keep their own licences.

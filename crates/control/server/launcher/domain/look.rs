@@ -46,12 +46,31 @@ pub struct Look {
     pub name: String,
     pub palette: Palette,
     pub links: Vec<LauncherLink>,
+    /// A path at the panel's address, as is the next one. Stands beside the name.
+    pub logo_url: Option<String>,
+    /// Behind the sign-in and the servers without a banner.
+    pub background_url: Option<String>,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Self { name: "Demand".into(), palette: Palette::default(), links: Vec::new() }
+        Self {
+            name: "Demand".into(),
+            palette: Palette::default(),
+            links: Vec::new(),
+            logo_url: None,
+            background_url: None,
+        }
     }
+}
+
+/// A picture of the place itself.
+#[model]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum LookPicture {
+    Logo,
+    Background,
 }
 
 /// A post in the launcher.
@@ -64,6 +83,8 @@ pub struct Post {
     pub body: String,
     /// Unix seconds.
     pub published_at: i64,
+    /// A path at the panel's address.
+    pub image_url: Option<String>,
 }
 
 impl Look {
@@ -77,8 +98,8 @@ impl Look {
         if self.links.len() > MAX_LINKS {
             return Err(Error::validation([("links", format!("Up to {MAX_LINKS} links fit."))]));
         }
-        let links = self.links.into_iter().map(LauncherLink::checked).collect::<Result<_>>()?;
-        Ok(Self { name, palette: self.palette, links })
+        let links = self.links.iter().cloned().map(LauncherLink::checked).collect::<Result<_>>()?;
+        Ok(Self { name, links, ..self })
     }
 }
 

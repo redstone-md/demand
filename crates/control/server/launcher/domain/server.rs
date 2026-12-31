@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 use voltrs::Result;
 
-use super::Content;
+use super::{Content, Scene};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LauncherServer {
@@ -30,6 +30,8 @@ pub struct LauncherServer {
     pub restore: bool,
     /// Where players reached it last, for while its machine is off.
     pub address: Option<String>,
+    /// The landscape players see; `None` shows the server's banner from the panel.
+    pub scene: Option<Scene>,
 }
 
 impl LauncherServer {

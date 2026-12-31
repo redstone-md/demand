@@ -16,7 +16,7 @@ use crate::cache::Cache;
 use crate::clouds::application::Sealer;
 use crate::config::Config;
 use crate::db::Database;
-use crate::launcher::domain::{SkinPart, TokenKind};
+use crate::launcher::domain::{LookPicture, Palette, SkinPart, TokenKind};
 use crate::launcher::infrastructure::{Store, records};
 use crate::mail::Mailer;
 
@@ -165,4 +165,18 @@ async fn games_get_a_players_skin_signed_with_the_key_the_login_server_names() {
 
     world.launcher.remove(&steve.id).await.unwrap();
     assert!(world.launcher.texture(&digest).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn changing_the_colours_or_a_post_keeps_the_pictures() {
+    let world = world().await;
+    let launcher = &world.launcher;
+    launcher.set_look_picture(LookPicture::Logo, Some("/art/custom/logo".into())).await.unwrap();
+    let look = launcher.set_look("Hollow Peak".into(), Palette::default(), Vec::new()).await.unwrap();
+    assert_eq!((look.name.as_str(), look.logo_url.as_deref()), ("Hollow Peak", Some("/art/custom/logo")));
+
+    let id = launcher.publish(None, "Season two".into(), String::new()).await.unwrap()[0].id;
+    launcher.set_post_picture(id, Some("/art/custom/news".into())).await.unwrap();
+    let news = launcher.publish(Some(id), "Season three".into(), String::new()).await.unwrap();
+    assert_eq!((news[0].title.as_str(), news[0].image_url.as_deref()), ("Season three", Some("/art/custom/news")));
 }

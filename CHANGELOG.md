@@ -5,8 +5,21 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Only the panel needs the update.
+
+### Added
+
+- The new look of the Relic launcher (0.1.0 and newer):
+  - a server shows its banner from the panel or one of five landscapes, each with a floating island of its own. Choose
+    it on the Launcher tab
+  - the launcher can have a logo and a wallpaper, and a post a picture
+  - the preview shows all four looks players choose from: Panorama, Shelf, Island and Library
+- The invite page offers the launcher's installer for the player's system and says what to press when Windows or macOS
+  warns about it
+
 ### Fixed
 
+- Players see a server's banner in the launcher when it is one of the panel's designs, not only an uploaded picture
 - Installing a mod leaves the libraries it needs alone when the server has them already. They used to be updated too,
   and a newer one could refuse the server's loader, so the server did not start.
 

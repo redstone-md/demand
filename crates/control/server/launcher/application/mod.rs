@@ -69,8 +69,8 @@ pub struct LauncherService {
     /// `None` when the instance has no usable master key.
     sealer: Option<Sealer>,
     signer: OnceCell<Arc<Signer>>,
-    /// Posts are one list: changed by one at a time.
-    news_lock: tokio::sync::Mutex<()>,
+    /// The look and the posts are kept whole: changed by one at a time.
+    look_lock: tokio::sync::Mutex<()>,
     store: Arc<Store>,
     /// Lists of files are completed one at a time.
     settling: tokio::sync::Mutex<()>,
@@ -105,7 +105,7 @@ impl LauncherService {
             settings: records.settings,
             sealer,
             signer: OnceCell::new(),
-            news_lock: tokio::sync::Mutex::default(),
+            look_lock: tokio::sync::Mutex::default(),
             store: Arc::new(store),
             settling: tokio::sync::Mutex::default(),
             web: Web::new(),

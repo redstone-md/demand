@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use serde::Serialize;
 use uuid::Uuid;
 
-use super::{Content, ContentFile, LauncherServer};
+use super::{Content, ContentFile, LauncherServer, Scene};
 use crate::packs::domain::Engine;
 
 pub const API_VERSION: u32 = 1;
@@ -38,6 +38,7 @@ pub struct Handshake {
 pub struct InstanceInfo {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub banner_url: Option<String>,
+    pub scene: Scene,
     pub id: String,
     pub name: String,
     pub description: String,
