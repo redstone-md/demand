@@ -1,4 +1,4 @@
-import { updateServerBridge, type BridgePanel, type MachineChoice, type PortLimits, type ServerView } from "@volt/api";
+import { updateServerBridge, type BridgePanel, type PortLimits, type ServerView } from "@volt/api";
 import { Waypoints } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -9,17 +9,16 @@ import { joined } from "@/components/servers/address";
 interface BridgeFormProps {
   server: ServerView;
   panel: BridgePanel;
-  /** The owner's machines; any of them can be a bridge while it is online. */
-  machines: MachineChoice[];
   ports: PortLimits;
 }
 
 /** The Bridge section of a server's settings: off by default; the machine, port and upstream once on. */
-export function BridgeSettingsForm({ server, panel, machines, ports }: BridgeFormProps) {
+export function BridgeSettingsForm({ server, panel, ports }: BridgeFormProps) {
   const t = useTranslations("servers.bridge");
   const locale = useLocale();
-  const { bridge, address } = panel;
+  const { bridge, address, machines } = panel;
   const shown = address ? joined(address) : null;
+  const named = ({ name, owner }: (typeof machines)[number]) => (owner ? `${name} · ${owner}` : name);
   return (
     <ActionForm
       action={updateServerBridge}
@@ -41,7 +40,7 @@ export function BridgeSettingsForm({ server, panel, machines, ports }: BridgeFor
                 { value: "", label: t("off") },
                 ...machines.map((machine) => ({
                   value: machine.id,
-                  label: machine.online ? machine.name : t("offline", { name: machine.name }),
+                  label: machine.online ? named(machine) : t("offline", { name: named(machine) }),
                 })),
               ],
               defaultValue: bridge?.machineId ?? "",

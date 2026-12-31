@@ -280,7 +280,7 @@ impl MachineService {
         Ok(())
     }
 
-    fn state(&self, machine: Machine) -> MachineState {
+    pub fn state(&self, machine: Machine) -> MachineState {
         let live = self.live.status(&machine.id);
         MachineState { machine, live }
     }

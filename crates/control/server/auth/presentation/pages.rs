@@ -4,6 +4,7 @@ use voltrs::prelude::*;
 
 use super::actions::start_session;
 use super::guards::resolve;
+use crate::app::page_query;
 use crate::auth::Auth;
 use crate::auth::oauth::ProviderInfo;
 
@@ -29,12 +30,12 @@ struct VerifyEmail {
 
 #[loader("/verify-email")]
 async fn verify_email_page(ctx: Ctx) -> Result<TokenPage> {
-    Ok(TokenPage { token: ctx.query_param("token").unwrap_or_default() })
+    Ok(TokenPage { token: page_query(&ctx, "token").unwrap_or_default() })
 }
 
 #[loader("/reset-password")]
 async fn reset_password_page(ctx: Ctx) -> Result<TokenPage> {
-    Ok(TokenPage { token: ctx.query_param("token").unwrap_or_default() })
+    Ok(TokenPage { token: page_query(&ctx, "token").unwrap_or_default() })
 }
 
 #[loader("/sign-in")]
@@ -55,7 +56,7 @@ async fn auth_page(ctx: &Ctx) -> Result<AuthPage> {
     let auth = ctx.state::<Auth>();
     Ok(AuthPage {
         providers: auth.providers.list(),
-        error: ctx.query_param("error"),
+        error: page_query(ctx, "error"),
         may_register: auth.accounts.may_register().await?,
     })
 }

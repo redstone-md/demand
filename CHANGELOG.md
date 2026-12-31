@@ -5,16 +5,6 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Only the panel needs the update.
-
-### Added
-
-- The list of servers has a search by name, game and owner, and filters by owner, state and game
-
-### Fixed
-
-- An admin sees everyone's servers in the list. They could open them by link only
-
 ## [0.2.8] - 2026-12-31
 
 Only the panel needs the update.
@@ -28,12 +18,16 @@ Only the panel needs the update.
   - the preview shows all four looks players choose from: Panorama, Shelf, Island and Library
 - The invite page offers the launcher's installer for the player's system and says what to press when Windows or macOS
   warns about it
+- The list of servers has a search by name, game and owner, and filters by owner, state and game
+- A server's bridge can stand on a machine of whoever sets it up, not only of the server's owner
 
 ### Fixed
 
 - Players see a server's banner in the launcher when it is one of the panel's designs, not only an uploaded picture
 - Installing a mod leaves the libraries it needs alone when the server has them already. They used to be updated too,
   and a newer one could refuse the server's loader, so the server did not start.
+- An admin sees everyone's servers in the list. They could open them by link only
+- Search and pages in the list of games and in the list of users work when opened inside the panel, not only after a reload
 
 ## [0.2.7] - 2026-12-31
 

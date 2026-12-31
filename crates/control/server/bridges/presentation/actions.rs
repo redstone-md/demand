@@ -1,13 +1,15 @@
-//! The bridge form of a server's settings. It needs the server's settings capability and uses the owner's machines.
+//! The bridge form of a server's settings. It needs the server's settings capability and uses
+//! the owner's machines, or those the one who saves the form manages.
 
 use voltrs::prelude::*;
 
 use super::join_cloud::may_spend;
 use crate::access::domain::Capability;
 use crate::app::Notice;
-use crate::auth::presentation::guards::signed_in;
+use crate::auth::presentation::guards::{current_actor, signed_in};
 use crate::bridges::Bridges;
 use crate::bridges::application::BridgeDraft;
+use crate::machines::Machines;
 use crate::machines::domain::ConsoleEvent;
 use crate::servers::presentation::access::{audit, server_for};
 
@@ -45,7 +47,10 @@ async fn update_server_bridge(ctx: Ctx, input: UpdateServerBridge) -> Result<Not
     if create_machine == Some(true) && !was_on {
         may_spend(&ctx, &server)?;
     }
+    let machine = ctx.state::<Machines>().service.get(input.machine.trim()).await?;
+    let actor = current_actor(&ctx)?;
     let draft = BridgeDraft {
+        lent: machine.is_some_and(|machine| actor.can(&machine.owner_id, Capability::MachinesManage, None)),
         machine: input.machine,
         port: input.port,
         transport: input.transport,

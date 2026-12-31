@@ -4,7 +4,7 @@ use voltrs::prelude::*;
 
 use super::guards::{admin, current_actor, current_user, signed_in};
 use crate::access::Access;
-use crate::app::Services;
+use crate::app::{Services, page_number, page_query};
 use crate::auth::Auth;
 use crate::auth::domain::{Registration, Role, User};
 use crate::connections::Connections;
@@ -35,13 +35,6 @@ struct AdminUsers {
     page: u64,
     pages: u64,
     query: String,
-}
-
-#[model]
-#[derive(Default)]
-struct UserFilter {
-    q: Option<String>,
-    page: Option<u64>,
 }
 
 #[model]
@@ -76,9 +69,8 @@ async fn overview(ctx: Ctx) -> Result<AdminOverview> {
 
 #[loader("/admin/users", guard = signed_in, guard = admin)]
 async fn users(ctx: Ctx) -> Result<AdminUsers> {
-    let filter: UserFilter = ctx.query().unwrap_or_default();
-    let query = filter.q.unwrap_or_default();
-    let page = filter.page.unwrap_or(1).max(1);
+    let query = page_query(&ctx, "q").unwrap_or_default();
+    let page = page_number(&ctx);
     let result = ctx.state::<Auth>().accounts.list(&query, page, PER_PAGE).await?;
     Ok(AdminUsers {
         viewer: current_user(&ctx)?,

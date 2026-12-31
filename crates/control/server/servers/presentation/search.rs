@@ -9,6 +9,7 @@ use super::list::views_of;
 use super::view::ServerView;
 use crate::access::domain::Actor;
 use crate::access::presentation::owners::OwnerNames;
+use crate::app::{page_number, page_query};
 use crate::auth::Auth;
 use crate::auth::domain::User;
 use crate::auth::presentation::guards::{current_actor, signed_in};
@@ -53,8 +54,6 @@ struct GameCount {
 
 /// What a list is narrowed to; empty fields narrow nothing.
 #[model]
-#[derive(Default)]
-#[serde(default)]
 struct ServerSearch {
     /// Words of the server's, the game's or the owner's name.
     q: String,
@@ -65,14 +64,12 @@ struct ServerSearch {
     state: String,
 }
 
-#[model]
-#[derive(Default)]
-#[serde(default)]
-struct PageNumber {
-    page: usize,
-}
-
 impl ServerSearch {
+    fn of(ctx: &Ctx) -> Self {
+        let field = |name| page_query(ctx, name).unwrap_or_default().trim().to_owned();
+        Self { q: field("q"), whose: field("whose"), game: field("game"), state: field("state") }
+    }
+
     fn picks(&self, server: &Server, viewer: &str, owners: &HashSet<String>) -> bool {
         let whose = match self.whose.as_str() {
             "own" => server.owner_id == viewer,
@@ -127,9 +124,8 @@ async fn owners_named(ctx: &Ctx, actor: &Actor, q: &str, servers: &[Server]) -> 
 #[loader("/servers", guard = signed_in)]
 async fn list(ctx: Ctx) -> Result<ServersPage> {
     let actor = current_actor(&ctx)?;
-    let mut filter: ServerSearch = ctx.query().unwrap_or_default();
-    filter.q = filter.q.trim().to_owned();
-    let PageNumber { page } = ctx.query().unwrap_or_default();
+    let filter = ServerSearch::of(&ctx);
+    let page = page_number(&ctx) as usize;
     let (service, machines) = (&ctx.state::<Servers>().service, &ctx.state::<Machines>().service);
 
     let all = service.reached(&actor).await?;

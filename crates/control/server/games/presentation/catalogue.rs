@@ -2,7 +2,7 @@
 
 use voltrs::prelude::*;
 
-use crate::app::Notice;
+use crate::app::{Notice, page_number, page_query};
 use crate::auth::domain::{Role, User};
 use crate::auth::presentation::guards::{admin, current_user, signed_in};
 use crate::games::Games;
@@ -29,13 +29,6 @@ struct FamilyPage {
 }
 
 #[model]
-#[derive(Default)]
-struct EggFilter {
-    q: Option<String>,
-    page: Option<u64>,
-}
-
-#[model]
 pub struct ImportEggUrl {
     pub url: String,
 }
@@ -52,9 +45,8 @@ pub struct DeleteEgg {
 
 #[loader("/games", guard = signed_in)]
 async fn catalogue(ctx: Ctx) -> Result<GamesPage> {
-    let filter: EggFilter = ctx.query().unwrap_or_default();
-    let query = filter.q.unwrap_or_default();
-    let list = ctx.state::<Games>().catalog.games(&query, filter.page.unwrap_or(1)).await?;
+    let query = page_query(&ctx, "q").unwrap_or_default();
+    let list = ctx.state::<Games>().catalog.games(&query, page_number(&ctx)).await?;
     let viewer = current_user(&ctx)?;
     Ok(GamesPage {
         can_manage: viewer.role == Role::Admin,

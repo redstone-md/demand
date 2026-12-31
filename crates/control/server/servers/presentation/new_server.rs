@@ -6,7 +6,7 @@ use super::forms::EggForm;
 use super::pages::{IDLE, IdleLimits, LIMITS, MachineChoice, MemoryLimits, PORTS, PortLimits, machine_choices};
 use crate::access::domain::Capability;
 use crate::access::presentation::owners::{OwnerChoice, owner_choices, owner_for};
-use crate::app::page_query;
+use crate::app::{page_number, page_query};
 use crate::art::Art;
 use crate::art::domain::Subject;
 use crate::auth::domain::User;
@@ -50,18 +50,10 @@ struct NewServerPage {
     cloud: Option<CloudPlan>,
 }
 
-#[model]
-#[derive(Default)]
-struct PickerFilter {
-    q: Option<String>,
-    page: Option<u64>,
-}
-
 #[loader("/servers/new", guard = signed_in)]
 async fn pick(ctx: Ctx) -> Result<GamePickerPage> {
-    let filter: PickerFilter = ctx.query().unwrap_or_default();
-    let query = filter.q.unwrap_or_default();
-    let list = ctx.state::<Games>().catalog.games(&query, filter.page.unwrap_or(1)).await?;
+    let query = page_query(&ctx, "q").unwrap_or_default();
+    let list = ctx.state::<Games>().catalog.games(&query, page_number(&ctx)).await?;
     Ok(GamePickerPage { viewer: current_user(&ctx)?, games: list.games, query, page: list.page, pages: list.pages })
 }
 
