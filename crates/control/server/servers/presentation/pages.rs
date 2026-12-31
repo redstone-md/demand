@@ -146,7 +146,7 @@ pub(crate) async fn detail(ctx: &Ctx, capability: Capability) -> Result<ServerDe
     };
     let safety = SafetyPanel::of(ctx, &server, settings).await?;
     let domain = domain_panel(ctx, &server).await;
-    let named = domain.as_ref().and_then(|panel| panel.connect.clone());
+    let named = domain.as_ref().and_then(|panel| panel.connect());
     let address = named.or_else(|| bridge.address.as_ref().and_then(PublicAddress::joined));
     let domain = domain.filter(|_| settings);
     let up = run.as_ref().is_some_and(ServerRun::is_up);

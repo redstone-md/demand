@@ -20,7 +20,7 @@ Code: `crates/control/server/domains/`.
    zone at the provider. A member with `domains.manage` from the owner sees
    the owner's zones and can connect one to the owner's account; the server's
    Domain field needs `server.settings` (see [identity](identity.md)).
-2. **Name a server.** In a server's settings, the *Domain* field takes a zone
+2. **Name a server.** In a server's settings, the *Domain* section takes a zone
    and a name such as `smp` or `play.eu`. The field previews the records and
    shows their status: applied, pending (the machine is offline, so its address
    is unknown) or error, with the provider's message. When the address is
@@ -32,6 +32,16 @@ Code: `crates/control/server/domains/`.
    the records point at the server's current public address: the name alone
    when the game uses SRV, else `name:port`. Until then, and without a domain,
    it shows the public `ip:port`.
+
+### Several names
+
+A server has up to ten names, in one zone or several. Each leads to the server's
+own address, that of its first bridge or machine, or to one of its
+[further bridges](bridges.md#more-than-one-bridge). When that bridge is removed,
+the name goes back to the server's own address. The server's page shows the
+first name; the others are in its settings, each with its status. A name's
+records are kept, refreshed and removed on their own. A change of any of them
+takes the server's lock.
 
 ## Records
 
@@ -115,9 +125,9 @@ be removed by hand; it carries the marker.
 
 ## Safety
 
-- Demand only changes records whose comment is
-  `managed by Demand <server id>`. It sets that comment on each record it
-  creates.
+- Demand only changes records whose comment is `managed by Demand <name id>`;
+  a server's first name has the server's id. It sets that comment on each
+  record it creates.
 - A name already held by a record Demand did not create (an `A`, `AAAA` or
   `CNAME` at the host, or an `SRV` or `CNAME` at an SRV name) is refused with
   an error that names it. Other records at the name, such as `TXT`, are left

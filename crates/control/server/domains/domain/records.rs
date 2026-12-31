@@ -7,7 +7,7 @@ use std::net::IpAddr;
 /// Seconds resolvers may cache a managed record: a cloud machine that restarts with a new address is
 /// reachable by name again within a minute.
 pub const TTL: u32 = 60;
-/// Starts the comment on every record Demand creates; the server id follows.
+/// Starts the comment on every record Demand creates; the id of the name follows.
 const MARKER: &str = "managed by Demand ";
 
 /// What a record says. Records of other kinds are never created, only noticed.
@@ -53,10 +53,10 @@ pub struct ExistingRecord {
 /// Who a record belongs to, by its comment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ownership {
-    /// Created by Demand for this server.
+    /// Created by Demand for this name.
     Ours,
-    /// Created by Demand for another server.
-    OtherServer,
+    /// Created by Demand for another name.
+    OtherName,
     /// Created by someone else; Demand never changes it.
     Unmanaged,
 }
@@ -78,15 +78,15 @@ impl Plan {
     }
 }
 
-/// The comment that marks a record as the server's.
-pub fn marker(server_id: &str) -> String {
-    format!("{MARKER}{server_id}")
+/// The comment that marks a record as made for one name of a server.
+pub fn marker(domain_id: &str) -> String {
+    format!("{MARKER}{domain_id}")
 }
 
-pub fn ownership(record: &ExistingRecord, server_id: &str) -> Ownership {
+pub fn ownership(record: &ExistingRecord, domain_id: &str) -> Ownership {
     match record.comment.as_deref().and_then(|comment| comment.strip_prefix(MARKER)) {
-        Some(owner) if owner == server_id => Ownership::Ours,
-        Some(_) => Ownership::OtherServer,
+        Some(owner) if owner == domain_id => Ownership::Ours,
+        Some(_) => Ownership::OtherName,
         None => Ownership::Unmanaged,
     }
 }
@@ -108,15 +108,15 @@ pub fn names(host: &str, services: &[String]) -> Vec<String> {
 
 /// The changes from `existing` to `desired`. Records that are not the server's are left alone, and a name
 /// one of them already answers for is a conflict: the error names it.
-pub fn plan(server_id: &str, desired: &[DesiredRecord], existing: &[ExistingRecord]) -> Result<Plan, String> {
-    for record in existing.iter().filter(|record| ownership(record, server_id) != Ownership::Ours) {
+pub fn plan(domain_id: &str, desired: &[DesiredRecord], existing: &[ExistingRecord]) -> Result<Plan, String> {
+    for record in existing.iter().filter(|record| ownership(record, domain_id) != Ownership::Ours) {
         if desired.iter().any(|wanted| same_name(&wanted.name, &record.name) && blocks(&record.kind, &wanted.data)) {
             return Err(record.name.trim_end_matches('.').to_owned());
         }
     }
     let mut plan = Plan::default();
     let mut ours: Vec<&ExistingRecord> =
-        existing.iter().filter(|record| ownership(record, server_id) == Ownership::Ours).collect();
+        existing.iter().filter(|record| ownership(record, domain_id) == Ownership::Ours).collect();
     for wanted in desired {
         let slot =
             ours.iter().position(|record| same_name(&record.name, &wanted.name) && record.kind == wanted.data.kind());

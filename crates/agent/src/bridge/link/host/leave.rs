@@ -53,7 +53,7 @@ impl Links {
         };
         let controls = self.bridges.lock().unwrap_or_else(PoisonError::into_inner).values().find_map(|bridge| {
             let targets = bridge.targets.read().unwrap_or_else(PoisonError::into_inner);
-            targets.contains_key(server_id).then(|| bridge.controls.clone())
+            targets.get(server_id).is_some_and(|target| !target.extra).then(|| bridge.controls.clone())
         });
         let Some(controls) = controls else {
             return expected.then(|| Err(io::Error::new(io::ErrorKind::NotConnected, "the bridge is not known yet")));

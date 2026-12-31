@@ -33,6 +33,29 @@ To give every server one lasting address without setting each up, use the
 3. Players connect to the address shown under the form. It is the bridge's
    address as the gateway sees it, or the public address typed in the form.
 
+### More than one bridge
+
+Players in one country may not reach a bridge that everyone else can. A server
+that has a bridge can get up to four more under Address → More bridges, each on
+another machine, with its own port, links and public address.
+
+- **One game, several ways in.** Every bridge relays the same game and wakes it.
+  Transport, PROXY protocol, the wake list, the waiting room, the language and
+  the cloud start are those of the first bridge. The game's further ports
+  (query, Rust+) open on each bridge under their own numbers.
+- **Names.** A [domain name](domains.md#several-names) of the server can lead to
+  a chosen bridge, so `rust.example.com` and `rust-ru.example.com` enter through
+  different machines.
+- **Links.** The game's machine keeps links to every bridge. It leaves for
+  Steam through the first one only, so the game is announced under one address;
+  an agent older than 0.2.9 may pick any of them.
+- **Limits.** A machine can be a bridge of one server once, and the game may move
+  onto a bridge's machine and off again. The first bridge can be turned off only
+  after the others are removed.
+
+`server_bridges` holds the first bridge, `server_extra_bridges` the place of each
+further one; `ExtraBridge::beside` makes it a full bridge out of both.
+
 ### Start when a player joins
 
 A Minecraft Java server on one of the owner's own machines needs no second

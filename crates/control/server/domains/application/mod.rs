@@ -15,6 +15,7 @@ use std::sync::{Arc, OnceLock};
 use async_trait::async_trait;
 use voltrs::{Error, Result};
 
+pub use assign::{NameDraft, Which};
 pub use reconcile::{endpoint, host_ip, reachable};
 pub use zones::ZoneUse;
 
@@ -42,8 +43,9 @@ pub struct Target {
 /// Reads servers from the modules that own them; tests hand in a fixed list.
 #[async_trait]
 pub trait ServerDirectory: Send + Sync {
-    /// `None` when the server no longer exists.
-    async fn target(&self, server_id: &str) -> Result<Option<Target>>;
+    /// For the server's own address, or that of its further bridge `leads_to`; the server's own again once that
+    /// bridge is gone. `None` when the server no longer exists.
+    async fn target(&self, server_id: &str, leads_to: Option<&str>) -> Result<Option<Target>>;
 }
 
 pub struct DomainService {

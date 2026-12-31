@@ -24,6 +24,7 @@ import { FormSection } from "@/components/forms/form-section";
 import { PackInvite } from "@/components/packs/pack-invite";
 import { ServerPack } from "@/components/packs/server-pack";
 import { BridgeSettingsForm } from "@/components/servers/bridge-form";
+import { ExtraBridges } from "@/components/servers/extra-bridges";
 import { EntranceSection } from "@/components/servers/entrance-section";
 import { JoinCloud, joinCloudShown } from "@/components/servers/join-cloud";
 import { DeleteServerForm } from "@/components/servers/delete-server-form";
@@ -93,6 +94,12 @@ export function ServerSettingsPanel({ data }: { data: ServerDetailPage }) {
                 <summary className="cursor-pointer py-2 text-sm font-medium">{t("entrance.byHand")}</summary>
                 <div className="pt-4">{bridge}</div>
               </details>
+            )}
+            {/* The bar of the form above reaches out over the pane's padding, so this keeps clear of it. */}
+            {data.bridge.bridge && (
+              <div className="mt-6 border-t pt-6 @xl:mt-7">
+                <ExtraBridges server={server} panel={data.bridge} />
+              </div>
             )}
           </Pane>
           {data.bridge.wakeList && (

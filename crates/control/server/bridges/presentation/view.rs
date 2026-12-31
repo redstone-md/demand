@@ -3,6 +3,7 @@
 use voltrs::prelude::*;
 
 use super::entrance::EntranceOffer;
+use super::extra::ExtraBridgeView;
 use super::join::java;
 use super::machines::BridgeMachine;
 use super::waiting_room::WaitingRoomPanel;
@@ -10,7 +11,7 @@ use super::wake_list::WakeListPanel;
 use crate::access::domain::Actor;
 use crate::bridges::Bridges;
 use crate::bridges::application::JoinStart;
-use crate::bridges::domain::{Bridge, BridgeTransport, MAX_LINKS};
+use crate::bridges::domain::{Bridge, BridgeTransport, MAX_EXTRA, MAX_LINKS};
 use crate::machines::Machines;
 use crate::servers::Servers;
 use crate::servers::domain::{PublicAddress, Server};
@@ -49,6 +50,9 @@ impl From<Bridge> for BridgeView {
 pub struct BridgePanel {
     /// `None` while the server has no bridge, which is the default.
     pub bridge: Option<BridgeView>,
+    /// Further ways in, on other machines.
+    pub extras: Vec<ExtraBridgeView>,
+    pub max_extras: usize,
     /// What the form offers; empty for those who cannot change it.
     pub machines: Vec<BridgeMachine>,
     /// The server's lasting address, or the one it could have; `None` while there is no entrance.
@@ -85,6 +89,8 @@ impl BridgePanel {
         };
         Ok(Self {
             bridge: bridge.map(BridgeView::from),
+            extras: ExtraBridgeView::list(ctx, server).await?,
+            max_extras: MAX_EXTRA,
             machines: choices,
             entrance: EntranceOffer::of(ctx, server).await?,
             address,

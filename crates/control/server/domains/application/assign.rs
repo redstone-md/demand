@@ -7,45 +7,93 @@ use super::reconcile::{Outcome, record};
 use super::{DomainService, Target};
 use crate::app::now;
 use crate::domains::domain::{
-    DnsZone, DomainStatus, RetiredName, ServerDomain, check_name, check_record_names, desired, fqdn,
+    DnsZone, DomainStatus, MAX_NAMES, RetiredName, ServerDomain, check_name, check_record_names, desired, fqdn,
 };
 
+/// Which of a server's names a change is about.
+#[derive(Clone, Copy, Debug)]
+pub enum Which<'a> {
+    /// Its oldest one, made if it has none.
+    First,
+    This(&'a str),
+    New,
+}
+
+impl<'a> From<Option<&'a str>> for Which<'a> {
+    fn from(id: Option<&'a str>) -> Self {
+        id.map_or(Self::First, Self::This)
+    }
+}
+
+/// A name as an owner asks for it.
+#[derive(Clone, Copy, Debug)]
+pub struct NameDraft<'a> {
+    pub id: Which<'a>,
+    pub zone_id: &'a str,
+    /// The labels before the zone.
+    pub name: &'a str,
+    /// The further bridge it points at; `None` for the server's own address.
+    pub leads_to: Option<&'a str>,
+}
+
 impl DomainService {
-    /// The server's name and its zone, if it has one.
-    pub async fn assignment(&self, server_id: &str) -> Result<Option<(ServerDomain, DnsZone)>> {
-        let Some(domain) = self.domains.get(server_id).await? else { return Ok(None) };
-        Ok(self.zones.get(&domain.zone_id).await?.map(|zone| (domain, zone)))
+    /// The server's names with their zones, oldest first.
+    pub async fn assignments(&self, server_id: &str) -> Result<Vec<(ServerDomain, DnsZone)>> {
+        let mut found = Vec::new();
+        for domain in self.domains.of_server(server_id).await? {
+            if let Some(zone) = self.zones.get(&domain.zone_id).await? {
+                found.push((domain, zone));
+            }
+        }
+        Ok(found)
+    }
+
+    /// The further bridge the server's name `which` leads to now.
+    pub async fn leads_to(&self, server_id: &str, which: Which<'_>) -> Result<Option<String>> {
+        Ok(self.chosen(server_id, which).await?.and_then(|domain| domain.leads_to))
     }
 
     /// The SRV services and public address the server's records would use, for previews.
-    pub async fn target(&self, server_id: &str) -> Result<Target> {
-        self.directory()?.target(server_id).await?.ok_or_else(Error::not_found)
+    pub async fn target(&self, server_id: &str, leads_to: Option<&str>) -> Result<Target> {
+        self.directory()?.target(server_id, leads_to).await?.ok_or_else(Error::not_found)
     }
 
-    /// Gives the server `name` in zone `zone_id` and applies its records at once, returning what was
+    /// Gives the server a name, or changes the one `draft` says, and applies its records at once, returning what was
     /// stored. A name held by a record Demand did not create is refused and changes nothing. The new name is
     /// stored before any record is written; a previous name keeps its records until the new one is applied,
     /// which may wait for the machine's address.
-    pub async fn assign(&self, server_id: &str, zone_id: &str, name: &str) -> Result<(ServerDomain, DnsZone)> {
-        let name = check_name(name)?;
+    pub async fn assign(&self, server_id: &str, draft: NameDraft<'_>) -> Result<(ServerDomain, DnsZone)> {
+        let name = check_name(draft.name)?;
+        let leads_to = draft.leads_to.map(str::to_owned);
         let _server = self.locks.server(server_id).await;
+        let previous = self.chosen(server_id, draft.id).await?;
+        let id = match &previous {
+            Some(domain) => domain.id.clone(),
+            None if self.domains.of_server(server_id).await?.is_empty() => server_id.to_owned(),
+            None => uuid::Uuid::now_v7().to_string(),
+        };
+        let id = id.as_str();
         // Read under the lock too, so the owner and address match what this change writes.
-        let target = self.target(server_id).await?;
+        let target = self.target(server_id, draft.leads_to).await?;
         // Read under the lock, which a zone's removal waits for, so a removed zone is never written to.
-        let zone = match self.zones.get(zone_id).await? {
+        let zone = match self.zones.get(draft.zone_id).await? {
             Some(zone) if zone.owner_id == target.owner_id => zone,
             _ => return Err(Error::validation([("zoneId", "Choose one of the owner's zones.".to_owned())])),
         };
         let host = fqdn(&name, &zone.name)?;
         check_record_names(&host, &target.services)?;
-        if self.domains.by_name(&zone.id, &name).await?.is_some_and(|other| other.server_id != server_id) {
-            return Err(Error::validation([("name", format!("Another server already uses {host}."))]));
+        if let Some(other) = self.domains.by_name(&zone.id, &name).await?.filter(|other| other.id != id) {
+            let message = match other.server_id == server_id {
+                true => "This server already has this name.".to_owned(),
+                false => format!("Another server already uses {host}."),
+            };
+            return Err(Error::validation([("name", message)]));
         }
         let (ip, port) = ip_or_unspecified(&target);
-        self.claimed(&zone, server_id, &desired(&host, ip, port, &target.services)).await?;
+        self.claimed(&zone, id, &desired(&host, ip, port, &target.services)).await?;
 
-        let previous = self.domains.get(server_id).await?;
         if let Some(mut domain) = previous.clone().filter(|old| old.zone_id == zone.id && old.name == name) {
+            domain.leads_to = leads_to;
             let outcome = self.apply(&zone, &mut domain, &target, None).await;
             let conflict = match &outcome {
                 Outcome::Conflict(message) => Some(Error::validation([("name", message.clone())])),
@@ -65,7 +113,7 @@ impl DomainService {
 
         // Until the new name is accepted, the stored row keeps the previous assignment and lists the new name
         // only as records to delete, so nothing that fails below can leave it applied by a later pass.
-        let mut journal = previous.clone().unwrap_or_else(|| ServerDomain::cleanup(server_id, Vec::new(), now()));
+        let mut journal = previous.clone().unwrap_or_else(|| ServerDomain::cleanup(id, server_id, Vec::new(), now()));
         let matching = |old: &RetiredName| old.zone_id == zone.id && old.name == name;
         // A name the server gave up and takes back keeps the ids of the records it still has.
         let kept: Vec<String> =
@@ -78,7 +126,9 @@ impl DomainService {
         let mut retired: Vec<RetiredName> = journal.retired.iter().filter(|old| !matching(old)).cloned().collect();
         retired.extend(previous.as_ref().filter(|old| !old.is_cleanup()).map(ServerDomain::retire));
         let mut domain = ServerDomain {
+            id: id.to_owned(),
             server_id: server_id.to_owned(),
+            leads_to,
             zone_id: zone.id.clone(),
             name: name.clone(),
             record_ids: kept.clone(),
@@ -119,7 +169,7 @@ impl DomainService {
             },
         };
         let created: Vec<String> = domain.record_ids.iter().filter(|id| !kept.contains(id)).cloned().collect();
-        self.roll_back(&zone, server_id, previous, &created, &name).await;
+        self.roll_back(&zone, id, previous, &created, &name).await;
         Err(error)
     }
 
@@ -128,34 +178,50 @@ impl DomainService {
     async fn roll_back(
         &self,
         zone: &DnsZone,
-        server_id: &str,
+        id: &str,
         previous: Option<ServerDomain>,
         created: &[String],
         name: &str,
     ) {
         let restored = async {
-            self.delete_ours(zone, server_id, created).await?;
+            self.delete_ours(zone, id, created).await?;
             match previous {
                 Some(previous) => self.domains.save(&previous).await,
-                None => self.domains.delete(server_id).await,
+                None => self.domains.delete(id).await,
             }
         };
         if let Err(error) = restored.await {
-            log::warn(&format!("server {server_id}: records of refused {name} kept for cleanup: {}", error.message()));
+            log::warn(&format!("domain {id}: records of refused {name} kept for cleanup: {}", error.message()));
         }
     }
 
-    /// Deletes the server's records and forgets its name. The name stays when a record cannot be deleted,
-    /// so the remove can be retried.
-    pub async fn unassign(&self, server_id: &str) -> Result<()> {
+    /// Deletes the records of the server's name `id`, or of its first one, and forgets it. The name stays when a
+    /// record cannot be deleted, so the remove can be retried.
+    pub async fn unassign(&self, server_id: &str, id: Option<&str>) -> Result<()> {
         let _server = self.locks.server(server_id).await;
-        let Some(domain) = self.domains.get(server_id).await? else { return Ok(()) };
+        let Some(domain) = self.chosen(server_id, Which::from(id)).await? else { return Ok(()) };
         let zone = self.zones.get(&domain.zone_id).await?;
-        let services = match self.directory()?.target(server_id).await? {
+        let services = match self.directory()?.target(server_id, None).await? {
             Some(target) => target.services,
             None => Vec::new(),
         };
         self.release_all(zone.as_ref(), &domain, &services).await?;
-        self.domains.delete(server_id).await
+        self.domains.delete(&domain.id).await
+    }
+
+    /// The row `which` means; `None` when a new one is to be made. Not found for one of another server.
+    async fn chosen(&self, server_id: &str, which: Which<'_>) -> Result<Option<ServerDomain>> {
+        let mut own = self.domains.of_server(server_id).await?;
+        match which {
+            Which::First => {
+                let named = own.iter().position(|domain| !domain.is_cleanup()).unwrap_or_default();
+                Ok((!own.is_empty()).then(|| own.remove(named)))
+            }
+            Which::This(id) => own.into_iter().find(|domain| domain.id == id).map(Some).ok_or_else(Error::not_found),
+            Which::New if own.len() >= MAX_NAMES => {
+                Err(Error::validation([("name", format!("A server has at most {MAX_NAMES} names."))]))
+            }
+            Which::New => Ok(None),
+        }
     }
 }

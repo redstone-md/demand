@@ -1,5 +1,7 @@
 //! Zones: listing what a token can edit, connecting one, replacing its token, and removing it.
 
+use std::collections::HashSet;
+
 use voltrs::{Error, Result};
 
 use super::{DomainService, dns};
@@ -54,7 +56,7 @@ impl DomainService {
     pub async fn zones(&self, owner_id: &str) -> Result<Vec<ZoneUse>> {
         let mut zones = Vec::new();
         for zone in self.zones.list(owner_id).await? {
-            let servers = self.domains.using(&zone.id).await?.len();
+            let servers = servers(&self.domains.using(&zone.id).await?);
             zones.push(ZoneUse { zone, servers });
         }
         Ok(zones)
@@ -84,7 +86,7 @@ impl DomainService {
         if !users.is_empty() && !purge {
             return Err(Error::conflict(format!(
                 "{} servers have a name in {}. Remove their records first, or remove them with the zone.",
-                users.len(),
+                servers(&users),
                 zone.name
             )));
         }
@@ -92,7 +94,7 @@ impl DomainService {
             for name in std::iter::once(domain.retire())
                 .chain(domain.retired.iter().filter(|name| name.zone_id == zone.id).cloned())
             {
-                self.release(&zone, &domain.server_id, &name, &[]).await?;
+                self.release(&zone, &domain.id, &name, &[]).await?;
             }
             self.fall_back(domain).await?;
         }
@@ -105,10 +107,10 @@ impl DomainService {
                 continue;
             }
             for name in &here {
-                self.release(&zone, &domain.server_id, name, &[]).await?;
+                self.release(&zone, &domain.id, name, &[]).await?;
             }
             if domain.is_cleanup() && domain.retired.is_empty() {
-                self.domains.delete(&domain.server_id).await?;
+                self.domains.delete(&domain.id).await?;
             } else {
                 self.domains.save(&domain).await?;
             }
@@ -124,9 +126,11 @@ impl DomainService {
     async fn fall_back(&self, domain: &ServerDomain) -> Result<()> {
         let mut others: Vec<RetiredName> =
             domain.retired.iter().filter(|name| name.zone_id != domain.zone_id).cloned().collect();
-        let Some(back) = others.pop() else { return self.domains.delete(&domain.server_id).await };
+        let Some(back) = others.pop() else { return self.domains.delete(&domain.id).await };
         let restored = ServerDomain {
+            id: domain.id.clone(),
             server_id: domain.server_id.clone(),
+            leads_to: domain.leads_to.clone(),
             zone_id: back.zone_id.clone(),
             name: back.name.clone(),
             record_ids: back.record_ids.clone(),
@@ -143,8 +147,13 @@ impl DomainService {
         }
         // Another server took the name meanwhile: its records are only deleted.
         others.push(back);
-        self.domains.save(&ServerDomain::cleanup(&domain.server_id, others, now())).await
+        self.domains.save(&ServerDomain::cleanup(&domain.id, &domain.server_id, others, now())).await
     }
+}
+
+/// How many servers the names belong to.
+fn servers(names: &[ServerDomain]) -> usize {
+    names.iter().map(|name| &name.server_id).collect::<HashSet<_>>().len()
 }
 
 /// The unique index on zone and name refused the save: another server holds the name.

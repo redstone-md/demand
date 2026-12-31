@@ -4,6 +4,7 @@
 
 mod clock;
 mod entrance;
+mod extra;
 mod pending;
 mod ports;
 mod state;
@@ -18,6 +19,7 @@ use crate::mail::Lang;
 
 pub use clock::{StartClock, StartTimes};
 pub use entrance::{Entrance, EntranceRepository, is_public};
+pub use extra::{ExtraBridge, MAX_EXTRA};
 pub use pending::PendingWakes;
 pub use ports::{GAMES_FROM, PLAYERS_FROM, first_free};
 pub use state::bridge_state;
@@ -85,6 +87,8 @@ pub struct Bridge {
     /// The server's address at the owner's entrance: it stays there wherever the server goes, and carries the
     /// game's other ports as well.
     pub entrance: bool,
+    /// Which of the server's further bridges this is; `None` for its first.
+    pub extra: Option<String>,
     /// A player's join starts the server.
     pub wakes: bool,
     pub waiting_room: WaitingRoom,
@@ -96,7 +100,13 @@ pub struct Bridge {
 
 #[async_trait]
 pub trait BridgeRepository: Send + Sync {
+    /// The server's first bridge.
     async fn get(&self, server_id: &str) -> Result<Option<Bridge>>;
+    /// Every bridge of the server, the first one first.
+    async fn of_server(&self, server_id: &str) -> Result<Vec<Bridge>>;
+    /// Creates or replaces a further bridge.
+    async fn save_extra(&self, extra: &ExtraBridge) -> Result<()>;
+    async fn delete_extra(&self, id: &str) -> Result<()>;
     /// Creates or replaces the bridge of `bridge.server_id`; a replaced one keeps its measured start, its
     /// waiting room, its wake list and whether a join may create a machine.
     async fn save(&self, bridge: &Bridge) -> Result<()>;
@@ -110,6 +120,7 @@ pub trait BridgeRepository: Send + Sync {
     async fn choose_wakers(&self, server_id: &str, list: &WakeList) -> Result<()>;
     /// Keeps the whitelist just read, if the server still follows it; the owner's choice may have changed since.
     async fn keep_whitelist(&self, server_id: &str, whitelist: &[String]) -> Result<()>;
+    /// Deletes every bridge of the server.
     async fn delete(&self, server_id: &str) -> Result<()>;
     /// Bridges that listen on `machine_id`.
     async fn on_machine(&self, machine_id: &str) -> Result<Vec<Bridge>>;

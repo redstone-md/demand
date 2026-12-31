@@ -2,7 +2,10 @@
 
 mod entity;
 mod entrance;
+mod extra;
 mod migration;
+#[cfg(test)]
+mod tests;
 mod waiting_room;
 mod wake_list;
 
@@ -13,7 +16,8 @@ use voltrs::Result;
 
 use crate::app::ResultExt;
 use crate::bridges::domain::{
-    Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, Island, MAX_LINKS, WaitingRoom, WakeList, Wakers,
+    Bridge, BridgeRepository, BridgeTransport, DEFAULT_LINKS, ExtraBridge, Island, MAX_LINKS, WaitingRoom, WakeList,
+    Wakers,
 };
 use crate::mail::Lang;
 
@@ -31,6 +35,7 @@ pub fn migrations() -> Vec<Box<dyn sea_orm_migration::MigrationTrait>> {
         Box::new(migration::AddEntrances),
         Box::new(waiting_room::AddWaitingRoom),
         Box::new(wake_list::AddWakeList),
+        Box::new(extra::AddExtraBridges),
     ]
 }
 
@@ -61,6 +66,7 @@ impl From<entity::Model> for Bridge {
             language: Lang::from_locale(&row.language),
             start_seconds: u32::try_from(row.start_seconds).unwrap_or_default(),
             entrance: row.entrance,
+            extra: None,
             wakes: row.wakes,
             waiting_room: WaitingRoom {
                 island: Island::parse(&row.island).unwrap_or_default(),
@@ -78,6 +84,21 @@ impl BridgeRepository for SqlBridges {
     async fn get(&self, server_id: &str) -> Result<Option<Bridge>> {
         let row = entity::Entity::find_by_id(server_id).one(&self.db).await.or_internal("cannot load the bridge")?;
         Ok(row.map(Bridge::from))
+    }
+
+    async fn of_server(&self, server_id: &str) -> Result<Vec<Bridge>> {
+        let Some(first) = self.get(server_id).await? else { return Ok(Vec::new()) };
+        let extras = self.extras(Some((extra::Column::ServerId, server_id))).await?;
+        let extras: Vec<Bridge> = extras.into_iter().map(|extra| extra.beside(&first)).collect();
+        Ok(std::iter::once(first).chain(extras).collect())
+    }
+
+    async fn save_extra(&self, extra: &ExtraBridge) -> Result<()> {
+        self.put_extra(extra).await
+    }
+
+    async fn delete_extra(&self, id: &str) -> Result<()> {
+        self.drop_extras(extra::Column::Id, id).await
     }
 
     async fn save(&self, bridge: &Bridge) -> Result<()> {
@@ -177,6 +198,7 @@ impl BridgeRepository for SqlBridges {
     }
 
     async fn delete(&self, server_id: &str) -> Result<()> {
+        self.drop_extras(extra::Column::ServerId, server_id).await?;
         entity::Entity::delete_by_id(server_id).exec(&self.db).await.or_internal("cannot delete the bridge")?;
         Ok(())
     }
@@ -187,11 +209,24 @@ impl BridgeRepository for SqlBridges {
             .all(&self.db)
             .await
             .or_internal("cannot list the machine's bridges")?;
-        Ok(rows.into_iter().map(Bridge::from).collect())
+        let mut bridges: Vec<Bridge> = rows.into_iter().map(Bridge::from).collect();
+        for extra in self.extras(Some((extra::Column::MachineId, machine_id))).await? {
+            if let Some(first) = self.get(&extra.server_id).await? {
+                bridges.push(extra.beside(&first));
+            }
+        }
+        Ok(bridges)
     }
 
     async fn all(&self) -> Result<Vec<Bridge>> {
         let rows = entity::Entity::find().all(&self.db).await.or_internal("cannot list bridges")?;
-        Ok(rows.into_iter().map(Bridge::from).collect())
+        let mut bridges: Vec<Bridge> = rows.into_iter().map(Bridge::from).collect();
+        for extra in self.extras(None).await? {
+            let first = bridges.iter().find(|bridge| bridge.extra.is_none() && bridge.server_id == extra.server_id);
+            if let Some(bridge) = first.map(|first| extra.clone().beside(first)) {
+                bridges.push(bridge);
+            }
+        }
+        Ok(bridges)
     }
 }

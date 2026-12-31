@@ -127,6 +127,7 @@ impl BridgeService {
     pub async fn front(&self, server: &Server, front: Front) -> Result<Option<Bridge>> {
         let Some(entrance) = self.entrance_of(&server.owner_id).await? else { return Ok(None) };
         let previous = self.bridges.get(&server.id).await?;
+        self.not_an_extra(&server.id, &entrance.id).await?;
         let bridge = Bridge {
             server_id: server.id.clone(),
             port: self.entrance_port(server, &entrance.id).await?,
@@ -141,6 +142,7 @@ impl BridgeService {
             waiting_room: WaitingRoom::default(),
             wake_list: WakeList::default(),
             entrance: true,
+            extra: None,
             wakes: front.wakes,
             updated_at: now(),
             machine_id: entrance.id,

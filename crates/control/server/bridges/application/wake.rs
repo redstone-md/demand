@@ -106,8 +106,7 @@ impl BridgeService {
     /// Starts `server_id`, now or once its world is saved, if `machine_id` is its bridge and no bridge started
     /// it in the last minute. Anything else is dropped: the bridge only reports a knock.
     pub(super) async fn wake(&self, machine_id: &str, server_id: &str) -> Result<()> {
-        let bridge = self.bridges.get(server_id).await?;
-        let Some(bridge) = bridge.filter(|bridge| bridge.machine_id == machine_id) else {
+        let Some(bridge) = self.bridge_at(server_id, machine_id).await? else {
             log::warn(&format!(
                 "machine {machine_id} asked to start server {server_id}, which it is not the bridge of"
             ));
@@ -129,10 +128,10 @@ impl BridgeService {
             Outcome::Remembered => {
                 self.app()?.state::<Jobs>().service.begin(&Job::knock(server_id)).await;
                 log::info(&format!("server {server_id} starts for a player once its world is saved"));
-                self.push_bridges(machine_id).await;
+                self.push_ways(server_id).await?;
             }
             // For a server already up the bridge's view is stale; the push corrects it.
-            Outcome::Started | Outcome::AlreadyUp => self.push_bridges(machine_id).await,
+            Outcome::Started | Outcome::AlreadyUp => self.push_ways(server_id).await?,
         }
         Ok(())
     }
@@ -159,7 +158,7 @@ impl BridgeService {
         if !started? {
             return Ok(());
         }
-        self.push_bridges(&bridge.machine_id).await;
+        self.push_ways(server_id).await?;
         let machines = self.machines()?;
         let reported = async {
             while bridge_state(self.servers()?.run(&server, &machines).await?.as_ref()) == BridgeState::Sleeping {

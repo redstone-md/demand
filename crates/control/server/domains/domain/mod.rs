@@ -92,10 +92,17 @@ pub struct RetiredName {
     pub record_ids: Vec<String>,
 }
 
-/// The name a server has in one of its owner's zones, and the records Demand made for it.
+/// The most names a server can have.
+pub const MAX_NAMES: usize = 10;
+
+/// A name of a server in one of its owner's zones, and the records Demand made for it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ServerDomain {
+    /// Marks its records at the provider. A server's first name carries the server's id.
+    pub id: String,
     pub server_id: String,
+    /// The further bridge whose address the name has; `None` for the server's own address.
+    pub leads_to: Option<String>,
     /// The `DnsZone` id, not the provider's.
     pub zone_id: String,
     /// The labels before the zone, such as `smp` for `smp.example.com`.
@@ -116,13 +123,15 @@ pub struct ServerDomain {
 impl ServerDomain {
     /// A row with no current name, kept only so the records of `retired` names are deleted on a later pass,
     /// such as after a refused first name whose records could not be deleted at once. Its zone is empty, so
-    /// it never shows as the server's name and is never applied; its name is the server's id, which keeps
+    /// it never shows as the server's name and is never applied; its name is its id, which keeps
     /// it apart from every other row in the unique index on zone and name.
-    pub fn cleanup(server_id: &str, retired: Vec<RetiredName>, updated_at: i64) -> Self {
+    pub fn cleanup(id: &str, server_id: &str, retired: Vec<RetiredName>, updated_at: i64) -> Self {
         Self {
+            id: id.to_owned(),
             server_id: server_id.to_owned(),
+            leads_to: None,
             zone_id: String::new(),
-            name: server_id.to_owned(),
+            name: id.to_owned(),
             record_ids: Vec::new(),
             applied_address: None,
             status: DomainStatus::Pending,
@@ -156,10 +165,12 @@ pub trait ZoneRepository: Send + Sync {
 
 #[async_trait]
 pub trait ServerDomainRepository: Send + Sync {
-    async fn get(&self, server_id: &str) -> Result<Option<ServerDomain>>;
-    /// Inserts or replaces the server's row.
+    async fn get(&self, id: &str) -> Result<Option<ServerDomain>>;
+    /// The server's names, oldest first, with rows that only hold records to delete.
+    async fn of_server(&self, server_id: &str) -> Result<Vec<ServerDomain>>;
+    /// Inserts or replaces the row.
     async fn save(&self, domain: &ServerDomain) -> Result<()>;
-    async fn delete(&self, server_id: &str) -> Result<()>;
+    async fn delete(&self, id: &str) -> Result<()>;
     /// Every row, for the reconciler.
     async fn all(&self) -> Result<Vec<ServerDomain>>;
     /// The rows in zone `zone_id`.

@@ -23,6 +23,8 @@ pub(super) type Targets = Arc<RwLock<HashMap<String, Target>>>;
 pub(super) struct Target {
     pub port: u16,
     pub proxy_protocol: bool,
+    /// The server leaves for Steam from another bridge.
+    pub extra: bool,
 }
 
 /// A bridge, as the machine dials it.
@@ -111,7 +113,7 @@ fn group(specs: &[TunnelSpec]) -> HashMap<Dial, (HashMap<String, Target>, usize)
             links => links.min(MAX_LINKS),
         };
         let entry = grouped.entry(dial).or_default();
-        entry.0.insert(spec.server_id.clone(), Target { port, proxy_protocol: spec.proxy_protocol });
+        entry.0.insert(spec.server_id.clone(), Target { port, proxy_protocol: spec.proxy_protocol, extra: spec.extra });
         entry.1 = entry.1.max(links);
     }
     grouped

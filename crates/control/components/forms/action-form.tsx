@@ -43,6 +43,8 @@ interface ActionFormProps<Input, Output> {
   children?: ReactNode;
   /** Shown under the form after a successful action that returns data, such as a command to copy. */
   result?: (output: Output) => ReactNode;
+  /** Called after each successful action, such as to close the dialog around the form. */
+  onDone?: () => void;
 }
 
 /**
@@ -64,6 +66,7 @@ export function ActionForm<Input, Output>({
   className,
   children,
   result,
+  onDone,
 }: ActionFormProps<Input, Output>) {
   const shown = [...fields, ...groups.flatMap((group) => group.fields)].map((props) => props.name);
   const { state, error, pending, formAction, field, status } = useActionForm(action, shown);
@@ -73,6 +76,10 @@ export function ActionForm<Input, Output>({
     if (refused) onGroup?.(refused);
     // Only a new answer moves the reader.
   }, [error]);
+  useEffect(() => {
+    if (state) onDone?.();
+    // Only a new answer counts.
+  }, [state]);
   const button = (
     <Button type="submit" variant={variant} disabled={pending} className={block ? "w-full" : "justify-self-start"}>
       {submit}

@@ -21,7 +21,7 @@ impl BridgeDirectory for BridgeService {
     async fn bridge_ports(&self, machine_id: &str, server: Option<&Server>) -> Result<Vec<u16>> {
         // At the entrance a game shares its ports with its own bridge.
         let own = match server {
-            Some(server) => self.bridges.get(&server.id).await?.filter(|bridge| bridge.entrance),
+            Some(server) => self.bridge_at(&server.id, machine_id).await?.filter(|bridge| bridge.entrance),
             None => None,
         };
         Ok(self.ports_at(machine_id, own.map(|bridge| bridge.server_id).as_deref()).await?.into_iter().collect())
@@ -35,8 +35,9 @@ impl BridgeDirectory for BridgeService {
     }
 
     async fn fronted_ports(&self, server: &Server) -> Result<Vec<u16>> {
-        let here = |bridge: &Bridge| bridge.entrance && server.machine_id.as_deref() == Some(&bridge.machine_id);
-        let Some(bridge) = self.bridges.get(&server.id).await?.filter(here) else { return Ok(Vec::new()) };
+        let Some(machine_id) = server.machine_id.as_deref() else { return Ok(Vec::new()) };
+        let bridge = self.bridge_at(&server.id, machine_id).await?;
+        let Some(bridge) = bridge.filter(|bridge| bridge.entrance) else { return Ok(Vec::new()) };
         let carried = self.carried(&bridge, server).await?;
         Ok(std::iter::once(server.port).chain(carried).collect())
     }
@@ -49,6 +50,11 @@ impl BridgeDirectory for BridgeService {
 }
 
 impl BridgeService {
+    /// The server's bridge on the machine; there is at most one.
+    pub(super) async fn bridge_at(&self, server_id: &str, machine_id: &str) -> Result<Option<Bridge>> {
+        Ok(self.bridges.of_server(server_id).await?.into_iter().find(|bridge| bridge.machine_id == machine_id))
+    }
+
     /// The ports bridges hold on the machine, without those of server `except`.
     pub(super) async fn ports_at(&self, machine_id: &str, except: Option<&str>) -> Result<HashSet<u16>> {
         let mut ports = HashSet::new();

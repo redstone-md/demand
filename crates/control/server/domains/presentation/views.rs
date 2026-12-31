@@ -61,6 +61,9 @@ impl From<&DnsZone> for ZoneChoice {
 /// A server's name and the state of its records.
 #[model]
 pub struct ServerDomainView {
+    pub id: String,
+    /// The further bridge it leads to; `None` for the server's own address, also once that bridge is gone.
+    pub leads_to: Option<String>,
     pub zone_id: String,
     pub name: String,
     /// `name.zone`.
@@ -70,12 +73,25 @@ pub struct ServerDomainView {
     pub message: Option<String>,
     /// The `ip:port` the records point at.
     pub applied_address: Option<String>,
+    /// What players type once the records point at the address it leads to now: the name alone with SRV, else
+    /// `name:port`; `None` while they point elsewhere.
+    pub connect: Option<String>,
 }
 
 impl ServerDomainView {
-    pub fn new(domain: ServerDomain, zone: &DnsZone) -> Self {
+    pub fn new(domain: ServerDomain, zone: &DnsZone, target: &Target) -> Self {
+        let host = format!("{}.{}", domain.name, zone.name);
+        let live = target.address.as_ref().and_then(endpoint);
+        let current = domain.status == DomainStatus::Applied && live.is_some() && domain.applied_address == live;
+        let connect =
+            target.address.as_ref().filter(|_| current).map(|address| {
+                if target.services.is_empty() { format!("{host}:{}", address.port) } else { host.clone() }
+            });
         Self {
-            host: format!("{}.{}", domain.name, zone.name),
+            id: domain.id,
+            leads_to: domain.leads_to,
+            host,
+            connect,
             zone_id: domain.zone_id,
             name: domain.name,
             status: domain.status,
@@ -85,43 +101,52 @@ impl ServerDomainView {
     }
 }
 
-/// The Domain field of a server's settings, and its connect address.
+/// An address of the server a name can lead to.
 #[model]
-pub struct DomainPanel {
-    /// The server owner's zones; empty until one is connected.
-    pub zones: Vec<ZoneChoice>,
-    pub current: Option<ServerDomainView>,
-    /// The server's public IP, for the record preview; `None` while its machine is offline or its host name has none.
+pub struct DomainWay {
+    /// The further bridge; `None` for the server's own address.
+    pub id: Option<String>,
+    /// The bridge's machine; `None` for the server's own address.
+    pub machine: Option<String>,
+    /// Its public IP, for the record preview; `None` while it is offline or its host name has none.
     pub ip: Option<String>,
     /// Whether records can point at `ip`; a private or reserved address cannot.
     pub publishable: bool,
     pub port: u16,
+}
+
+impl DomainWay {
+    /// `port` is the server's own, for one without a machine.
+    pub fn new(id: Option<String>, machine: Option<String>, target: &Target, port: u16) -> Self {
+        let host = target.address.as_ref().and_then(|address| address.host.as_deref());
+        Self {
+            id,
+            machine,
+            publishable: host.is_some_and(reachable),
+            ip: host.filter(|host| host_ip(host).is_some()).map(str::to_owned),
+            // A bridge listens on its own port.
+            port: target.address.as_ref().map_or(port, |address| address.port),
+        }
+    }
+}
+
+/// The Domain section of a server's settings, and its connect address.
+#[model]
+pub struct DomainPanel {
+    /// The server owner's zones; empty until one is connected.
+    pub zones: Vec<ZoneChoice>,
+    /// The server's names, oldest first.
+    pub names: Vec<ServerDomainView>,
+    /// The server's own address, then those of its further bridges.
+    pub ways: Vec<DomainWay>,
     /// SRV services the game uses, such as `_minecraft._tcp`.
     pub services: Vec<String>,
-    /// What players type once the records point at the server's current address: the name alone with SRV,
-    /// else `name:port`; `None` while they point elsewhere.
-    pub connect: Option<String>,
+    pub max_names: usize,
 }
 
 impl DomainPanel {
-    pub fn new(zones: &[DnsZone], current: Option<ServerDomainView>, target: Target, port: u16) -> Self {
-        // A bridge listens on its own port.
-        let port = target.address.as_ref().map_or(port, |address| address.port);
-        let live = target.address.as_ref().and_then(endpoint);
-        let current_records = |domain: &&ServerDomainView| {
-            domain.status == DomainStatus::Applied && live.is_some() && domain.applied_address == live
-        };
-        let connect = current.as_ref().filter(current_records).map(|domain| {
-            if target.services.is_empty() { format!("{}:{port}", domain.host) } else { domain.host.clone() }
-        });
-        Self {
-            zones: zones.iter().map(ZoneChoice::from).collect(),
-            current,
-            publishable: target.address.as_ref().and_then(|address| address.host.as_deref()).is_some_and(reachable),
-            ip: target.address.and_then(|address| address.host).filter(|host| host_ip(host).is_some()),
-            port,
-            services: target.services,
-            connect,
-        }
+    /// What players type for the first name that works now.
+    pub fn connect(&self) -> Option<String> {
+        self.names.iter().find_map(|name| name.connect.clone())
     }
 }

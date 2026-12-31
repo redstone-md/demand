@@ -8,8 +8,9 @@ use serde_json::json;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
+use crate::domains::application::{NameDraft, Which};
 use crate::domains::domain::{DomainStatus, ServerDomain};
-use fakes::{Fixture, RECORDS, a_record, listing, named_a, ok, service, target};
+use fakes::{Fixture, RECORDS, a_record, first, listing, named_a, ok, service, target};
 
 #[tokio::test]
 async fn a_new_name_gets_an_a_and_an_srv_record() {
@@ -19,7 +20,7 @@ async fn a_new_name_gets_an_a_and_an_srv_record() {
     Mock::given(method("POST")).and(path(RECORDS)).respond_with(ok(json!({ "id": "new" }))).expect(2).mount(&api).await;
     let Fixture { service, .. } = service(&api, "8.8.4.4").await;
 
-    let (domain, _) = service.assign("srv-1", "z1", "SMP").await.unwrap();
+    let (domain, _) = service.assign("srv-1", first("z1", "SMP")).await.unwrap();
     assert_eq!(domain.status, DomainStatus::Applied);
     assert_eq!(domain.applied_address.as_deref(), Some("8.8.4.4:25565"));
     assert_eq!(domain.record_ids, vec!["new", "new"]);
@@ -33,9 +34,9 @@ async fn a_name_that_exists_unmanaged_is_refused_without_changes() {
     Mock::given(method("POST")).respond_with(ok(json!({ "id": "x" }))).expect(0).mount(&api).await;
     let Fixture { service, .. } = service(&api, "8.8.4.4").await;
 
-    let error = service.assign("srv-1", "z1", "smp").await.unwrap_err();
+    let error = service.assign("srv-1", first("z1", "smp")).await.unwrap_err();
     assert!(format!("{error:?}").contains("smp.example.com"), "{error:?}");
-    assert!(service.assignment("srv-1").await.unwrap().is_none());
+    assert!(service.assignments("srv-1").await.unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -60,24 +61,60 @@ async fn a_moved_server_updates_its_address_and_a_deleted_one_loses_its_records(
         .await;
     Mock::given(method("DELETE")).respond_with(ok(json!({}))).expect(2).mount(&api).await;
     let Fixture { service, directory, .. } = service(&api, "8.8.4.4").await;
-    let (domain, _) = service.assign("srv-1", "z1", "smp").await.unwrap();
+    let (domain, _) = service.assign("srv-1", first("z1", "smp")).await.unwrap();
     assert_eq!(domain.record_ids, vec!["reca", "recs"]);
 
     // An unchanged address costs no API call; a new one updates the A record only.
     service.reconcile_all(false).await.unwrap();
     directory.set("srv-1", Some(target("1.0.0.1")));
     service.reconcile_all(false).await.unwrap();
-    let domain = service.assignment("srv-1").await.unwrap().unwrap().0;
+    let domain = service.assignments("srv-1").await.unwrap().remove(0).0;
     assert_eq!(domain.applied_address.as_deref(), Some("1.0.0.1:25565"), "{:?}", domain.message);
 
     directory.set("srv-1", None);
     service.reconcile_all(false).await.unwrap();
-    assert!(service.assignment("srv-1").await.unwrap().is_none());
+    assert!(service.assignments("srv-1").await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_second_name_leads_to_another_bridge_until_that_is_gone() {
+    let api = MockServer::start().await;
+    for name in ["play", "ru"] {
+        listing(&api, &format!("{name}.example.com"), json!([])).await;
+        listing(&api, &format!("_minecraft._tcp.{name}.example.com"), json!([])).await;
+    }
+    Mock::given(method("POST")).respond_with(ok(json!({ "id": "new" }))).mount(&api).await;
+    Mock::given(method("GET"))
+        .and(path(format!("{RECORDS}/new")))
+        .respond_with(ResponseTemplate::new(404))
+        .mount(&api)
+        .await;
+    let Fixture { service, directory, .. } = service(&api, "8.8.4.4").await;
+    directory.set("srv-1/moscow", Some(target("1.0.0.1")));
+
+    service.assign("srv-1", first("z1", "play")).await.unwrap();
+    let ru = NameDraft { id: Which::New, leads_to: Some("moscow"), ..first("z1", "ru") };
+    service.assign("srv-1", ru).await.unwrap();
+    let addresses = async || {
+        let names = service.assignments("srv-1").await.unwrap();
+        names.into_iter().filter_map(|(domain, _)| domain.applied_address).collect::<Vec<_>>()
+    };
+    assert_eq!(addresses().await, ["8.8.4.4:25565", "1.0.0.1:25565"]);
+
+    directory.set("srv-1/moscow", None);
+    service.reconcile_all(false).await.unwrap();
+    assert_eq!(addresses().await, ["8.8.4.4:25565", "8.8.4.4:25565"]);
+
+    let ru = service.assignments("srv-1").await.unwrap().remove(1).0;
+    service.unassign("srv-1", Some(&ru.id)).await.unwrap();
+    assert_eq!(service.assignments("srv-1").await.unwrap().remove(0).0.name, "play");
 }
 
 fn applied(server_id: &str, name: &str, ids: &[&str], address: &str) -> ServerDomain {
     ServerDomain {
+        id: server_id.into(),
         server_id: server_id.into(),
+        leads_to: None,
         zone_id: "z1".into(),
         name: name.into(),
         record_ids: ids.iter().map(|id| (*id).to_owned()).collect(),
@@ -118,9 +155,9 @@ async fn one_failing_server_does_not_stop_the_pass() {
     ]);
 
     service.reconcile_all(false).await.unwrap();
-    let moved = service.assignment("srv-2").await.unwrap().unwrap().0;
+    let moved = service.assignments("srv-2").await.unwrap().remove(0).0;
     assert_eq!(moved.applied_address.as_deref(), Some("1.0.0.1:25565"));
-    assert!(service.assignment("srv-1").await.unwrap().is_some(), "kept for the next pass");
+    assert!(!service.assignments("srv-1").await.unwrap().is_empty(), "kept for the next pass");
 }
 
 #[tokio::test]
@@ -138,8 +175,8 @@ async fn a_new_name_that_fails_keeps_the_old_name_and_its_records() {
     let Fixture { service, memory, .. } = service(&api, "8.8.4.4").await;
     memory.domains.lock().unwrap().push(applied("srv-1", "old", &["olda"], "8.8.4.4:25565"));
 
-    let error = service.assign("srv-1", "z1", "new").await.unwrap_err();
+    let error = service.assign("srv-1", first("z1", "new")).await.unwrap_err();
     assert!(format!("{error:?}").contains("9005"), "{error:?}");
-    let kept = service.assignment("srv-1").await.unwrap().unwrap().0;
+    let kept = service.assignments("srv-1").await.unwrap().remove(0).0;
     assert_eq!((kept.name.as_str(), kept.record_ids.as_slice()), ("old", ["olda".to_owned()].as_slice()));
 }

@@ -9,7 +9,7 @@ use wiremock::matchers::{bearer_token, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::applied;
-use super::fakes::{Fixture, Memory, RECORDS, Target, ZONE, listing, named_a, ok, service, target, unattached};
+use super::fakes::{Fixture, Memory, RECORDS, Target, ZONE, first, listing, named_a, ok, service, target, unattached};
 use crate::access::domain::Actor;
 use crate::auth::domain::{Role, User};
 use crate::domains::application::ServerDirectory;
@@ -29,7 +29,7 @@ struct ZoneRemovedMeanwhile(Arc<Memory>);
 
 #[async_trait]
 impl ServerDirectory for ZoneRemovedMeanwhile {
-    async fn target(&self, _: &str) -> Result<Option<Target>> {
+    async fn target(&self, _: &str, _: Option<&str>) -> Result<Option<Target>> {
         self.0.zones.lock().unwrap().clear();
         Ok(Some(target("8.8.4.4")))
     }
@@ -42,7 +42,7 @@ async fn a_zone_removed_during_a_save_is_refused_and_nothing_is_stored() {
     let (service, memory) = unattached(&api);
     service.attach(Arc::new(ZoneRemovedMeanwhile(memory.clone())));
 
-    let error = service.assign("srv-1", "z1", "smp").await.unwrap_err();
+    let error = service.assign("srv-1", first("z1", "smp")).await.unwrap_err();
     assert!(format!("{error:?}").contains("zoneId"), "{error:?}");
     assert!(memory.domains.lock().unwrap().is_empty());
 }
@@ -102,9 +102,9 @@ async fn a_refused_first_name_is_kept_only_for_cleanup() {
     Mock::given(method("DELETE")).respond_with(ok(json!({}))).expect(1).with_priority(2).mount(&api).await;
     let Fixture { service, memory, .. } = service(&api, "8.8.4.4").await;
 
-    service.assign("srv-1", "z1", "new").await.unwrap_err();
+    service.assign("srv-1", first("z1", "new")).await.unwrap_err();
     // The server has no name, and the created id waits on the row for its delete.
-    assert!(service.assignment("srv-1").await.unwrap().is_none());
+    assert!(service.assignments("srv-1").await.unwrap().is_empty());
     let kept = memory.domains.lock().unwrap()[0].clone();
     assert!(kept.is_cleanup());
     let refused = RetiredName { zone_id: "z1".into(), name: "new".into(), record_ids: vec!["made".into()] };
@@ -130,7 +130,7 @@ async fn a_rename_while_offline_keeps_the_old_records_until_the_new_ones_exist()
     let offline = PublicAddress { host: None, port: 25565, bridged: false };
     directory.set("srv-1", Some(Target { address: Some(offline), ..target("8.8.4.4") }));
 
-    let (domain, _) = service.assign("srv-1", "z1", "new").await.unwrap();
+    let (domain, _) = service.assign("srv-1", first("z1", "new")).await.unwrap();
     assert_eq!(domain.status, DomainStatus::Pending);
     let retired = RetiredName { zone_id: "z1".into(), name: "old".into(), record_ids: vec!["olda".into()] };
     assert_eq!(domain.retired, [retired]);
@@ -144,7 +144,7 @@ async fn a_rename_while_offline_keeps_the_old_records_until_the_new_ones_exist()
         .await;
     directory.set("srv-1", Some(target("8.8.4.4")));
     service.reconcile_all(false).await.unwrap();
-    let domain = service.assignment("srv-1").await.unwrap().unwrap().0;
+    let domain = service.assignments("srv-1").await.unwrap().remove(0).0;
     assert_eq!((domain.status, domain.retired.len()), (DomainStatus::Applied, 0));
     assert_eq!(domain.record_ids, ["made", "made"]);
 }
@@ -155,18 +155,18 @@ async fn a_host_name_nobody_answers_for_leaves_the_records_as_they_are() {
     let Fixture { service, directory, memory } = service(&api, "play.example.org").await;
     memory.domains.lock().unwrap().push(applied("srv-1", "old", &["olda"], "8.8.4.4:25565"));
     service.reconcile_all(true).await.unwrap();
-    let kept = service.assignment("srv-1").await.unwrap().unwrap().0;
+    let kept = service.assignments("srv-1").await.unwrap().remove(0).0;
     assert_eq!((kept.status, kept.applied_address.as_deref()), (DomainStatus::Applied, Some("8.8.4.4:25565")));
 
     memory.domains.lock().unwrap().clear();
     listing(&api, "new.example.com", json!([])).await;
     listing(&api, "_minecraft._tcp.new.example.com", json!([])).await;
-    let (waiting, _) = service.assign("srv-1", "z1", "new").await.unwrap();
+    let (waiting, _) = service.assign("srv-1", first("z1", "new")).await.unwrap();
     assert_eq!(waiting.status, DomainStatus::Pending);
     Mock::given(method("POST")).respond_with(ok(json!({ "id": "made" }))).expect(2).mount(&api).await;
     directory.set("srv-1", Some(target("8.8.4.4")));
     service.reconcile_all(false).await.unwrap();
-    assert_eq!(service.assignment("srv-1").await.unwrap().unwrap().0.status, DomainStatus::Applied);
+    assert_eq!(service.assignments("srv-1").await.unwrap().remove(0).0.status, DomainStatus::Applied);
 }
 
 #[test]
