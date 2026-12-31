@@ -146,9 +146,9 @@ impl BridgeService {
         });
         if owned
             && port != 0
-            && let Some(message) = self.port_taken(&server.id, &machine_id, port).await?
+            && let Some(message) = self.port_taken(server, &machine_id, port).await?
         {
-            fail("port", message);
+            fail("port", &message);
         }
         if !errors.is_empty() {
             return Err(Error::validation(errors));
@@ -179,15 +179,17 @@ impl BridgeService {
     }
 
     /// Why `port` on the bridge machine cannot take this server's bridge, if it cannot.
-    async fn port_taken(&self, server_id: &str, machine_id: &str, port: u16) -> Result<Option<&'static str>> {
+    async fn port_taken(&self, server: &Server, machine_id: &str, port: u16) -> Result<Option<String>> {
         if port == self.tunnel_port {
-            return Ok(Some("Bridges keep this port for links from game machines"));
+            return Ok(Some("Bridges keep this port for links from game machines".into()));
         }
         // Includes this server itself when it runs on the bridge machine: game and bridge cannot share it.
         if self.servers()?.ports_on(machine_id).await?.contains(&port) {
-            return Ok(Some("A server on this machine uses this port"));
+            return Ok(Some("A server on this machine uses this port".into()));
         }
-        let bridged = self.ports_at(machine_id, Some(server_id)).await?.contains(&port);
-        Ok(bridged.then_some("Another bridge on this machine uses this port"))
+        if self.ports_at(machine_id, Some(&server.id)).await?.contains(&port) {
+            return Ok(Some("Another bridge on this machine uses this port".into()));
+        }
+        self.opened(server, machine_id, port).await
     }
 }

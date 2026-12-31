@@ -29,6 +29,8 @@ export function ServerPorts({ server }: { server: ServerView }) {
   const [closing, setClosing] = useState<number>();
   const [error, setError] = useState<string>();
   const own = new Map(server.ownPorts.map(({ port, name }) => [port, name]));
+  // The game keeps its own port open, whatever the owner called that number before.
+  const nameOf = (port: number) => (port === server.port ? undefined : own.get(port));
 
   const close = async (port: number) => {
     setClosing(port);
@@ -50,8 +52,8 @@ export function ServerPorts({ server }: { server: ServerView }) {
           {[server.port, ...server.extraPorts].map((port) => (
             <li key={port} className="flex min-h-14 items-center gap-3 rounded-xl border bg-muted/40 py-2 pr-2 pl-4">
               <span className="w-14 shrink-0 font-mono text-sm font-medium tabular-nums">{port}</span>
-              <span title={own.get(port)} className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{own.get(port) ?? t(port === server.port ? "game" : "extra")}</span>
-              {own.has(port) && (
+              <span title={nameOf(port)} className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{nameOf(port) ?? t(port === server.port ? "game" : "extra")}</span>
+              {nameOf(port) !== undefined && (
                 <Button variant="ghost" size="icon" disabled={closing === port} aria-label={t("remove", { port: String(port) })} onClick={() => close(port)}>
                   {closing === port ? <CubeSpinner /> : <X />}
                 </Button>

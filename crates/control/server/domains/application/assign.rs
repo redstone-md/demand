@@ -123,7 +123,7 @@ impl DomainService {
                 zone_id: zone.id.clone(),
                 name: name.clone(),
                 record_ids: Vec::new(),
-                leads_to: None,
+                leads_to: leads_to.clone(),
             });
         }
         self.domains.save(&journal).await?;

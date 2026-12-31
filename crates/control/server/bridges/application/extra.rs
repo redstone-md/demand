@@ -117,6 +117,11 @@ impl BridgeService {
         // Its own game may share the port: the bridge answers on it wherever the game runs.
         if owned && port != 0 && self.others(server, machine_id).await?.contains(&port) {
             fail("port", "Something else on this machine uses this port");
+        } else if owned
+            && port != 0
+            && let Some(message) = self.opened(server, machine_id, port).await?
+        {
+            fail("port", &message);
         }
         if !errors.is_empty() {
             return Err(Error::validation(errors));
