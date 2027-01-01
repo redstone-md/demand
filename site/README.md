@@ -1,11 +1,11 @@
 # The site
 
-<https://redstone-md.github.io/demand/>, built with [Eleventy](https://www.11ty.dev) from this folder.
+<https://demand.but.red/>, built with [Eleventy](https://www.11ty.dev) from this folder.
 
 ```bash
 cd site
 npm install
-npm run dev     # http://localhost:8080/demand/
+npm run dev     # http://localhost:8080/
 npm run build   # into _site
 ```
 

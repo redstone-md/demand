@@ -1,10 +1,10 @@
-// Takes the pictures for visitors without the moving story: `node tools/stills.mjs http://localhost:8080/demand/`.
+// Takes the pictures for visitors without the moving story: `node tools/stills.mjs http://localhost:8080/`.
 // Needs Playwright with Chromium. `npm run dev` serves the address.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-const address = process.argv[2] ?? "http://localhost:8080/demand/";
+const address = process.argv[2] ?? "http://localhost:8080/";
 const folder = new URL("../src/pictures/", import.meta.url);
 const moments = { sky: 0, join: 0.38, machine: 0.5, backup: 0.79, games: 1 };
 const windows = { "": { width: 1600, height: 900 }, "-small": { width: 780, height: 1400 } };
