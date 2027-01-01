@@ -2,7 +2,7 @@ import { HtmlBasePlugin } from "@11ty/eleventy";
 import { build } from "esbuild";
 
 /** Where the site lives, with a slash at the end. The deploy sets it, so a custom domain needs no change here. */
-const address = new URL(process.env.SITE_URL ?? "https://redstone-md.github.io/demand/");
+const address = new URL(process.env.SITE_URL ?? "https://demand.but.red/");
 
 export default function (config) {
   config.addPlugin(HtmlBasePlugin);
